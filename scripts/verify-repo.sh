@@ -132,7 +132,7 @@ for pkgdir in packaging/*/; do
         [ -z "$missing" ] && ok "$pkg: DEBIAN/control has required fields" || fail "$pkg: missing fields in control:$missing"
         pname="$(sed -n 's/^Package:[[:space:]]*//p' "$ctl" | head -1)"
         [ "$pname" = "$pkg" ] && ok "$pkg: Package matches directory" || fail "$pkg: Package '$pname' differs from directory"
-        grep -q '^Version: 26.12.16$' "$ctl" && ok "$pkg: Version 26.12.16" || fail "$pkg: Version is not 26.12.16"
+        grep -q '^Version: 26.12.17$' "$ctl" && ok "$pkg: Version 26.12.17" || fail "$pkg: Version is not 26.12.17"
     else
         fail "$pkg: DEBIAN/control missing"
     fi
@@ -263,10 +263,10 @@ OSR="packaging/clover-base-config/etc/os-release"
 if grep -q '^ID=clover$' "$OSR" && grep -q '^INIT=sysvinit$' "$OSR" \
     && grep -q '^PRETTY_NAME="Clover GNU/Linux 26.12"$' "$OSR" \
     && grep -q '^VERSION_ID="26.12"$' "$OSR" \
-    && grep -q '^BUILD_ID="26.12.16"$' "$OSR" \
+    && grep -q '^BUILD_ID="26.12.17"$' "$OSR" \
     && ! grep -qi 'alfredo' "$OSR" \
     && grep -q '^INIT_FREEDOM="sysvinit runit"' "$OSR"; then
-    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.16) and init freedom"
+    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.17) and init freedom"
 else
     fail "branding: os-release without ID=clover/INIT_FREEDOM/PRETTY_NAME"
 fi
@@ -618,7 +618,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q '^    versionedName:       Clover GNU/Linux 26.12$' "$BE/branding.desc" \
     && grep -q '^    shortVersionedName:  Clover 26.12$' "$BE/branding.desc" \
     && ! grep -qi 'alfredo' "$BE/branding.desc" \
-    && grep -qE '^    version:[[:space:]]+26.12.16$' "$BE/branding.desc" \
+    && grep -qE '^    version:[[:space:]]+26.12.17$' "$BE/branding.desc" \
     && grep -q '^slideshow:[[:space:]]*"show.qml"$' "$BE/branding.desc" \
     && grep -q '^slideshowAPI:[[:space:]]*2$' "$BE/branding.desc" \
     && [ -s "$BE/show.qml" ] && grep -q 'clover-wordmark.png' "$BE/show.qml" \
@@ -639,7 +639,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && [ ! -e "$BE/clover-banner.jpg" ] \
     && grep -q '#f4f7fb' "$BE/stylesheet.qss" && grep -q '#16242f' "$BE/stylesheet.qss" && grep -q '#b3261e' "$BE/stylesheet.qss" \
     && grep -q '#35bfa4' "$BE/stylesheet.qss" && ! grep -q '#2f7d3a' "$BE/stylesheet.qss"; then
-    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.16, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
+    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.17, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
 else
     fail "Calamares without 26.12 branding, contrast stylesheet.qss or slideshow with logo/Zilla Slab"
 fi
@@ -1004,7 +1004,7 @@ if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && grep -q 'search-changed' packaging/yogurt/usr/local/bin/yogurt-gui \
     && grep -q 'def category_for_package' "$YOG_CORE" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --version >"$TMP/yogver" 2>&1 \
-    && grep -q '26.12.16' "$TMP/yogver" \
+    && grep -q '26.12.17' "$TMP/yogver" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --text >"$TMP/yogtxt" 2>&1 \
     && grep -q 'yogurt install' "$TMP/yogtxt" \
     && grep -q 'yogurt build' "$TMP/yogtxt" \
@@ -1376,13 +1376,37 @@ if [ -x packaging/clover-magic/usr/local/bin/clover-profile ] \
 else
     fail "Clover For Everyone profiles/actions/docs incomplete"
 fi
-if [ -s packaging/clover-edition/DEBIAN/control ] \
-    && grep -q '@EDITION_NAME@' packaging/clover-edition/usr/lib/clover/edition \
-    && grep -q 'clover-edition' scripts/make-local-pkgs.sh \
-    && grep -q 'CLOVER_EDITION' packaging/clover-edition/DEBIAN/postinst; then
-    ok "clover-edition: per-edition os-release/lsb-release identity and Server Calamares sequence"
+REL_OK=1
+for ed in desktop summit server; do
+    rel="packaging/clover-${ed}-release"
+    [ -s "$rel/DEBIAN/control" ] || REL_OK=0
+    [ -s "$rel/usr/lib/clover/releases/$ed" ] || REL_OK=0
+    grep -q "^Package: clover-${ed}-release$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
+    grep -q "^Version: 26.12.17$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
+    [ -x "$rel/DEBIAN/postinst" ] || REL_OK=0
+done
+grep -q 'Conflicts: clover-summit-release, clover-server-release' packaging/clover-desktop-release/DEBIAN/control \
+    && grep -q 'Conflicts: clover-desktop-release, clover-server-release' packaging/clover-summit-release/DEBIAN/control \
+    && grep -q 'Conflicts: clover-desktop-release, clover-summit-release' packaging/clover-server-release/DEBIAN/control \
+    && grep -q 'clover-desktop' packaging/clover-desktop-release/DEBIAN/control \
+    && grep -q 'libreoffice-writer' packaging/clover-summit-release/DEBIAN/control \
+    && grep -q 'clover-server' packaging/clover-server-release/DEBIAN/control \
+    || REL_OK=0
+if [ -x packaging/clover-edition/usr/lib/clover/apply-release ] \
+    && grep -q 'apply-release' packaging/clover-edition/usr/lib/clover/apply-edition \
+    && grep -q 'apply-release' packaging/clover-edition/DEBIAN/postinst \
+    && grep -q 'clover-desktop-release' packaging/clover-calamares/etc/calamares/modules/netinstall.conf \
+    && grep -q 'clover-summit-release' packaging/clover-calamares/etc/calamares/modules/netinstall.conf \
+    && grep -q 'clover-server-release' packaging/clover-calamares/etc/calamares/modules/netinstall.conf \
+    && grep -q 'REL_PKG="clover-\${CLOVER_EDITION}-release"' scripts/02-chroot-setup.sh; then
+    REL_OK=$((REL_OK + 0))
 else
-    fail "clover-edition package incomplete"
+    REL_OK=0
+fi
+if [ "$REL_OK" -eq 1 ]; then
+    ok "release packages: clover-desktop-release, clover-summit-release and clover-server-release conflict with each other, own their edition packages and identity"
+else
+    fail "release packages incomplete (controls, conflicts, deps, apply-release or netinstall/ISO wiring)"
 fi
 UEFI_OK=1
 grep -q -- '--uefi' scripts/smoke-iso.sh || UEFI_OK=0
@@ -1987,15 +2011,42 @@ fi
 
 # --- Edition identity, release readiness and UI fixes (26.12.16) ---
 if [ -x packaging/clover-edition/usr/lib/clover/apply-edition ] \
-    && grep -q 'apply-edition' packaging/clover-edition/DEBIAN/postinst \
+    && [ -x packaging/clover-edition/usr/lib/clover/apply-release ] \
+    && grep -q 'apply-release' packaging/clover-edition/DEBIAN/postinst \
     && grep -q 'apply-edition' packaging/clover-base-config/DEBIAN/postinst \
-    && grep -q 'apply-edition' packaging/clover-magic/usr/local/bin/clover-migrate \
+    && grep -q 'apply-release' packaging/clover-magic/usr/local/bin/clover-migrate \
+    && grep -q 'clover-\${DESIRED}-release' packaging/clover-magic/usr/local/bin/clover-migrate \
+    && grep -q 'clover-summit-release' packaging/clover-magic/usr/local/bin/clover-convert \
+    && grep -q 'clover-server-release' packaging/clover-magic/usr/local/bin/clover-convert \
     && grep -qE '^CLOVER_EDITION_NAME=.*Clover Summit\}?"?$' config/editions/summit.env \
     && grep -qE '^CLOVER_EDITION_NAME=.*Clover Server\}?"?$' config/editions/server.env \
     && grep -qE '^CLOVER_EDITION_NAME=.*Clover Netinstall\}?"?$' config/editions/netinstall.env; then
-    ok "edition identity: apply-edition persists Clover Summit / Clover Server / Clover Netinstall (no parentheses) across updates"
+    ok "release identity: apply-release persists Clover Summit / Clover Server / Netinstall across updates and clover-convert switches release packages"
 else
-    fail "edition identity helper or edition names missing"
+    fail "release identity helper or edition names missing"
+fi
+# Apply-release in a temporary root: Summit identity in os-release, lsb, issue, motd and markers.
+RT="$TMP/relroot"
+rm -rf "$RT"; mkdir -p "$RT/etc" "$RT/usr/lib/clover/releases" "$RT/etc/default/grub.d"
+cp packaging/clover-base-config/etc/os-release "$RT/etc/os-release"
+cp packaging/clover-base-config/usr/lib/os-release "$RT/usr/lib/os-release"
+cp packaging/clover-base-config/etc/lsb-release "$RT/etc/lsb-release"
+cp packaging/clover-base-config/etc/issue "$RT/etc/issue"
+cp packaging/clover-base-config/etc/motd "$RT/etc/motd"
+cp packaging/clover-summit-release/usr/lib/clover/releases/summit "$RT/usr/lib/clover/releases/summit"
+if CLOVER_ROOT="$RT" sh packaging/clover-edition/usr/lib/clover/apply-release \
+    && grep -q '^NAME="Clover Summit"$' "$RT/etc/os-release" \
+    && grep -q '^PRETTY_NAME="Clover Summit 26.12"$' "$RT/etc/os-release" \
+    && grep -q '^CLOVER_RELEASE="summit"$' "$RT/etc/os-release" \
+    && grep -q '^DISTRIB_DESCRIPTION="Clover Summit 26.12"$' "$RT/etc/lsb-release" \
+    && grep -q '^Clover Summit 26.12' "$RT/etc/issue" \
+    && grep -q 'Clover Summit 26.12' "$RT/etc/motd" \
+    && grep -q '^GRUB_DISTRIBUTOR="Clover Summit"$' "$RT/etc/default/grub.d/99-clover-release.cfg" \
+    && grep -q '^CLOVER_RELEASE="summit"$' "$RT/etc/clover-release" \
+    && [ "$(cat "$RT/etc/clover/edition")" = "summit" ]; then
+    ok "release identity (dry test): clover-summit-release sets Clover Summit in os-release, lsb-release, issue, motd, GRUB and /etc/clover-release"
+else
+    fail "apply-release did not set the Clover Summit identity in the temporary root"
 fi
 if grep -q 'CLOVER_EDITION' scripts/02-chroot-setup.sh \
     && grep -q 'excalibur-backports' scripts/02-chroot-setup.sh \
@@ -2065,7 +2116,7 @@ fi
 UI_MOD="packaging/clover-ui/usr/lib/clover/ui/clover_ui.py"
 if [ -s "$UI_MOD" ] \
     && grep -q '^Package: clover-ui$' packaging/clover-ui/DEBIAN/control \
-    && grep -q '^Version: 26.12.16$' packaging/clover-ui/DEBIAN/control \
+    && grep -q '^Version: 26.12.17$' packaging/clover-ui/DEBIAN/control \
     && grep -q 'clover-ui' packaging/clover-magic/DEBIAN/control \
     && grep -q 'clover-ui' packaging/yogurt/DEBIAN/control \
     && grep -q 'clover-ui' scripts/02-chroot-setup.sh \
@@ -2287,12 +2338,12 @@ else
 fi
 
 # --- Version and branding ---
-if grep -q '^CLOVER_VERSION="26.12.16"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
-    && grep -q '^CLOVER_NEXT_VERSION="26.12.17"$' VERSION \
+if grep -q '^CLOVER_VERSION="26.12.17"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
+    && grep -q '^CLOVER_NEXT_VERSION="26.12.18"$' VERSION \
     && ! grep -qE 'CODENAME|RELEASE_NAME' VERSION; then
-    ok "VERSION: 26.12.16 current and 26.12.17 hotpatch next, numeric date scheme without codename"
+    ok "VERSION: 26.12.17 current and 26.12.18 hotpatch next, numeric date scheme without codename"
 else
-    fail "VERSION missing or not in the 26.12.16 / 26.12.17 numeric plan"
+    fail "VERSION missing or not in the 26.12.17 / 26.12.18 numeric plan"
 fi
 grep -q 'Clover GNU/Linux 26.12$' packaging/clover-base-config/etc/motd \
     && grep -q '▄▄▄▄▄' packaging/clover-base-config/etc/motd \
@@ -2736,7 +2787,7 @@ PYDATE
         fail "repository: Release Date is in the future (APT would say 'not valid yet')"
     fi
     if [ -s "$RPACK" ]; then
-        for need in clover-ui clover-base-config clover-magic clover-calamares clover-desktop clover-devel clover-design clover-extras clover-gaming clover-multimedia clover-vscode clover-vscodium clover-rescue clover-archive-keyring clover-repo clover-apt-guard; do
+        for need in clover-ui clover-base-config clover-magic clover-calamares clover-desktop clover-desktop-release clover-summit-release clover-server-release clover-edition clover-server clover-devel clover-design clover-extras clover-gaming clover-multimedia clover-vscode clover-vscodium clover-rescue clover-archive-keyring clover-repo clover-apt-guard; do
             grep -qx "Package: $need" "$RPACK" && ok "repository has $need" || fail "repository without $need"
         done
         if grep -qE '^Version: .*\+clover[0-9]+' "$RPACK"; then

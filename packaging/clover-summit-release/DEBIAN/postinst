@@ -1,0 +1,11 @@
+#!/bin/sh
+# Clover Summit release - postinst
+set -e
+
+if [ "$1" = "configure" ]; then
+    if [ -x /usr/lib/clover/apply-release ]; then
+        /usr/lib/clover/apply-release || true
+    fi
+fi
+
+exit 0

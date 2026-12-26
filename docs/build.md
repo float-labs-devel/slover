@@ -31,7 +31,7 @@ make smoke-iso ISO_NAME=clover-summit-amd64.iso
 make clean               # desmonta os chroots e apaga temporários e artefatos
 ```
 
-As edições ficam em `config/editions/{desktop,summit,server}.env` (`CLOVER_EDITION_NAME`, `CLOVER_ISO_NAME`, `CLOVER_PACKAGES_LIST`, `CLOVER_KERNEL=backports|lts`, `CLOVER_DESKTOP`, `CLOVER_SERVER`, `CLOVER_LTS`, `CLOVER_MAX_ISO_MB`). O Desktop recebe o kernel atual do backports + LTS; Summit e Server ficam só no kernel LTS do Devuan estável. O Server não instala KDE, Central GTK nem Yogurt; recebe `clover-server`, `clover-edition` e o Calamares com X11 mínimo (openbox).
+As edições ficam em `config/editions/{desktop,summit,server}.env` (`CLOVER_EDITION_NAME`, `CLOVER_ISO_NAME`, `CLOVER_PACKAGES_LIST`, `CLOVER_KERNEL=backports|lts`, `CLOVER_DESKTOP`, `CLOVER_SERVER`, `CLOVER_LTS`, `CLOVER_MAX_ISO_MB`). O Desktop recebe o kernel atual do backports + LTS; Summit e Server ficam só no kernel LTS do Devuan estável. O Server não instala KDE, Central GTK nem Yogurt; recebe `clover-server-release`, `clover-server`, `clover-edition` e o Calamares com X11 mínimo (openbox). Desktop e Summit recebem `clover-desktop-release` ou `clover-summit-release`.
 
 ### Variáveis
 

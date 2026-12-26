@@ -1,20 +1,15 @@
 #!/bin/sh
-# Clover edition - postinst
-# Applies the edition name to the system identity files.
+# Clover release helper - postinst
+# Applies the installed release identity to the system files.
 set -e
 
-EDITION_FILE=/usr/lib/clover/edition
-[ -f "$EDITION_FILE" ] || exit 0
-# shellcheck disable=SC1090
-. "$EDITION_FILE"
-
 if [ "$1" = "configure" ]; then
-    # apply-edition updates NAME, PRETTY_NAME, CLOVER_EDITION and /etc/clover/edition.
-    if [ -x /usr/lib/clover/apply-edition ]; then
-        /usr/lib/clover/apply-edition || true
+    if [ -x /usr/lib/clover/apply-release ]; then
+        /usr/lib/clover/apply-release || true
     fi
     # Server has no display manager: remove it from the Calamares sequence.
-    if [ "$EDITION" = "server" ] && [ -f /etc/calamares/settings.conf ]; then
+    if [ -r /etc/clover/edition ] && [ "$(cat /etc/clover/edition 2>/dev/null || true)" = "server" ] \
+        && [ -f /etc/calamares/settings.conf ]; then
         sed -i '/^[[:space:]]*- displaymanager$/d' /etc/calamares/settings.conf || true
     fi
 fi

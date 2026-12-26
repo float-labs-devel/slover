@@ -29,7 +29,10 @@
 │   ├── clover-archive-keyring/         # chave pública do repositório APT
 │   ├── clover-repo/                    # fonte APT assinada + pin 600
 │   ├── clover-apt-guard/               # hook APT que protege a base
-│   ├── clover-edition/                 # identidade da edição (os-release/lsb-release + /etc/clover/edition)
+│   ├── clover-edition/                 # auxiliar de release (apply-release/apply-edition)
+│   ├── clover-desktop-release/         # identidade Clover Desktop + pacotes do desktop
+│   ├── clover-summit-release/          # identidade Clover Summit (LTS) + LibreOffice Fresh
+│   ├── clover-server-release/          # identidade Clover Server + helpers de servidor
 │   └── clover-server/                  # clover-server (sysadmin/homelab/enterprise) e clover-server-install
 ├── repo/
 │   ├── clover-archive-keyring.gpg      # chave pública (privada no secret do GitHub)
@@ -76,6 +79,15 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 - `/usr/share/wayland-sessions/*.desktop`: o `preinst` desvia todas as sessões Wayland com `dpkg-divert --rename` para `*.clover-disabled`, então o SDDM oferece só o Plasma X11 (`plasmax11.desktop`, com `kwin-x11`). O `postrm` devolve os arquivos.
 - `/usr/lib/firefox-esr/distribution/policies.json`: pasta de favoritos **Work & Study** no Firefox ESR (Google, Gmail, Drive, Maps, Wikipedia, GitHub, Stack Overflow e YouTube), para qualquer país.
 - `/usr/share/themes/{Breath,Breath-Dark}` (GTK 3/2; os temas Clover, Clover-Dark, Raspberry, Raspberry-Dark, Pop e Pop-Dark foram removidos), `/usr/share/color-schemes/` (CloverBreath e CloverBreathDark com as cores originais de BreathLight/BreathDark, além de BreathLight, BreathDark e extras), `/usr/share/plasma/desktoptheme/` (breath*, CloverBreath*), `/usr/share/plasma/look-and-feel/` (org.manjaro.breath*, org.clover.breath*), `/usr/share/pixmaps/`, `/usr/share/icons/` (hicolor e os ícones do Clover dentro do breeze e do breeze-dark, via `dpkg-divert` no preinst; todos os `start-here*` (normais, `-symbolic` e tamanhos 16 a 96, inclusive 48) são links para `clover-logo.png`/`clover-logo.svg`). O tema de ícones Breeze colorido vem do pacote `breeze-icon-theme` (`kf6-breeze-icon-theme`) na lista de pacotes; o `postinst` atualiza o cache de ícones.
+
+### `clover-desktop-release`, `clover-summit-release`, `clover-server-release`
+
+Cada pacote de release identifica uma edição e conflita com os outros dois
+(apenas um por sistema). O pacote puxa os pacotes que a edição precisa,
+define `os-release`, `lsb-release`, `issue`, `motd`, GRUB, `/etc/clover-release`
+e `/etc/clover/edition` via `/usr/lib/clover/apply-release` e pode ser trocado
+com `clover-convert desktop|summit|server`. O `clover-server-release` permite
+migrar um servidor para desktop com `clover-convert desktop`.
 
 ### `clover-edition`
 

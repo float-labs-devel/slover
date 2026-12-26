@@ -1,0 +1,9 @@
+# Clover Summit release identity
+EDITION="summit"
+EDITION_NAME="Clover Summit"
+EDITION_KIND="LTS"
+PROFILE="summit"
+DISTRIB_ID="Clover"
+DESKTOP="1"
+SERVER="0"
+LTS="1"

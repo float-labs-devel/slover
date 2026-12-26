@@ -136,13 +136,21 @@ if [ "$CLOVER_DESKTOP" = "1" ]; then
     cp "$WORK_DIR"/pkgs/yogurt_*.deb "$CHROOT_DIR/tmp/"
     LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-magic_*.deb /tmp/yogurt_*.deb"
     LOCAL_PKGS="$LOCAL_PKGS clover-magic yogurt"
-    LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-ui_*.deb"
-    LOCAL_PKGS="$LOCAL_PKGS clover-ui"
+    LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-ui_*.deb /tmp/clover-apt-guard_*.deb /tmp/clover-desktop_*.deb"
+    LOCAL_PKGS="$LOCAL_PKGS clover-ui clover-apt-guard clover-desktop"
 fi
 if [ "$CLOVER_SERVER" = "1" ]; then
     LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-server_*.deb"
     LOCAL_PKGS="$LOCAL_PKGS clover-server"
 fi
+# Release package: the tag that identifies Desktop, Summit or Server.
+case "$CLOVER_EDITION" in
+    desktop|summit|server)
+        REL_PKG="clover-${CLOVER_EDITION}-release"
+        LOCAL_DEBS="$LOCAL_DEBS /tmp/${REL_PKG}_*.deb"
+        LOCAL_PKGS="$LOCAL_PKGS $REL_PKG"
+        ;;
+esac
 
 log "Instalando pacotes locais do Clover ($LOCAL_PKGS) via dpkg -i..."
 # --force-confnew: /etc/issue, /etc/issue.net, /etc/motd e /etc/lsb-release
@@ -163,6 +171,12 @@ for p in $LOCAL_PKGS; do
     in_chroot dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "install ok installed" \
         || die "Pacote local $p não ficou instalado corretamente."
 done
+# Live Netinstall: no release package, keep the live Netinstall identity.
+if [ "$CLOVER_EDITION" = "netinstall" ]; then
+    mkdir -p "$CHROOT_DIR/etc/clover"
+    printf 'netinstall\n' > "$CHROOT_DIR/etc/clover/edition"
+    in_chroot /usr/lib/clover/apply-release >/dev/null 2>&1 || true
+fi
 # Catalogo AppStream da Loja (Discover): so no Desktop/Summit.
 if [ "$CLOVER_DESKTOP" = "1" ]; then
     log "Baixando o catalogo AppStream da Loja (Discover)..."

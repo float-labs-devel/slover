@@ -1,0 +1,9 @@
+# Clover Desktop release identity
+EDITION="desktop"
+EDITION_NAME="Clover GNU/Linux"
+EDITION_KIND="Desktop"
+PROFILE="desktop"
+DISTRIB_ID="Clover"
+DESKTOP="1"
+SERVER="0"
+LTS="0"

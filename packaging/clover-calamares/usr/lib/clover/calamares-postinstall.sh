@@ -12,8 +12,19 @@ pkg_installed() {
 }
 
 # --- Edition ---
-EDITION=desktop
-[ -r /etc/clover/edition ] && EDITION="$(cat /etc/clover/edition 2>/dev/null || echo desktop)"
+# The release package is the tag that identifies the installed system.
+EDITION=""
+if pkg_installed clover-summit-release; then
+    EDITION=summit
+elif pkg_installed clover-desktop-release; then
+    EDITION=desktop
+elif pkg_installed clover-server-release; then
+    EDITION=server
+fi
+if [ -z "$EDITION" ]; then
+    EDITION=desktop
+    [ -r /etc/clover/edition ] && EDITION="$(cat /etc/clover/edition 2>/dev/null || echo desktop)"
+fi
 
 # Netinstall: derive the final edition from the packages the user selected.
 if [ "$EDITION" = "netinstall" ]; then
@@ -37,34 +48,38 @@ case "$EDITION" in
     *) EDITION_NAME="Clover GNU/Linux"; EDITION_KIND="Desktop" ;;
 esac
 
-# Update the per-edition identity package data, then apply it to os-release,
-# lsb-release and /etc/clover/edition.
+# Update the release marker, then apply the identity to os-release,
+# lsb-release, issue, motd, GRUB and /etc/clover-release.
 mkdir -p /etc/clover /usr/lib/clover
-cat > /usr/lib/clover/edition <<EOF
+printf '%s\n' "$EDITION" > /etc/clover/edition
+chmod 0644 /etc/clover/edition
+if [ -x /usr/lib/clover/apply-release ]; then
+    /usr/lib/clover/apply-release
+else
+    cat > /usr/lib/clover/edition <<EOF
 EDITION="$EDITION"
 EDITION_NAME="$EDITION_NAME"
 EDITION_KIND="$EDITION_KIND"
 EOF
-if [ -x /usr/lib/clover/apply-edition ]; then
-    /usr/lib/clover/apply-edition
-else
-    ver="$(sed -n 's/^VERSION="\(.*\)"$/\1/p' /usr/lib/os-release 2>/dev/null | head -1)"
-    [ -n "$ver" ] || ver="26.12"
-    for f in /etc/os-release /usr/lib/os-release; do
-        [ -f "$f" ] || continue
-        sed -i \
-            -e "s|^NAME=.*|NAME=\"$EDITION_NAME\"|" \
-            -e "s|^PRETTY_NAME=.*|PRETTY_NAME=\"$EDITION_NAME $ver\"|" \
-            -e "s|^CLOVER_EDITION=.*|CLOVER_EDITION=\"$EDITION_KIND\"|" "$f"
-        grep -q '^CLOVER_EDITION=' "$f" || printf 'CLOVER_EDITION="%s"\n' "$EDITION_KIND" >> "$f"
-    done
-    if [ -f /etc/lsb-release ]; then
-        sed -i \
-            -e "s|^DISTRIB_DESCRIPTION=.*|DISTRIB_DESCRIPTION=\"$EDITION_NAME $ver\"|" \
-            -e "s|^DISTRIB_ID=.*|DISTRIB_ID=$EDITION_NAME|" /etc/lsb-release
+    if [ -x /usr/lib/clover/apply-edition ]; then
+        /usr/lib/clover/apply-edition
+    else
+        ver="$(sed -n 's/^VERSION="\(.*\)"$/\1/p' /usr/lib/os-release 2>/dev/null | head -1)"
+        [ -n "$ver" ] || ver="26.12"
+        for f in /etc/os-release /usr/lib/os-release; do
+            [ -f "$f" ] || continue
+            sed -i \
+                -e "s|^NAME=.*|NAME=\"$EDITION_NAME\"|" \
+                -e "s|^PRETTY_NAME=.*|PRETTY_NAME=\"$EDITION_NAME $ver\"|" \
+                -e "s|^CLOVER_EDITION=.*|CLOVER_EDITION=\"$EDITION_KIND\"|" "$f"
+            grep -q '^CLOVER_EDITION=' "$f" || printf 'CLOVER_EDITION="%s"\n' "$EDITION_KIND" >> "$f"
+        done
+        if [ -f /etc/lsb-release ]; then
+            sed -i \
+                -e "s|^DISTRIB_DESCRIPTION=.*|DISTRIB_DESCRIPTION=\"$EDITION_NAME $ver\"|" \
+                -e "s|^DISTRIB_ID=.*|DISTRIB_ID=$EDITION_NAME|" /etc/lsb-release
+        fi
     fi
-    printf '%s\n' "$EDITION" > /etc/clover/edition
-    chmod 0644 /etc/clover/edition
 fi
 
 # --- Live system leftovers ---
