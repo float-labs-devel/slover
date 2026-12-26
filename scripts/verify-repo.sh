@@ -2537,8 +2537,10 @@ fi
 SITE_VER="$(sed -n 's/^CLOVER_VERSION="\(.*\)"$/\1/p' VERSION | head -n 1)"
 [ -n "$SITE_VER" ] || SITE_VER="dev"
 if [ -s site/index.html ] && [ -s site/assets/style.css ] && [ -s site/assets/site.js ] \
-    && [ -s site/assets/clover-logo.png ] && [ -s site/assets/screenshot-central.jpg ] \
-    && [ -s site/assets/screenshot-yogurt.jpg ] && [ -s site/assets/screenshot-writer.jpg ] \
+    && [ -s site/assets/clover-logo.png ] && [ -s site/assets/screenshot-central.png ] \
+    && [ -s site/assets/screenshot-yogurt.png ] && [ -s site/assets/screenshot-writer.png ] \
+    && [ -s site/assets/screenshot-tela-inicial.png ] && [ -s site/assets/screenshot-geral.png ] \
+    && [ -s site/assets/screenshot-dev.png ] && [ -s site/assets/screenshot-multimedia.png ] \
     && [ -s site/build.py ] && [ -s site/README.md ] && [ -s site/.github/workflows/pages.yml ] \
     && grep -q 'build.py' site/.github/workflows/pages.yml \
     && grep -q 'actions/deploy-pages' site/.github/workflows/pages.yml \
@@ -2567,14 +2569,16 @@ for iso in ('clover-amd64.iso', 'clover-summit-amd64.iso', 'clover-server-amd64.
 for name in ('SHA256SUMS-desktop', 'SHA256SUMS-summit', 'SHA256SUMS-server', 'SHA256SUMS-netinstall'):
     assert f'releases/latest/download/{name}' in html, name
 assert 'https://clover-devel.github.io/clover/debian' in html
-assert 'https://clover-devel.github.io/site/assets/screenshot-central.jpg' in html
+assert 'https://clover-devel.github.io/site/assets/screenshot-central.png' in html
 assert 'https://clover-devel.github.io/clover/apt.html' in html
 assert 'clover-devel.github.io/clover/clover-archive-keyring.gpg' in html
 assert 'https://github.com/clover-devel/clover/releases/latest/download/clover-amd64.iso' in html
 assert 'https://github.com/clover-devel/site' in html
 assert 'floatingskies' not in html
 assert 'clover-archive-keyring.gpg' in html and 'clover.list' in html and 'apt.html' in html
-for shot in ('assets/screenshot-central.jpg', 'assets/screenshot-yogurt.jpg', 'assets/screenshot-writer.jpg'):
+for shot in ('assets/screenshot-central.png', 'assets/screenshot-yogurt.png', 'assets/screenshot-writer.png',
+             'assets/screenshot-tela-inicial.png', 'assets/screenshot-geral.png',
+             'assets/screenshot-dev.png', 'assets/screenshot-multimedia.png'):
     assert shot in html, shot
 assert 'hero.jpg' not in html
 for reserved in ('debian', 'InRelease', 'SHA256SUMS', 'packages.manifest', 'backports.policy',
