@@ -44,6 +44,9 @@ case "$1" in
                     --add --divert "$f.debian" --rename "$f" >/dev/null 2>&1 || true
             fi
         done
+        # O elogind é dono de /etc/elogind/logind.conf. O Clover define
+        # teclas de energia, reinício e tampa; guarda o original como *.elogind.
+        divert_file /etc/elogind/logind.conf /etc/elogind/logind.conf.elogind
         for t in breeze breeze-dark; do
             for s in 16 22 24 32 48 64 96; do
                 divert_breeze "/usr/share/icons/$t/places/$s/start-here-kde.svg"

@@ -62,7 +62,7 @@ def run(cmd, capture=True):
 
 
 def ppd_running():
-    return subprocess.run(["pgrep", "-x", "power-profiles-daemon"],
+    return subprocess.run(["pgrep", "-f", "^/usr/libexec/power-profiles-daemon"],
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                           check=False).returncode == 0
 

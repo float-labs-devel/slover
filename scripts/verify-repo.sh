@@ -2842,7 +2842,9 @@ if grep -q '^HandlePowerKey=poweroff$' packaging/clover-base-config/etc/elogind/
     && grep -q '^HandleRebootKey=reboot$' packaging/clover-base-config/etc/elogind/logind.conf \
     && grep -q '^HandleSuspendKey=suspend$' packaging/clover-base-config/etc/elogind/logind.conf \
     && grep -q '^HandleLidSwitch=suspend$' packaging/clover-base-config/etc/elogind/logind.conf \
-    && grep -qx '/etc/elogind/logind.conf' packaging/clover-base-config/DEBIAN/conffiles \
+    && grep -q '/etc/elogind/logind.conf' packaging/clover-base-config/DEBIAN/preinst \
+    && grep -q '/etc/elogind/logind.conf.elogind' packaging/clover-base-config/DEBIAN/preinst \
+    && grep -q '/etc/elogind/logind.conf' packaging/clover-base-config/DEBIAN/postrm \
     && grep -q 'timeout 3 swapoff' packaging/clover-base-config/etc/init.d/zramswap \
     && grep -q 'timeout 3 modprobe -r zram' packaging/clover-base-config/etc/init.d/zramswap \
     && grep -q '^stop()' packaging/clover-base-config/etc/init.d/clover-shutdown \

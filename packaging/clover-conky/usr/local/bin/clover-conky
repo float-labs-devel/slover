@@ -234,7 +234,7 @@ def gui():
     try:
         import gi
         gi.require_version("Gtk", "3.0")
-        from gi.repository import Gtk
+        from gi.repository import GLib, Gtk
     except Exception:
         return print_list()
 
@@ -300,7 +300,7 @@ def gui():
                 col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
                 name = Gtk.Label()
                 mark = " *" if preset["id"] == active else ""
-                name.set_markup(f"<b>{Gtk.escape_markup(preset['title'])}{mark}</b>")
+                name.set_markup(f"<b>{GLib.markup_escape_text(preset['title'])}{mark}</b>")
                 name.set_xalign(0)
                 col.pack_start(name, False, False, 0)
                 desc = Gtk.Label(label=preset["desc"] or preset["id"])
