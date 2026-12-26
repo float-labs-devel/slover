@@ -21,6 +21,27 @@
 # ---------------------------------------------------------------------------
 set -u
 
+lang_is_pt() {
+    local cfg="${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/clover/language"
+    local lang="${CLOVER_LANG:-}" name value
+    [ -n "$lang" ] || lang="$(cat "$cfg" 2>/dev/null || true)"
+    if [ -z "$lang" ]; then
+        for name in LANGUAGE LC_ALL LC_MESSAGES LANG; do
+            value="${!name:-}"
+            [ -n "$value" ] || continue
+            value="${value%%:*}"
+            case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" in
+                c|posix|c.utf-8|c.utf8) continue ;;
+                *) lang="$value"; break ;;
+            esac
+        done
+    fi
+    case "$(printf '%s' "$lang" | tr '[:upper:]' '[:lower:]')" in
+        pt*) return 0 ;;
+    esac
+    return 1
+}
+
 TEXT=0
 [ "${1:-}" = "--text" ] && TEXT=1
 
@@ -457,11 +478,227 @@ fi
 
 # --- Output ---
 OUT="$(sanitize "$OUT")"
-RESUMO="Clover Doctor - FAILURES: $FAILS | WARNINGS: $WARNS (sanitized report)"
+if lang_is_pt && command -v python3 >/dev/null 2>&1; then
+    OUT="$(CLOVER_DOCTOR_TEXT="$OUT" python3 - <<'PY'
+import os
+import re
+
+rules = [
+    (r"^Clover version: (.+) \(series (.+)\)\.$", r"Versao do Clover: \1 (serie \2)."),
+    (r"^Clover os-release \((.+)\) is older than the installed packages \((.+)\) \(run: sudo clover-update or sudo clover-migrate\)\.$",
+     r"O os-release do Clover (\1) e mais antigo que os pacotes instalados (\2) (rode: sudo clover-update ou sudo clover-migrate)."),
+    (r"^clover-base-config \((.+)\) is older than os-release \((.+)\) \(run: sudo clover-migrate\)\.$",
+     r"O clover-base-config (\1) e mais antigo que o os-release (\2) (rode: sudo clover-migrate)."),
+    (r"^Clover version: (.+?)(?: \(build (.+)\))?\.$", r"Versao do Clover: \1\2."),
+    (r"^Could not detect the Clover version \(/etc/os-release\) \(reinstall clover-base-config\)\.$",
+     r"Nao foi possivel detectar a versao do Clover (/etc/os-release) (reinstale o clover-base-config)."),
+    (r"^System typography and new-user defaults: fontconfig hintslight/rgb, GTK 96 DPI and Qt forceFontDPI=96\.$",
+     r"Tipografia do sistema e padroes de usuario novo: fontconfig hintslight/rgb, GTK 96 DPI e Qt forceFontDPI=96."),
+    (r"^Typography/hinting/DPI differs between Qt, GTK or fontconfig \(run: clover-typography-sync or sudo clover-migrate\)\.$",
+     r"Tipografia/hinting/DPI difere entre Qt, GTK ou fontconfig (rode: clover-typography-sync ou sudo clover-migrate)."),
+    (r"^Active user profile has no ~/\.config/kdeglobals \(run clover-desktop-sync or sudo clover-migrate\)\.$",
+     r"O perfil do usuario ativo nao tem ~/.config/kdeglobals (rode clover-desktop-sync ou sudo clover-migrate)."),
+    (r"^Active user profile missing typography keys:(.*) \(run clover-desktop-sync or sudo clover-migrate\)\.$",
+     r"Faltam chaves de tipografia no perfil do usuario ativo:\1 (rode clover-desktop-sync ou sudo clover-migrate)."),
+    (r"^Active user profile aligned: Qt forceFontDPI=96, hintslight and RGB \(font preferences preserved\)\.$",
+     r"Perfil do usuario ativo alinhado: Qt forceFontDPI=96, hintslight e RGB (preferencias de fonte preservadas)."),
+    (r"^Active user profile has custom typography \(DPI=(.*), hinting=(.*), subpixel=(.*)\); preferences preserved \(run clover-typography-sync to apply the Clover defaults\)\.$",
+     r"O perfil do usuario ativo usa tipografia propria (DPI=\1, hinting=\2, subpixel=\3); preferencias preservadas (rode clover-typography-sync para aplicar os padroes do Clover)."),
+    (r"^Konsole: Clover profile with 7px internal margin and low-contrast scheme\.$",
+     r"Konsole: perfil Clover com margem interna de 7px e esquema de baixo contraste."),
+    (r"^Konsole profile/scheme missing in /usr/share/konsole \(reinstall clover-base-config\)\.$",
+     r"Perfil ou esquema do Konsole ausente em /usr/share/konsole (reinstale o clover-base-config)."),
+    (r"^Panel has (\d+) Kickoff launchers \(remove the duplicates in Plasma\)\.$",
+     r"O painel tem \1 lancadores Kickoff (remova os duplicados no Plasma)."),
+    (r"^Plasma panel without duplicate launchers \(single Kickoff\)\.$",
+     r"Painel do Plasma sem lancadores duplicados (um Kickoff)."),
+    (r"^Panel in the standard Plasma 6 layout \(no custom appletsrc\)\.$",
+     r"Painel no layout padrao do Plasma 6 (sem appletsrc personalizado)."),
+    (r"^Tool available: (.+)\.$", r"Ferramenta disponivel: \1."),
+    (r"^Tool missing: (.+) \(reinstall clover-magic\)\.$", r"Ferramenta ausente: \1 (reinstale o clover-magic)."),
+    (r"^Newer kernel installed \((.+)\), running (.+) \(reboot to use it\)\.$",
+     r"Kernel mais novo instalado (\1), em uso \2 (reinicie para usa-lo)."),
+    (r"^Kernel: running (.+) is the newest installed kernel\.$", r"Kernel: o \1 em uso e o mais novo instalado."),
+    (r"^Window manager: kwin-x11 installed \(Plasma X11\)\.$", r"Gerenciador de janelas: kwin-x11 instalado (Plasma X11)."),
+    (r"^kwin-x11 is not installed: Plasma X11 has no title bars \(install kwin-x11\)\.$",
+     r"O kwin-x11 nao esta instalado: o Plasma X11 fica sem barras de titulo (instale kwin-x11)."),
+    (r"^SDDM: Plasma X11 session \(plasmax11\) available\.$", r"SDDM: sessao Plasma X11 (plasmax11) disponivel."),
+    (r"^Plasma X11 session file missing \(/usr/share/xsessions/plasmax11\.desktop\) \(reinstall clover-base-config\)\.$",
+     r"Arquivo da sessao Plasma X11 ausente (/usr/share/xsessions/plasmax11.desktop) (reinstale o clover-base-config)."),
+    (r"^SDDM: Wayland sessions removed; only X11 \(kwin-x11\) is offered\.$",
+     r"SDDM: sessoes Wayland removidas; so o X11 (kwin-x11) aparece."),
+    (r"^SDDM still lists (\d+) Wayland session\(s\) \(reinstall clover-base-config\)\.$",
+     r"O SDDM ainda lista \1 sessao(oes) Wayland (reinstale o clover-base-config)."),
+    (r"^Free init package installed: (.+)$", r"Pacote de init livre instalado: \1"),
+    (r"^Free space in Live overlay: (.+) \(recommended: 1 GiB or more; run sudo apt clean\)\.$",
+     r"Espaco livre no overlay Live: \1 (recomendado: 1 GiB ou mais; rode sudo apt clean)."),
+    (r"^Free space in Live overlay \(temporary\): (.+)\.$", r"Espaco livre no overlay Live (temporario): \1."),
+    (r"^Low free space on /: (.+) \(minimum recommended: 1 GiB; free space: run sudo apt clean\)\.$",
+     r"Pouco espaco livre em /: \1 (minimo recomendado: 1 GiB; para liberar: rode sudo apt clean)."),
+    (r"^Free space on /: (.+) \(recommended: 3 GiB or more; free space: run sudo apt clean\)\.$",
+     r"Espaco livre em /: \1 (recomendado: 3 GiB ou mais; para liberar: rode sudo apt clean)."),
+    (r"^Free space on /: (.+)\.$", r"Espaco livre em /: \1."),
+    (r"^Could not read disk space \(run: df -h\)\.$", r"Nao foi possivel ler o espaco em disco (rode: df -h)."),
+    (r"^APT has an insecure repository \(trusted=yes/AllowInsecure\) \(remove trusted=yes from /etc/apt/sources\.list\.d\)\.$",
+     r"O APT tem um repositorio inseguro (trusted=yes/AllowInsecure) (remova trusted=yes de /etc/apt/sources.list.d)."),
+    (r"^APT: no insecure repository\.$", r"APT: nenhum repositorio inseguro."),
+    (r"^No APT source list found \(reinstall clover-repo\)\.$", r"Nenhuma lista de fontes APT encontrada (reinstale o clover-repo)."),
+    (r"^Clover repository uses the official address \(clover-devel\.github\.io/clover/debian\)\.$",
+     r"O repositorio do Clover usa o endereco oficial (clover-devel.github.io/clover/debian)."),
+    (r"^Clover repository list missing or wrong \(/etc/apt/sources\.list\.d/clover\.list\) \(run the 'Clover repository' action or clover-update\)\.$",
+     r"Lista do repositorio do Clover ausente ou errada (/etc/apt/sources.list.d/clover.list) (use a acao 'Repositorio do Clover' ou clover-update)."),
+    (r"^APT: signature keyrings present\.$", r"APT: chaveiros de assinatura presentes."),
+    (r"^APT: no signature keyring found \(reinstall clover-archive-keyring\)\.$",
+     r"APT: nenhum chaveiro de assinatura encontrado (reinstale o clover-archive-keyring)."),
+    (r"^APT: dependencies consistent \(apt-get check\)\.$", r"APT: dependencias consistentes (apt-get check)."),
+    (r"^APT: 'apt-get check' found problems \(run: sudo apt --fix-broken install\)\.$",
+     r"APT: o 'apt-get check' encontrou problemas (rode: sudo apt --fix-broken install)."),
+    (r"^APT: packages configured \(dpkg --audit clean; full check with root\)\.$",
+     r"APT: pacotes configurados (dpkg --audit limpo; verificacao completa com root)."),
+    (r"^APT: dpkg --audit found problems \(run: sudo apt --fix-broken install\)\.$",
+     r"APT: o dpkg --audit encontrou problemas (rode: sudo apt --fix-broken install)."),
+    (r"^Backports pinned at 100 \(opt-in\)\.$", r"Backports fixados em 100 (opcionais)."),
+    (r"^Backports pin \(priority 100\) not found \(install clover-repo\)\.$",
+     r"Pin dos backports (prioridade 100) nao encontrado (instale o clover-repo)."),
+    (r"^Clover repository pinned at 600\.$", r"Repositorio do Clover fixado em 600."),
+    (r"^Clover repository pin \(priority 600\) not found \(install clover-repo\)\.$",
+     r"Pin do repositorio do Clover (prioridade 600) nao encontrado (instale o clover-repo)."),
+    (r"^zram active as swap \((.+) total\)\.$", r"zram ativo como swap (total de \1)."),
+    (r"^Swap active now; zram is stopped \(RAM may be enough\)\.$", r"Swap ativo agora; o zram esta parado (a RAM pode bastar)."),
+    (r"^No swap active \(zram stopped\) \(run: sudo /etc/init\.d/zramswap start\)$",
+     r"Nenhum swap ativo (zram parado) (rode: sudo /etc/init.d/zramswap start)"),
+    (r"^Service /etc/init\.d/zramswap not found \(reinstall clover-base-config\)\.$",
+     r"Servico /etc/init.d/zramswap nao encontrado (reinstale o clover-base-config)."),
+    (r"^DRM/GPU: /dev/dri present \((.*)\)\.$", r"DRM/GPU: /dev/dri presente (\1)."),
+    (r"^DRM/GPU: /dev/dri missing \(VM without acceleration or video driver not loaded; check the video driver in Central Clover > Hardware\)\.$",
+     r"DRM/GPU: /dev/dri ausente (VM sem aceleracao ou driver de video nao carregado; confira o driver de video em Central Clover > Hardware)."),
+    (r"^GPU: (.+)$", r"GPU: \1"),
+    (r"^NVIDIA GPU with nvidia-driver installed\.$", r"GPU NVIDIA com nvidia-driver instalado."),
+    (r"^NVIDIA GPU found, but nvidia-driver is not installed \(open Central Clover > Hardware > Drivers NVIDIA\)\.$",
+     r"GPU NVIDIA encontrada, mas o nvidia-driver nao esta instalado (abra Central Clover > Hardware > Drivers NVIDIA)."),
+    (r"^lspci not found \(install pciutils\)\.$", r"lspci nao encontrado (instale pciutils)."),
+    (r"^snapd installed \(Clover must not have snap\) \(remove snapd: sudo apt purge snapd\)\.$",
+     r"snapd instalado (o Clover nao deve ter snap) (remova: sudo apt purge snapd)."),
+    (r"^snapd absent \(correct\)\.$", r"snapd ausente (correto)."),
+    (r"^Telemetry/PIM packages found: (.+) \(remove them with sudo apt purge\)\.$",
+     r"Pacotes de telemetria/PIM encontrados: \1 (remova com sudo apt purge)."),
+    (r"^No known PIM suite/telemetry installed\.$", r"Nenhuma suite PIM ou telemetria conhecida instalada."),
+    (r"^Baloo \(file indexing\) off\.$", r"Baloo (indexacao de arquivos) desligado."),
+    (r"^Baloo may be indexing files \(disable indexing in System Settings > Search or use ~/\.config/baloofilerc\)\.$",
+     r"O Baloo pode estar indexando arquivos (desligue a indexacao em Configuracoes do Sistema > Busca ou use ~/.config/baloofilerc)."),
+    (r"^GTK 3 theme Breeze installed \(GTK apps follow KDE Breeze\)\.$",
+     r"Tema GTK 3 Breeze instalado (apps GTK seguem o Breeze do KDE)."),
+    (r"^GTK 3 theme Breeze not found \(install breeze-gtk-theme\)\.$",
+     r"Tema GTK 3 Breeze nao encontrado (instale breeze-gtk-theme)."),
+    (r"^Icons: Breeze and Breeze Dark themes installed \(system icon theme\)\.$",
+     r"Icones: temas Breeze e Breeze Dark instalados (tema de icones do sistema)."),
+    (r"^Breeze icon theme missing \(/usr/share/icons/breeze/index\.theme\) \(install breeze-icon-theme\)\.$",
+     r"Tema de icones Breeze ausente (/usr/share/icons/breeze/index.theme) (instale breeze-icon-theme)."),
+    (r"^Store: Yogurt installed \((.+)\) - Clover Store default \(APT, \.deb, Flatpak and updates\)\.$",
+     r"Loja: Yogurt instalado (\1) - Loja do Clover padrao (APT, .deb, Flatpak e atualizacoes)."),
+    (r"^Store: yogurt is not installed \(install yogurt or open Central Clover > Software > Clover Store\)\.$",
+     r"Loja: o yogurt nao esta instalado (instale yogurt ou abra Central Clover > Software > Loja do Clover)."),
+    (r"^Store: KDE Discover present as optional legacy fallback \((.+)\)\.$",
+     r"Loja: KDE Discover presente como alternativa legada opcional (\1)."),
+    (r"^App catalog: AppStream data present with org\.devuan\.devuan \(app icons and Discover legacy\)\.$",
+     r"Catalogo de apps: dados AppStream presentes com org.devuan.devuan (icones dos apps e Discover legado)."),
+    (r"^App catalog missing: app icons and Discover legacy may miss data \(run: sudo clover-store-catalog\)\.$",
+     r"Catalogo de apps ausente: os icones e o Discover legado podem ficar sem dados (rode: sudo clover-store-catalog)."),
+    (r"^Service (.+) enabled at boot\.$", r"Servico \1 habilitado no boot."),
+    (r"^Service (.+) is not enabled at boot \(run: sudo update-rc\.d (.+) defaults\)\.$",
+     r"Servico \1 nao esta habilitado no boot (rode: sudo update-rc.d \2 defaults)."),
+    (r"^Service (.+) not found in /etc/init\.d \(reinstall the package that provides (.+)\)\.$",
+     r"Servico \1 nao encontrado em /etc/init.d (reinstale o pacote que fornece \2)."),
+    (r"^SDDM \(Breeze\) with readable background: (.+)\.$", r"SDDM (Breeze) com fundo legivel: \1."),
+    (r"^SDDM background missing or unreadable \((.+)\) \(run: sudo clover-wallpaper-sync\)$",
+     r"Fundo do SDDM ausente ou ilegivel (\1) (rode: sudo clover-wallpaper-sync)"),
+    (r"^SDDM Breeze theme has no configuration in (.+) \(run: sudo clover-wallpaper-sync\)\.$",
+     r"O tema Breeze do SDDM nao tem configuracao em \1 (rode: sudo clover-wallpaper-sync)."),
+    (r"^Wallpapers installed: (\d+) Clover images \+ Coast of Emerald \(default\) in the Clover Breath pack\.$",
+     r"Wallpapers instalados: \1 imagens do Clover + Coast of Emerald (padrao) no pack Clover Breath."),
+    (r"^Clover wallpapers incomplete \((\d+) found; reinstall clover-base-config\)\.$",
+     r"Wallpapers do Clover incompletos (\1 encontrados; reinstale o clover-base-config)."),
+    (r"^APT safety guard active: systemd/snap installs and base removal are blocked \(clover-apt-guard\)\.$",
+     r"Guarda do APT ativa: instalacoes de systemd/snap e remocao da base estao bloqueadas (clover-apt-guard)."),
+    (r"^APT safety guard missing: systemd/snap and base removal are not blocked \(run: sudo apt install --reinstall clover-apt-guard\)\.$",
+     r"Guarda do APT ausente: systemd/snap e remocao da base nao estao bloqueados (rode: sudo apt install --reinstall clover-apt-guard)."),
+    (r"^Shell safety guard active: rm -rf /, dd/mkfs on disks and recursive chmod/chown are blocked\.$",
+     r"Guarda do shell ativa: rm -rf /, dd/mkfs em discos e chmod/chown recursivos estao bloqueados."),
+    (r"^Shell safety guard missing: rm -rf / and dd to disks are not blocked \(run: sudo apt install --reinstall clover-apt-guard\)\.$",
+     r"Guarda do shell ausente: rm -rf / e dd em discos nao estao bloqueados (rode: sudo apt install --reinstall clover-apt-guard)."),
+    (r"^Package elogind installed \(session, lock and power without systemd\)\.$",
+     r"Pacote elogind instalado (sessao, bloqueio e energia sem systemd)."),
+    (r"^elogind is not installed: session/lock/suspend depend on it \(install elogind\)\.$",
+     r"O elogind nao esta instalado: sessao, bloqueio e suspensao dependem dele (instale elogind)."),
+    (r"^elogind running \(loginctl available to suspend/hibernate\)\.$",
+     r"elogind em execucao (loginctl disponivel para suspender/hibernar)."),
+    (r"^elogind is enabled at boot but not running \(check /etc/machine-id and run: sudo /etc/init\.d/elogind start\)\.$",
+     r"O elogind esta habilitado no boot mas nao esta rodando (confira /etc/machine-id e rode: sudo /etc/init.d/elogind start)."),
+    (r"^elogind is not running and not enabled at boot \(run: sudo update-rc\.d elogind defaults && sudo /etc/init\.d/elogind start\)\.$",
+     r"O elogind nao esta rodando nem habilitado no boot (rode: sudo update-rc.d elogind defaults && sudo /etc/init.d/elogind start)."),
+    (r"^Audio active: PipeWire and WirePlumber running\.$", r"Audio ativo: PipeWire e WirePlumber em execucao."),
+    (r"^PipeWire/WirePlumber are not running \(run: sudo /etc/init\.d/pipewire start or log in again\)\.$",
+     r"PipeWire/WirePlumber nao estao rodando (rode: sudo /etc/init.d/pipewire start ou entre de novo na sessao)."),
+    (r"^loginctl available \(elogind\) for session, lock and power\.$",
+     r"loginctl disponivel (elogind) para sessao, bloqueio e energia."),
+    (r"^loginctl not found \(install elogind\)\.$", r"loginctl nao encontrado (instale elogind)."),
+    (r"^D-Bus active in the session \(notifications, OSD and power\)\.$",
+     r"D-Bus ativo na sessao (notificacoes, OSD e energia)."),
+    (r"^D-Bus does not seem to be running \(notifications/OSD may fail; run: sudo /etc/init\.d/dbus start\)\.$",
+     r"O D-Bus parece nao estar rodando (notificacoes/OSD podem falhar; rode: sudo /etc/init.d/dbus start)."),
+    (r"^PAM with pam_elogind \(session and lock without systemd\)\.$",
+     r"PAM com pam_elogind (sessao e bloqueio sem systemd)."),
+    (r"^pam_elogind not found in /etc/pam\.d \(install libpam-elogind\)\.$",
+     r"pam_elogind nao encontrado em /etc/pam.d (instale libpam-elogind)."),
+    (r"^Screen lock and power installed \(kde-config-screenlocker and powerdevil via elogind\)\.$",
+     r"Bloqueio de tela e energia instalados (kde-config-screenlocker e powerdevil via elogind)."),
+    (r"^kde-config-screenlocker or powerdevil missing \(lock/power/OSD; install kde-config-screenlocker powerdevil\)\.$",
+     r"kde-config-screenlocker ou powerdevil ausente (bloqueio/energia/OSD; instale kde-config-screenlocker powerdevil)."),
+    (r"^Init: SysVinit \(PID 1 = (.+)\)$", r"Init: SysVinit (PID 1 = \1)"),
+    (r"^Init: runit \(PID 1 = (.+)\)$", r"Init: runit (PID 1 = \1)"),
+    (r"^PID 1 is systemd! Clover uses SysVinit \(runit optional\) and never requires systemd \(install sysvinit-core and remove systemd\)\.$",
+     r"O PID 1 e o systemd! O Clover usa SysVinit (runit opcional) e nunca exige systemd (instale sysvinit-core e remova o systemd)."),
+    (r"^Unexpected PID 1: (.+) \(run: clover-init status\)$", r"PID 1 inesperado: \1 (rode: clover-init status)"),
+    (r"^No free init package installed \(install sysvinit-core or runit-init\)\.$",
+     r"Nenhum pacote de init livre instalado (instale sysvinit-core ou runit-init)."),
+    (r"^Package systemd installed \(remove the systemd package: sudo apt purge systemd\)\.$",
+     r"Pacote systemd instalado (remova o pacote systemd: sudo apt purge systemd)."),
+    (r"^Package systemd absent \(correct\)\.$", r"Pacote systemd ausente (correto)."),
+    (r"^No swap active right now \(install zramswap or enable a swap file\)\.$",
+     r"Nenhum swap ativo agora (instale o zramswap ou ative um arquivo de swap)."),
+    (r"^Video driver in use: (.+)$", r"Driver de video em uso: \1"),
+    (r"^No video driver in use \(install the GPU driver in Central Clover > Hardware\)\.$",
+     r"Nenhum driver de video em uso (instale o driver da GPU em Central Clover > Hardware)."),
+]
+compiled = [(re.compile(p), r) for p, r in rules]
+
+out = []
+for line in os.environ.get("CLOVER_DOCTOR_TEXT", "").splitlines():
+    m = re.match(r"^(\[ (?:OK|WARN|FAIL) \]\s+)(.*)$", line)
+    if not m:
+        out.append(line)
+        continue
+    prefix, body = m.groups()
+    for rx, repl in compiled:
+        if rx.match(body):
+            body = rx.sub(repl, body)
+            break
+    out.append(prefix + body)
+print("\n".join(out))
+PY
+)"
+fi
+if lang_is_pt; then
+    RESUMO="Clover Doctor - FALHAS: $FAILS | AVISOS: $WARNS (relatorio sanitizado)"
+    TIP="Dica: os logs da Central Clover ficam em /var/log/clover/central-clover.log"
+else
+    RESUMO="Clover Doctor - FAILURES: $FAILS | WARNINGS: $WARNS (sanitized report)"
+    TIP="Tip: Control Center logs are in /var/log/clover/central-clover.log"
+fi
 FULL="$RESUMO
 ──────────────────────────────────────────────────────────────
 $OUT
-Tip: Control Center logs are in /var/log/clover/central-clover.log
+$TIP
 Init: clover-init status | list | set sysvinit|runit"
 
 SELF_DIR="$(dirname "$(readlink -f "$0" 2>/dev/null || printf '%s' "$0")")"

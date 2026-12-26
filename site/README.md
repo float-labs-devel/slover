@@ -1,4 +1,4 @@
-# Clover GNU/Linux — site oficial (repositório separado)
+# Clover GNU/Linux: site oficial (repositório separado)
 
 Site estático da distro Clover GNU/Linux, mantido no repositório separado
 `clover-devel/site` e publicado em:
@@ -12,11 +12,14 @@ O repositório APT assinado fica na branch `gh-pages` de `clover-devel/clover`:
 
 ## Conteúdo
 
-- `index.html` — página inicial (versão `{{CLOVER_VERSION}}` e total de pacotes
-  `{{REPO_PACKAGE_COUNT}}` são substituídos no build).
-- `assets/` — CSS, JS, logo, capturas e papéis de parede usados pelo site.
-- `build.py` — gera `public/` com os placeholders preenchidos e copia `assets/`.
-- `.github/workflows/pages.yml` — busca `VERSION` em `clover-devel/clover` e o
+- `index.html`: página inicial em português. A versão `{{CLOVER_VERSION}}` e o
+  total de pacotes `{{REPO_PACKAGE_COUNT}}` são substituídos no build.
+- `en/index.html`: página inicial em inglês, com o mesmo conteúdo e o seletor
+  de idioma.
+- `assets/`: CSS, JS, logo, capturas e papéis de parede usados pelo site.
+- `build.py`: gera `public/index.html` e `public/en/index.html` com os
+  placeholders preenchidos e copia `assets/`.
+- `.github/workflows/pages.yml`: busca `VERSION` em `clover-devel/clover` e o
   total de pacotes em `packages.manifest` do repositório APT, roda `build.py` e
   publica no GitHub Pages.
 

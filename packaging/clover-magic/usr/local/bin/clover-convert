@@ -4,6 +4,28 @@
 # Usage: clover-convert desktop|summit [--dry-run]
 set -u
 
+lang_is_pt() {
+    local cfg="${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/clover/language"
+    local lang="${CLOVER_LANG:-}" name value
+    [ -n "$lang" ] || lang="$(cat "$cfg" 2>/dev/null || true)"
+    if [ -z "$lang" ]; then
+        for name in LANGUAGE LC_ALL LC_MESSAGES LANG; do
+            value="${!name:-}"
+            [ -n "$value" ] || continue
+            value="${value%%:*}"
+            case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" in
+                c|posix|c.utf-8|c.utf8) continue ;;
+                *) lang="$value"; break ;;
+            esac
+        done
+    fi
+    case "$(printf '%s' "$lang" | tr '[:upper:]' '[:lower:]')" in
+        pt*) return 0 ;;
+    esac
+    return 1
+}
+t() { if lang_is_pt; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }
+
 MODE="convert"
 DRY=0
 TARGET=""
@@ -12,22 +34,31 @@ for arg in "$@"; do
         --dry-run) DRY=1 ;;
         -h|--help) MODE="help" ;;
         desktop|summit) TARGET="$arg" ;;
-        *) echo "ERRO: opcao desconhecida: $arg" >&2; exit 2 ;;
+        *) t "ERROR: unknown option: $arg" "ERRO: opcao desconhecida: $arg" >&2; exit 2 ;;
     esac
 done
 
 if [ "$MODE" = "help" ]; then
-    cat <<'EOF'
+    if lang_is_pt; then
+        cat <<'EOF'
+clover-convert - converte entre Clover Desktop e Clover Summit
+  clover-convert desktop   converte o sistema atual para o Clover Desktop
+  clover-convert summit    converte o sistema atual para o Clover Summit
+  --dry-run                mostra os comandos, sem executar
+EOF
+    else
+        cat <<'EOF'
 clover-convert - convert between Clover Desktop and Clover Summit
   clover-convert desktop   convert the current system to Clover Desktop
   clover-convert summit    convert the current system to Clover Summit
   --dry-run                show the commands without running them
 EOF
+    fi
     exit 0
 fi
 
 if [ -z "$TARGET" ]; then
-    echo "ERRO: informe 'desktop' ou 'summit'." >&2
+    t "ERROR: give 'desktop' or 'summit'." "ERRO: informe 'desktop' ou 'summit'." >&2
     exit 2
 fi
 
@@ -37,7 +68,7 @@ if [ "$(id -u)" -ne 0 ] && [ "$DRY" -eq 0 ]; then
     elif command -v pkexec >/dev/null 2>&1; then
         exec pkexec env CLOVER_TARGET="$TARGET" /usr/local/bin/clover-convert "$TARGET"
     else
-        echo "ERRO: execute como root." >&2
+        t "ERROR: run as root." "ERRO: execute como root." >&2
         exit 1
     fi
 fi
@@ -52,7 +83,7 @@ if [ -r /etc/clover/edition ]; then
 fi
 
 if [ "$CURRENT" = "$TARGET" ]; then
-    echo "O sistema ja esta na edicao $TARGET. Nada a fazer."
+    t "The system is already the $TARGET edition. Nothing to do." "O sistema ja esta na edicao $TARGET. Nada a fazer."
     exit 0
 fi
 
@@ -61,11 +92,11 @@ run() {
         echo "+ $*"
     else
         echo "==> $*"
-        bash -c "$*" || { echo "ERRO: falhou: $*" >&2; exit 1; }
+        bash -c "$*" || { echo "$(t "ERROR: failed: $*" "ERRO: falhou: $*")" >&2; exit 1; }
     fi
 }
 
-echo "==> Convertendo Clover $CURRENT -> $TARGET"
+echo "==> $(t "Converting Clover $CURRENT -> $TARGET" "Convertendo Clover $CURRENT -> $TARGET")"
 
 # Backup de /etc antes de converter.
 if [ "$DRY" -eq 0 ]; then
@@ -88,7 +119,7 @@ case "$TARGET" in
         ;;
 esac
 
-ver="$(sed -n 's/^VERSION=\"\(.*\)\"$/\1/p' /usr/lib/os-release 2>/dev/null | head -1)"
+ver="$(sed -n 's/^VERSION="\(.*\)"$/\1/p' /usr/lib/os-release 2>/dev/null | head -1)"
 [ -n "$ver" ] || ver="26.12"
 for f in /etc/os-release /usr/lib/os-release; do
     [ -f "$f" ] || continue
@@ -123,5 +154,5 @@ fi
 run "apt-get full-upgrade -y"
 run "update-grub"
 
-echo "Conversao concluida: $CURRENT -> $TARGET. Reinicie para aplicar o kernel."
+echo "$(t "Conversion complete: $CURRENT -> $TARGET. Reboot to apply the kernel." "Conversao concluida: $CURRENT -> $TARGET. Reinicie para aplicar o kernel.")"
 exit 0

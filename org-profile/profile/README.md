@@ -4,7 +4,7 @@
 
 # Clover GNU/Linux
 
-**Uma distro GNU/Linux leve, estável e livre do systemd — feita para durar no seu computador.**
+**Uma distro GNU/Linux leve, estável e livre do systemd, feita para durar no seu computador.**
 
 [![Base](https://img.shields.io/badge/base-Devuan%20Excalibur-2f7d3a)](https://www.devuan.org/)
 [![Init](https://img.shields.io/badge/init-SysVinit%20(runit%20opcional)-1f6f9e)](https://github.com/clover-devel/clover)
@@ -23,7 +23,7 @@
 
 O Clover existe para quem quer usar o computador no dia a dia sem brigar com o sistema. Ele parte do **Devuan Excalibur estável** (base Debian 13, sem `systemd`) e entrega uma experiência pronta: **KDE Plasma 6 em X11**, **SysVinit** (com `runit` opcional), `apt` e os repositórios do Devuan a funcionar como esperado, sem `snap`, sem telemetria e sem pacotes que ninguém pediu.
 
-A ideia não é reescrever o Linux nem inventar modas: é montar uma base **limpa, previsível e auditável**, com as ferramentas práticas que costumam faltar na primeira hora — e que roda bem em PCs de 10 a 15 anos, notebooks modestos e máquinas atuais.
+A ideia não é reescrever o Linux nem inventar modas: é montar uma base **limpa, previsível e auditável**, com as ferramentas práticas que costumam faltar na primeira hora, e que roda bem em PCs de 10 a 15 anos, notebooks modestos e máquinas atuais.
 
 ## Objetivo
 

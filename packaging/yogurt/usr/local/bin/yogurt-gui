@@ -1347,7 +1347,7 @@ def run_gui(initial_search=None):
         return {"view_stack": view_stack, "tree": tree, "store": store, "flow": flow, "packages": {}}
 
     # ---- window / header ----
-    win = Gtk.Window(title=f"{APP_NAME} — {ctext('Package Manager', 'Gerenciador de Pacotes')}")
+    win = Gtk.Window(title=f"{APP_NAME} - {ctext('Package Manager', 'Gerenciador de Pacotes')}")
     try:
         win.set_icon_name("yogurt")
         try:

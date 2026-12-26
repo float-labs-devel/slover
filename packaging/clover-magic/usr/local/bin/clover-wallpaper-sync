@@ -13,6 +13,28 @@
 # ---------------------------------------------------------------------------
 set -u
 
+lang_is_pt() {
+    local cfg="${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/clover/language"
+    local lang="${CLOVER_LANG:-}" name value
+    [ -n "$lang" ] || lang="$(cat "$cfg" 2>/dev/null || true)"
+    if [ -z "$lang" ]; then
+        for name in LANGUAGE LC_ALL LC_MESSAGES LANG; do
+            value="${!name:-}"
+            [ -n "$value" ] || continue
+            value="${value%%:*}"
+            case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" in
+                c|posix|c.utf-8|c.utf8) continue ;;
+                *) lang="$value"; break ;;
+            esac
+        done
+    fi
+    case "$(printf '%s' "$lang" | tr '[:upper:]' '[:lower:]')" in
+        pt*) return 0 ;;
+    esac
+    return 1
+}
+t() { if lang_is_pt; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }
+
 DRY=0
 IMAGE=""
 while [ $# -gt 0 ]; do
@@ -20,13 +42,14 @@ while [ $# -gt 0 ]; do
         --dry-run) DRY=1; shift ;;
         --file)
             if [ $# -lt 2 ] || [ -z "${2:-}" ]; then
-                echo "ERRO: --file precisa do caminho de uma imagem." >&2
+                t "ERROR: --file needs an image path." "ERRO: --file precisa do caminho de uma imagem." >&2
                 exit 2
             fi
             IMAGE="$2"; shift 2 ;;
         --file=*) IMAGE="${1#--file=}"; shift ;;
         -h|--help)
-            cat <<'EOF'
+            if lang_is_pt; then
+                cat <<'EOF'
 clover-wallpaper-sync - usa o wallpaper do KDE Plasma na tela de login (SDDM)
   clover-wallpaper-sync                 le o wallpaper atual do Plasma e aplica no SDDM Breeze
   clover-wallpaper-sync --dry-run       so mostra os caminhos, sem alterar nada
@@ -34,8 +57,18 @@ clover-wallpaper-sync - usa o wallpaper do KDE Plasma na tela de login (SDDM)
 O SDDM usa o tema Breeze; a logo do Clover e mantida.
 Depois de aplicar, o novo fundo aparece na proxima tela de login.
 EOF
+            else
+                cat <<'EOF'
+clover-wallpaper-sync - uses the KDE Plasma wallpaper on the login screen (SDDM)
+  clover-wallpaper-sync                 reads the current Plasma wallpaper and applies it to SDDM Breeze
+  clover-wallpaper-sync --dry-run       only shows the paths, changes nothing
+  clover-wallpaper-sync --file IMAGE    syncs a specific image
+The SDDM theme is Breeze; the Clover logo is kept.
+After applying, the new background shows on the next login screen.
+EOF
+            fi
             exit 0 ;;
-        *) echo "ERRO: opcao desconhecida: $1 (use --dry-run, --file ou --help)" >&2; exit 2 ;;
+        *) t "ERROR: unknown option: $1 (use --dry-run, --file or --help)" "ERRO: opcao desconhecida: $1 (use --dry-run, --file ou --help)" >&2; exit 2 ;;
     esac
 done
 
@@ -138,8 +171,8 @@ PY
 fi
 
 if [ -z "$IMAGE" ] || [ ! -f "$IMAGE" ]; then
-    echo "ERRO: nao encontrei o wallpaper atual do Plasma em $PLASMA_CONF." >&2
-    echo "Abra o KDE, escolha um papel de parede ou use --file CAMINHO_DA_IMAGEM." >&2
+    t "ERROR: could not find the current Plasma wallpaper in $PLASMA_CONF." "ERRO: nao encontrei o wallpaper atual do Plasma em $PLASMA_CONF." >&2
+    t "Open KDE, choose a wallpaper or use --file IMAGE_PATH." "Abra o KDE, escolha um papel de parede ou use --file CAMINHO_DA_IMAGEM." >&2
     exit 1
 fi
 
@@ -147,7 +180,7 @@ EXT="${IMAGE##*.}"
 EXT="$(printf '%s' "$EXT" | tr '[:upper:]' '[:lower:]')"
 case "$EXT" in
     jpg|jpeg|png) ;;
-    *) echo "ERRO: formato .$EXT nao suportado pelo SDDM. Use JPG, JPEG ou PNG." >&2; exit 1 ;;
+    *) t "ERROR: .$EXT format is not supported by SDDM. Use JPG, JPEG or PNG." "ERRO: formato .$EXT nao suportado pelo SDDM. Use JPG, JPEG ou PNG." >&2; exit 1 ;;
 esac
 
 case "$IMAGE" in
@@ -158,9 +191,9 @@ case "$IMAGE" in
 esac
 
 if [ "$DRY" -eq 1 ]; then
-    echo "Dry-run: wallpaper do Plasma: $IMAGE"
-    echo "Dry-run: fundo do SDDM: $DEST"
-    echo "Dry-run: tema do SDDM: $THEME_CONF"
+    echo "$(t 'Dry run: Plasma wallpaper:' 'Dry-run: wallpaper do Plasma:') $IMAGE"
+    echo "$(t 'Dry run: SDDM background:' 'Dry-run: fundo do SDDM:') $DEST"
+    echo "$(t 'Dry run: SDDM theme:' 'Dry-run: tema do SDDM:') $THEME_CONF"
     exit 0
 fi
 
@@ -184,7 +217,7 @@ if [ "$(id -u)" -ne 0 ] && [ "${CLOVER_WALLPAPER_SYNC_NO_SUDO:-0}" != "1" ]; the
             CLOVER_WALLPAPER_FILE="$IMAGE" \
             /usr/local/bin/clover-wallpaper-sync
     else
-        echo "ERRO: execute com sudo/root para atualizar o SDDM." >&2
+        t "ERROR: run with sudo/root to update SDDM." "ERRO: execute com sudo/root para atualizar o SDDM." >&2
         exit 1
     fi
 fi
@@ -252,13 +285,13 @@ except Exception:
 PY
 STATUS=$?
 if [ "$STATUS" -ne 0 ]; then
-    echo "ERRO: nao foi possivel atualizar $THEME_CONF." >&2
+    t "ERROR: could not update $THEME_CONF." "ERRO: nao foi possivel atualizar $THEME_CONF." >&2
     exit 1
 fi
 
-echo "Wallpaper do Plasma: $IMAGE"
+echo "$(t 'Plasma wallpaper:' 'Wallpaper do Plasma:') $IMAGE"
 if [ "$DEST" != "$IMAGE" ]; then
-    echo "Copia legivel para o SDDM: $DEST"
+    echo "$(t 'Readable copy for SDDM:' 'Copia legivel para o SDDM:') $DEST"
 fi
-echo "SDDM Breeze atualizado: $THEME_CONF"
-echo "O novo fundo aparece na proxima tela de login."
+echo "$(t 'SDDM Breeze updated:' 'SDDM Breeze atualizado:') $THEME_CONF"
+t "The new background shows on the next login screen." "O novo fundo aparece na proxima tela de login."

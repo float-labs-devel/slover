@@ -13,7 +13,11 @@ set -u
 
 TARGET_HOME="${CLOVER_HOME:-${HOME:-}}"
 if [ -z "$TARGET_HOME" ] || [ ! -d "$TARGET_HOME" ]; then
-    echo "ERRO: HOME do usuario nao encontrado (use CLOVER_HOME=/home/usuario)." >&2
+    if [ "${LANG:-}${LC_ALL:-}${LC_MESSAGES:-}" = "" ] || printf '%s' "${LANG:-}${LC_ALL:-}${LC_MESSAGES:-}" | grep -qi '^pt'; then
+        echo "ERRO: HOME do usuario nao encontrado (use CLOVER_HOME=/home/usuario)." >&2
+    else
+        echo "ERROR: user HOME not found (use CLOVER_HOME=/home/user)." >&2
+    fi
     exit 1
 fi
 

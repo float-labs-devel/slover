@@ -12,6 +12,7 @@ on:
       - main
     paths:
       - "index.html"
+      - "en/index.html"
       - "assets/**"
       - "build.py"
       - ".github/workflows/pages.yml"

@@ -31,16 +31,27 @@ while [ $# -gt 0 ]; do
         --dry-run) DRY=1; shift ;;
         --text) shift ;;
         -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
-        *) echo "ERRO: opcao desconhecida: $1 (use --list, --restore, --dest, --dry-run ou --help)" >&2; exit 2 ;;
+        *) err "opcao desconhecida: $1 (use --list, --restore, --dest, --dry-run ou --help)" "unknown option: $1 (use --list, --restore, --dest, --dry-run or --help)"; exit 2 ;;
     esac
 done
 
 lang_is_pt() {
     local cfg="${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/clover/language"
-    local lang="${CLOVER_LANG:-}"
+    local lang="${CLOVER_LANG:-}" name value
     [ -n "$lang" ] || lang="$(cat "$cfg" 2>/dev/null || true)"
+    if [ -z "$lang" ]; then
+        for name in LANGUAGE LC_ALL LC_MESSAGES LANG; do
+            value="${!name:-}"
+            [ -n "$value" ] || continue
+            value="${value%%:*}"
+            case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" in
+                c|posix|c.utf-8|c.utf8) continue ;;
+                *) lang="$value"; break ;;
+            esac
+        done
+    fi
     case "$(printf '%s' "$lang" | tr '[:upper:]' '[:lower:]')" in
-        pt|pt-br|pt_br) return 0 ;;
+        pt*) return 0 ;;
     esac
     return 1
 }
@@ -49,8 +60,9 @@ say() {
     if lang_is_pt; then echo "$1"; else echo "$2"; fi
 }
 err() {
-    if lang_is_pt; then echo "ERRO: $1" >&2; else echo "ERROR: $1" >&2; fi
+    if lang_is_pt; then echo "ERRO: ${2:-$1}" >&2; else echo "ERROR: ${2:-$1}" >&2; fi
 }
+# Usage: err "mensagem em portugues" "english message"
 
 latest_backup() {
     find "$DEST" -maxdepth 1 -type f -name 'clover-backup-*.tar.gz' -printf '%T@ %p\n' 2>/dev/null \
@@ -81,22 +93,22 @@ if [ "$MODE" = "restore" ]; then
             BACKUP="$RESTORE_FILE"
         fi
         if [ ! -f "$BACKUP" ]; then
-            err "arquivo de backup nao encontrado: $BACKUP"
+            err "arquivo de backup nao encontrado: $BACKUP" "backup file not found: $BACKUP"
             exit 1
         fi
     else
         BACKUP="$(latest_backup)"
         if [ -z "$BACKUP" ] || [ ! -f "$BACKUP" ]; then
-            err "nenhum backup encontrado em $DEST (rode clover-backup antes)."
+            err "nenhum backup encontrado em $DEST (rode clover-backup antes)." "no backup found in $DEST (run clover-backup first)."
             exit 1
         fi
     fi
     if ! LISTING="$(tar -tzf "$BACKUP" 2>/dev/null)"; then
-        err "arquivo de backup invalido ou corrompido: $BACKUP"
+        err "arquivo de backup invalido ou corrompido: $BACKUP" "invalid or corrupted backup file: $BACKUP"
         exit 1
     fi
     if printf '%s\n' "$LISTING" | grep -qE '(^/|(^|/)\.\.(/|$))'; then
-        err "backup contem caminhos inseguros (absolutos ou ..): $BACKUP"
+        err "backup contem caminhos inseguros (absolutos ou ..): $BACKUP" "backup contains unsafe paths (absolute or ..): $BACKUP"
         exit 1
     fi
     if [ "$DRY" -eq 1 ]; then
@@ -118,12 +130,12 @@ if [ "$MODE" = "restore" ]; then
                 *) say "Restauracao cancelada." "Restore cancelled."; exit 0 ;;
             esac
         else
-            err "use --yes para restaurar sem confirmacao."
+            err "use --yes para restaurar sem confirmacao." "use --yes to restore without confirmation."
             exit 1
         fi
     fi
     if ! tar -xzf "$BACKUP" -C "${HOME:-/root}" --no-same-owner; then
-        err "falha ao restaurar o backup."
+        err "falha ao restaurar o backup." "failed to restore the backup."
         exit 1
     fi
     say "Backup restaurado: $BACKUP" "Backup restored: $BACKUP"
@@ -149,15 +161,15 @@ if [ "$DRY" -eq 1 ]; then
 fi
 
 if [ ! -d "$HOME_DIR" ]; then
-    err "pasta pessoal nao encontrada: $HOME_DIR"
+    err "pasta pessoal nao encontrada: $HOME_DIR" "home folder not found: $HOME_DIR"
     exit 1
 fi
 mkdir -p "$DEST" || {
-    err "nao foi possivel criar $DEST"
+    err "nao foi possivel criar $DEST" "could not create $DEST"
     exit 1
 }
 if ! tar -C "$HOME_DIR" "${EXCLUDES[@]}" -czf "$OUT" .; then
-    err "o backup falhou."
+    err "o backup falhou." "the backup failed."
     exit 1
 fi
 SIZE="$(du -h "$OUT" 2>/dev/null | cut -f1)"

@@ -129,7 +129,7 @@ log "Gerando backports.policy..."
 cp "$DIST_DIR/$POLICY_NAME" "$ISO_DIR/.disk/backports.policy"
 
 # --- SquashFS ---
-log "Gerando SquashFS ($SQUASH_COMP) — isso pode demorar..."
+log "Gerando SquashFS ($SQUASH_COMP). Isso pode demorar..."
 if [ "$SQUASH_COMP" = "zstd" ]; then
     mksquashfs "$CHROOT_DIR" "$ISO_DIR/live/filesystem.squashfs" \
         -comp zstd -Xcompression-level "$ZSTD_LEVEL" \

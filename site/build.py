@@ -2,9 +2,9 @@
 # -*- coding: utf-8 -*-
 """Clover GNU/Linux - website builder (separate site repository).
 
-Renders site/index.html placeholders into an output directory and copies the
-static assets. Used by .github/workflows/pages.yml (clover-devel/site) and for
-local previews.
+Renders the Portuguese (index.html) and English (en/index.html) templates
+into an output directory and copies the static assets. Used by
+.github/workflows/pages.yml (clover-devel/site) and for local previews.
 
 Usage:
   python3 build.py --out public --version 26.12.16 --count 22
@@ -15,6 +15,27 @@ import sys
 from pathlib import Path
 
 PLACEHOLDERS = ("{{CLOVER_VERSION}}", "{{REPO_PACKAGE_COUNT}}")
+PAGES = (
+    ("index.html", Path("index.html")),
+    ("en/index.html", Path("en/index.html")),
+)
+
+
+def render(template_path: Path, out_path: Path, version: str, count: str) -> None:
+    if not template_path.is_file():
+        raise SystemExit(f"ERRO: {template_path} ausente")
+    html = template_path.read_text(encoding="utf-8")
+    missing = [token for token in PLACEHOLDERS if token not in html]
+    if missing:
+        raise SystemExit(
+            f"ERRO: {template_path} sem placeholder: " + ", ".join(missing)
+        )
+    html = html.replace("{{CLOVER_VERSION}}", version)
+    html = html.replace("{{REPO_PACKAGE_COUNT}}", count)
+    if "{{" in html:
+        raise SystemExit(f"ERRO: {template_path} ficou com placeholder nao substituido")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(html, encoding="utf-8")
 
 
 def main() -> int:
@@ -26,20 +47,11 @@ def main() -> int:
 
     here = Path(__file__).resolve().parent
     out = Path(args.out)
-    template = here / "index.html"
     assets = here / "assets"
-    if not template.is_file():
-        print("ERRO: site/index.html ausente", file=sys.stderr)
-        return 1
     if not assets.is_dir():
         print("ERRO: site/assets ausente", file=sys.stderr)
         return 1
 
-    html = template.read_text(encoding="utf-8")
-    missing = [token for token in PLACEHOLDERS if token not in html]
-    if missing:
-        print("ERRO: index.html sem placeholder: " + ", ".join(missing), file=sys.stderr)
-        return 1
     count = str(args.count).strip()
     if not count.isdigit():
         print("ERRO: --count precisa ser um numero", file=sys.stderr)
@@ -48,19 +60,15 @@ def main() -> int:
     if not version or any(ch in version for ch in "<>\"'&"):
         print("ERRO: --version invalido", file=sys.stderr)
         return 1
-    html = html.replace("{{CLOVER_VERSION}}", version)
-    html = html.replace("{{REPO_PACKAGE_COUNT}}", count)
-    if "{{" in html:
-        print("ERRO: index.html ficou com placeholder nao substituido", file=sys.stderr)
-        return 1
 
-    out.mkdir(parents=True, exist_ok=True)
-    (out / "index.html").write_text(html, encoding="utf-8")
+    for rel, template in PAGES:
+        render(here / template, out / rel, version, count)
+
     target_assets = out / "assets"
     if target_assets.exists():
         shutil.rmtree(target_assets)
     shutil.copytree(assets, target_assets)
-    print(f"Site gerado em {out} (versao {version}, {count} pacotes)")
+    print(f"Site gerado em {out} (versao {version}, {count} pacotes, pt-BR e en)")
     return 0
 
 

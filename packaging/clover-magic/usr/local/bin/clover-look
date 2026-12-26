@@ -21,6 +21,28 @@
 # ---------------------------------------------------------------------------
 set -u
 
+lang_is_pt() {
+    local cfg="${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/clover/language"
+    local lang="${CLOVER_LANG:-}" name value
+    [ -n "$lang" ] || lang="$(cat "$cfg" 2>/dev/null || true)"
+    if [ -z "$lang" ]; then
+        for name in LANGUAGE LC_ALL LC_MESSAGES LANG; do
+            value="${!name:-}"
+            [ -n "$value" ] || continue
+            value="${value%%:*}"
+            case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" in
+                c|posix|c.utf-8|c.utf8) continue ;;
+                *) lang="$value"; break ;;
+            esac
+        done
+    fi
+    case "$(printf '%s' "$lang" | tr '[:upper:]' '[:lower:]')" in
+        pt*) return 0 ;;
+    esac
+    return 1
+}
+t() { if lang_is_pt; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }
+
 DRY_RUN=0
 TEXT=0
 MODE=""
@@ -33,7 +55,7 @@ while [ $# -gt 0 ]; do
         light|claro) MODE="breath"; shift ;;
         dark|escuro) MODE="breath-dark"; shift ;;
         -h|--help)   MODE="help"; shift ;;
-        *) echo "ERROR: unknown option: $1 (use breath, breath-dark, breeze, breeze-dark, light or dark)" >&2; exit 2 ;;
+        *) t "ERROR: unknown option: $1 (use breath, breath-dark, breeze, breeze-dark, light or dark)" "ERRO: opcao desconhecida: $1 (use breath, breath-dark, breeze, breeze-dark, light ou dark)" >&2; exit 2 ;;
     esac
 done
 
@@ -48,13 +70,23 @@ GTK3RC="$TARGET_HOME/.config/gtk-3.0/settings.ini"
 GTK2RC="$TARGET_HOME/.config/gtk-2.0/gtkrc"
 
 if [ -z "$MODE" ] || [ "$MODE" = "help" ]; then
-    echo "clover-look - Clover GNU/Linux look (Clover Breath KDE + Breeze icons + GTK), live"
-    echo
-    echo "Usage: clover-look <theme> [--dry-run] [--text]"
-    echo "  breath                  Clover Breath light (default; based on Manjaro Breath)"
-    echo "  breath-dark             Clover Breath Dark (based on Manjaro Breath)"
-    echo "  breeze | breeze-dark    Breeze GTK + Breeze icons (KDE vanilla)"
-    echo "  light | dark            shortcuts for breath / breath-dark"
+    if lang_is_pt; then
+        echo "clover-look - visual do Clover GNU/Linux (Clover Breath, icones Breeze e GTK), ao vivo"
+        echo
+        echo "Uso: clover-look <tema> [--dry-run] [--text]"
+        echo "  breath                  Clover Breath claro (padrao; baseado no Manjaro Breath)"
+        echo "  breath-dark             Clover Breath escuro (baseado no Manjaro Breath)"
+        echo "  breeze | breeze-dark    Breeze GTK + icones Breeze (KDE original)"
+        echo "  light | dark            atalhos para breath / breath-dark"
+    else
+        echo "clover-look - Clover GNU/Linux look (Clover Breath KDE + Breeze icons + GTK), live"
+        echo
+        echo "Usage: clover-look <theme> [--dry-run] [--text]"
+        echo "  breath                  Clover Breath light (default; based on Manjaro Breath)"
+        echo "  breath-dark             Clover Breath Dark (based on Manjaro Breath)"
+        echo "  breeze | breeze-dark    Breeze GTK + Breeze icons (KDE vanilla)"
+        echo "  light | dark            shortcuts for breath / breath-dark"
+    fi
     exit 0
 fi
 
@@ -218,7 +250,7 @@ PY
 }
 
 if [ -z "$KW" ] && ! command -v python3 >/dev/null 2>&1; then
-    echo "WARNING: kwriteconfig6/5 and python3 not found; install plasma-workspace." >&2
+    t "WARNING: kwriteconfig6/5 and python3 not found; install plasma-workspace." "AVISO: kwriteconfig6/5 e python3 nao encontrados; instale plasma-workspace." >&2
     exit 1
 fi
 
@@ -272,4 +304,4 @@ notify 4
 if command -v kbuildsycoca6 >/dev/null 2>&1; then
     run_user kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
 fi
-echo "Clover: look applied live -> $DESC (scheme $SCHEME, icons $ICONS, decoration $DECO_THEME, GTK $GTK)."
+echo "$(t "Clover: look applied live -> $DESC (scheme $SCHEME, icons $ICONS, decoration $DECO_THEME, GTK $GTK)." "Clover: visual aplicado na hora -> $DESC (esquema $SCHEME, icones $ICONS, decoracao $DECO_THEME, GTK $GTK).")"

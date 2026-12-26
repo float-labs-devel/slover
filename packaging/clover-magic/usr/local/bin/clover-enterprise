@@ -31,13 +31,52 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    from clover_i18n import get_language
+except Exception:  # pragma: no cover - clover_i18n is shipped with this tool
+    def get_language():
+        return "en"
+
 APP_NAME = "Clover Enterprise"
 APP_VERSION = "26.12.16"
+
+
+def pt():
+    return get_language() == "pt-BR"
+
+
+def t(en, pt_text):
+    return pt_text if pt() else en
+
+HELP_PT = """Clover Enterprise - clover-enterprise
+=====================================================================
+Um lugar para empresas, escritorios, servidores, administradores e homelabs.
+Funciona so com SysVinit (sem systemctl) e sempre mostra o comando exato.
+
+Uso:
+  clover-enterprise status              painel (computador, disco, memoria, protecoes)
+  clover-enterprise audit               checklist somente leitura (OK / TODO)
+  clover-enterprise list                perfis e pacotes disponiveis
+  clover-enterprise plan PERFIL         mostra os comandos exatos (nao altera nada)
+  clover-enterprise apply PERFIL        instala e configura um perfil
+  clover-enterprise --dry-run ...       atalho para plan/somente leitura
+  clover-enterprise --help | --version
+
+Perfis:
+  office    Escritorio e estacoes de trabalho (documentos, fontes, senhas,
+            PDF/OCR, backups)
+  server    Servidor (SSH, firewall UFW, fail2ban, unattended-upgrades,
+            chrony, Borg, hardening pelo clover-server)
+  homelab   Laboratorio em casa (SSH, UFW, Samba, NFS, Avahi, Borg, Glances)
+"""
 
 PROFILES = {
     "office": {
         "title": "Office and company workstations",
+        "title_pt": "Escritorio e estacoes de trabalho",
         "desc": "Documents, Word-compatible fonts, passwords, budgets, PDF/OCR, scanning and backups.",
+        "desc_pt": "Documentos, fontes compativeis com Word, senhas, orcamento, PDF/OCR, digitalizacao e backups.",
         "pkgs": [
             "libreoffice-writer", "libreoffice-calc", "libreoffice-impress",
             "libreoffice-draw", "libreoffice-gtk3", "libreoffice-l10n-pt-br",
@@ -49,10 +88,13 @@ PROFILES = {
         "services": [],
         "harden": False,
         "note": "Sign in to the desktop, open Clover Store (Yogurt) to add more apps and use Timeshift for snapshots.",
+        "note_pt": "Entre no desktop, abra a Loja do Clover (Yogurt) para instalar mais apps e use o Timeshift para snapshots.",
     },
     "server": {
         "title": "Server (SSH, firewall, hardening)",
+        "title_pt": "Servidor (SSH, firewall, hardening)",
         "desc": "Clover Server helpers, OpenSSH, UFW, fail2ban, unattended-upgrades, chrony, Borg and console tools, with SSH root login disabled and firewall enabled.",
+        "desc_pt": "Helpers do Clover Server, OpenSSH, UFW, fail2ban, unattended-upgrades, chrony, Borg e ferramentas de console, com login root do SSH desativado e firewall ativo.",
         "pkgs": [
             "clover-server", "openssh-server", "ufw", "fail2ban",
             "unattended-upgrades", "rsync", "chrony", "logrotate",
@@ -61,10 +103,13 @@ PROFILES = {
         "services": ["ssh"],
         "harden": True,
         "note": "Test a new SSH login before closing the current session. Add users with: clover-server user add NAME --sudo",
+        "note_pt": "Teste um novo login SSH antes de fechar a sessao atual. Adicione usuarios com: clover-server user add NOME --sudo",
     },
     "homelab": {
         "title": "Homelab (file, web and backup server)",
+        "title_pt": "Homelab (arquivos, web e backup)",
         "desc": "Clover Server helpers, OpenSSH, UFW, Samba, NFS, Avahi, Borg, Glances and console tools with the services enabled at boot.",
+        "desc_pt": "Helpers do Clover Server, OpenSSH, UFW, Samba, NFS, Avahi, Borg, Glances e ferramentas de console, com os servicos ativados no boot.",
         "pkgs": [
             "clover-server", "openssh-server", "ufw", "samba",
             "nfs-kernel-server", "avahi-daemon", "borgbackup", "glances",
@@ -73,6 +118,7 @@ PROFILES = {
         "services": ["ssh", "smbd", "nmbd", "nfs-kernel-server", "avahi-daemon"],
         "harden": False,
         "note": "Create a Samba share with: clover-server share add /srv/files NAME",
+        "note_pt": "Crie um compartilhamento Samba com: clover-server share add /srv/files NOME",
     },
 }
 
@@ -105,17 +151,18 @@ def run(cmd, check=False, quiet=False):
     try:
         rc = subprocess.run([str(c) for c in cmd]).returncode
     except FileNotFoundError:
-        print(f"Command not found: {cmd[0]}", file=sys.stderr)
+        print(t(f"Command not found: {cmd[0]}", f"Comando nao encontrado: {cmd[0]}"), file=sys.stderr)
         return 127
     if rc != 0 and check:
-        print(f"Command failed with code {rc}: {line}", file=sys.stderr)
+        print(t(f"Command failed with code {rc}: {line}", f"O comando falhou com o codigo {rc}: {line}"), file=sys.stderr)
         return rc
     return rc
 
 
 def need_root():
     if os.geteuid() != 0 and not DRY:
-        print("Root is required. Run with sudo (or add --dry-run to only see the commands).", file=sys.stderr)
+        print(t("Root is required. Run with sudo (or add --dry-run to only see the commands).",
+                "E preciso ser root. Rode com sudo (ou use --dry-run para so ver os comandos)."), file=sys.stderr)
         sys.exit(1)
 
 
@@ -181,19 +228,19 @@ def human_time(seconds):
 
 def cmd_status():
     print(paint(f"{APP_NAME} {APP_VERSION}", "\033[1;36m"))
-    print(f"  Host:        {socket.gethostname()}")
-    print(f"  Edition:     {edition_name()}")
-    print(f"  Kernel:      {platform.release()}")
+    print(t("  Host:        ", "  Computador:  ") + socket.gethostname())
+    print(t("  Edition:     ", "  Edicao:      ") + edition_name())
+    print(t("  Kernel:      ", "  Kernel:      ") + platform.release())
     init = read("/proc/1/comm", "").strip()
     if not init:
         try:
             init = os.readlink("/proc/1/exe").rsplit("/", 1)[-1]
         except OSError:
             init = "?"
-    print(f"  Init (PID 1): {init} (SysVinit default; runit optional)")
+    print(f"  {t('Init (PID 1)', 'Init (PID 1)')}: {init} ({t('SysVinit default; runit optional', 'SysVinit padrao; runit opcional')})")
     try:
         uptime = int(float(read("/proc/uptime", "0").split()[0]))
-        print(f"  Uptime:      {human_time(uptime)}")
+        print(t("  Uptime:      ", "  Tempo ligado: ") + human_time(uptime))
     except (ValueError, IndexError):
         pass
     try:
@@ -204,14 +251,16 @@ def cmd_status():
         total = mem.get("MemTotal", 0)
         avail = mem.get("MemAvailable", mem.get("MemFree", 0))
         if total:
-            print(f"  Memory:      {avail / 1048576:.1f} GB free of {total / 1048576:.1f} GB")
+            print(t(f"  Memory:      {avail / 1048576:.1f} GB free of {total / 1048576:.1f} GB",
+                    f"  Memoria:     {avail / 1048576:.1f} GB livres de {total / 1048576:.1f} GB"))
     except (ValueError, IndexError):
         pass
     try:
         st = os.statvfs("/")
         total = st.f_blocks * st.f_frsize
         free = st.f_bavail * st.f_frsize
-        print(f"  Disk /:      {free / 1073741824:.1f} GB free of {total / 1073741824:.1f} GB")
+        print(t(f"  Disk /:      {free / 1073741824:.1f} GB free of {total / 1073741824:.1f} GB",
+                f"  Disco /:     {free / 1073741824:.1f} GB livres de {total / 1073741824:.1f} GB"))
     except OSError:
         pass
     admins = []
@@ -220,20 +269,25 @@ def cmd_status():
         if len(parts) >= 4 and parts[0] in ("sudo", "adm", "wheel"):
             admins.extend(x for x in parts[3].split(",") if x)
     admins = sorted(set(admins))
-    print(f"  Admin users: {', '.join(admins) if admins else '(none in sudo/adm)'}")
-    print(f"  Firewall:    {'active (UFW)' if firewall_active() else 'not active / UFW not installed'}")
-    print(f"  SSH:         {'running' if service_running('sshd') or service_running('ssh') else 'not running'} · boot: {'enabled' if service_enabled('ssh') else 'disabled'}")
+    print(t("  Admin users: ", "  Administradores: ") + (', '.join(admins) if admins else t("(none in sudo/adm)", "(nenhum em sudo/adm)")))
+    print(t("  Firewall:    ", "  Firewall:    ") + (t("active (UFW)", "ativo (UFW)") if firewall_active() else t("not active / UFW not installed", "inativo / UFW nao instalado")))
+    ssh_state = t("running", "ativo") if service_running('sshd') or service_running('ssh') else t("not running", "parado")
+    ssh_boot = t("enabled", "habilitado") if service_enabled('ssh') else t("disabled", "desabilitado")
+    print(f"  SSH:         {ssh_state} / boot: {ssh_boot}")
     apt_ok = Path("/usr/lib/clover/apt-guard").is_file() and Path("/etc/apt/apt.conf.d/99clover-guard").is_file()
     rm_ok = Path("/usr/local/bin/rm").is_file() and Path("/usr/local/bin/clover-safety").is_file()
-    print(f"  APT guard:   {'OK' if apt_ok else 'MISSING'}")
-    print(f"  Shell guard: {'OK' if rm_ok else 'MISSING'} (rm, dd, mkfs, chmod, chown, sudo)")
-    print("  Profiles:")
+    print(t("  APT guard:   ", "  Guarda do APT: ") + ("OK" if apt_ok else t("MISSING", "AUSENTE")))
+    print(t("  Shell guard: ", "  Guarda do shell: ") + ("OK" if rm_ok else t("MISSING", "AUSENTE")) + " (rm, dd, mkfs, chmod, chown, sudo)")
+    print(t("  Profiles:", "  Perfis:"))
     for name, prof in PROFILES.items():
         installed = sum(1 for p in prof["pkgs"] if shutil.which("dpkg-query") and package_installed(p))
-        print(f"    {name:<8} {installed}/{len(prof['pkgs'])} packages · {prof['title']}")
-    print("\nNext steps:")
-    print("  clover-enterprise audit          read-only checklist")
-    print("  clover-enterprise plan office    exact commands for a profile")
+        title = prof["title_pt"] if pt() else prof["title"]
+        print(f"    {name:<8} {installed}/{len(prof['pkgs'])} {t('packages', 'pacotes')}: {title}")
+    print(t("\nNext steps:", "\nProximos passos:"))
+    print(t("  clover-enterprise audit          read-only checklist",
+            "  clover-enterprise audit          checklist somente leitura"))
+    print(t("  clover-enterprise plan office    exact commands for a profile",
+            "  clover-enterprise plan office    comandos exatos de um perfil"))
     print("  sudo clover-enterprise apply office|server|homelab")
     return 0
 
@@ -248,7 +302,7 @@ def package_installed(name):
 
 
 def cmd_audit():
-    print(paint(f"{APP_NAME} {APP_VERSION} - enterprise audit", "\033[1;36m"))
+    print(paint(f"{APP_NAME} {APP_VERSION} - " + t("enterprise audit", "auditoria enterprise"), "\033[1;36m"))
     findings = []
 
     def add(ok, text, todo):
@@ -258,59 +312,68 @@ def cmd_audit():
             findings.append(todo)
 
     apt_ok = Path("/usr/lib/clover/apt-guard").is_file() and Path("/etc/apt/apt.conf.d/99clover-guard").is_file()
-    add(apt_ok, "APT guard active (blocks systemd/snap and base removal)", "clover-enterprise apply server")
+    add(apt_ok, t("APT guard active (blocks systemd/snap and base removal)",
+                   "Guarda do APT ativa (bloqueia systemd/snap e a remocao da base)"),
+        "clover-enterprise apply server")
     add(Path("/usr/local/bin/rm").is_file() and Path("/usr/local/bin/clover-safety").is_file(),
-        "Shell safety guard active (rm/dd/mkfs/sudo)", "clover-enterprise apply server")
-    add(firewall_active(), "UFW firewall active", "clover-enterprise apply server")
+        t("Shell safety guard active (rm/dd/mkfs/sudo)", "Guarda do shell ativa (rm/dd/mkfs/sudo)"),
+        "clover-enterprise apply server")
+    add(firewall_active(), t("UFW firewall active", "Firewall UFW ativo"), "clover-enterprise apply server")
     add(service_enabled("ssh") and service_running("ssh") or service_running("sshd"),
-        "SSH installed and enabled at boot", "clover-enterprise apply server")
-    add(ssh_root_disabled(), "SSH root login disabled", "clover-enterprise apply server")
+        t("SSH installed and enabled at boot", "SSH instalado e habilitado no boot"), "clover-enterprise apply server")
+    add(ssh_root_disabled(), t("SSH root login disabled", "Login root do SSH desativado"), "clover-enterprise apply server")
     add(Path("/etc/apt/apt.conf.d/20auto-upgrades").is_file(),
-        "unattended-upgrades configured", "clover-enterprise apply server")
+        t("unattended-upgrades configured", "unattended-upgrades configurado"), "clover-enterprise apply server")
     add(have("fail2ban-client") or Path("/usr/sbin/fail2ban-server").exists(),
-        "fail2ban installed", "clover-enterprise apply server")
+        t("fail2ban installed", "fail2ban instalado"), "clover-enterprise apply server")
     add(Path("/etc/sysctl.d/99-clover-server-hardening.conf").is_file(),
-        "Kernel/network hardening sysctl applied", "clover-enterprise apply server")
-    add(service_enabled("cron"), "cron enabled at boot", "clover-server service enable cron")
+        t("Kernel/network hardening sysctl applied", "Hardening de kernel/rede aplicado"), "clover-enterprise apply server")
+    add(service_enabled("cron"), t("cron enabled at boot", "cron habilitado no boot"), "clover-server service enable cron")
     add(Path("/etc/apt/sources.list.d/clover.list").is_file(),
-        "Clover signed repository configured", "clover-update")
+        t("Clover signed repository configured", "Repositorio assinado do Clover configurado"), "clover-update")
     add(have("timeshift") or have("borgbackup") or have("borg"),
-        "Backup tool installed (Timeshift or Borg)", "clover-enterprise apply office")
+        t("Backup tool installed (Timeshift or Borg)", "Ferramenta de backup instalada (Timeshift ou Borg)"),
+        "clover-enterprise apply office")
     add(Path("/usr/local/bin/clover-safety").is_file(),
-        "clover-safety available for status/override", "clover-enterprise apply server")
+        t("clover-safety available for status/override", "clover-safety disponivel para status e liberacao"),
+        "clover-enterprise apply server")
     add(package_installed("libreoffice-writer") or package_installed("libreoffice-core"),
-        "Office suite installed", "clover-enterprise apply office")
+        t("Office suite installed", "Suite de escritorio instalada"), "clover-enterprise apply office")
     print()
     if findings:
-        print(f"  {len(findings)} item(s) to do. Suggested commands:")
+        print(t(f"  {len(findings)} item(s) to do. Suggested commands:",
+                f"  {len(findings)} item(ns) a fazer. Comandos sugeridos:"))
         for cmd in sorted(set(findings)):
             print(f"    sudo {cmd}")
-        print("  Read-only audit: nothing was changed.")
+        print(t("  Read-only audit: nothing was changed.", "  Auditoria somente leitura: nada foi alterado."))
     else:
-        print("  All checks passed.")
+        print(t("  All checks passed.", "  Todas as verificacoes passaram."))
     return 0
 
 
 def cmd_list():
-    print(paint(f"{APP_NAME} {APP_VERSION} - profiles", "\033[1;36m"))
+    print(paint(f"{APP_NAME} {APP_VERSION} - " + t("profiles", "perfis"), "\033[1;36m"))
     for name, prof in PROFILES.items():
-        print(f"\n{name}: {prof['title']}")
-        print(f"  {prof['desc']}")
-        print("  Packages: " + ", ".join(prof["pkgs"]))
+        print(f"\n{name}: {prof['title_pt'] if pt() else prof['title']}")
+        print(f"  {prof['desc_pt'] if pt() else prof['desc']}")
+        print(t("  Packages: ", "  Pacotes: ") + ", ".join(prof["pkgs"]))
         if prof["services"]:
-            print("  Services: " + ", ".join(prof["services"]))
-        print("  Note: " + prof["note"])
-    print("\nCommands: clover-enterprise plan PROFILE | sudo clover-enterprise apply PROFILE")
+            print(t("  Services: ", "  Servicos: ") + ", ".join(prof["services"]))
+        print(t("  Note: ", "  Nota: ") + (prof["note_pt"] if pt() else prof["note"]))
+    print(t("\nCommands: clover-enterprise plan PROFILE | sudo clover-enterprise apply PROFILE",
+            "\nComandos: clover-enterprise plan PERFIL | sudo clover-enterprise apply PERFIL"))
     return 0
 
 
 def _profile(args):
     if not args:
-        print("Usage: clover-enterprise plan|apply office|server|homelab", file=sys.stderr)
+        print(t("Usage: clover-enterprise plan|apply office|server|homelab",
+                "Uso: clover-enterprise plan|apply office|server|homelab"), file=sys.stderr)
         return 2
     name = args[0]
     if name not in PROFILES:
-        print(f"Unknown profile: {name} (choose: {', '.join(PROFILES)})", file=sys.stderr)
+        print(t(f"Unknown profile: {name} (choose: {', '.join(PROFILES)})",
+                f"Perfil desconhecido: {name} (escolha: {', '.join(PROFILES)})"), file=sys.stderr)
         return 2
     return name
 
@@ -339,8 +402,8 @@ def cmd_apply(args):
 
 def _apply(name, plan_only=False):
     prof = PROFILES[name]
-    print(f"Profile: {name} - {prof['title']}")
-    print(prof["desc"])
+    print(t(f"Profile: {name} - {prof['title']}", f"Perfil: {name} - {prof['title_pt']}"))
+    print(prof["desc_pt"] if pt() else prof["desc"])
     print()
     run(["apt-get", "update"], check=not DRY)
     run(["apt-get", "install", "-y", "--no-install-recommends"] + prof["pkgs"], check=not DRY)
@@ -355,13 +418,16 @@ def _apply(name, plan_only=False):
         if plan_only or DRY or os.path.exists(server):
             run([server, "enterprise", "harden"])
     print()
-    print("Done." if not (plan_only or DRY) else "Dry run: no changes were made.")
-    print(prof["note"])
+    if not (plan_only or DRY):
+        print(t("Done.", "Concluido."))
+    else:
+        print(t("Dry run: no changes were made.", "Simulacao: nenhuma alteracao foi feita."))
+    print(prof["note_pt"] if pt() else prof["note"])
     return 0
 
 
 def print_help():
-    print(__doc__.strip())
+    print((HELP_PT if pt() else __doc__).strip())
 
 
 def main():
@@ -387,7 +453,7 @@ def main():
         return cmd_plan(rest)
     if cmd == "apply":
         return cmd_apply(rest)
-    print(f"Unknown command: {cmd} (try --help)", file=sys.stderr)
+    print(t(f"Unknown command: {cmd} (try --help)", f"Comando desconhecido: {cmd} (use --help)"), file=sys.stderr)
     return 2
 
 

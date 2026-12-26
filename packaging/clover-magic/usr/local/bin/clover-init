@@ -19,6 +19,28 @@
 # ---------------------------------------------------------------------------
 set -u
 
+lang_is_pt() {
+    local cfg="${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/clover/language"
+    local lang="${CLOVER_LANG:-}" name value
+    [ -n "$lang" ] || lang="$(cat "$cfg" 2>/dev/null || true)"
+    if [ -z "$lang" ]; then
+        for name in LANGUAGE LC_ALL LC_MESSAGES LANG; do
+            value="${!name:-}"
+            [ -n "$value" ] || continue
+            value="${value%%:*}"
+            case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" in
+                c|posix|c.utf-8|c.utf8) continue ;;
+                *) lang="$value"; break ;;
+            esac
+        done
+    fi
+    case "$(printf '%s' "$lang" | tr '[:upper:]' '[:lower:]')" in
+        pt*) return 0 ;;
+    esac
+    return 1
+}
+t() { if lang_is_pt; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }
+
 CONF="/etc/clover-init.conf"
 GRUB_CFG="/etc/default/grub.d/99-clover-init.cfg"
 DRY=0
@@ -61,18 +83,24 @@ init_package() {
 }
 
 show_status() {
-    echo "Clover init status"
-    echo "  PID 1 now:        $(current_pid1)"
-    echo "  Selected on boot: $(selected_init) ($(init_binary "$(selected_init)"))"
-    echo "  Init freedom:     sysvinit, runit (systemd is not installed)"
+    echo "$(t 'Clover init status' 'Estado do init do Clover')"
+    echo "  $(t 'PID 1 now:        ' 'PID 1 agora:      ')$(current_pid1)"
+    echo "  $(t 'Selected on boot: ' 'Escolhido no boot: ')$(selected_init) ($(init_binary "$(selected_init)"))"
+    echo "  $(t 'Init freedom:     sysvinit, runit (systemd is not installed)' 'Liberdade de init: sysvinit, runit (o systemd nao esta instalado)')"
 }
 
 show_list() {
-    echo "Available inits in Clover GNU/Linux:"
+    echo "$(t 'Available inits in Clover GNU/Linux:' 'Inits disponiveis no Clover GNU/Linux:')"
     for i in sysvinit runit; do
-        printf '  %-9s package %-13s %s\n' "$i" "$(init_package "$i")" "$(pkg_state "$(init_package "$i")")"
+        state="$(pkg_state "$(init_package "$i")")"
+        if lang_is_pt; then
+            [ "$state" = "installed" ] && state="instalado" || state="nao instalado"
+            printf '  %-9s pacote %-13s %s\n' "$i" "$(init_package "$i")" "$state"
+        else
+            printf '  %-9s package %-13s %s\n' "$i" "$(init_package "$i")" "$state"
+        fi
     done
-    echo "  systemd   blocked (Clover keeps your boot simple and free)"
+    t '  systemd   blocked (Clover keeps your boot simple and free)' '  systemd   bloqueado (o Clover mantem o boot simples e livre)'
 }
 
 if [ $# -lt 1 ]; then
@@ -86,7 +114,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --dry-run) DRY=1; shift ;;
         sysvinit|runit) TARGET="$1"; shift ;;
-        *) echo "ERROR: unknown option: $1" >&2; exit 2 ;;
+        *) echo "$(t "ERROR: unknown option: $1" "ERRO: opcao desconhecida: $1")" >&2; exit 2 ;;
     esac
 done
 
@@ -94,16 +122,16 @@ case "$CMD" in
     status) show_status ;;
     list)   show_list ;;
     set)
-        [ -n "$TARGET" ] || { echo "ERROR: use: clover-init set sysvinit|runit" >&2; exit 2; }
+        [ -n "$TARGET" ] || { echo "$(t 'ERROR: use: clover-init set sysvinit|runit' 'ERRO: use: clover-init set sysvinit|runit')" >&2; exit 2; }
         BIN="$(init_binary "$TARGET")"
         PKG="$(init_package "$TARGET")"
         if [ "$DRY" -eq 1 ]; then
             echo "apt-get update && apt-get install -y $PKG"
             echo "write $CONF: INIT=$TARGET"
             if [ "$TARGET" = "sysvinit" ]; then
-                echo "write $GRUB_CFG: no init= parameter (SysVinit is the default)"
+                echo "$(t "write $GRUB_CFG: no init= parameter (SysVinit is the default)" "gravar $GRUB_CFG: sem parametro init= (o SysVinit e o padrao)")"
             else
-                echo "write $GRUB_CFG: GRUB_CMDLINE_LINUX_DEFAULT=\"\$GRUB_CMDLINE_LINUX_DEFAULT init=$BIN\""
+                echo "$(t "write $GRUB_CFG: GRUB_CMDLINE_LINUX_DEFAULT=\"\$GRUB_CMDLINE_LINUX_DEFAULT init=$BIN\"" "gravar $GRUB_CFG: GRUB_CMDLINE_LINUX_DEFAULT=\"\$GRUB_CMDLINE_LINUX_DEFAULT init=$BIN\"")"
             fi
             echo "update os-release: INIT=$TARGET"
             echo "update-grub"
@@ -115,14 +143,14 @@ case "$CMD" in
             elif command -v pkexec >/dev/null 2>&1; then
                 exec pkexec /usr/local/bin/clover-init set "$TARGET"
             fi
-            echo "ERROR: run as root." >&2
+            echo "$(t 'ERROR: run as root.' 'ERRO: execute como root.')" >&2
             exit 1
         fi
         export DEBIAN_FRONTEND=noninteractive
         if [ "$(pkg_state "$PKG")" != "installed" ]; then
-            echo "==> Installing $PKG (init: $TARGET)"
+            echo "==> $(t "Installing $PKG (init: $TARGET)" "Instalando $PKG (init: $TARGET)")"
             apt-get update && apt-get install -y --no-install-recommends "$PKG" || {
-                echo "ERROR: could not install $PKG." >&2; exit 1; }
+                echo "$(t "ERROR: could not install $PKG." "ERRO: nao foi possivel instalar $PKG.")" >&2; exit 1; }
         fi
         mkdir -p /etc/default/grub.d
         printf '# Clover GNU/Linux - selected init (clover-init)\nINIT=%s\n' "$TARGET" > "$CONF"
@@ -141,11 +169,11 @@ EOF
         if [ -x /usr/sbin/update-grub ]; then
             update-grub >/dev/null 2>&1 || true
         fi
-        echo "Clover: $TARGET selected for the next boot"
-        [ "$TARGET" = "sysvinit" ] || echo "  (GRUB menu entry without the init= parameter always boots SysVinit)"
+        echo "$(t "Clover: $TARGET selected for the next boot" "Clover: $TARGET escolhido para o proximo boot")"
+        [ "$TARGET" = "sysvinit" ] || t '  (GRUB menu entry without the init= parameter always boots SysVinit)' '  (a entrada do GRUB sem o parametro init= sempre inicia o SysVinit)'
         ;;
     -h|--help)
         sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'
         ;;
-    *) echo "ERROR: unknown command: $CMD (use status, list or set)" >&2; exit 2 ;;
+    *) echo "$(t "ERROR: unknown command: $CMD (use status, list or set)" "ERRO: comando desconhecido: $CMD (use status, list ou set)")" >&2; exit 2 ;;
 esac

@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Clover GNU/Linux - traducao das ferramentas (en neutro padrao, pt-BR opcional)."""
+"""Clover GNU/Linux - traducao das ferramentas (en e pt-BR).
+
+O idioma segue a escolha salva (clover-language ou a janela de boas-vindas).
+Sem escolha salva, segue o idioma do sistema (LANG/LC_ALL/LC_MESSAGES/LANGUAGE):
+pt* usa pt-BR; qualquer outro valor usa en.
+"""
 import os
 import sys
 from pathlib import Path
@@ -44,8 +49,21 @@ def _config_file():
 
 def normalize(lang):
     lang = (lang or "").strip().lower()
-    if lang in ("pt-br", "pt_br", "pt", "ptbr", "portugues", "português"):
+    if lang.startswith("pt") or lang in ("portugues", "português"):
         return "pt-BR"
+    return "en"
+
+
+def system_language():
+    """Language from the system locale (LANGUAGE, LC_ALL, LC_MESSAGES, LANG)."""
+    for name in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
+        value = os.environ.get(name, "").strip()
+        if not value:
+            continue
+        first = value.split(":", 1)[0].strip().lower()
+        if first in ("c", "posix", "c.utf-8", "c.utf8"):
+            continue
+        return normalize(first)
     return "en"
 
 
@@ -54,9 +72,12 @@ def get_language():
     if env:
         return normalize(env)
     try:
-        return normalize(_config_file().read_text(encoding="utf-8"))
+        saved = _config_file().read_text(encoding="utf-8").strip()
     except OSError:
-        return "en"
+        saved = ""
+    if saved:
+        return normalize(saved)
+    return system_language()
 
 
 def set_language(lang):
@@ -464,6 +485,17 @@ UI_PT.update({
     "Show updates": "Mostrar atualizações",
     "Clover Store (Yogurt)": "Loja do Clover (Yogurt)",
     "Search, install, remove and update APT packages, local .deb files and Flatpak apps. Build .deb packages from GitHub/GitLab releases and see available updates.": "Busque, instale, remova e atualize pacotes APT, arquivos .deb locais e apps Flatpak. Gere pacotes .deb de releases GitHub/GitLab e veja as atualizações disponíveis.",
+    "Ctrl+F search · F5 refresh · Esc clear/close": "Busca Ctrl+F · F5 atualizar · Esc limpar/fechar",
+    "Disk /": "Disco /",
+    "Menu": "Menu",
+    "Navigation": "Navegação",
+    "Recommended actions": "Ações recomendadas",
+    "Results": "Resultados",
+    "Search actions... (Ctrl+F)": "Buscar ações... (Ctrl+F)",
+    "System": "Sistema",
+    "System overview": "Visão geral do sistema",
+    "action": "ação",
+    "Done.": "Concluído.",
 })
 
 CAT_DESC_PT.setdefault("home", CAT_DESC_PT.get("home", ""))

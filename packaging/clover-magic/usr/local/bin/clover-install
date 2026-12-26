@@ -5,6 +5,28 @@
 # when available; otherwise falls back to a simple installer (zenity + rsync).
 # Force the simple installer: CLOVER_USE_RSYNC=1 clover-install
 # ---------------------------------------------------------------------------
+lang_is_pt() {
+    local cfg="${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/clover/language"
+    local lang="${CLOVER_LANG:-}" name value
+    [ -n "$lang" ] || lang="$(cat "$cfg" 2>/dev/null || true)"
+    if [ -z "$lang" ]; then
+        for name in LANGUAGE LC_ALL LC_MESSAGES LANG; do
+            value="${!name:-}"
+            [ -n "$value" ] || continue
+            value="${value%%:*}"
+            case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" in
+                c|posix|c.utf-8|c.utf8) continue ;;
+                *) lang="$value"; break ;;
+            esac
+        done
+    fi
+    case "$(printf '%s' "$lang" | tr '[:upper:]' '[:lower:]')" in
+        pt*) return 0 ;;
+    esac
+    return 1
+}
+t() { if lang_is_pt; then printf '%b\n' "$2"; else printf '%b\n' "$1"; fi; }
+
 # Already installed: do not open the installer (avoid erasing the disk).
 CLOVER_FORCE=0
 for _a in "$@"; do [ "$_a" = "--force" ] && CLOVER_FORCE=1; done
@@ -15,11 +37,11 @@ elif [ ! -e /run/live ] && ! grep -q 'boot=live' /proc/cmdline 2>/dev/null; then
     SISTEMA_INSTALADO=1
 fi
 if [ "$SISTEMA_INSTALADO" = "1" ] && [ "$CLOVER_FORCE" != "1" ]; then
-    MSG="Clover GNU/Linux is already installed on this computer.\n\nUse the Clover Control Center to update and configure the system."
+    MSG="$(t 'Clover GNU/Linux is already installed on this computer.\n\nUse the Clover Control Center to update and configure the system.' 'O Clover GNU/Linux ja esta instalado neste computador.\n\nUse a Central Clover para atualizar e configurar o sistema.')"
     if command -v zenity >/dev/null 2>&1 && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
-        zenity --info --title="Install Clover" --text="$MSG" --width=440
+        zenity --info --title="$(t 'Install Clover' 'Instalar o Clover')" --text="$MSG" --width=440
     else
-        echo "Clover GNU/Linux is already installed on this computer."
+        t "Clover GNU/Linux is already installed on this computer." "O Clover GNU/Linux ja esta instalado neste computador."
     fi
     exit 0
 fi
@@ -49,7 +71,7 @@ fi
 # ---------------------------------------------------------------------------
 set -euo pipefail
 
-TITLE="Install Clover"
+TITLE="$(t 'Install Clover' 'Instalar o Clover')"
 TARGET="/mnt/clover-install"
 
 msg_info()  { zenity --info --title="$TITLE" --text="$1" --width=460 2>/dev/null || printf '%s\n' "$1"; }
@@ -57,7 +79,7 @@ msg_warn()  { zenity --warning --title="$TITLE" --text="$1" --width=460 2>/dev/n
 msg_error() { zenity --error --title="$TITLE" --text="$1" --width=460 2>/dev/null || printf 'ERROR: %s\n' "$1" >&2; }
 ask_yesno() {
     zenity --question --title="$TITLE" --text="$1" --width=460 \
-        --ok-label="Continue" --cancel-label="Cancel" 2>/dev/null
+        --ok-label="$(t 'Continue' 'Continuar')" --cancel-label="$(t 'Cancel' 'Cancelar')" 2>/dev/null
 }
 pick_menu() {
     # $1 = text, $2 = title, then pairs of (value, label)
@@ -65,7 +87,7 @@ pick_menu() {
     local args=()
     while [ $# -ge 2 ]; do args+=( "$1" "$2" ); shift 2; done
     zenity --list --title="$title" --text="$text" --width=560 --height=320 \
-        --column="Disk" --column="Details" --print-column=1 "${args[@]}" 2>/dev/null
+        --column="$(t 'Disk' 'Disco')" --column="$(t 'Details' 'Detalhes')" --print-column=1 "${args[@]}" 2>/dev/null
 }
 
 die() {
@@ -94,7 +116,7 @@ trap cleanup EXIT
 
 # --- Check live mode ---
 if ! grep -q "boot=live" /proc/cmdline 2>/dev/null; then
-    ask_yesno "This installer is made for the Live system.\nIf you continue, the current system will be copied. Continue?" || exit 0
+    ask_yesno "$(t 'This installer is made for the Live system.\nIf you continue, the current system will be copied. Continue?' 'Este instalador foi feito para o sistema Live.\nSe continuar, o sistema atual sera copiado. Continuar?')" || exit 0
 fi
 
 # --- Pick the disk ---
@@ -106,15 +128,15 @@ while read -r name size model; do
     DISKS_LIST+=("$name" "$size - $model")
 done < <(lsblk -dno NAME,SIZE,MODEL 2>/dev/null | awk '{name=$1; size=$2; $1=$2=""; sub(/^  /,""); print name, size, $0}')
 
-[ "${#DISKS_LIST[@]}" -gt 0 ] || die "No hard disk found."
+[ "${#DISKS_LIST[@]}" -gt 0 ] || die "$(t 'No hard disk found.' 'Nenhum disco encontrado.')"
 
-DISK="$(pick_menu "WARNING: choose the target disk.\nALL data on the chosen disk will be ERASED." "$TITLE - Target disk" "${DISKS_LIST[@]}")" || exit 0
+DISK="$(pick_menu "$(t 'WARNING: choose the target disk.\nALL data on the chosen disk will be ERASED.' 'AVISO: escolha o disco de destino.\nTODOS os dados do disco escolhido serao APAGADOS.')" "$TITLE - $(t 'Target disk' 'Disco de destino')" "${DISKS_LIST[@]}")" || exit 0
 [ -n "$DISK" ] || exit 0
 
 DEV="/dev/$DISK"
-[ -b "$DEV" ] || die "Device $DEV not found."
+[ -b "$DEV" ] || die "$(t "Device $DEV not found." "Dispositivo $DEV nao encontrado.")"
 
-ask_yesno "Install Clover on disk $DEV?\n\nALL DATA WILL BE ERASED." || exit 0
+ask_yesno "$(t "Install Clover on disk $DEV?\n\nALL DATA WILL BE ERASED." "Instalar o Clover no disco $DEV?\n\nTODOS OS DADOS SERAO APAGADOS.")" || exit 0
 
 # --- GPT partitioning: 512MB ESP + ext4 root ---
 case "$DISK" in
@@ -125,7 +147,7 @@ ESP="${PART_PREFIX}1"
 ROOT="${PART_PREFIX}2"
 
 zenity --progress --pulsate --auto-close --no-cancel --title="$TITLE" \
-    --text="Partitioning $DEV..." 2>/dev/null &
+    --text="$(t "Partitioning $DEV..." "Particionando $DEV...")" 2>/dev/null &
 PART_PID=$!
 parted -s "$DEV" mklabel gpt
 parted -s "$DEV" mkpart ESP fat32 1MiB 513MiB
@@ -146,12 +168,12 @@ mkdir -p "$TARGET/boot/efi"
 mount "$ESP" "$TARGET/boot/efi"
 
 # --- Copy live system with rsync ---
-zenity --info --title="$TITLE" --text="Copying the system (this can take a while)... Click OK to start." --width=420 2>/dev/null || true
+zenity --info --title="$TITLE" --text="$(t 'Copying the system (this can take a while)... Click OK to start.' 'Copiando o sistema (isso pode demorar)... Clique em OK para comecar.')" --width=420 2>/dev/null || true
 rsync -aAXH --info=progress2 \
     --exclude=/proc/* --exclude=/sys/* --exclude=/dev/* --exclude=/run/* \
     --exclude=/tmp/* --exclude=/mnt/* --exclude=/media/* \
     --exclude=/lost+found --exclude=/boot/efi/* \
-    / "$TARGET/" || die "Could not copy the system with rsync."
+    / "$TARGET/" || die "$(t 'Could not copy the system with rsync.' 'Nao foi possivel copiar o sistema com rsync.')"
 
 # --- fstab ---
 ROOT_UUID=$(blkid -s UUID -o value "$ROOT")
@@ -172,10 +194,10 @@ rm -f "$TARGET/home/clover/.config/clover-welcome.done"
 rm -f "$TARGET/etc/init.d/live-config" 2>/dev/null || true
 
 # --- Hostname and password ---
-HOSTNAME_NEW=$(zenity --entry --title="$TITLE" --text="Computer name (hostname):" --entry-text="clover" 2>/dev/null) || HOSTNAME_NEW="clover"
+HOSTNAME_NEW=$(zenity --entry --title="$TITLE" --text="$(t 'Computer name (hostname):' 'Nome do computador (hostname):')" --entry-text="clover" 2>/dev/null) || HOSTNAME_NEW="clover"
 [ -n "$HOSTNAME_NEW" ] && echo "$HOSTNAME_NEW" > "$TARGET/etc/hostname"
 
-msg_info "Now set the password of the user clover."
+msg_info "$(t 'Now set the password of the user clover.' 'Agora defina a senha do usuario clover.')"
 chroot "$TARGET" passwd clover || true
 
 # --- Chroot: mount virtual systems and install GRUB ---
@@ -201,5 +223,5 @@ fi
 chroot "$TARGET" update-grub || true
 
 sync
-msg_info "Installation complete!\n\nRemove the USB stick and restart the computer."
+msg_info "$(t 'Installation complete!\n\nRemove the USB stick and restart the computer.' 'Instalacao concluida!\n\nRemova o pendrive e reinicie o computador.')"
 exit 0

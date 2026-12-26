@@ -1615,7 +1615,7 @@ else
 fi
 if bash packaging/clover-magic/usr/local/bin/clover-wallpaper-sync --dry-run \
         --file packaging/clover-base-config/usr/share/backgrounds/breath/Bamboo.jpg 2>/dev/null \
-        | grep -q 'tema do SDDM'; then
+        | grep -qE 'tema do SDDM|SDDM theme'; then
     ok "clover-wallpaper-sync: copies the Plasma wallpaper to the SDDM Breeze theme (dry-run ok)"
 else
     fail "clover-wallpaper-sync missing or --dry-run failed"
@@ -1623,7 +1623,7 @@ fi
 MIG_CHECK="$(bash packaging/clover-magic/usr/local/bin/clover-migrate --check 2>/dev/null || true)"
 MIG_DRY="$(bash packaging/clover-magic/usr/local/bin/clover-migrate --dry-run 2>/dev/null || true)"
 if [ -x packaging/clover-magic/usr/local/bin/clover-migrate ] \
-    && printf '%s\n' "$MIG_CHECK" | grep -q 'Versao atual do Clover' \
+    && printf '%s\n' "$MIG_CHECK" | grep -qE 'Versao atual do Clover|Current Clover version' \
     && printf '%s\n' "$MIG_DRY" | grep -q 'apt-get full-upgrade' \
     && printf '%s\n' "$MIG_DRY" | grep -q 'clover-wallpaper-sync' \
     && printf '%s\n' "$MIG_DRY" | grep -q 'clover-typography-sync' \
@@ -2536,7 +2536,7 @@ fi
 # --- Distro website in its own repository (clover-devel/site) ---
 SITE_VER="$(sed -n 's/^CLOVER_VERSION="\(.*\)"$/\1/p' VERSION | head -n 1)"
 [ -n "$SITE_VER" ] || SITE_VER="dev"
-if [ -s site/index.html ] && [ -s site/assets/style.css ] && [ -s site/assets/site.js ] \
+if [ -s site/index.html ] && [ -s site/en/index.html ] && [ -s site/assets/style.css ] && [ -s site/assets/site.js ] \
     && [ -s site/assets/clover-logo.png ] && [ -s site/assets/screenshot-central.png ] \
     && [ -s site/assets/screenshot-yogurt.png ] && [ -s site/assets/screenshot-writer.png ] \
     && [ -s site/assets/screenshot-tela-inicial.png ] && [ -s site/assets/screenshot-geral.png ] \
@@ -2555,32 +2555,41 @@ if [ -s site/index.html ] && [ -s site/assets/style.css ] && [ -s site/assets/si
     && grep -q '22' "$TMP/site-public/index.html" \
     && ! grep -q '{{' "$TMP/site-public/index.html" \
     && [ -s "$TMP/site-public/assets/style.css" ] \
+    && [ -s "$TMP/site-public/en/index.html" ] \
+    && grep -q "$SITE_VER" "$TMP/site-public/en/index.html" \
     && python3 - <<'PYSITE'
 import re
 from pathlib import Path
 root = Path('site')
-html = (root / 'index.html').read_text(encoding='utf-8')
-for need in ('{{CLOVER_VERSION}}', '{{REPO_PACKAGE_COUNT}}'):
-    assert need in html, need
-for rel in re.findall(r'(?:href|src)="(assets/[^"]+)"', html):
-    assert (root / rel).is_file(), f'broken local asset: {rel}'
-for iso in ('clover-amd64.iso', 'clover-summit-amd64.iso', 'clover-server-amd64.iso', 'clover-netinstall-amd64.iso'):
-    assert f'releases/latest/download/{iso}' in html, iso
-for name in ('SHA256SUMS-desktop', 'SHA256SUMS-summit', 'SHA256SUMS-server', 'SHA256SUMS-netinstall'):
-    assert f'releases/latest/download/{name}' in html, name
-assert 'https://clover-devel.github.io/clover/debian' in html
-assert 'https://clover-devel.github.io/site/assets/screenshot-central.png' in html
-assert 'https://clover-devel.github.io/clover/apt.html' in html
-assert 'clover-devel.github.io/clover/clover-archive-keyring.gpg' in html
-assert 'https://github.com/clover-devel/clover/releases/latest/download/clover-amd64.iso' in html
-assert 'https://github.com/clover-devel/site' in html
-assert 'floatingskies' not in html
-assert 'clover-archive-keyring.gpg' in html and 'clover.list' in html and 'apt.html' in html
-for shot in ('assets/screenshot-central.png', 'assets/screenshot-yogurt.png', 'assets/screenshot-writer.png',
-             'assets/screenshot-tela-inicial.png', 'assets/screenshot-geral.png',
-             'assets/screenshot-dev.png', 'assets/screenshot-multimedia.png'):
-    assert shot in html, shot
-assert 'hero.jpg' not in html
+for rel_page, lang in (('index.html', 'pt'), ('en/index.html', 'en')):
+    page = root / rel_page
+    html = page.read_text(encoding='utf-8')
+    for need in ('{{CLOVER_VERSION}}', '{{REPO_PACKAGE_COUNT}}'):
+        assert need in html, (rel_page, need)
+    for ref in re.findall(r'(?:href|src)="([^"]+)"', html):
+        if ref.startswith(('http://', 'https://', '#', 'mailto:')):
+            continue
+        target = (page.parent / ref).resolve()
+        assert target.is_file(), f'broken local link in {rel_page}: {ref}'
+    for iso in ('clover-amd64.iso', 'clover-summit-amd64.iso', 'clover-server-amd64.iso', 'clover-netinstall-amd64.iso'):
+        assert f'releases/latest/download/{iso}' in html, (rel_page, iso)
+    for name in ('SHA256SUMS-desktop', 'SHA256SUMS-summit', 'SHA256SUMS-server', 'SHA256SUMS-netinstall'):
+        assert f'releases/latest/download/{name}' in html, (rel_page, name)
+    assert 'https://clover-devel.github.io/clover/debian' in html, rel_page
+    assert 'https://clover-devel.github.io/site/assets/screenshot-central.png' in html, rel_page
+    assert 'https://clover-devel.github.io/clover/apt.html' in html, rel_page
+    assert 'clover-devel.github.io/clover/clover-archive-keyring.gpg' in html, rel_page
+    assert 'https://github.com/clover-devel/clover/releases/latest/download/clover-amd64.iso' in html, rel_page
+    assert 'https://github.com/clover-devel/site' in html, rel_page
+    assert 'floatingskies' not in html, rel_page
+    assert 'clover-archive-keyring.gpg' in html and 'clover.list' in html and 'apt.html' in html, rel_page
+    assert ('assets/screenshot-' in html) or ('../assets/screenshot-' in html), rel_page
+    assert 'hero.jpg' not in html, rel_page
+    assert '\u2014' not in html and '\u2013' not in html, f'em/en dash in {rel_page}'
+assert 'Your computer,' in (root / 'en' / 'index.html').read_text(encoding='utf-8')
+assert 'Seu computador,' in (root / 'index.html').read_text(encoding='utf-8')
+assert 'hreflang="en"' in (root / 'index.html').read_text(encoding='utf-8')
+assert 'hreflang="pt-BR"' in (root / 'en' / 'index.html').read_text(encoding='utf-8')
 for reserved in ('debian', 'InRelease', 'SHA256SUMS', 'packages.manifest', 'backports.policy',
                  '99-clover-repo', 'clover.list', 'clover-archive-keyring.gpg', 'apt.html'):
     assert not (root / reserved).exists(), f'site publishes reserved APT name: {reserved}'

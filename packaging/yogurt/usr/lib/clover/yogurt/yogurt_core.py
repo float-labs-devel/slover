@@ -172,6 +172,7 @@ class YogurtError(Exception):
 
 
 def tr(en: str, pt: str) -> str:
+    """Return pt or en. Follows CLOVER_LANG, the saved choice, then system locale."""
     lang = os.environ.get("CLOVER_LANG", "").strip().lower()
     if not lang:
         try:
@@ -179,6 +180,16 @@ def tr(en: str, pt: str) -> str:
             lang = (Path(base) / "clover" / "language").read_text(encoding="utf-8").strip().lower()
         except OSError:
             lang = ""
+    if not lang:
+        for name in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
+            value = os.environ.get(name, "").strip()
+            if not value:
+                continue
+            first = value.split(":", 1)[0].strip().lower()
+            if first in ("c", "posix", "c.utf-8", "c.utf8"):
+                continue
+            lang = first
+            break
     return pt if lang.startswith("pt") else en
 
 

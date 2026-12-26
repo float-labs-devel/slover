@@ -3,14 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Clover GNU/Linux — Seu computador, simples e livre</title>
-  <meta name="description" content="Clover GNU/Linux é uma distribuição leve e amigável baseada no Devuan Excalibur, com KDE Plasma 6 em X11, SysVinit e ferramentas próprias para o dia a dia.">
+  <title>Clover GNU/Linux | Seu computador, simples e livre</title>
+  <meta name="description" content="Clover GNU/Linux é uma distribuição Linux leve e fácil de usar, baseada no Devuan Excalibur, com KDE Plasma 6 em X11, SysVinit e ferramentas próprias para o dia a dia.">
   <meta name="theme-color" content="#1f9d55">
   <meta property="og:title" content="Clover GNU/Linux">
-  <meta property="og:description" content="Distribuição leve e amigável: Devuan Excalibur, KDE Plasma 6 em X11, SysVinit e ferramentas próprias.">
+  <meta property="og:description" content="Distribuição leve e fácil de usar, com Devuan Excalibur, KDE Plasma 6 em X11, SysVinit e ferramentas próprias.">
   <meta property="og:image" content="https://clover-devel.github.io/site/assets/screenshot-central.png">
   <meta property="og:type" content="website">
   <link rel="icon" type="image/png" href="assets/clover-logo.png">
+  <link rel="alternate" hreflang="en" href="en/index.html">
+  <link rel="alternate" hreflang="pt-BR" href="index.html">
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -18,7 +20,7 @@
 
   <header class="navbar">
     <div class="navbar-inner">
-      <a class="navbar-brand" href="#inicio" aria-label="Clover GNU/Linux — início">
+      <a class="navbar-brand" href="#inicio" aria-label="Clover GNU/Linux, início">
         <img src="assets/clover-logo.png" alt="" width="40" height="40">
         <span>Clover <small>GNU/Linux</small></span>
       </a>
@@ -34,6 +36,7 @@
           <li><a href="#baixar">Baixar</a></li>
           <li><a href="#repositorio">Repositório</a></li>
         </ul>
+        <a class="btn btn-sm btn-soft" href="en/index.html" hreflang="en" lang="en">English</a>
         <a class="btn btn-sm" href="https://github.com/clover-devel/clover" target="_blank" rel="noopener">GitHub ↗</a>
       </nav>
     </div>
@@ -45,7 +48,7 @@
         <div class="hero-copy">
           <p class="hero-meta">Versão {{CLOVER_VERSION}} &middot; Devuan Excalibur &middot; SysVinit</p>
           <h1>Seu computador,<br>simples e livre.</h1>
-          <p class="hero-text">Clover GNU/Linux é uma distribuição leve e amigável para o dia a dia. Base Devuan Excalibur sem systemd, KDE Plasma 6 em X11 e ferramentas próprias que mostram o comando antes de executar.</p>
+          <p class="hero-text">O Clover GNU/Linux é uma distribuição leve e fácil de usar. Vem com a base Devuan Excalibur sem systemd, KDE Plasma 6 em X11 e ferramentas próprias que mostram o comando antes de executar.</p>
           <div class="hero-actions">
             <a class="btn btn-lg" href="#baixar">
               <span>Baixar</span>
@@ -66,15 +69,15 @@
     <section class="section" id="recursos">
       <div class="container">
         <div class="section-head">
-          <h2>O que importa no uso diário</h2>
-          <p>Uma base limpa, previsível e auditável, com as ferramentas práticas que costumam faltar na primeira hora.</p>
+          <h2>O que faz diferença no dia a dia</h2>
+          <p>Uma base limpa e previsível, com ferramentas úteis já na primeira hora.</p>
         </div>
 
         <div class="feature-row">
           <div class="feature-text">
-            <h2>Um só lugar para seus pacotes</h2>
-            <p>O <strong>Yogurt</strong> reúne APT, Flatpak, Homebrew e AM na mesma janela GTK 3, com busca, categorias, visão em grade ou lista e painel de detalhes.</p>
-            <p>O catálogo APT carrega ao abrir a aba Explorar. A mesma ferramenta existe em linha de comando, com <code>--dry-run</code> para conferir antes de executar.</p>
+            <h2>Todos os seus pacotes em um só lugar</h2>
+            <p>O <strong>Yogurt</strong> reúne APT, Flatpak, Homebrew e AM na mesma janela GTK 3, com busca, categorias, grade ou lista e painel de detalhes.</p>
+            <p>O catálogo APT já carrega quando você abre a aba Explorar. A mesma ferramenta está disponível na linha de comando, com <code>--dry-run</code> para conferir antes de executar.</p>
             <a class="btn btn-primary" href="#edicoes">Ver edições</a>
           </div>
           <div class="feature-media">
@@ -84,9 +87,9 @@
 
         <div class="feature-row media-left">
           <div class="feature-text">
-            <h2>Trabalho e documentos offline</h2>
-            <p>O <strong>LibreOffice</strong> vem pré-instalado no Clover Summit, com fontes compatíveis com Word e pacote de português. HomeBank, KeePassXC, OCR e scanner entram com um clique pela Central Clover.</p>
-            <p>O Firefox ESR já traz a pasta de favoritos <em>Work &amp; Study</em>. Tudo funciona sem internet depois de instalado.</p>
+            <h2>Trabalho e documentos sem internet</h2>
+            <p>O <strong>LibreOffice</strong> já vem instalado no Clover Summit, com fontes compatíveis com o Word e o pacote de português. HomeBank, KeePassXC, OCR e scanner entram com um clique pela Central Clover.</p>
+            <p>O Firefox ESR já traz a pasta de favoritos <em>Work &amp; Study</em>. Depois de instalado, tudo funciona sem internet.</p>
             <a class="btn btn-primary" href="#baixar">Baixar o Clover</a>
           </div>
           <div class="feature-media">
@@ -139,14 +142,14 @@
       <div class="container">
         <div class="section-head">
           <h2>Feito para durar</h2>
-          <p>Sem systemd, com sessão X11 e ajustes que mantêm PCs antigos e notebooks atuais a funcionar.</p>
+          <p>Sem systemd, com sessão X11 e ajustes que ajudam tanto em PCs antigos quanto em notebooks atuais.</p>
         </div>
         <div class="grid-3">
           <article class="card">
             <div class="card-body">
               <span class="badge badge-accent">Init</span>
               <h3 class="card-title">SysVinit, sem systemd</h3>
-              <p>SysVinit em todas as edições. O runit é opcional e entra com <code>clover-init set runit</code>, sem quebrar o arranque.</p>
+              <p>O SysVinit está em todas as edições. O runit é opcional e pode ser escolhido com <code>clover-init set runit</code>, sem quebrar a inicialização.</p>
             </div>
           </article>
           <article class="card">
@@ -160,21 +163,21 @@
             <div class="card-body">
               <span class="badge badge-dark">Central Clover</span>
               <h3 class="card-title">Ações com comando visível</h3>
-              <p>A Central agrupa diagnóstico, serviços, recuperação, atualizações e hardening em páginas internas. Cada ação mostra o comando antes de executar e guarda logs em <code>/var/log/clover/</code>.</p>
+              <p>A Central reúne diagnóstico, serviços, recuperação, atualizações e hardening em páginas próprias. Cada ação mostra o comando antes de executar e guarda o histórico em <code>/var/log/clover/</code>.</p>
             </div>
           </article>
           <article class="card">
             <div class="card-body">
               <span class="badge">Doctor e Rescue</span>
               <h3 class="card-title">Diagnóstico e recuperação</h3>
-              <p>O Clover Doctor mostra causas e ações sugeridas para avisos e falhas. O Clover Rescue reúne GParted, TestDisk, ddrescue e Timeshift com o botão <em>Ver comando</em>.</p>
+              <p>O Clover Doctor mostra causas e sugestões para avisos e falhas. O Clover Rescue reúne GParted, TestDisk, ddrescue e Timeshift com o botão <em>Ver comando</em>.</p>
             </div>
           </article>
           <article class="card">
             <div class="card-body">
               <span class="badge">Hardware</span>
               <h3 class="card-title">PCs antigos e MacBooks</h3>
-              <p>Para PCs de 10 a 15 anos: <code>zram</code> lz4, sem watchdog, kernel LTS no GRUB e entrada com <code>nomodeset</code>. Em MacBooks, teclado, touchpad, brilho e vídeo funcionam de início.</p>
+              <p>Em PCs de 10 a 15 anos, o Clover ativa <code>zram</code> com lz4, desliga o watchdog, usa kernel LTS no GRUB e oferece a entrada com <code>nomodeset</code>. Em MacBooks, teclado, touchpad, brilho e vídeo funcionam de início.</p>
             </div>
           </article>
           <article class="card">
@@ -191,8 +194,8 @@
     <section class="section" id="edicoes">
       <div class="container">
         <div class="section-head">
-          <h2>Uma edição para cada máquina</h2>
-          <p>Todas usam a mesma base Devuan Excalibur com SysVinit, o mesmo tema Clover Breath e o mesmo repositório APT assinado. Escolha a edição conforme o uso.</p>
+          <h2>Uma edição para cada tipo de máquina</h2>
+          <p>Todas usam a mesma base Devuan Excalibur com SysVinit, o mesmo tema Clover Breath e o mesmo repositório APT assinado. Escolha a edição conforme o seu uso.</p>
         </div>
         <div class="grid-3">
           <article class="card">
@@ -214,7 +217,7 @@
             <div class="card-body">
               <span class="badge badge-accent">Summit</span>
               <h3 class="card-title">Clover Summit</h3>
-              <p>Para máquinas de trabalho, escolas e empresas: só kernel LTS e atualizações conservadoras.</p>
+              <p>Para máquinas de trabalho, escolas e empresas, com kernel LTS e atualizações mais conservadoras.</p>
               <ul class="ticks">
                 <li>ISO <code>clover-summit-amd64.iso</code></li>
                 <li>Kernel LTS e atualizações estáveis</li>
@@ -229,7 +232,7 @@
             <div class="card-body">
               <span class="badge badge-dark">Server</span>
               <h3 class="card-title">Clover Server</h3>
-              <p>Para homelabs e servidores em produção: sem ambiente gráfico, SSH, firewall e helpers de administração.</p>
+              <p>Para homelabs e servidores em produção. Não tem ambiente gráfico e traz SSH, firewall e helpers de administração.</p>
               <ul class="ticks">
                 <li>ISO <code>clover-server-amd64.iso</code></li>
                 <li>SSH, firewall e ferramentas de sysadmin</li>
@@ -249,7 +252,7 @@
       <div class="container">
         <div class="section-head">
           <h2>Papéis de parede</h2>
-          <p>45 papéis de parede do Clover no pacote base, além dos papéis do Manjaro Breath. O padrão é o <strong>Coast of Emerald</strong>, no GRUB 2, no Plasma, na tela de login do SDDM e na splash do KDE. O pack do Clover Breath reúne Coast of Emerald, Emerald Coast, Bliss, Lake e Yosemite Valley (dia e noite); Noronha, Snowfall e Sugarloaf estão no seletor comum.</p>
+          <p>São 45 papéis de parede do Clover no pacote base, além dos papéis do Manjaro Breath. O padrão é o <strong>Coast of Emerald</strong>, usado no GRUB 2, no Plasma, na tela de login do SDDM e na splash do KDE. O pack do Clover Breath reúne Coast of Emerald, Emerald Coast, Bliss, Lake e Yosemite Valley (dia e noite). Noronha, Snowfall e Sugarloaf ficam no seletor comum.</p>
         </div>
         <div class="gallery">
           <figure class="wp-card">
@@ -288,12 +291,12 @@
       <div class="container">
         <div class="section-head">
           <h2>Baixar e instalar</h2>
-          <p>Do pendrive ao desktop em quatro passos. Todas as ISOs são híbridas (BIOS e UEFI), live e instalador.</p>
+          <p>Do pendrive ao desktop em quatro passos. Todas as ISOs são híbridas (BIOS e UEFI), funcionam como live e trazem o instalador.</p>
         </div>
         <div class="install-grid">
           <div>
             <ol class="steps" id="instalar">
-              <li><strong>Baixe a ISO</strong> da edição que precisa na seção <a href="#edicoes">Edições</a>.</li>
+              <li><strong>Baixe a ISO</strong> da edição que você precisa na seção <a href="#edicoes">Edições</a>.</li>
               <li><strong>Grave num pendrive</strong> com <code>sudo dd if=clover-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync</code> ou use o Ventoy.</li>
               <li><strong>Inicie pelo pendrive</strong> e siga o instalador Calamares. O instalador e o <code>clover-install</code> se removem do sistema instalado.</li>
               <li><strong>Atualize</strong> com <code>sudo clover-migrate</code> ou <code>sudo apt update &amp;&amp; sudo apt upgrade</code>.</li>
@@ -327,7 +330,7 @@
         <div class="repo-grid">
           <div class="card">
             <div class="card-body">
-              <h3 class="card-title">O que tem no repositório</h3>
+              <h3 class="card-title">O que está no repositório</h3>
               <ul class="ticks">
                 <li><code>clover-desktop</code>, <code>clover-devel</code>, <code>clover-design</code>, <code>clover-gaming</code>, <code>clover-multimedia</code></li>
                 <li><code>yogurt</code> com CLI e GUI GTK 3</li>
@@ -339,9 +342,9 @@
                 <a class="btn btn-soft btn-sm" href="https://clover-devel.github.io/clover/apt.html">Lista completa de pacotes &rarr;</a>
                 <a href="https://clover-devel.github.io/clover/clover.list">clover.list</a>
                 <a href="https://clover-devel.github.io/clover/clover-archive-keyring.gpg">clover-archive-keyring.gpg</a>
-                <a href="packages.manifest">packages.manifest</a>
-                <a href="backports.policy">backports.policy</a>
-                <a href="debian/dists/excalibur/InRelease">InRelease</a>
+                <a href="https://clover-devel.github.io/clover/packages.manifest">packages.manifest</a>
+                <a href="https://clover-devel.github.io/clover/backports.policy">backports.policy</a>
+                <a href="https://clover-devel.github.io/clover/debian/dists/excalibur/InRelease">InRelease</a>
               </div>
             </div>
           </div>
@@ -353,7 +356,7 @@ echo "deb [signed-by=/usr/share/keyrings/clover-archive-keyring.gpg] \
 https://clover-devel.github.io/clover/debian excalibur main" | \
   sudo tee /etc/apt/sources.list.d/clover.list
 sudo apt update</code></pre>
-            <p class="code-note">Também dá para instalar <code>clover-archive-keyring</code>, <code>clover-repo</code> e <code>clover-apt-guard</code>. O pin de origem 600 mantém os pacotes do Clover separados de testing e sid; os backports ficam em prioridade 100, só quando você pedir.</p>
+            <p class="code-note">Você também pode instalar <code>clover-archive-keyring</code>, <code>clover-repo</code> e <code>clover-apt-guard</code>. O pin de origem 600 mantém os pacotes do Clover separados de testing e sid, e os backports ficam em prioridade 100, só quando você pedir.</p>
           </div>
         </div>
       </div>
@@ -401,7 +404,7 @@ sudo apt update</code></pre>
         </div>
       </div>
       <div class="footer-bottom">
-        <p>© 2026 Clover GNU/Linux. Software livre, aberto no GitHub.</p>
+        <p>© 2026 Clover GNU/Linux. Software livre e aberto no GitHub.</p>
         <p>Capturas do Clover Summit 26.12.16</p>
       </div>
     </div>

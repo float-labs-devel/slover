@@ -28,7 +28,7 @@ import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
-    from clover_i18n import BOLD, CYAN, DIM, GREEN, RED, YELLOW, get_language, paint
+    from clover_i18n import BOLD, CYAN, DIM, GREEN, RED, YELLOW, get_language, paint, tr
 except Exception:  # pragma: no cover - clover_i18n is always shipped with this tool
     def paint(text, *codes, **kwargs):
         return str(text)
@@ -36,6 +36,9 @@ except Exception:  # pragma: no cover - clover_i18n is always shipped with this 
 
 APP_NAME = "Clover For Everyone"
 APP_VERSION = "26.12.16"
+
+def t(en, pt):
+    return pt if get_language() == "pt-BR" else en
 
 PROFILES = {
     "student": {
@@ -127,15 +130,16 @@ def desc_of(key):
 
 
 def print_help():
-    print(f"{APP_NAME} {APP_VERSION} - one Clover for every kind of use")
+    print(f"{APP_NAME} {APP_VERSION} - " + t("one Clover for every kind of use", "um Clover para cada tipo de uso"))
     print()
-    print("Usage: clover-profile apply NAME [--dry-run]")
+    print(t("Usage: clover-profile apply NAME [--dry-run]", "Uso: clover-profile apply NOME [--dry-run]"))
     print("       clover-profile --list | --text | --dry-run [NAME]")
     print()
     for key in ORDER:
         print(f"  {key:<10} {title_of(key)}: {desc_of(key)}")
     print()
-    print("The installer shows the exact apt command before running it.")
+    print(tr("The installer shows the exact apt command before running it.",
+              "O instalador mostra o comando apt exato antes de executar."))
 
 
 def available_packages(pkgs):
@@ -173,23 +177,24 @@ def show_dry_run(name=None):
     keys = [name] if name else list(ORDER)
     for key in keys:
         if key not in PROFILES:
-            print(paint(f"Unknown profile: {key}", RED), file=sys.stderr)
+            print(paint(t(f"Unknown profile: {key}", f"Perfil desconhecido: {key}"), RED), file=sys.stderr)
             return 2
         available, missing = available_packages(PROFILES[key]["pkgs"])
         print(paint(f"[{key}] {title_of(key)}", BOLD, CYAN))
         for cmd in profile_commands(key, available):
             print("  " + paint(shlex.join(cmd), YELLOW))
         if missing:
-            print("  " + paint("Not in the current repositories (skipped): " + " ".join(missing), DIM))
+            print("  " + paint(t("Not in the current repositories (skipped): ", "Fora dos repositorios atuais (ignorados): ") + " ".join(missing), DIM))
     return 0
 
 
 def apply_profile(key):
     if key not in PROFILES:
-        print(paint(f"Unknown profile: {key}", RED), file=sys.stderr)
+        print(paint(t(f"Unknown profile: {key}", f"Perfil desconhecido: {key}"), RED), file=sys.stderr)
         return 2
     if os.geteuid() != 0:
-        print(paint("Root is required to install packages. Run: sudo clover-profile apply " + key, RED), file=sys.stderr)
+        print(paint(tr("Root is required to install packages. Run: sudo clover-profile apply " + key,
+                      "E preciso ser root para instalar pacotes. Rode: sudo clover-profile apply " + key), RED), file=sys.stderr)
         return 1
     available, missing = available_packages(PROFILES[key]["pkgs"])
     print(paint(f"{APP_NAME}: {title_of(key)}", BOLD, CYAN))
@@ -197,11 +202,13 @@ def apply_profile(key):
         print(paint("$ " + shlex.join(cmd), YELLOW))
         rc = subprocess.run(cmd).returncode
         if rc != 0 and cmd[0] == "apt-get" and "install" in cmd:
-            print(paint("apt-get failed. Check the network and the repositories, then try again.", RED), file=sys.stderr)
+            print(paint(tr("apt-get failed. Check the network and the repositories, then try again.",
+                          "O apt-get falhou. Verifique a rede e os repositorios e tente de novo."), RED), file=sys.stderr)
             return rc
     if missing:
-        print(paint("Skipped (not in the repositories): " + " ".join(missing), DIM))
-    print(paint("Done. Log out and back in so new group memberships apply.", GREEN))
+        print(paint(t("Skipped (not in the repositories): ", "Ignorados (fora dos repositorios): ") + " ".join(missing), DIM))
+    print(paint(tr("Done. Log out and back in so new group memberships apply.",
+                  "Concluido. Saia e entre de novo para aplicar os novos grupos."), GREEN))
     return 0
 
 
@@ -232,12 +239,12 @@ def main():
         return show_dry_run(args[1] if len(args) > 1 else None)
     if args[0] == "apply":
         if len(args) < 2:
-            print(paint("Usage: clover-profile apply NAME", RED), file=sys.stderr)
+            print(paint(t("Usage: clover-profile apply NAME", "Uso: clover-profile apply NOME"), RED), file=sys.stderr)
             return 2
         if dry:
             return show_dry_run(args[1])
         return apply_profile(args[1])
-    print(paint(f"Unknown argument: {args[0]} (try --help)", RED), file=sys.stderr)
+    print(paint(t(f"Unknown argument: {args[0]} (try --help)", f"Argumento desconhecido: {args[0]} (use --help)"), RED), file=sys.stderr)
     return 2
 
 

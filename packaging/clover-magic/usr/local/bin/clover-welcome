@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from clover_i18n import has_language_choice, set_language, tr
+from clover_i18n import get_language, has_language_choice, set_language, tr
 
 APP_NAME = "Welcome to Clover GNU/Linux"
 APP_VERSION = "26.12.16"
@@ -199,9 +199,12 @@ def run_gui():
             q.set_markup("<b>Choose the language of the Clover tools / Escolha o idioma das ferramentas do Clover</b>")
             q.set_line_wrap(True)
             cbox.pack_start(q, False, False, 0)
-            rb_en = Gtk.RadioButton.new_with_label_from_widget(None, "English (neutral) / Inglês (neutro)")
+            rb_en = Gtk.RadioButton.new_with_label_from_widget(None, "English")
             rb_pt = Gtk.RadioButton.new_with_label_from_widget(rb_en, "Português (Brasil)")
-            rb_en.set_active(True)
+            if get_language() == "pt-BR":
+                rb_pt.set_active(True)
+            else:
+                rb_en.set_active(True)
             cbox.pack_start(rb_en, False, False, 0)
             cbox.pack_start(rb_pt, False, False, 0)
             note = Gtk.Label(label="You can change it later with: clover-language en|pt-BR / Você pode mudar depois com: clover-language en|pt-BR")

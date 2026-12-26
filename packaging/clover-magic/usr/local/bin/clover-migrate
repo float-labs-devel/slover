@@ -14,6 +14,28 @@
 # ---------------------------------------------------------------------------
 set -u
 
+lang_is_pt() {
+    local cfg="${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/clover/language"
+    local lang="${CLOVER_LANG:-}" name value
+    [ -n "$lang" ] || lang="$(cat "$cfg" 2>/dev/null || true)"
+    if [ -z "$lang" ]; then
+        for name in LANGUAGE LC_ALL LC_MESSAGES LANG; do
+            value="${!name:-}"
+            [ -n "$value" ] || continue
+            value="${value%%:*}"
+            case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" in
+                c|posix|c.utf-8|c.utf8) continue ;;
+                *) lang="$value"; break ;;
+            esac
+        done
+    fi
+    case "$(printf '%s' "$lang" | tr '[:upper:]' '[:lower:]')" in
+        pt*) return 0 ;;
+    esac
+    return 1
+}
+t() { if lang_is_pt; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }
+
 MODE="migrate"
 DRY=0
 ROLLBACK_FILE=""
@@ -26,7 +48,7 @@ while [ $# -gt 0 ]; do
             if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then ROLLBACK_FILE="$1"; shift; fi ;;
         --text) shift ;;
         -h|--help) MODE="help"; shift ;;
-        *) echo "ERRO: opcao desconhecida: $1 (use --check, --rollback, --dry-run ou --help)" >&2; exit 2 ;;
+        *) t "ERROR: unknown option: $1 (use --check, --rollback, --dry-run or --help)" "ERRO: opcao desconhecida: $1 (use --check, --rollback, --dry-run ou --help)" >&2; exit 2 ;;
     esac
 done
 
@@ -39,7 +61,7 @@ NEW_REPO_HOST="clover-devel.github.io"
 migrate_repo_urls() {
     if [ -s "$REPO_LIST" ] && grep -q 'floatingskies\.github\.io/clover/debian' "$REPO_LIST" 2>/dev/null; then
         sed -i -E 's#https://floatingskies\.github\.io/clover/debian#https://clover-devel.github.io/clover/debian#g' "$REPO_LIST" 2>/dev/null || true
-        echo "==> Repositorio do Clover migrado para https://clover-devel.github.io/clover/debian"
+        echo "==> $(t 'Clover repository migrated to' 'Repositorio do Clover migrado para') https://clover-devel.github.io/clover/debian"
     fi
     if [ -s "$REPO_PREFS" ] && grep -q '^Pin: origin floatingskies\.github\.io' "$REPO_PREFS" 2>/dev/null; then
         sed -i -E 's/^Pin: origin floatingskies\.github\.io/Pin: origin clover-devel.github.io/' "$REPO_PREFS" 2>/dev/null || true
@@ -47,7 +69,8 @@ migrate_repo_urls() {
 }
 
 if [ "$MODE" = "help" ]; then
-    cat <<'EOF'
+    if lang_is_pt; then
+        cat <<'EOF'
 clover-migrate - atualiza uma instalacao existente do Clover sem reinstalar
   clover-migrate            garante o repo, atualiza os pacotes, sincroniza o SDDM,
                             aplica tipografia/pastas/perfil do Konsole e confere a versao
@@ -58,6 +81,19 @@ clover-migrate - atualiza uma instalacao existente do Clover sem reinstalar
 Nada e reinstalado: /home, programas e ajustes do usuario continuam.
 Antes do full-upgrade, /etc vai para /var/backups/clover (ultimos 3 backups).
 EOF
+    else
+        cat <<'EOF'
+clover-migrate - updates an existing Clover installation without reinstalling
+  clover-migrate            ensures the repo, updates packages, syncs SDDM,
+                            applies typography/folders/Konsole profile and checks the version
+  clover-migrate --check    shows the current version and repository state
+  clover-migrate --rollback [FILE]
+                            restores /etc from the backup made before the last migration
+  clover-migrate --dry-run  shows the commands without running them
+Nothing is reinstalled: /home, programs and user settings stay.
+Before full-upgrade, /etc goes to /var/backups/clover (last 3 backups).
+EOF
+    fi
     exit 0
 fi
 
@@ -70,19 +106,23 @@ read_version() {
     if [ -z "$v" ] && command -v dpkg-query >/dev/null 2>&1; then
         v="$(dpkg-query -W -f='${Version}' clover-base-config 2>/dev/null || true)"
     fi
-    printf '%s' "${p:-${v:-desconhecida}}"
+    if [ -n "$p" ] || [ -n "$v" ]; then
+        printf '%s' "${p:-$v}"
+    else
+        t "unknown" "desconhecida" | tr -d '\n'
+    fi
 }
 
 CURRENT="$(read_version)"
 
 if [ "$MODE" = "check" ]; then
-    echo "Versao atual do Clover: $CURRENT"
+    echo "$(t "Current Clover version: $CURRENT" "Versao atual do Clover: $CURRENT")"
     if [ -s "$REPO_LIST" ] && [ -s "$REPO_KEY" ]; then
-        echo "Repositorio: $REPO_LIST presente (chave assinada presente)."
+        echo "$(t "Repository: $REPO_LIST present (signed key present)." "Repositorio: $REPO_LIST presente (chave assinada presente).")"
     else
-        echo "Repositorio: ausente; o clover-migrate tenta reinstalar clover-archive-keyring e clover-repo."
+        echo "$(t 'Repository: missing; clover-migrate tries to reinstall clover-archive-keyring and clover-repo.' 'Repositorio: ausente; o clover-migrate tenta reinstalar clover-archive-keyring e clover-repo.')"
     fi
-    echo "Para atualizar e sincronizar sem reinstalar: sudo clover-migrate."
+    echo "$(t 'To update and sync without reinstalling: sudo clover-migrate.' 'Para atualizar e sincronizar sem reinstalar: sudo clover-migrate.')"
     exit 0
 fi
 
@@ -97,7 +137,7 @@ TARGET_HOME="$(getent passwd "$TARGET_USER" 2>/dev/null | cut -d: -f6)"
 [ -n "$TARGET_HOME" ] || TARGET_HOME="${HOME:-/root}"
 
 if [ "$DRY" -eq 1 ]; then
-    echo "# Clover: atualizacao e sincronizacao sem reinstalar ($CURRENT)"
+    echo "$(t "# Clover: update and sync without reinstalling ($CURRENT)" "# Clover: atualizacao e sincronizacao sem reinstalar ($CURRENT)")"
     echo "# migra clover.list/99-clover-repo de floatingskies.github.io para clover-devel.github.io (se necessario)"
     echo "mkdir -p /var/backups/clover && tar -C / -czf /var/backups/clover/clover-etc-<data>.tar.gz etc"
     echo "ls -1t /var/backups/clover/clover-etc-*.tar.gz 2>/dev/null | tail -n +4 | xargs -r rm -f"
@@ -126,7 +166,7 @@ if [ "$(id -u)" -ne 0 ]; then
     elif command -v pkexec >/dev/null 2>&1; then
         exec pkexec env CLOVER_TARGET_USER="$TARGET_USER" /usr/local/bin/clover-migrate
     else
-        echo "ERRO: execute como root (sudo clover-migrate)." >&2
+        t "ERROR: run as root (sudo clover-migrate)." "ERRO: execute como root (sudo clover-migrate)." >&2
         exit 1
     fi
 fi
@@ -140,31 +180,31 @@ if [ "$MODE" = "rollback" ]; then
         BACKUP="$(ls -1t /var/backups/clover/clover-etc-*.tar.gz 2>/dev/null | head -1)"
     fi
     if [ -z "$BACKUP" ] || [ ! -f "$BACKUP" ]; then
-        echo "ERRO: nenhum backup de /etc encontrado em /var/backups/clover." >&2
+        t "ERROR: no /etc backup found in /var/backups/clover." "ERRO: nenhum backup de /etc encontrado em /var/backups/clover." >&2
         exit 1
     fi
-    echo "==> Restaurando /etc a partir de: $BACKUP"
+    echo "==> $(t 'Restoring /etc from:' 'Restaurando /etc a partir de:') $BACKUP"
     if ! tar -xzf "$BACKUP" -C /; then
-        echo "ERRO: falha ao restaurar o backup." >&2
+        t "ERROR: failed to restore the backup." "ERRO: falha ao restaurar o backup." >&2
         exit 1
     fi
-    echo "Configuracao restaurada. Se algum pacote reclamar, rode: sudo apt-get update && sudo apt-get install -f"
+    t "Settings restored. If a package complains, run: sudo apt-get update && sudo apt-get install -f" "Configuracao restaurada. Se algum pacote reclamar, rode: sudo apt-get update && sudo apt-get install -f"
     exit 0
 fi
 
-echo "==> Clover: atualizando e sincronizando sem reinstalar"
+echo "==> $(t 'Clover: updating and syncing without reinstalling' 'Clover: atualizando e sincronizando sem reinstalar')"
 
 # Backup de /etc antes de atualizar (para voltar atras com --rollback).
 BACKUP_DIR="/var/backups/clover"
 mkdir -p "$BACKUP_DIR" 2>/dev/null || true
 BACKUP_FILE="$BACKUP_DIR/clover-etc-$(date +%Y%m%d-%H%M%S).tar.gz"
-echo "==> Salvando backup de /etc em $BACKUP_FILE"
-tar -C / -czf "$BACKUP_FILE" etc >/dev/null 2>&1 || echo "AVISO: nao foi possivel salvar o backup de /etc." >&2
+echo "==> $(t 'Saving /etc backup to' 'Salvando backup de /etc em') $BACKUP_FILE"
+tar -C / -czf "$BACKUP_FILE" etc >/dev/null 2>&1 || t "WARNING: could not save the /etc backup." "AVISO: nao foi possivel salvar o backup de /etc." >&2
 ls -1t "$BACKUP_DIR"/clover-etc-*.tar.gz 2>/dev/null | tail -n +4 | xargs -r rm -f
 migrate_repo_urls
 
 if [ ! -s "$REPO_KEY" ] || [ ! -s "$REPO_LIST" ]; then
-    echo "==> Repositorio do Clover ausente; garantindo clover-archive-keyring e clover-repo"
+    echo "==> $(t 'Clover repository missing; ensuring clover-archive-keyring and clover-repo' 'Repositorio do Clover ausente; garantindo clover-archive-keyring e clover-repo')"
     apt-get update -qq >/dev/null 2>&1 || true
     apt-get install -y --reinstall clover-archive-keyring clover-repo >/dev/null 2>&1 || true
 fi
@@ -172,7 +212,7 @@ fi
 run_cmd() {
     echo "==> $1"
     if ! bash -c "$1"; then
-        echo "ERRO: falhou: $1" >&2
+        echo "$(t "ERROR: failed: $1" "ERRO: falhou: $1")" >&2
         exit 1
     fi
 }
@@ -191,7 +231,7 @@ done
 
 # Reaplica a identidade da edição (Desktop, Summit ou Server) em os-release.
 if [ -x /usr/lib/clover/apply-edition ]; then
-    echo "==> Reaplicando a identidade da edicao em /etc/os-release"
+    echo "==> $(t 'Reapplying the edition identity in /etc/os-release' 'Reaplicando a identidade da edicao em /etc/os-release')"
     /usr/lib/clover/apply-edition || true
 fi
 
@@ -203,8 +243,8 @@ done
 run_cmd "apt-get autoremove --purge -y"
 run_cmd "apt-get clean"
 if [ -x /usr/local/bin/clover-store-catalog ]; then
-    echo "==> Atualizando o catalogo da Loja (AppStream para o Discover)"
-    /usr/local/bin/clover-store-catalog || echo "AVISO: catalogo da Loja nao atualizado (sem internet?)." >&2
+    echo "==> $(t 'Updating the Store catalog (AppStream for Discover)' 'Atualizando o catalogo da Loja (AppStream para o Discover)')"
+    /usr/local/bin/clover-store-catalog || t "WARNING: Store catalog not updated (no internet?)." "AVISO: catalogo da Loja nao atualizado (sem internet?)." >&2
 elif command -v appstreamcli >/dev/null 2>&1; then
     appstreamcli refresh-cache --force >/dev/null 2>&1 || true
 fi
@@ -228,7 +268,7 @@ sync_existing_user() {
         fi
     fi
 }
-echo "==> Aplicando tipografia, atalhos, pastas XDG e perfil do Konsole aos utilizadores existentes"
+echo "==> $(t 'Applying typography, shortcuts, XDG folders and Konsole profile to existing users' 'Aplicando tipografia, atalhos, pastas XDG e perfil do Konsole aos utilizadores existentes')"
 for home in /home/*; do
     [ -d "$home" ] || continue
     u="$(basename "$home")"
@@ -243,16 +283,16 @@ fi
 # Deixa o fundo do SDDM com o wallpaper atual do Plasma (depois de migrar o
 # padrao antigo Bamboo para Emerald Coast nos utilizadores existentes).
 if [ -x /usr/local/bin/clover-wallpaper-sync ] && [ -n "$TARGET_USER" ] && [ "$TARGET_USER" != "root" ]; then
-    echo "==> Sincronizando o wallpaper do Plasma com o SDDM ($TARGET_USER)"
+    echo "==> $(t "Syncing the Plasma wallpaper with SDDM ($TARGET_USER)" "Sincronizando o wallpaper do Plasma com o SDDM ($TARGET_USER)")"
     CLOVER_TARGET_USER="$TARGET_USER" /usr/local/bin/clover-wallpaper-sync || true
 fi
 
 echo
-echo "==> Versao do sistema: $(read_version)"
+echo "==> $(t 'System version:' 'Versao do sistema:') $(read_version)"
 LATEST_KERNEL="$(ls -1 /boot/vmlinuz-* 2>/dev/null | sort -V | tail -1 | sed 's|.*/vmlinuz-||')"
 RUNNING_KERNEL="$(uname -r 2>/dev/null || true)"
 if [ -n "$LATEST_KERNEL" ] && [ -n "$RUNNING_KERNEL" ] && [ "$LATEST_KERNEL" != "$RUNNING_KERNEL" ]; then
-    echo "AVISO: kernel novo instalado ($LATEST_KERNEL). Reinicie para usa-lo (em uso: $RUNNING_KERNEL)."
+    echo "$(t "WARNING: new kernel installed ($LATEST_KERNEL). Reboot to use it (running: $RUNNING_KERNEL)." "AVISO: kernel novo instalado ($LATEST_KERNEL). Reinicie para usa-lo (em uso: $RUNNING_KERNEL).")"
 fi
-echo "Clover atualizado e sincronizado. Nada foi reinstalado; seus arquivos e programas continuam."
+t "Clover updated and synced. Nothing was reinstalled; your files and programs stay." "Clover atualizado e sincronizado. Nada foi reinstalado; seus arquivos e programas continuam."
 exit 0
