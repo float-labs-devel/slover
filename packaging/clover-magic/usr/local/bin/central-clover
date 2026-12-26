@@ -23,6 +23,7 @@ Command line modes (no GTK or display needed):
   central-clover --version       show version
 """
 
+import json
 import os
 import re
 import shlex
@@ -63,7 +64,7 @@ except Exception:  # pragma: no cover - clover-ui is a hard dependency
     clover_ui = None
 
 APP_NAME = "Clover Control Center"
-APP_VERSION = "26.12.20"
+APP_VERSION = "26.12.22"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 DOCTOR = "/usr/local/bin/clover-doctor"
 SERVICES = "/usr/local/bin/clover-services"
@@ -309,8 +310,8 @@ ACTIONS = [
         "cat": "hardware",
         "icon": "network-wireless",
         "badge": "Hardware",
-        "pkgs": ["firmware-brcm80211", "broadcom-sta-dkms"],
-        "cmd": "apt-get update && apt-get install -y firmware-brcm80211 dkms linux-headers-amd64 curl ca-certificates && curl -fL --retry 3 -o /tmp/broadcom-sta-dkms_6.30.223.271-33_amd64.deb https://deb.debian.org/debian/pool/non-free/b/broadcom-sta/broadcom-sta-dkms_6.30.223.271-33_amd64.deb && printf '%s  %s\\n' 54566e3902dcaab235fb096cf61c3736d46572994a6027762e14d37a9d0ebc99 /tmp/broadcom-sta-dkms_6.30.223.271-33_amd64.deb > /tmp/broadcom-sta-dkms.sha256 && sha256sum -c /tmp/broadcom-sta-dkms.sha256 && if apt-get install -y /tmp/broadcom-sta-dkms_6.30.223.271-33_amd64.deb; then true; else apt-get install -y firmware-b43-installer; fi && update-initramfs -u",
+        "pkgs": ["firmware-brcm80211", "broadcom-sta-dkms", "clover-power"],
+        "cmd": "apt-get update && apt-get install -y firmware-brcm80211 dkms linux-headers-amd64 curl ca-certificates && curl -fL --retry 3 -o /tmp/broadcom-sta-dkms_6.30.223.271-33_amd64.deb https://deb.debian.org/debian/pool/non-free/b/broadcom-sta/broadcom-sta-dkms_6.30.223.271-33_amd64.deb && printf '%s  %s\\n' 54566e3902dcaab235fb096cf61c3736d46572994a6027762e14d37a9d0ebc99 /tmp/broadcom-sta-dkms_6.30.223.271-33_amd64.deb > /tmp/broadcom-sta-dkms.sha256 && sha256sum -c /tmp/broadcom-sta-dkms.sha256 && if apt-get install -y /tmp/broadcom-sta-dkms_6.30.223.271-33_amd64.deb; then true; else apt-get install -y firmware-b43-installer; fi && update-initramfs -u && (if command -v clover-thermal >/dev/null 2>&1; then clover-thermal apply --quiet; fi)",
     },
     {
         "id": "lts",
@@ -334,13 +335,23 @@ ACTIONS = [
     },
     {
         "id": "battery",
-        "title": "Laptop battery life (TLP)",
-        "desc": "Installs and starts TLP for better battery life on laptops (Intel, AMD and others).",
+        "title": "Power profiles (laptop battery)",
+        "desc": "Enables power-profiles-daemon with SysVinit (balanced, power-saver and performance) and the clover-power command. Power Settings and KDE PowerDevil use the same daemon through D-Bus. No systemd.",
         "cat": "hardware",
         "icon": "battery-good",
         "badge": "Laptop",
-        "pkgs": ["tlp"],
-        "cmd": "apt-get update && apt-get install -y tlp tlp-rdw && update-rc.d tlp defaults && /etc/init.d/tlp restart && tlp-stat -s",
+        "pkgs": ["power-profiles-daemon", "clover-power"],
+        "cmd": "apt-get update && apt-get install -y power-profiles-daemon clover-power && update-rc.d power-profiles-daemon defaults && /etc/init.d/power-profiles-daemon restart && sleep 1 && powerprofilesctl get",
+    },
+    {
+        "id": "macbook-thermal",
+        "title": "MacBook and Broadcom thermal tuning",
+        "desc": "Reduces laptop heat on MacBooks and Broadcom Wi-Fi: audio power save, Wi-Fi power save, a safe MacBook fan floor and temperature readings with clover-thermal. Works with SysVinit, no systemd.",
+        "cat": "hardware",
+        "icon": "utilities-system-monitor",
+        "badge": "Thermal",
+        "pkgs": ["clover-power", "lm-sensors", "iw"],
+        "cmd": "apt-get update && apt-get install -y clover-power lm-sensors iw && update-rc.d clover-thermal defaults && /etc/init.d/clover-thermal restart && clover-thermal status",
     },
     {
         "id": "webcam",
@@ -1130,6 +1141,70 @@ ACTIONS = [
     },
 ]
 
+# Dynamic action packs: JSON files add modern apps/tools without touching
+# this file. System and user packs work like small plugins; invalid entries
+# are ignored so the Control Center always opens.
+def load_external_actions():
+    here = Path(__file__).resolve()
+    candidates = []
+    for parent in here.parents:
+        candidates.append(parent / "usr/share/clover/central/actions.d")
+        candidates.append(parent / "packaging/clover-magic/usr/share/clover/central/actions.d")
+    candidates.extend([
+        Path("/etc/clover/central-actions.d"),
+        Path("/usr/share/clover/central/actions.d"),
+        Path(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config"))) / "clover/central-actions.d",
+    ])
+    seen_dirs = set()
+    known_ids = {a.get("id") for a in ACTIONS}
+    valid_cats = {c[0] for c in CATEGORIES}
+    pt = get_language() == "pt-BR"
+    for folder in candidates:
+        try:
+            key = str(folder.resolve())
+        except OSError:
+            key = str(folder)
+        if key in seen_dirs or not folder.is_dir():
+            continue
+        seen_dirs.add(key)
+        for pack in sorted(folder.glob("*.json")):
+            try:
+                data = json.loads(pack.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if not isinstance(data, list):
+                continue
+            for raw in data:
+                if not isinstance(raw, dict):
+                    continue
+                aid = str(raw.get("id", "")).strip()
+                if not re.match(r"^[a-z0-9][a-z0-9-]{1,40}$", aid) or aid in known_ids:
+                    continue
+                action = dict(raw)
+                if pt:
+                    for field in ("title", "desc", "badge"):
+                        alt = raw.get(field + "_pt")
+                        if alt:
+                            action[field] = alt
+                for field in ("title_pt", "desc_pt", "badge_pt"):
+                    action.pop(field, None)
+                if not action.get("title") or not action.get("desc"):
+                    continue
+                if action.get("cat") not in valid_cats:
+                    action["cat"] = "tools"
+                action.setdefault("icon", "application-x-executable")
+                if not isinstance(action.get("pkgs"), list):
+                    action["pkgs"] = []
+                tool = action.get("tool")
+                if tool and not str(tool).startswith("/"):
+                    action["tool"] = "/usr/local/bin/" + str(tool)
+                if not (action.get("tool") or action.get("cmd") or action.get("page") or action.get("internal")):
+                    continue
+                ACTIONS.append(action)
+                known_ids.add(aid)
+
+
+load_external_actions()
 for _a in ACTIONS:
     tr_action(_a)
 PROFILE = clover_ui.detect_profile() if clover_ui else "desktop"
@@ -1142,7 +1217,7 @@ def profile_actions(profile=None):
     if clover_ui is None:
         return list(ACTIONS)
     return [a for a in ACTIONS if clover_ui.action_enabled(a, profile or PROFILE)]
-SHORTCUT_IDS = ["store", "work", "update", "updates", "repositories", "migrar", "doctor", "office", "hardening", "safety", "enterprise", "rescue"]
+SHORTCUT_IDS = ["store", "work", "update", "updates", "snapshot", "conky", "repositories", "migrar", "doctor", "office", "hardening", "safety", "enterprise", "rescue"]
 
 
 # ---------------------------------------------------------------------------

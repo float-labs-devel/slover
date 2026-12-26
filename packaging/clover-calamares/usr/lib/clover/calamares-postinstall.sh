@@ -150,9 +150,9 @@ fi
 
 # --- Services enabled at boot (SysVinit) ---
 if [ "$EDITION" = "server" ]; then
-    SERVICES="network-manager ssh ufw fail2ban cron rsyslog zramswap clover-bootcheck elogind dbus chrony"
+    SERVICES="network-manager ssh ufw fail2ban cron rsyslog zramswap clover-bootcheck clover-shutdown elogind dbus chrony"
 else
-    SERVICES="network-manager sddm zramswap clover-bootcheck cron cups elogind dbus chrony"
+    SERVICES="network-manager sddm zramswap clover-bootcheck clover-shutdown power-profiles-daemon clover-thermal cron cups elogind dbus chrony"
 fi
 for s in $SERVICES; do
     if [ -x "/etc/init.d/$s" ]; then

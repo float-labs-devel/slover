@@ -212,6 +212,10 @@ chroot "$TARGET" update-initramfs -u -k all || true
 chroot "$TARGET" update-rc.d network-manager defaults 2>/dev/null || true
 chroot "$TARGET" update-rc.d sddm defaults 2>/dev/null || true
 chroot "$TARGET" update-rc.d zramswap defaults 2>/dev/null || true
+chroot "$TARGET" update-rc.d clover-shutdown defaults 2>/dev/null || true
+chroot "$TARGET" update-rc.d power-profiles-daemon defaults 2>/dev/null || true
+chroot "$TARGET" update-rc.d clover-thermal defaults 2>/dev/null || true
+# clover-power: power-profiles-daemon e clover-thermal habilitados acima
 
 if [ -d /sys/firmware/efi ] && [ -d "$TARGET/usr/lib/grub/x86_64-efi" ]; then
     chroot "$TARGET" grub-install --target=x86_64-efi --efi-directory=/boot/efi \

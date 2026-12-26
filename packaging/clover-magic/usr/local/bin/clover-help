@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clover_i18n import tr, tr_help
 
 APP_NAME = "Clover Help"
-APP_VERSION = "26.12.20"
+APP_VERSION = "26.12.22"
 RELEASE = "26.12"
 
 TOPICS = [
@@ -123,7 +123,8 @@ Open Clover Control Center > Settings. Each entry opens the right page:
 Hardware and network actions:
   - Printers and scanners (CUPS, SANE)
   - Bluetooth (BlueZ + Blueman)
-  - Laptop battery life (TLP)
+  - Power profiles (power-profiles-daemon)
+  - MacBook and Broadcom thermal tuning (clover-thermal)
   - Webcam test (Cheese)
   - Simple firewall (UFW)
 """),

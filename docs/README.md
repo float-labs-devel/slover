@@ -2,7 +2,7 @@
 
 - [Propósito e filosofia](proposito.md)
 - [Recursos](features.md)
-- [Versões (26.12.20, esquema AA.MM.x)](versoes.md)
+- [Versões (26.12.22, esquema AA.MM.x)](versoes.md)
 - [Arquitetura e pacotes](arquitetura.md)
 - [Build da ISO e testes](build.md)
 - [Repositório APT e rebuilds upstream](repositorio-apt.md)
@@ -23,6 +23,14 @@ clover-doctor --text
 clover-services
 clover-rescue
 clover-help
+clover-conky list             # presets Conky e Conky Manager 2 (wrapper: conky-manager2)
+clover-snapshot --text        # resumo do Clover Snapshot
+clover-snapshot --dry-run     # plano da ISO personalizada
+clover-liquorix status        # estado do repositorio/kernel Liquorix
+clover-power status           # perfis de energia (power-profiles-daemon)
+clover-power set power-saver  # balanced | power-saver | performance
+clover-thermal status         # temperatura, ventoinhas e Wi-Fi (MacBook/Broadcom)
+sudo clover-thermal apply     # aplica o ajuste termico
 clover-install
 clover-update
 yogurt search app              # Yogurt: APT + Flatpak + Homebrew + AM

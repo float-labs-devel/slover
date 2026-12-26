@@ -515,7 +515,8 @@ ACTION_PT = {
     "broadcom": ("Wi-Fi Broadcom (firmware / wl)", "Suporte a Wi-Fi Broadcom: firmware-brcm80211 (brcmfmac) e broadcom-sta-dkms 6.30.223.271-33 (wl, via dkms) do Debian 13, com SHA256 verificado, e firmware-b43-installer como alternativa.", "Hardware"),
     "lts": ("Kernel LTS (base 6.12)", "Mantém o kernel LTS do arquivo base Excalibur. Escolha-o no GRUB quando precisar.", "LTS"),
     "trim": ("TRIM em SSDs", "Roda fstrim em todos os sistemas de arquivos montados que aceitam discard (SSDs).", "SSD"),
-    "battery": ("Bateria do notebook (TLP)", "Instala e inicia o TLP para melhorar a bateria em notebooks (Intel, AMD e outros).", "Notebook"),
+    "battery": ("Perfis de energia (bateria do notebook)", "Ativa o power-profiles-daemon com SysVinit (balanced, power-saver e performance) e o comando clover-power, integrado ao PowerDevil/Configuracoes de Energia. Sem systemd.", "Notebook"),
+    "macbook-thermal": ("Ajuste térmico para MacBook e Broadcom", "Reduz o aquecimento em MacBooks e Wi-Fi Broadcom: economia de energia no áudio e no Wi-Fi, piso seguro da ventoinha e leitura de temperaturas com clover-thermal, usando SysVinit.", "Hardware"),
     "webcam": ("Teste de webcam e microfone", "Instala o Cheese (webcam) e ferramentas do PipeWire para testar câmera e microfone.", "Câmera"),
     "yogurt": ("Gerenciador de pacotes Yogurt", "Abre o Yogurt, o gerenciador unificado do Clover: buscar, ver detalhes, instalar, remover, atualizar e melhorar pacotes do APT, Flatpak, Homebrew e AM, além de instalar arquivos .deb locais e gerar pacotes .deb de releases GitHub/GitLab. O terminal auxiliar mostra o comando exato.", "Pacotes"),
     "store": ("Clover Store (Yogurt)", "Abre o Yogurt, a Loja do Clover: buscar, instalar, remover e atualizar pacotes APT, arquivos .deb locais e apps Flatpak em uma janela. O Yogurt verifica e instala atualizações e mostra o comando exato. O KDE Discover continua como alternativa legada opcional.", "Loja"),
@@ -690,7 +691,8 @@ Abra Central Clover > Configurações. Cada item abre a página certa:
 Ações de hardware e rede:
   - Impressoras e scanners (CUPS, SANE)
   - Bluetooth (BlueZ + Blueman)
-  - Bateria do notebook (TLP)
+  - Perfis de energia (power-profiles-daemon)
+  - Ajuste térmico (MacBook e Broadcom)
   - Teste de webcam (Cheese)
   - Firewall simples (UFW)
 """),

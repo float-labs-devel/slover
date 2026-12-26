@@ -515,6 +515,33 @@ if command -v dpkg-query >/dev/null 2>&1; then
     fi
 fi
 
+if [ -x /etc/init.d/power-profiles-daemon ] && command -v powerprofilesctl >/dev/null 2>&1; then
+    if pgrep -x power-profiles-daemon >/dev/null 2>&1; then
+        ok "Power profiles active: power-profiles-daemon under SysVinit ($(powerprofilesctl get 2>/dev/null || echo balanced))."
+    else
+        warn "Power profiles daemon is not running (run: sudo /etc/init.d/power-profiles-daemon start)."
+    fi
+else
+    warn "Power profiles not installed (install clover-power)."
+fi
+if [ -s /etc/elogind/logind.conf ] && grep -q '^HandlePowerKey=poweroff$' /etc/elogind/logind.conf \
+    && grep -q '^HandleRebootKey=reboot$' /etc/elogind/logind.conf \
+    && grep -q '^HandleLidSwitch=suspend$' /etc/elogind/logind.conf; then
+    ok "elogind: power/reboot keys and lid actions configured (/etc/elogind/logind.conf)."
+else
+    warn "elogind power/reboot/lid config missing (/etc/elogind/logind.conf; reinstall clover-base-config)."
+fi
+if [ -x /etc/init.d/clover-shutdown ] && [ -x /etc/init.d/clover-thermal ]; then
+    ok "Shutdown and thermal helpers installed (clover-shutdown and clover-thermal)."
+else
+    warn "Shutdown or thermal helper missing (reinstall clover-base-config and clover-power)."
+fi
+if command -v clover-thermal >/dev/null 2>&1; then
+    ok "Thermal tuning available (clover-thermal: audio/Wi-Fi power save and MacBook fan floor)."
+else
+    warn "Thermal tuning missing (install clover-power)."
+fi
+
 # --- Output ---
 OUT="$(sanitize "$OUT")"
 if lang_is_pt && command -v python3 >/dev/null 2>&1; then
@@ -712,6 +739,24 @@ rules = [
     (r"^Video driver in use: (.+)$", r"Driver de video em uso: \1"),
     (r"^No video driver in use \(install the GPU driver in Central Clover > Hardware\)\.$",
      r"Nenhum driver de video em uso (instale o driver da GPU em Central Clover > Hardware)."),
+    (r"^Power profiles active: power-profiles-daemon under SysVinit \((.+)\)\.$",
+     r"Perfis de energia ativos: power-profiles-daemon sob SysVinit (\1)."),
+    (r"^Power profiles daemon is not running \(run: sudo /etc/init\.d/power-profiles-daemon start\)\.$",
+     r"O daemon de perfis de energia nao esta rodando (rode: sudo /etc/init.d/power-profiles-daemon start)."),
+    (r"^Power profiles not installed \(install clover-power\)\.$",
+     r"Perfis de energia nao instalados (instale clover-power)."),
+    (r"^elogind: power/reboot keys and lid actions configured \(/etc/elogind/logind\.conf\)\.$",
+     r"elogind: teclas de energia/reinicio e tampa configuradas (/etc/elogind/logind.conf)."),
+    (r"^elogind power/reboot/lid config missing \(/etc/elogind/logind\.conf; reinstall clover-base-config\)\.$",
+     r"Configuracao de energia/reinicio/tampa do elogind ausente (/etc/elogind/logind.conf; reinstale clover-base-config)."),
+    (r"^Shutdown and thermal helpers installed \(clover-shutdown and clover-thermal\)\.$",
+     r"Ajudantes de desligamento e termico instalados (clover-shutdown e clover-thermal)."),
+    (r"^Shutdown or thermal helper missing \(reinstall clover-base-config and clover-power\)\.$",
+     r"Ajudante de desligamento ou termico ausente (reinstale clover-base-config e clover-power)."),
+    (r"^Thermal tuning available \(clover-thermal: audio/Wi-Fi power save and MacBook fan floor\)\.$",
+     r"Ajuste termico disponivel (clover-thermal: economia de energia no audio/Wi-Fi e piso de ventoinha em MacBooks)."),
+    (r"^Thermal tuning missing \(install clover-power\)\.$",
+     r"Ajuste termico ausente (instale clover-power)."),
 ]
 compiled = [(re.compile(p), r) for p, r in rules]
 

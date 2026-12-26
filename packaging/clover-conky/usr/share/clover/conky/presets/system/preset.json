@@ -1,0 +1,7 @@
+{
+  "title": "System monitor",
+  "title_pt": "Monitor do sistema",
+  "desc": "CPU, memory, swap, root disk and uptime at a glance.",
+  "desc_pt": "CPU, memória, swap, disco raiz e tempo ligado em um olhar.",
+  "icon": "utilities-system-monitor"
+}

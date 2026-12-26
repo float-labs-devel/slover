@@ -56,6 +56,7 @@ case "$1" in
         fi
         update-rc.d -f zramswap remove >/dev/null 2>&1 || true
         update-rc.d -f clover-bootcheck remove >/dev/null 2>&1 || true
+        update-rc.d -f clover-shutdown remove >/dev/null 2>&1 || true
         ;;
 esac
 

@@ -132,7 +132,7 @@ for pkgdir in packaging/*/; do
         [ -z "$missing" ] && ok "$pkg: DEBIAN/control has required fields" || fail "$pkg: missing fields in control:$missing"
         pname="$(sed -n 's/^Package:[[:space:]]*//p' "$ctl" | head -1)"
         [ "$pname" = "$pkg" ] && ok "$pkg: Package matches directory" || fail "$pkg: Package '$pname' differs from directory"
-        grep -q '^Version: 26.12.20$' "$ctl" && ok "$pkg: Version 26.12.20" || fail "$pkg: Version is not 26.12.20"
+        grep -q '^Version: 26.12.22$' "$ctl" && ok "$pkg: Version 26.12.22" || fail "$pkg: Version is not 26.12.22"
     else
         fail "$pkg: DEBIAN/control missing"
     fi
@@ -263,10 +263,10 @@ OSR="packaging/clover-base-config/etc/os-release"
 if grep -q '^ID=clover$' "$OSR" && grep -q '^INIT=sysvinit$' "$OSR" \
     && grep -q '^PRETTY_NAME="Clover GNU/Linux 26.12"$' "$OSR" \
     && grep -q '^VERSION_ID="26.12"$' "$OSR" \
-    && grep -q '^BUILD_ID="26.12.20"$' "$OSR" \
+    && grep -q '^BUILD_ID="26.12.22"$' "$OSR" \
     && ! grep -qi 'alfredo' "$OSR" \
     && grep -q '^INIT_FREEDOM="sysvinit runit"' "$OSR"; then
-    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.20) and init freedom"
+    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.22) and init freedom"
 else
     fail "branding: os-release without ID=clover/INIT_FREEDOM/PRETTY_NAME"
 fi
@@ -618,7 +618,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q '^    versionedName:       Clover GNU/Linux 26.12$' "$BE/branding.desc" \
     && grep -q '^    shortVersionedName:  Clover 26.12$' "$BE/branding.desc" \
     && ! grep -qi 'alfredo' "$BE/branding.desc" \
-    && grep -qE '^    version:[[:space:]]+26.12.20$' "$BE/branding.desc" \
+    && grep -qE '^    version:[[:space:]]+26.12.22$' "$BE/branding.desc" \
     && grep -q '^slideshow:[[:space:]]*"show.qml"$' "$BE/branding.desc" \
     && grep -q '^slideshowAPI:[[:space:]]*2$' "$BE/branding.desc" \
     && [ -s "$BE/show.qml" ] && grep -q 'clover-wordmark.png' "$BE/show.qml" \
@@ -639,7 +639,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && [ ! -e "$BE/clover-banner.jpg" ] \
     && grep -q '#f4f7fb' "$BE/stylesheet.qss" && grep -q '#16242f' "$BE/stylesheet.qss" && grep -q '#b3261e' "$BE/stylesheet.qss" \
     && grep -q '#35bfa4' "$BE/stylesheet.qss" && ! grep -q '#2f7d3a' "$BE/stylesheet.qss"; then
-    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.20, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
+    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.22, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
 else
     fail "Calamares without 26.12 branding, contrast stylesheet.qss or slideshow with logo/Zilla Slab"
 fi
@@ -841,7 +841,7 @@ if python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run >"$TMP/
     else
         ok "central-clover --dry-run without forbidden commands"
     fi
-    for a in init update nvidia broadcom graphics firmware codecs zram store am loja-catalogo work flatpak flatpak-update jogos gaming office kernel lts extras dev design multimedia vscode vscodium trim battery webcam apps-extras theme-breath theme-breath-dark theme-breeze theme-breeze-dark everyone-student everyone-office everyone-musician everyone-gamer everyone-infra sddm-wallpaper migrar aptfix repo grub timeshift backup seguranca clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall firewall-status users clock power update-settings gamma accessibility default-apps look fonts tipografia hardwareinfo repositories backup-center network-center accounts updates hardening safety enterprise enterprise-audit enterprise-office enterprise-server enterprise-homelab; do
+    for a in init update nvidia broadcom graphics firmware codecs zram store am loja-catalogo work flatpak flatpak-update jogos gaming office kernel lts extras dev design multimedia vscode vscodium trim battery macbook-thermal webcam apps-extras theme-breath theme-breath-dark theme-breeze theme-breeze-dark everyone-student everyone-office everyone-musician everyone-gamer everyone-infra sddm-wallpaper migrar aptfix repo grub timeshift backup seguranca clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall firewall-status users clock power update-settings gamma accessibility default-apps look fonts tipografia hardwareinfo repositories backup-center network-center accounts updates hardening safety enterprise enterprise-audit enterprise-office enterprise-server enterprise-homelab; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "dry-run action present: $a"; else fail "dry-run action missing: $a"; fi
     done
     python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run office 2>/dev/null | grep -q 'libreoffice-writer' \
@@ -1004,7 +1004,7 @@ if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && grep -q 'search-changed' packaging/yogurt/usr/local/bin/yogurt-gui \
     && grep -q 'def category_for_package' "$YOG_CORE" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --version >"$TMP/yogver" 2>&1 \
-    && grep -q '26.12.20' "$TMP/yogver" \
+    && grep -q '26.12.22' "$TMP/yogver" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --text >"$TMP/yogtxt" 2>&1 \
     && grep -q 'yogurt install' "$TMP/yogtxt" \
     && grep -q 'yogurt build' "$TMP/yogtxt" \
@@ -1033,7 +1033,7 @@ if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && grep -q 'yogurt' packaging/clover-desktop/DEBIAN/control \
     && grep -q 'yogurt_\*\.deb' scripts/02-chroot-setup.sh \
     && grep -q 'LOCAL_PKGS="clover-archive-keyring clover-repo clover-base-config clover-edition clover-calamares"' scripts/02-chroot-setup.sh \
-    && grep -q 'LOCAL_PKGS="\$LOCAL_PKGS clover-magic yogurt"' scripts/02-chroot-setup.sh \
+    && grep -q 'LOCAL_PKGS="\$LOCAL_PKGS clover-magic yogurt clover-conky clover-snapshot clover-power"' scripts/02-chroot-setup.sh \
     && grep -q 'yogurt' scripts/build-repo.sh \
     && grep -q '^\s*"id": "yogurt"' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q '"yogurt": (' packaging/clover-magic/usr/local/bin/clover_i18n.py \
@@ -1382,7 +1382,7 @@ for ed in desktop summit server; do
     [ -s "$rel/DEBIAN/control" ] || REL_OK=0
     [ -s "$rel/usr/lib/clover/releases/$ed" ] || REL_OK=0
     grep -q "^Package: clover-${ed}-release$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
-    grep -q "^Version: 26.12.20$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
+    grep -q "^Version: 26.12.22$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
     [ -x "$rel/DEBIAN/postinst" ] || REL_OK=0
 done
 grep -q 'Conflicts: clover-summit-release, clover-server-release' packaging/clover-desktop-release/DEBIAN/control \
@@ -2124,7 +2124,7 @@ fi
 UI_MOD="packaging/clover-ui/usr/lib/clover/ui/clover_ui.py"
 if [ -s "$UI_MOD" ] \
     && grep -q '^Package: clover-ui$' packaging/clover-ui/DEBIAN/control \
-    && grep -q '^Version: 26.12.20$' packaging/clover-ui/DEBIAN/control \
+    && grep -q '^Version: 26.12.22$' packaging/clover-ui/DEBIAN/control \
     && grep -q 'clover-ui' packaging/clover-magic/DEBIAN/control \
     && grep -q 'clover-ui' packaging/yogurt/DEBIAN/control \
     && grep -q 'clover-ui' scripts/02-chroot-setup.sh \
@@ -2346,12 +2346,12 @@ else
 fi
 
 # --- Version and branding ---
-if grep -q '^CLOVER_VERSION="26.12.20"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
-    && grep -q '^CLOVER_NEXT_VERSION="26.12.21"$' VERSION \
+if grep -q '^CLOVER_VERSION="26.12.22"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
+    && grep -q '^CLOVER_NEXT_VERSION="26.12.23"$' VERSION \
     && ! grep -qE 'CODENAME|RELEASE_NAME' VERSION; then
-    ok "VERSION: 26.12.20 current and 26.12.21 hotpatch next, numeric date scheme without codename"
+    ok "VERSION: 26.12.22 current and 26.12.23 hotpatch next, numeric date scheme without codename"
 else
-    fail "VERSION missing or not in the 26.12.20 / 26.12.21 numeric plan"
+    fail "VERSION missing or not in the 26.12.22 / 26.12.23 numeric plan"
 fi
 grep -q 'Clover GNU/Linux 26.12$' packaging/clover-base-config/etc/motd \
     && grep -q '▄▄▄▄▄' packaging/clover-base-config/etc/motd \
@@ -2705,6 +2705,215 @@ else
     if [ -n "$ROOT_IMAGES" ]; then fail "stray image file in project root: $(basename "$ROOT_IMAGES")"; fi
 fi
 
+# --- Conky Manager 2, Clover Snapshot, Liquorix and dynamic actions ---
+NEW_OK=1
+for f in \
+    packaging/clover-conky/DEBIAN/control \
+    packaging/clover-conky/usr/local/bin/clover-conky \
+    packaging/clover-conky/usr/local/bin/conky-manager2 \
+    packaging/clover-conky/usr/share/applications/clover-conky-manager.desktop \
+    packaging/clover-snapshot/DEBIAN/control \
+    packaging/clover-snapshot/usr/local/bin/clover-snapshot \
+    packaging/clover-snapshot/usr/share/applications/clover-snapshot.desktop \
+    packaging/clover-liquorix/DEBIAN/control \
+    packaging/clover-liquorix/DEBIAN/conffiles \
+    packaging/clover-liquorix/DEBIAN/postinst \
+    packaging/clover-liquorix/etc/apt/sources.list.d/liquorix.list \
+    packaging/clover-liquorix/etc/apt/preferences.d/99-liquorix \
+    packaging/clover-liquorix/usr/local/bin/clover-liquorix \
+    packaging/clover-liquorix/usr/share/keyrings/liquorix-archive-keyring.gpg \
+    packaging/clover-magic/usr/share/clover/central/actions.d/50-clover-modern.json; do
+    [ -s "$f" ] || { NEW_OK=0; fail "new feature file missing: $f"; }
+done
+for p in system network clock processes power storage; do
+    [ -s "packaging/clover-conky/usr/share/clover/conky/presets/$p/conky.conf" ] || { NEW_OK=0; fail "Conky preset missing: $p"; }
+    [ -s "packaging/clover-conky/usr/share/clover/conky/presets/$p/preset.json" ] || { NEW_OK=0; fail "Conky preset metadata missing: $p"; }
+done
+for bin in packaging/clover-conky/usr/local/bin/clover-conky packaging/clover-conky/usr/local/bin/conky-manager2 packaging/clover-snapshot/usr/local/bin/clover-snapshot packaging/clover-liquorix/usr/local/bin/clover-liquorix; do
+    [ -x "$bin" ] || { NEW_OK=0; fail "not executable: $bin"; }
+done
+if grep -q '^Package: clover-conky$' packaging/clover-conky/DEBIAN/control \
+    && grep -q '^Package: clover-snapshot$' packaging/clover-snapshot/DEBIAN/control \
+    && grep -q '^Package: clover-liquorix$' packaging/clover-liquorix/DEBIAN/control \
+    && grep -q 'signed-by=/usr/share/keyrings/liquorix-archive-keyring.gpg' packaging/clover-liquorix/etc/apt/sources.list.d/liquorix.list \
+    && grep -q 'https://liquorix.net/debian trixie main' packaging/clover-liquorix/etc/apt/sources.list.d/liquorix.list \
+    && grep -q '^Package: linux-image-liquorix-amd64' packaging/clover-liquorix/etc/apt/preferences.d/99-liquorix \
+    && grep -q 'Pin-Priority: 500' packaging/clover-liquorix/etc/apt/preferences.d/99-liquorix \
+    && grep -q 'conky-all' config/packages.list && grep -q 'xorriso' config/packages.list \
+    && grep -q 'clover-conky_\*\.deb' scripts/02-chroot-setup.sh \
+    && grep -q 'clover-snapshot_\*\.deb' scripts/02-chroot-setup.sh \
+    && grep -q 'clover-conky' packaging/clover-desktop/DEBIAN/control \
+    && grep -q 'clover-snapshot' packaging/clover-desktop/DEBIAN/control \
+    && grep -q 'load_external_actions' packaging/clover-magic/usr/local/bin/central-clover \
+    && python3 - <<'PYACT'
+import json
+from pathlib import Path
+data = json.loads(Path('packaging/clover-magic/usr/share/clover/central/actions.d/50-clover-modern.json').read_text(encoding='utf-8'))
+ids = [a['id'] for a in data]
+assert ids == ['snapshot', 'conky', 'liquorix'], ids
+for a in data:
+    assert a.get('title') and a.get('title_pt') and a.get('desc') and a.get('desc_pt'), a['id']
+    assert a.get('cat') in ('tools', 'appearance', 'hardware')
+assert any(a['id'] == 'snapshot' and a.get('tool') == '/usr/local/bin/clover-snapshot' for a in data)
+assert any(a['id'] == 'conky' and a.get('tool') == '/usr/local/bin/clover-conky' for a in data)
+assert any(a['id'] == 'liquorix' and 'clover-liquorix' in a.get('cmd', '') for a in data)
+PYACT
+then
+    ok "new packages: clover-conky (6 presets + Conky Manager 2), clover-snapshot (ISO builder), clover-liquorix (signed upstream repo + pin), dynamic actions JSON and ISO integration"
+else
+    NEW_OK=0; fail "new package metadata, repo files or dynamic actions are incomplete"
+fi
+CHOME="$TMP/conky-home"
+mkdir -p "$CHOME/.config/clover/conky"
+cp -a packaging/clover-conky/usr/share/clover/conky/presets "$CHOME/.config/clover/conky/presets"
+if HOME="$CHOME" CLOVER_LANG=pt-BR python3 packaging/clover-conky/usr/local/bin/clover-conky --text >"$TMP/conkytxt" 2>&1 \
+    && grep -q 'Monitor do sistema' "$TMP/conkytxt" && grep -q 'Energia e temperatura' "$TMP/conkytxt" \
+    && HOME="$CHOME" CLOVER_LANG=en python3 packaging/clover-conky/usr/local/bin/clover-conky --dry-run apply system >"$TMP/conkydry" 2>&1 \
+    && grep -q "cp .*/presets/system/conky.conf" "$TMP/conkydry" \
+    && grep -q 'autostart: on' "$TMP/conkydry" \
+    && grep -q 'conky -q -c' "$TMP/conkydry" \
+    && grep -q 'exec /usr/local/bin/clover-conky' packaging/clover-conky/usr/local/bin/conky-manager2; then
+    ok "clover-conky: lists 6 presets in English/Portuguese, dry-run apply copies to ~/.config/conky, exports to ~/.conky/Clover and enables autostart"
+else
+    NEW_OK=0; fail "clover-conky text or dry-run failed"
+fi
+FAKE_SRC="$TMP/fake-root"
+mkdir -p "$FAKE_SRC/boot" "$FAKE_SRC/usr/share/initramfs-tools/scripts" "$FAKE_SRC/usr/lib/live/config"
+touch "$FAKE_SRC/boot/vmlinuz-6.12.0-test" "$FAKE_SRC/boot/initrd.img-6.12.0-test" "$FAKE_SRC/usr/share/initramfs-tools/scripts/live" "$FAKE_SRC/usr/lib/live/config/0035-clover-user"
+if CLOVER_LANG=en python3 packaging/clover-snapshot/usr/local/bin/clover-snapshot --dry-run --source "$FAKE_SRC" --name "Clover Test" --distro-version 26.12 --output "$TMP/test.iso" >"$TMP/snapdry" 2>&1 \
+    && grep -q 'rsync -aHAX' "$TMP/snapdry" \
+    && grep -q 'mksquashfs' "$TMP/snapdry" \
+    && grep -q 'grub-mkrescue' "$TMP/snapdry" \
+    && grep -q 'sha256sum' "$TMP/snapdry" \
+    && grep -q 'vmlinuz-6.12.0-test' "$TMP/snapdry" \
+    && CLOVER_LANG=pt-BR python3 packaging/clover-snapshot/usr/local/bin/clover-snapshot --text --source "$FAKE_SRC" >"$TMP/snaptxt" 2>&1 \
+    && grep -q 'Clover Snapshot' "$TMP/snaptxt" && grep -q 'Origem' "$TMP/snaptxt"; then
+    ok "clover-snapshot: dry-run plan includes rsync, mksquashfs, kernel/initrd, grub-mkrescue and SHA256; text summary in Portuguese"
+else
+    NEW_OK=0; fail "clover-snapshot dry-run or text summary failed"
+fi
+if CLOVER_LANG=en bash packaging/clover-liquorix/usr/local/bin/clover-liquorix --dry-run install >"$TMP/liqdry" 2>&1 \
+    && grep -q '^apt-get update$' "$TMP/liqdry" \
+    && grep -q 'linux-image-liquorix-amd64' "$TMP/liqdry" \
+    && grep -q 'linux-headers-liquorix-amd64' "$TMP/liqdry" \
+    && grep -q 'update-grub' "$TMP/liqdry" \
+    && CLOVER_LANG=en bash packaging/clover-liquorix/usr/local/bin/clover-liquorix --dry-run remove >"$TMP/liqrem" 2>&1 \
+    && grep -q 'apt-get purge' "$TMP/liqrem" \
+    && CLOVER_LANG=en bash packaging/clover-liquorix/usr/local/bin/clover-liquorix status >"$TMP/liqst" 2>&1 \
+    && grep -q '^running_kernel=' "$TMP/liqst"; then
+    ok "clover-liquorix: dry-run install/remove show apt-get and update-grub, status works without installing a kernel"
+else
+    NEW_OK=0; fail "clover-liquorix dry-run or status failed"
+fi
+if CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run snapshot >"$TMP/casnap" 2>&1 \
+    && grep -q '/usr/local/bin/clover-snapshot' "$TMP/casnap" \
+    && CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run conky >"$TMP/caconky" 2>&1 \
+    && grep -q '/usr/local/bin/clover-conky' "$TMP/caconky" \
+    && CLOVER_LANG=pt-BR python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run liquorix >"$TMP/caliq" 2>&1 \
+    && grep -q 'clover-liquorix' "$TMP/caliq"; then
+    ok "Central Clover: dynamic JSON actions snapshot, conky and liquorix are loaded and usable in dry-run"
+else
+    NEW_OK=0; fail "Central Clover dynamic actions not loaded"
+fi
+[ "$NEW_OK" -eq 1 ] && ok "26.12.22 features (Conky, Snapshot, Liquorix, dynamic actions) verified" || fail "26.12.22 feature checks failed"
+
+# --- Shutdown, power profiles and thermal tuning (26.12.22) ---
+PWR_OK=1
+for f in \
+    packaging/clover-power/DEBIAN/control \
+    packaging/clover-power/DEBIAN/conffiles \
+    packaging/clover-power/usr/local/bin/clover-power \
+    packaging/clover-power/usr/local/bin/clover-thermal \
+    packaging/clover-power/etc/default/clover-thermal \
+    packaging/clover-power/etc/modprobe.d/clover-thermal.conf \
+    packaging/clover-power/etc/init.d/power-profiles-daemon \
+    packaging/clover-power/etc/init.d/clover-thermal \
+    packaging/clover-base-config/etc/init.d/clover-shutdown \
+    packaging/clover-base-config/etc/elogind/logind.conf; do
+    [ -s "$f" ] || { PWR_OK=0; fail "power/shutdown file missing: $f"; }
+done
+for b in packaging/clover-power/usr/local/bin/clover-power packaging/clover-power/usr/local/bin/clover-thermal \
+    packaging/clover-power/etc/init.d/power-profiles-daemon packaging/clover-power/etc/init.d/clover-thermal \
+    packaging/clover-power/DEBIAN/postinst packaging/clover-power/DEBIAN/postrm \
+    packaging/clover-base-config/etc/init.d/clover-shutdown; do
+    [ -x "$b" ] || { PWR_OK=0; fail "not executable: $b"; }
+done
+if grep -q '^HandlePowerKey=poweroff$' packaging/clover-base-config/etc/elogind/logind.conf \
+    && grep -q '^HandleRebootKey=reboot$' packaging/clover-base-config/etc/elogind/logind.conf \
+    && grep -q '^HandleSuspendKey=suspend$' packaging/clover-base-config/etc/elogind/logind.conf \
+    && grep -q '^HandleLidSwitch=suspend$' packaging/clover-base-config/etc/elogind/logind.conf \
+    && grep -qx '/etc/elogind/logind.conf' packaging/clover-base-config/DEBIAN/conffiles \
+    && grep -q 'timeout 3 swapoff' packaging/clover-base-config/etc/init.d/zramswap \
+    && grep -q 'timeout 3 modprobe -r zram' packaging/clover-base-config/etc/init.d/zramswap \
+    && grep -q '^stop()' packaging/clover-base-config/etc/init.d/clover-shutdown \
+    && grep -q 'clover-audio-session' packaging/clover-base-config/etc/init.d/clover-shutdown \
+    && grep -q 'update-rc.d clover-shutdown defaults' packaging/clover-base-config/DEBIAN/postinst \
+    && grep -q 'clover-shutdown' packaging/clover-base-config/DEBIAN/postrm \
+    && grep -q 'clover-shutdown' scripts/02-chroot-setup.sh \
+    && grep -q 'clover-shutdown' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'clover-shutdown' packaging/clover-magic/usr/local/bin/clover-install \
+    && grep -q 'clover-shutdown' packaging/clover-magic/usr/local/bin/clover-migrate; then
+    ok "shutdown/reboot: zramswap swapoff limited to 3s, clover-shutdown sync and audio helper cleanup, logind power/reboot/lid keys enabled in live and installed systems"
+else
+    PWR_OK=0; fail "shutdown/reboot fixes incomplete"
+fi
+if grep -qx 'power-profiles-daemon' config/packages.list \
+    && grep -q '^Package: clover-power$' packaging/clover-power/DEBIAN/control \
+    && grep -q 'power-profiles-daemon' packaging/clover-power/DEBIAN/control \
+    && grep -q '^DAEMON=/usr/libexec/power-profiles-daemon$' packaging/clover-power/etc/init.d/power-profiles-daemon \
+    && grep -q -- '--disable-logind' packaging/clover-power/etc/init.d/power-profiles-daemon \
+    && grep -q 'TERM/5/KILL/5' packaging/clover-power/etc/init.d/power-profiles-daemon \
+    && grep -q 'update-rc.d power-profiles-daemon defaults' packaging/clover-power/DEBIAN/postinst \
+    && grep -q 'update-rc.d clover-thermal defaults' packaging/clover-power/DEBIAN/postinst \
+    && grep -q 'clover-power' packaging/clover-desktop/DEBIAN/control \
+    && grep -q 'clover-power_\*\.deb' scripts/02-chroot-setup.sh \
+    && grep -q 'clover-power' scripts/build-repo.sh \
+    && grep -q 'clover-power' packaging/clover-magic/usr/local/bin/clover-install \
+    && grep -q 'clover-power' packaging/clover-magic/usr/local/bin/clover-migrate \
+    && grep -q 'power-profiles-daemon' packaging/clover-magic/usr/local/bin/clover-migrate \
+    && grep -q 'update-rc.d power-profiles-daemon defaults' scripts/02-chroot-setup.sh \
+    && grep -q 'power-profiles-daemon' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'powerprofilesctl' packaging/clover-magic/usr/local/bin/central-clover \
+    && ! grep -q '"tlp"' packaging/clover-magic/usr/local/bin/central-clover; then
+    ok "power profiles: power-profiles-daemon in ISO, SysVinit service with --disable-logind, clover-power command, Desktop dependency, battery action without conflicting TLP"
+else
+    PWR_OK=0; fail "power-profiles-daemon or clover-power integration incomplete"
+fi
+if grep -q 'power_save=1' packaging/clover-power/etc/modprobe.d/clover-thermal.conf \
+    && grep -q '^FAN_MIN_RPM=3500$' packaging/clover-power/etc/default/clover-thermal \
+    && grep -q 'snd_hda_intel' packaging/clover-power/usr/local/bin/clover-thermal \
+    && grep -q 'applesmc' packaging/clover-power/usr/local/bin/clover-thermal \
+    && grep -q 'power_save' packaging/clover-power/usr/local/bin/clover-thermal \
+    && grep -q 'clover-thermal' packaging/clover-power/DEBIAN/postinst \
+    && grep -q 'clover-thermal' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"id": "macbook-thermal"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"macbook-thermal":' packaging/clover-magic/usr/local/bin/clover_i18n.py; then
+    ok "thermal: clover-thermal power save on HD audio and Wi-Fi, safe applesmc fan floor, modprobe/default config and macbook-thermal action"
+else
+    PWR_OK=0; fail "MacBook/Broadcom thermal tuning incomplete"
+fi
+if python3 packaging/clover-power/usr/local/bin/clover-thermal --dry-run apply >"$TMP/thermaldry" 2>&1 \
+    && grep -q 'thermal_mode=' "$TMP/thermaldry" \
+    && python3 packaging/clover-power/usr/local/bin/clover-thermal --text >"$TMP/thermaltxt" 2>&1 \
+    && grep -q 'Clover Thermal' "$TMP/thermaltxt" \
+    && python3 packaging/clover-power/usr/local/bin/clover-power --version >"$TMP/pwrver" 2>&1 \
+    && grep -q '26.12.22' "$TMP/pwrver" \
+    && python3 packaging/clover-power/usr/local/bin/clover-power --dry-run set balanced >"$TMP/pwrdry" 2>&1 \
+    && grep -q '^powerprofilesctl set balanced$' "$TMP/pwrdry" \
+    && python3 packaging/clover-power/usr/local/bin/clover-power --text >"$TMP/pwrtxt" 2>&1 \
+    && grep -q 'Clover Power' "$TMP/pwrtxt" \
+    && CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run battery >"$TMP/cabatt" 2>&1 \
+    && grep -q 'powerprofilesctl get' "$TMP/cabatt" && ! grep -q 'tlp' "$TMP/cabatt" \
+    && CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run macbook-thermal >"$TMP/catherm" 2>&1 \
+    && grep -q 'clover-thermal' "$TMP/catherm" \
+    && CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run broadcom >"$TMP/cabroad" 2>&1 \
+    && grep -q 'clover-thermal apply' "$TMP/cabroad"; then
+    ok "clover-power/clover-thermal commands and Central actions work in text and dry-run; Broadcom action applies thermal tuning"
+else
+    PWR_OK=0; fail "clover-power/clover-thermal command or Central action test failed"
+fi
+[ "$PWR_OK" -eq 1 ] && ok "26.12.22 features (shutdown/reboot, power profiles, MacBook/Broadcom thermal) verified" || fail "26.12.22 power/thermal checks failed"
+
 # ===========================================================================
 sec "6. ISO smoke test"
 if [ "$CHECK_ISO" -eq 0 ]; then
@@ -2804,7 +3013,7 @@ PYDATE
         fail "repository: Release Date is in the future (APT would say 'not valid yet')"
     fi
     if [ -s "$RPACK" ]; then
-        for need in clover-ui clover-base-config clover-magic clover-calamares clover-desktop clover-desktop-release clover-summit-release clover-server-release clover-edition clover-server clover-devel clover-design clover-extras clover-gaming clover-multimedia clover-vscode clover-vscodium clover-rescue clover-archive-keyring clover-repo clover-apt-guard; do
+        for need in clover-ui clover-base-config clover-magic clover-calamares clover-desktop clover-desktop-release clover-summit-release clover-server-release clover-edition clover-server clover-devel clover-design clover-extras clover-gaming clover-multimedia clover-vscode clover-vscodium clover-rescue clover-archive-keyring clover-repo clover-apt-guard clover-conky clover-snapshot clover-liquorix; do
             grep -qx "Package: $need" "$RPACK" && ok "repository has $need" || fail "repository without $need"
         done
         if grep -qE '^Version: .*\+clover[0-9]+' "$RPACK"; then

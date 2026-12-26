@@ -1,0 +1,13 @@
+Package: clover-conky
+Version: 26.12.22
+Architecture: all
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 1
+Depends: conky-all, python3, python3-gi, gir1.2-gtk-3.0
+Recommends: lm-sensors
+Section: utils
+Priority: optional
+Description: Clover Conky presets and Conky Manager 2 front-end
+ Ships ready-to-use Clover Conky presets (system, network, clock, processes,
+ power and storage) and a GTK 3/CLI manager compatible with Conky Manager 2
+ preset folders. Presets are live widgets with the Clover Breath colours.

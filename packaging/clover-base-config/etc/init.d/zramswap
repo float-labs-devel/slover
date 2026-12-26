@@ -68,14 +68,22 @@ start() {
 }
 
 stop() {
+    # No desligar/reiniciar, swapoff pode ficar preso esperando paginas
+    # voltarem para a RAM; limita a espera para o shutdown e o reboot
+    # nunca travarem. O reset/modprobe fica como melhor esforco.
     if swapon --show=NAME --noheadings 2>/dev/null | grep -qx "$ZRAM_DEV"; then
-        swapoff "$ZRAM_DEV" || true
+        if command -v timeout >/dev/null 2>&1; then
+            timeout 3 swapoff "$ZRAM_DEV" >/dev/null 2>&1 || true
+        else
+            swapoff "$ZRAM_DEV" >/dev/null 2>&1 || true
+        fi
     fi
     if [ -w "$SYS_BLOCK/reset" ]; then
         echo 1 > "$SYS_BLOCK/reset" 2>/dev/null || true
     fi
-    modprobe -r zram 2>/dev/null || true
+    timeout 3 modprobe -r zram >/dev/null 2>&1 || true
     log "Parado."
+    return 0
 }
 
 status() {

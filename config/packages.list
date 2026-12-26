@@ -123,6 +123,9 @@ plasma-pa
 polkit-kde-agent-1
 udisks2
 upower
+# Perfis de energia (balanced, power-saver, performance) via D-Bus; o pacote
+# clover-power traz o servico SysVinit e os comandos clover-power/clover-thermal.
+power-profiles-daemon
 accountsservice
 dolphin
 konsole
@@ -225,6 +228,9 @@ gwenview
 kio-extras
 kde-config-gtk-style
 p7zip-full
+# Conky (presets do Clover + Conky Manager 2) e xorriso para o Clover Snapshot.
+conky-all
+xorriso
 # Avisos de atualizacao e utilitarios D-Bus/GLib.
 libnotify-bin
 libglib2.0-bin

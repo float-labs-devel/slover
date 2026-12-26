@@ -134,8 +134,8 @@ LOCAL_DEBS="/tmp/clover-archive-keyring_*.deb /tmp/clover-repo_*.deb /tmp/clover
 LOCAL_PKGS="clover-archive-keyring clover-repo clover-base-config clover-edition clover-calamares"
 if [ "$CLOVER_DESKTOP" = "1" ]; then
     cp "$WORK_DIR"/pkgs/yogurt_*.deb "$CHROOT_DIR/tmp/"
-    LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-magic_*.deb /tmp/yogurt_*.deb"
-    LOCAL_PKGS="$LOCAL_PKGS clover-magic yogurt"
+    LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-magic_*.deb /tmp/yogurt_*.deb /tmp/clover-conky_*.deb /tmp/clover-snapshot_*.deb /tmp/clover-power_*.deb"
+    LOCAL_PKGS="$LOCAL_PKGS clover-magic yogurt clover-conky clover-snapshot clover-power"
     LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-ui_*.deb /tmp/clover-apt-guard_*.deb /tmp/clover-desktop_*.deb"
     LOCAL_PKGS="$LOCAL_PKGS clover-ui clover-apt-guard clover-desktop"
 fi
@@ -234,6 +234,9 @@ if [ "$CLOVER_DESKTOP" = "1" ]; then
     in_chroot update-rc.d sddm defaults || true
     in_chroot update-rc.d zramswap defaults || true
     in_chroot update-rc.d clover-bootcheck defaults || true
+    in_chroot update-rc.d clover-shutdown defaults || true
+    in_chroot update-rc.d power-profiles-daemon defaults || true
+    in_chroot update-rc.d clover-thermal defaults || true
     in_chroot update-rc.d live-config defaults || true
     in_chroot update-rc.d cron defaults || true
     in_chroot update-rc.d cups defaults || true
@@ -243,6 +246,7 @@ if [ "$CLOVER_DESKTOP" = "1" ]; then
 else
     log "Habilitando serviços do servidor com update-rc.d (ssh, ufw, fail2ban, cron, live-config)..."
     in_chroot update-rc.d network-manager defaults || true
+    in_chroot update-rc.d clover-shutdown defaults || true
     in_chroot update-rc.d ssh defaults || true
     [ -x "$CHROOT_DIR/etc/init.d/ufw" ] && in_chroot update-rc.d ufw defaults || true
     [ -x "$CHROOT_DIR/etc/init.d/fail2ban" ] && in_chroot update-rc.d fail2ban defaults || true

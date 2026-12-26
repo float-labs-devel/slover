@@ -1,0 +1,7 @@
+{
+  "title": "Storage and IO",
+  "title_pt": "Armazenamento e IO",
+  "desc": "Root and home usage plus disk read and write graphs.",
+  "desc_pt": "Uso de / e /home com gráficos de leitura e escrita do disco.",
+  "icon": "drive-harddisk"
+}

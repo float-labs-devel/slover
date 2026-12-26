@@ -1,0 +1,7 @@
+{
+  "title": "Power and thermals",
+  "title_pt": "Energia e temperatura",
+  "desc": "Battery, CPU temperature, load average and fan speed.",
+  "desc_pt": "Bateria, temperatura da CPU, carga média e ventoinha.",
+  "icon": "battery-good"
+}

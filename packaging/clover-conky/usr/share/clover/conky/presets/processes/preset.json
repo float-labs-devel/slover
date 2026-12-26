@@ -1,0 +1,7 @@
+{
+  "title": "Top processes",
+  "title_pt": "Principais processos",
+  "desc": "Top five processes by CPU and top three by memory.",
+  "desc_pt": "Cinco processos com mais CPU e três com mais memória.",
+  "icon": "utilities-system-monitor"
+}
