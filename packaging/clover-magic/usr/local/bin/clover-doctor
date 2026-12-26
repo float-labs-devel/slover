@@ -358,9 +358,48 @@ else
     warn "Baloo may be indexing files (disable indexing in System Settings > Search or use ~/.config/baloofilerc)."
 fi
 if [ -f /usr/share/themes/Breeze/gtk-3.0/gtk.css ] || [ -f /usr/share/themes/Breeze-Dark/gtk-3.0/gtk.css ]; then
-    ok "GTK 3 theme Breeze installed (GTK apps follow KDE Breeze)."
+    ok "GTK 3 Breeze theme available as optional look (clover-look breeze)."
 else
     warn "GTK 3 theme Breeze not found (install breeze-gtk-theme)."
+fi
+# Active theme metadata: checks what fastfetch and GTK read from the profile.
+ACTIVE_DEFAULTS_KDE="$ACTIVE_HOME/.config/kdedefaults/kdeglobals"
+GTK3_ACTIVE="$ACTIVE_HOME/.config/gtk-3.0/settings.ini"
+GTK4_ACTIVE="$ACTIVE_HOME/.config/gtk-4.0/settings.ini"
+[ -f "$GTK3_ACTIVE" ] || GTK3_ACTIVE="/etc/gtk-3.0/settings.ini"
+[ -f "$GTK4_ACTIVE" ] || GTK4_ACTIVE="/etc/gtk-4.0/settings.ini"
+THEME_SCHEME="$(kde_ini_value "$ACTIVE_KDE" General ColorScheme)"
+THEME_DEFAULT_SCHEME=""
+[ -f "$ACTIVE_DEFAULTS_KDE" ] && THEME_DEFAULT_SCHEME="$(kde_ini_value "$ACTIVE_DEFAULTS_KDE" General ColorScheme)"
+[ -n "$THEME_SCHEME" ] || THEME_SCHEME="$THEME_DEFAULT_SCHEME"
+THEME_ICONS_QT="$(kde_ini_value "$ACTIVE_KDE" Icons Theme)"
+[ -n "$THEME_ICONS_QT" ] || THEME_ICONS_QT="$(kde_ini_value "$ACTIVE_DEFAULTS_KDE" Icons Theme)"
+THEME_ICONS_GTK="$(kde_ini_value "$GTK3_ACTIVE" Settings gtk-icon-theme-name)"
+THEME_GTK="$(kde_ini_value "$GTK3_ACTIVE" Settings gtk-theme-name)"
+THEME_ICONS_GTK4="$(kde_ini_value "$GTK4_ACTIVE" Settings gtk-icon-theme-name)"
+THEME_GTK4="$(kde_ini_value "$GTK4_ACTIVE" Settings gtk-theme-name)"
+case "$THEME_SCHEME" in
+    CloverBreath|CloverBreathLight) EXP_ICONS="breeze"; EXP_GTK="Breath" ;;
+    CloverBreathDark)             EXP_ICONS="breeze-dark"; EXP_GTK="Breath-Dark" ;;
+    Breeze)                       EXP_ICONS="breeze"; EXP_GTK="Breeze" ;;
+    BreezeDark)                   EXP_ICONS="breeze-dark"; EXP_GTK="Breeze-Dark" ;;
+    *)                            EXP_ICONS=""; EXP_GTK="" ;;
+esac
+THEME_DRIFT=""
+[ -n "$THEME_SCHEME" ] || THEME_DRIFT="$THEME_DRIFT scheme"
+if [ -n "$THEME_DEFAULT_SCHEME" ] && [ -n "$(kde_ini_value "$ACTIVE_KDE" General ColorScheme)" ] \
+    && [ "$THEME_DEFAULT_SCHEME" != "$(kde_ini_value "$ACTIVE_KDE" General ColorScheme)" ]; then
+    THEME_DRIFT="$THEME_DRIFT kdedefaults"
+fi
+if [ -n "$EXP_ICONS" ] && [ "$THEME_ICONS_QT" != "$EXP_ICONS" ]; then THEME_DRIFT="$THEME_DRIFT qt-icons"; fi
+if [ -n "$EXP_GTK" ] && [ "$THEME_GTK" != "$EXP_GTK" ]; then THEME_DRIFT="$THEME_DRIFT gtk-theme"; fi
+if [ -n "$EXP_ICONS" ] && { [ "$THEME_ICONS_GTK" != "$EXP_ICONS" ] || [ "$THEME_ICONS_GTK4" != "$EXP_ICONS" ]; }; then THEME_DRIFT="$THEME_DRIFT gtk-icons"; fi
+if [ -n "$EXP_GTK" ] && [ "$THEME_GTK4" != "$THEME_GTK" ]; then THEME_DRIFT="$THEME_DRIFT gtk4-theme"; fi
+if [ "$THEME_ICONS_QT" != "$THEME_ICONS_GTK" ] || [ "$THEME_ICONS_GTK" != "$THEME_ICONS_GTK4" ]; then THEME_DRIFT="$THEME_DRIFT icon-theme"; fi
+if [ -z "$THEME_DRIFT" ]; then
+    ok "Active theme metadata consistent: scheme $THEME_SCHEME, Qt/GTK icons $THEME_ICONS_QT, GTK theme $THEME_GTK (fastfetch shows the same values)."
+else
+    warn "Theme metadata differs (${THEME_DRIFT# }): scheme ${THEME_SCHEME:-?}, Qt icons ${THEME_ICONS_QT:-?}, GTK icons ${THEME_ICONS_GTK:-?}/${THEME_ICONS_GTK4:-?}, GTK theme ${THEME_GTK:-?}/${THEME_GTK4:-?} (run: clover-look light or clover-look dark)."
 fi
 if [ -s /usr/share/icons/breeze/index.theme ] && [ -s /usr/share/icons/breeze-dark/index.theme ]; then
     ok "Icons: Breeze and Breeze Dark themes installed (system icon theme)."
@@ -586,8 +625,12 @@ rules = [
     (r"^Baloo \(file indexing\) off\.$", r"Baloo (indexacao de arquivos) desligado."),
     (r"^Baloo may be indexing files \(disable indexing in System Settings > Search or use ~/\.config/baloofilerc\)\.$",
      r"O Baloo pode estar indexando arquivos (desligue a indexacao em Configuracoes do Sistema > Busca ou use ~/.config/baloofilerc)."),
-    (r"^GTK 3 theme Breeze installed \(GTK apps follow KDE Breeze\)\.$",
-     r"Tema GTK 3 Breeze instalado (apps GTK seguem o Breeze do KDE)."),
+    (r"^GTK 3 Breeze theme available as optional look \(clover-look breeze\)\.$",
+     r"Tema GTK 3 Breeze disponivel como opcao (clover-look breeze)."),
+    (r"^Active theme metadata consistent: scheme (.+), Qt/GTK icons (.+), GTK theme (.+) \(fastfetch shows the same values\)\.$",
+     r"Metadados do tema ativo consistentes: esquema \1, icones Qt/GTK \2, tema GTK \3 (o fastfetch mostra os mesmos valores)."),
+    (r"^Theme metadata differs \((.*)\): scheme (.*), Qt icons (.*), GTK icons (.*)/(.*), GTK theme (.*)/(.*) \(run: clover-look light or clover-look dark\)\.$",
+     r"Os metadados do tema divergem (\1): esquema \2, icones Qt \3, icones GTK \4/\5, tema GTK \6/\7 (rode: clover-look light ou clover-look dark)."),
     (r"^GTK 3 theme Breeze not found \(install breeze-gtk-theme\)\.$",
      r"Tema GTK 3 Breeze nao encontrado (instale breeze-gtk-theme)."),
     (r"^Icons: Breeze and Breeze Dark themes installed \(system icon theme\)\.$",

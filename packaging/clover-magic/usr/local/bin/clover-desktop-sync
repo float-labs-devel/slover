@@ -120,42 +120,46 @@ EOF
 fi
 
 # Mantem os atalhos da Area de Trabalho (live e instalado) com os
-# icones Breeze coloridos de Central, Ajuda, Recuperacao e Loja.
-for name in central-clover.desktop clover-help.desktop clover-rescue.desktop clover-store.desktop; do
-    dst="$DESKTOP_DIR/$name"
-    src="/etc/skel/Desktop/$name"
-    [ -f "$src" ] || continue
-    if [ ! -e "$dst" ]; then
-        cp "$src" "$dst" 2>/dev/null || true
-        chmod 0755 "$dst" 2>/dev/null || true
-        fix_owner "$dst"
-    elif grep -q '^Icon=clover-' "$dst" 2>/dev/null; then
-        # Migra atalhos antigos com o logo do Clover para os icones Breeze coloridos.
-        cp "$src" "$dst" 2>/dev/null || true
-        chmod 0755 "$dst" 2>/dev/null || true
-        fix_owner "$dst"
-    elif [ "$name" = "clover-help.desktop" ] && grep -q '^Icon=help-contents' "$dst" 2>/dev/null; then
-        # Ajuda passa a usar o icone Breeze system-help (nao simbolico).
-        cp "$src" "$dst" 2>/dev/null || true
-        chmod 0755 "$dst" 2>/dev/null || true
-        fix_owner "$dst"
-    elif [ "$name" = "clover-store.desktop" ] && grep -q '^Exec=plasma-discover' "$dst" 2>/dev/null; then
-        # Clover Store deixa de abrir o Discover e passa a abrir o Yogurt.
-        cp "$src" "$dst" 2>/dev/null || true
-        chmod 0755 "$dst" 2>/dev/null || true
-        fix_owner "$dst"
-    elif [ "$name" = "central-clover.desktop" ] && grep -qE '^(Name|Name\[pt_BR\])=(Clover Control Center|Central de Controle do Clover)' "$dst" 2>/dev/null; then
-        # Rotulo curto "Central Clover" para nao cortar na Area de Trabalho.
-        cp "$src" "$dst" 2>/dev/null || true
-        chmod 0755 "$dst" 2>/dev/null || true
-        fix_owner "$dst"
-    elif [ "$name" = "clover-store.desktop" ] && grep -q '^Icon=system-software-install' "$dst" 2>/dev/null; then
-        # Clover Store passa a usar o icone proprio do Yogurt.
-        cp "$src" "$dst" 2>/dev/null || true
-        chmod 0755 "$dst" 2>/dev/null || true
-        fix_owner "$dst"
-    fi
-done
+# icones Breeze coloridos de Central, Ajuda, Recuperacao e Loja. Roda em
+# todas as pastas de Area de Trabalho (Desktop e nome localizado).
+while IFS= read -r ddir; do
+    [ -n "$ddir" ] || continue
+    for name in central-clover.desktop clover-help.desktop clover-rescue.desktop clover-store.desktop; do
+        dst="$ddir/$name"
+        src="/etc/skel/Desktop/$name"
+        [ -f "$src" ] || continue
+        if [ ! -e "$dst" ]; then
+            cp "$src" "$dst" 2>/dev/null || true
+            chmod 0755 "$dst" 2>/dev/null || true
+            fix_owner "$dst"
+        elif grep -q '^Icon=clover-' "$dst" 2>/dev/null; then
+            # Migra atalhos antigos com o logo do Clover para os icones Breeze coloridos.
+            cp "$src" "$dst" 2>/dev/null || true
+            chmod 0755 "$dst" 2>/dev/null || true
+            fix_owner "$dst"
+        elif [ "$name" = "clover-help.desktop" ] && grep -q '^Icon=help-contents' "$dst" 2>/dev/null; then
+            # Ajuda passa a usar o icone Breeze system-help (nao simbolico).
+            cp "$src" "$dst" 2>/dev/null || true
+            chmod 0755 "$dst" 2>/dev/null || true
+            fix_owner "$dst"
+        elif [ "$name" = "clover-store.desktop" ] && grep -q '^Exec=plasma-discover' "$dst" 2>/dev/null; then
+            # Clover Store deixa de abrir o Discover e passa a abrir o Yogurt.
+            cp "$src" "$dst" 2>/dev/null || true
+            chmod 0755 "$dst" 2>/dev/null || true
+            fix_owner "$dst"
+        elif [ "$name" = "central-clover.desktop" ] && { ! grep -q '^Name=Central Clover$' "$dst" || ! grep -q '^Name\[pt_BR\]=Central Clover$' "$dst"; } 2>/dev/null; then
+            # Rotulo curto "Central Clover" para nao cortar na Area de Trabalho.
+            cp "$src" "$dst" 2>/dev/null || true
+            chmod 0755 "$dst" 2>/dev/null || true
+            fix_owner "$dst"
+        elif [ "$name" = "clover-store.desktop" ] && grep -q '^Icon=system-software-install' "$dst" 2>/dev/null; then
+            # Clover Store passa a usar o icone proprio do Yogurt.
+            cp "$src" "$dst" 2>/dev/null || true
+            chmod 0755 "$dst" 2>/dev/null || true
+            fix_owner "$dst"
+        fi
+    done
+done < <(desktop_dirs)
 
 # Migra o papel de parede padrao antigo (Bamboo / Emerald Coast) para o
 # novo padrao (Coast of Emerald), sem tocar em escolhas personalizadas. Roda no login e no

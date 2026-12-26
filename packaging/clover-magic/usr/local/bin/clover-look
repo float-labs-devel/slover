@@ -64,9 +64,13 @@ TARGET_HOME="$(getent passwd "$TARGET_USER" 2>/dev/null | cut -d: -f6)"
 [ -n "$TARGET_HOME" ] || TARGET_HOME="${HOME:-/root}"
 TARGET_UID="$(id -u "$TARGET_USER" 2>/dev/null || echo 0)"
 KDEGLOBALS="$TARGET_HOME/.config/kdeglobals"
+KDEDEFAULTS_DIR="$TARGET_HOME/.config/kdedefaults"
+KDEDEFAULTS_GLOBALS="$KDEDEFAULTS_DIR/kdeglobals"
+KDEDEFAULTS_PLASMARC="$KDEDEFAULTS_DIR/plasmarc"
 PLASMARC="$TARGET_HOME/.config/plasmarc"
 KWINRC="$TARGET_HOME/.config/kwinrc"
 GTK3RC="$TARGET_HOME/.config/gtk-3.0/settings.ini"
+GTK4RC="$TARGET_HOME/.config/gtk-4.0/settings.ini"
 GTK2RC="$TARGET_HOME/.config/gtk-2.0/gtkrc"
 
 if [ -z "$MODE" ] || [ "$MODE" = "help" ]; then
@@ -172,9 +176,13 @@ if [ "$DRY_RUN" -eq 1 ]; then
     echo "$KW --file $KDEGLOBALS --group Icons --key Theme $ICONS"
     echo "$KW --file $KWINRC --group org.kde.kdecoration2 --key library $DECO_LIB"
     echo "$KW --file $KWINRC --group org.kde.kdecoration2 --key theme $DECO_THEME"
+    echo "$KW --file $KDEDEFAULTS_GLOBALS --group General --key ColorScheme $SCHEME (when kdedefaults exists)"
+    echo "$KW --file $KDEDEFAULTS_GLOBALS --group Icons --key Theme $ICONS (when kdedefaults exists)"
+    echo "$KW --file $KDEDEFAULTS_PLASMARC --group Theme --key name $PLASMA (when kdedefaults exists)"
     echo "$KW --file $PLASMARC --group Theme --key name $PLASMA"
     echo "plasma-apply-desktoptheme $PLASMA"
     echo "gtk settings.ini: gtk-theme-name=$GTK gtk-icon-theme-name=$ICONS gtk-application-prefer-dark-theme=$PREFER_DARK"
+    echo "gtk-4.0 settings.ini: gtk-theme-name=$GTK gtk-icon-theme-name=$ICONS gtk-application-prefer-dark-theme=$PREFER_DARK"
     echo "gsettings set org.gnome.desktop.interface gtk-theme $GTK"
     echo "gsettings set org.gnome.desktop.interface color-scheme $GS_SCHEME"
     echo "notifyChange 0 (colours), 3 (settings), 4 (icons)"
@@ -186,11 +194,11 @@ fi
 TARGET_GROUP="$(id -gn "$TARGET_USER" 2>/dev/null || echo "$TARGET_USER")"
 if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
     install -d -m 0755 -o "$TARGET_USER" -g "$TARGET_GROUP" \
-        "$TARGET_HOME/.config" "$(dirname "$GTK3RC")" "$(dirname "$GTK2RC")" 2>/dev/null || \
-        mkdir -p "$TARGET_HOME/.config" "$(dirname "$GTK3RC")" "$(dirname "$GTK2RC")"
-    chown "$TARGET_USER:$TARGET_GROUP" "$(dirname "$GTK3RC")" "$(dirname "$GTK2RC")" 2>/dev/null || true
+        "$TARGET_HOME/.config" "$(dirname "$GTK3RC")" "$(dirname "$GTK4RC")" "$(dirname "$GTK2RC")" 2>/dev/null || \
+        mkdir -p "$TARGET_HOME/.config" "$(dirname "$GTK3RC")" "$(dirname "$GTK4RC")" "$(dirname "$GTK2RC")"
+    chown "$TARGET_USER:$TARGET_GROUP" "$(dirname "$GTK3RC")" "$(dirname "$GTK4RC")" "$(dirname "$GTK2RC")" 2>/dev/null || true
 else
-    mkdir -p "$TARGET_HOME/.config" "$(dirname "$GTK3RC")" "$(dirname "$GTK2RC")"
+    mkdir -p "$TARGET_HOME/.config" "$(dirname "$GTK3RC")" "$(dirname "$GTK4RC")" "$(dirname "$GTK2RC")"
 fi
 
 # Writes a key in a KDE ini file. Uses kwriteconfig6/5 when present and falls
@@ -260,6 +268,14 @@ if [ -n "$PLASMA_APPLY" ]; then
 fi
 set_key "$KDEGLOBALS" General ColorScheme "$SCHEME"
 set_key "$KDEGLOBALS" Icons Theme "$ICONS"
+# O fastfetch e o Plasma leem kdedefaults/kdeglobals; alinha tambem quando existe.
+if [ -f "$KDEDEFAULTS_GLOBALS" ]; then
+    set_key "$KDEDEFAULTS_GLOBALS" General ColorScheme "$SCHEME"
+    set_key "$KDEDEFAULTS_GLOBALS" Icons Theme "$ICONS"
+fi
+if [ -f "$KDEDEFAULTS_PLASMARC" ]; then
+    set_key "$KDEDEFAULTS_PLASMARC" Theme name "$PLASMA"
+fi
 set_key "$KWINRC" org.kde.kdecoration2 library "$DECO_LIB"
 set_key "$KWINRC" org.kde.kdecoration2 theme "$DECO_THEME"
 set_key "$PLASMARC" Theme name "$PLASMA"
@@ -267,8 +283,20 @@ if [ -n "$PLASMA_THEME" ]; then
     run_user "$PLASMA_THEME" "$PLASMA" >/dev/null 2>&1 || true
 fi
 
-# 2) GTK 2/3 theme (used by GTK apps and by the Clover tools).
+# 2) GTK 2/3/4 theme (used by GTK apps, by the Clover tools and by fastfetch).
 cat > "$GTK3RC" <<EOF
+[Settings]
+gtk-theme-name=$GTK
+gtk-icon-theme-name=$ICONS
+gtk-application-prefer-dark-theme=$PREFER_DARK
+gtk-font-name=Noto Sans 10
+gtk-xft-antialias=1
+gtk-xft-hinting=1
+gtk-xft-hintstyle=hintslight
+gtk-xft-rgba=rgb
+gtk-xft-dpi=98304
+EOF
+cat > "$GTK4RC" <<EOF
 [Settings]
 gtk-theme-name=$GTK
 gtk-icon-theme-name=$ICONS
@@ -293,7 +321,9 @@ if [ -n "$GSETTINGS" ]; then
 fi
 
 if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
-    chown "$TARGET_USER:$TARGET_GROUP" "$KDEGLOBALS" "$KWINRC" "$PLASMARC" "$GTK3RC" "$GTK2RC" 2>/dev/null || true
+    chown "$TARGET_USER:$TARGET_GROUP" "$KDEGLOBALS" "$KWINRC" "$PLASMARC" "$GTK3RC" "$GTK4RC" "$GTK2RC" 2>/dev/null || true
+    [ ! -f "$KDEDEFAULTS_GLOBALS" ] || chown "$TARGET_USER:$TARGET_GROUP" "$KDEDEFAULTS_GLOBALS" 2>/dev/null || true
+    [ ! -f "$KDEDEFAULTS_PLASMARC" ] || chown "$TARGET_USER:$TARGET_GROUP" "$KDEDEFAULTS_PLASMARC" 2>/dev/null || true
 fi
 
 # 3) Tell KDE to refresh immediately.

@@ -1786,9 +1786,15 @@ if grep -qx 'breeze-gtk-theme' config/packages.list \
     && grep -q '/etc/skel/.config/gtk-3.0/settings.ini' packaging/clover-base-config/DEBIAN/conffiles \
     && grep -q '/etc/skel/.config/gtk-2.0/gtkrc' packaging/clover-base-config/DEBIAN/conffiles \
     && grep -q '^gtk settings.ini: gtk-theme-name=Breath ' "$TMP/lookbreath" \
+    && grep -q '^gtk-4.0 settings.ini: gtk-theme-name=Breath ' "$TMP/lookbreath" \
     && grep -q '^gtk settings.ini: gtk-theme-name=Breath-Dark ' "$TMP/lookbreathdark" \
+    && grep -q '^gtk-4.0 settings.ini: gtk-theme-name=Breath-Dark ' "$TMP/lookbreathdark" \
     && grep -q '^gtk settings.ini: gtk-theme-name=Breeze ' "$TMP/lookbreeze" \
+    && grep -q '^gtk-4.0 settings.ini: gtk-theme-name=Breeze ' "$TMP/lookbreeze" \
     && grep -q '^gtk settings.ini: gtk-theme-name=Breeze-Dark ' "$TMP/lookbreezedark" \
+    && grep -q '^gtk-4.0 settings.ini: gtk-theme-name=Breeze-Dark ' "$TMP/lookbreezedark" \
+    && grep -q 'KDEDEFAULTS_GLOBALS' packaging/clover-magic/usr/local/bin/clover-look \
+    && grep -q 'GTK4RC' packaging/clover-magic/usr/local/bin/clover-look \
     && grep -q '"id": "theme-breath"' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q '"id": "theme-breath-dark"' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q '"id": "theme-breeze"' packaging/clover-magic/usr/local/bin/central-clover \
@@ -1954,8 +1960,10 @@ if grep -q "Icon=clover-" packaging/clover-magic/usr/local/bin/clover-desktop-sy
     && grep -q 'Clover-emerald-coast' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'Clover-coast-of-emerald' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'backgrounds/clover/clover-coast-of-emerald.jpg' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
-    && grep -q 'Central de Controle do Clover' packaging/clover-magic/usr/local/bin/clover-desktop-sync; then
-    ok "clover-desktop-sync migrates old Clover desktop icons, the old Central label, store icon, old Bamboo/Emerald Coast default wallpaper (to Coast of Emerald) and re-applies the Clover Breath color scheme"
+    && grep -q 'Name=Central Clover' packaging/clover-base-config/etc/skel/Desktop/central-clover.desktop \
+    && grep -q 'Name=Central Clover' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'desktop_dirs' packaging/clover-magic/usr/local/bin/clover-desktop-sync; then
+    ok "clover-desktop-sync migrates old Clover desktop icons, any old Central label in all desktop folders, store icon, old Bamboo/Emerald Coast default wallpaper (to Coast of Emerald) and re-applies the Clover Breath color scheme"
 else
     fail "clover-desktop-sync missing icon/color/wallpaper migration"
 fi
@@ -2433,6 +2441,15 @@ for f in etc/issue etc/motd etc/lsb-release etc/default/grub.d/99-clover-brandin
 done
 
 # --- Fastfetch ASCII and patch ---
+if grep -q '"type": "theme", "key": "Tema"' packaging/clover-base-config/etc/xdg/fastfetch/config.jsonc \
+    && grep -q '"type": "icons", "key": "Ícones"' packaging/clover-base-config/etc/xdg/fastfetch/config.jsonc \
+    && ! grep -q '"type": "wmtheme"' packaging/clover-base-config/etc/xdg/fastfetch/config.jsonc \
+    && grep -q 'Active theme metadata consistent' packaging/clover-magic/usr/local/bin/clover-doctor \
+    && grep -q 'GTK4RC' packaging/clover-magic/usr/local/bin/clover-look; then
+    ok "fastfetch Tema uses the theme module (Qt colour scheme + GTK theme) and icons checks Qt+GTK; clover-look writes GTK 4 and kdedefaults; clover-doctor checks active theme metadata"
+else
+    fail "fastfetch Tema/icons metadata or clover-look/doctor theme consistency checks missing"
+fi
 FFCFG="packaging/clover-base-config/usr/share/clover/clover-logo.txt"
 if [ -s "$FFCFG" ] && python3 - "$FFCFG" clover-logo.txt <<'PY3'
 import sys
