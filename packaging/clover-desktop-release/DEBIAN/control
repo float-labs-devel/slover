@@ -1,9 +1,9 @@
 Package: clover-desktop-release
-Version: 26.12.17
+Version: 26.12.20
 Architecture: all
 Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
-Depends: clover-base-config, clover-edition (>= 26.12.17), clover-desktop
+Depends: clover-base-config, clover-edition (>= 26.12.20), clover-desktop
 Conflicts: clover-summit-release, clover-server-release
 Replaces: clover-summit-release, clover-server-release
 Provides: clover-release
