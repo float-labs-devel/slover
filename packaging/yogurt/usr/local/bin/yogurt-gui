@@ -1356,8 +1356,9 @@ def run_gui(initial_search=None):
             pass
     except Exception:
         pass
-    win.set_default_size(1180, 740)
-    win.set_size_request(940, 580)
+    sw, sh = clover_ui.adaptive_window_size(1180, 740) if clover_ui else (1180, 740)
+    win.set_default_size(sw, sh)
+    win.set_size_request(min(820, sw), min(520, sh))
 
     header = Gtk.HeaderBar()
     header.set_show_close_button(True)

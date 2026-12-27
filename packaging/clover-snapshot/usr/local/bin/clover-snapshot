@@ -30,7 +30,7 @@ import tempfile
 from pathlib import Path
 
 APP_NAME = "Clover Snapshot"
-APP_VERSION = "26.12.22"
+APP_VERSION = "26.12.23"
 DEFAULT_OUT_DIR = Path.home() / "Clover-Snapshots"
 REQUIRED_TOOLS = (
     "rsync", "mksquashfs", "grub-mkrescue", "xorriso", "sha256sum",
@@ -468,12 +468,21 @@ def gui(opts):
         from gi.repository import GLib, Gtk
     except Exception:
         return print_text(opts)
+    clover_ui = None
+    try:
+        if "/usr/lib/clover/ui" not in sys.path:
+            sys.path.insert(0, "/usr/lib/clover/ui")
+        import clover_ui
+    except Exception:
+        clover_ui = None
 
     class Window(Gtk.ApplicationWindow):
         def __init__(self, application):
             super().__init__(application=application)
             self.set_title(APP_NAME)
-            self.set_default_size(720, 560)
+            sw, sh = clover_ui.adaptive_window_size(720, 560) if clover_ui else (720, 560)
+            self.set_default_size(sw, sh)
+            self.set_size_request(min(560, sw), min(420, sh))
             self.set_icon_name("media-record")
             self.proc = None
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)

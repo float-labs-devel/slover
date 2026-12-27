@@ -23,8 +23,15 @@ import os
 import re
 from pathlib import Path
 
-VERSION = "26.12.22"
+VERSION = "26.12.23"
 UNAVAILABLE = "Unavailable"
+FLUXER_URL = "https://fluxer.gg/EFkj5lJ9"
+CREDITS = (
+    ("floatingskies", "Founder and lead developer", "Fundador e desenvolvedor principal"),
+    ("Gugamineyt13", "Co-founder and tester", "Co-fundador e tester"),
+    ("Narayanls", "Tester", "Tester"),
+    ("Casual Knowledge Group (Fluxer)", "Main promoter", "Principal divulgador"),
+)
 
 
 # ---------------------------------------------------------------------------
@@ -518,6 +525,38 @@ def read_disk_usage(path="/"):
         return f"{human_bytes(used)} / {human_bytes(total)} ({pct}%)"
     except (OSError, ValueError):
         return UNAVAILABLE
+
+
+def screen_workarea():
+    """Return the primary monitor work area as (width, height), or None."""
+    try:
+        import gi
+        gi.require_version("Gdk", "3.0")
+        from gi.repository import Gdk
+
+        display = Gdk.Display.get_default()
+        if display is None:
+            return None
+        monitor = display.get_primary_monitor() or display.get_monitor(0)
+        if monitor is None:
+            return None
+        area = monitor.get_workarea()
+        if area is None or area.width <= 0 or area.height <= 0:
+            return None
+        return area.width, area.height
+    except Exception:
+        return None
+
+
+def adaptive_window_size(default_width, default_height, fraction=0.92):
+    """Fit a window to the current monitor work area, keeping it usable on small screens."""
+    area = screen_workarea()
+    if not area:
+        return default_width, default_height
+    screen_width, screen_height = area
+    width = min(default_width, max(320, int(screen_width * fraction)))
+    height = min(default_height, max(320, int(screen_height * fraction)))
+    return width, height
 
 
 def read_metric(getter, fallback=UNAVAILABLE):

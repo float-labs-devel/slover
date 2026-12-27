@@ -19,10 +19,16 @@ import signal
 import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+if os.path.isdir("/usr/lib/clover/ui") and "/usr/lib/clover/ui" not in sys.path:
+    sys.path.insert(0, "/usr/lib/clover/ui")
+try:
+    import clover_ui
+except Exception:
+    clover_ui = None
 from clover_i18n import tr, tr_help
 
 APP_NAME = "Clover Help"
-APP_VERSION = "26.12.22"
+APP_VERSION = "26.12.23"
 RELEASE = "26.12"
 
 TOPICS = [
@@ -388,6 +394,16 @@ The ISO boots on BIOS and on UEFI.
       clover-doctor --text       # system diagnosis
       clover-init status         # boot system
 """),
+    ("credits", "Team and community", """Clover GNU/Linux team and community
+
+  - floatingskies: founder and lead developer
+  - Gugamineyt13: co-founder and tester
+  - Narayanls: tester
+  - Casual Knowledge Group (Fluxer): main promoter
+
+Fluxer community: https://fluxer.gg/EFkj5lJ9
+Project: https://github.com/clover-devel/clover
+"""),
 ]
 
 TOPICS_BY_ID = {tid: (title, text) for tid, title, text in TOPICS}
@@ -427,7 +443,9 @@ def run_gui():
 
     image_icon = "/usr/share/pixmaps/clover-help.png"
     win = Gtk.Window(title=f"{APP_NAME} {APP_VERSION} - Clover {RELEASE}")
-    win.set_default_size(960, 660)
+    sw, sh = clover_ui.adaptive_window_size(960, 660) if clover_ui else (960, 660)
+    win.set_default_size(sw, sh)
+    win.set_size_request(min(680, sw), min(460, sh))
     for icon_path in (image_icon,
                       "/usr/share/icons/hicolor/256x256/apps/clover-help.png",
                       "/usr/share/pixmaps/clover-logo.png"):

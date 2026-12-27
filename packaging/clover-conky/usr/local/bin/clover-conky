@@ -3,38 +3,57 @@
 """
 Clover GNU/Linux - clover-conky (Conky Manager 2 front-end)
 ============================================================
-Lists and applies the Clover Conky presets, starts and stops Conky and keeps
-an autostart entry. Presets are plain Conky Manager 2 compatible folders with
-conky.conf and preset.json. The manager also exports the active preset to
-~/.conky/Clover/<preset>/conky.conf for Conky Manager 2.
+Lists and applies the Clover Conky presets, supports selecting several
+presets at the same time and stacks them on the right edge of the desktop as
+a clean transparent sidebar. Presets are plain Conky Manager 2 compatible
+folders with conky.conf and preset.json. The manager also exports the active
+presets to ~/.conky/Clover/<preset>/conky.conf for Conky Manager 2.
 
 Usage:
-  clover-conky                         open the GTK 3 window (or list in text)
+  clover-conky                         open the GTK 3 window (multi-select)
   clover-conky list                    list available presets
-  clover-conky apply NAME              apply a preset (and enable autostart)
+  clover-conky apply NAME [NAME...]    apply one or more presets
+  clover-conky apply all               apply all presets as a right sidebar
   clover-conky apply NAME --no-autostart
   clover-conky stop|start|status
   clover-conky autostart on|off
-  clover-conky --dry-run [apply NAME]
+  clover-conky --dry-run [apply NAME|all]
   clover-conky --text
   clover-conky --version
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 APP_NAME = "Conky Manager 2"
-APP_VERSION = "26.12.22"
+APP_VERSION = "26.12.23"
 SYSTEM_PRESETS = Path("/usr/share/clover/conky/presets")
 USER_HOME = Path.home()
 USER_PRESETS = USER_HOME / ".config" / "clover" / "conky" / "presets"
 CONKY_CFG = USER_HOME / ".config" / "conky" / "conky.conf"
 ACTIVE_FILE = USER_HOME / ".config" / "clover" / "conky-preset"
+ACTIVE_DIR = USER_HOME / ".config" / "conky" / "active"
 AUTOSTART = USER_HOME / ".config" / "autostart" / "clover-conky.desktop"
 MANAGER2_DIR = USER_HOME / ".conky" / "Clover"
+
+# Sidebar layout on the right edge. Heights are the real compact card heights
+# at font size 9 with no background box.
+SIDEBAR_ORDER = ("system", "network", "clock", "power", "processes", "storage")
+SIDEBAR_HEIGHTS = {
+    "system": 156,
+    "network": 139,
+    "clock": 144,
+    "power": 122,
+    "processes": 190,
+    "storage": 156,
+}
+SIDEBAR_TOP = 16
+SIDEBAR_GAP = 8
+SIDEBAR_RIGHT = 20
 
 
 def lang_is_pt():
@@ -66,6 +85,15 @@ def preset_dirs():
     return dirs
 
 
+def sidebar_order(ids):
+    unique = []
+    for pid in ids:
+        if pid and pid not in unique:
+            unique.append(pid)
+    rank = {pid: index for index, pid in enumerate(SIDEBAR_ORDER)}
+    return sorted(unique, key=lambda pid: (rank.get(pid, len(SIDEBAR_ORDER)), pid))
+
+
 def load_presets():
     presets = {}
     for base in reversed(preset_dirs()):
@@ -89,275 +117,479 @@ def load_presets():
                 "path": conf,
                 "folder": folder,
             }
-    return [presets[k] for k in sorted(presets)]
+    return [presets[k] for k in sidebar_order(presets.keys())]
+
+
+def active_presets():
+    try:
+        raw = ACTIVE_FILE.read_text(encoding="utf-8")
+    except OSError:
+        return []
+    ids = []
+    for token in re.split(r"[\s,]+", raw.strip()):
+        if token and token not in ids:
+            ids.append(token)
+    valid = {preset["id"] for preset in load_presets()}
+    return sidebar_order([pid for pid in ids if pid in valid])
 
 
 def active_preset():
-    try:
-        return ACTIVE_FILE.read_text(encoding="utf-8").strip()
-    except OSError:
-        return ""
+    active = active_presets()
+    return active[0] if active else ""
+
+
+def write_active_file(ids):
+    ACTIVE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    ordered = sidebar_order(ids)
+    ACTIVE_FILE.write_text(("\n".join(ordered) + "\n") if ordered else "", encoding="utf-8")
+
+
+def sidebar_offsets(ids):
+    offsets = {}
+    y = SIDEBAR_TOP
+    for pid in sidebar_order(ids):
+        offsets[pid] = y
+        y += SIDEBAR_HEIGHTS.get(pid, 170) + SIDEBAR_GAP
+    return offsets
+
+
+def set_option(text, key, value):
+    pattern = rf"(?m)^(\s*){re.escape(key)}\s*=\s*[^,\n]+(,?)"
+
+    def replace(match):
+        comma = match.group(2) or ","
+        return f"{match.group(1)}{key} = {value}{comma}"
+
+    updated, count = re.subn(pattern, replace, text, count=1)
+    if count == 0:
+        updated = re.sub(
+            r"(?m)^(\s*)\};",
+            lambda match: f"{match.group(1)}    {key} = {value},\n{match.group(1)}}};",
+            text,
+            count=1,
+        )
+    return updated
+
+
+def sidebar_config_text(preset_path, gap_y):
+    text = Path(preset_path).read_text(encoding="utf-8")
+    text = set_option(text, "alignment", "'top_right'")
+    text = set_option(text, "gap_x", str(SIDEBAR_RIGHT))
+    text = set_option(text, "gap_y", str(gap_y))
+    return text
 
 
 def conky_running():
-    res = subprocess.run(["pgrep", "-x", "conky"], capture_output=True, text=True)
-    return res.returncode == 0
+    result = subprocess.run(["pgrep", "-x", "conky"], capture_output=True, text=True)
+    return any(line.strip() for line in result.stdout.splitlines())
 
 
-def autostart_enabled():
-    return AUTOSTART.is_file()
-
-
-def write_autostart(enabled):
-    if enabled:
-        AUTOSTART.parent.mkdir(parents=True, exist_ok=True)
-        AUTOSTART.write_text(
-            "[Desktop Entry]\n"
-            "Type=Application\n"
-            f"Name={t('Clover Conky', 'Conky do Clover')}\n"
-            "Comment=Clover Conky desktop widgets\n"
-            "Exec=/usr/bin/conky -q\n"
-            "Icon=utilities-system-monitor\n"
-            "Terminal=false\n"
-            "NoDisplay=true\n"
-            "X-GNOME-Autostart-enabled=true\n",
-            encoding="utf-8",
-        )
-    else:
-        try:
-            AUTOSTART.unlink()
-        except FileNotFoundError:
-            pass
+def running_count():
+    result = subprocess.run(["pgrep", "-x", "conky"], capture_output=True, text=True)
+    return len([line for line in result.stdout.splitlines() if line.strip()])
 
 
 def stop_conky():
     subprocess.run(["pkill", "-x", "conky"], capture_output=True)
-    # Also stop user conky managed by a wrapper, if any.
-    subprocess.run(["pkill", "-f", "conky -q -c"], capture_output=True)
+    return True
 
 
-def start_conky(conf):
-    if not os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY"):
-        return False, t(
-            "No graphical session now. The widget starts on next login.",
-            "Sem sessão gráfica agora. O widget inicia no próximo login.",
+def conky_binary():
+    return shutil.which("conky") or "/usr/bin/conky"
+
+
+def start_conky(paths, quiet=False):
+    if isinstance(paths, (str, Path)):
+        paths = [paths]
+    paths = [Path(path) for path in paths if Path(path).is_file()]
+    if not paths:
+        return False, t("Apply a preset first.", "Aplique um preset primeiro.")
+    stop_conky()
+    binary = conky_binary()
+    started = 0
+    for path in paths:
+        try:
+            subprocess.Popen(
+                [binary, "-q", "-c", str(path)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+            started += 1
+        except OSError:
+            continue
+    if started == 0:
+        return False, t("Could not start Conky.", "Não foi possível iniciar o Conky.")
+    message = t(
+        f"Conky started with {started} preset(s) on the right sidebar.",
+        f"Conky iniciado com {started} preset(s) na barra lateral direita.",
+    )
+    return True, message
+
+
+def write_autostart(enabled):
+    AUTOSTART.parent.mkdir(parents=True, exist_ok=True)
+    if not enabled:
+        try:
+            AUTOSTART.unlink()
+        except OSError:
+            pass
+        return
+    content = (
+        "[Desktop Entry]\n"
+        "Type=Application\n"
+        "Name=Conky do Clover\n"
+        "Comment=Clover Conky desktop widgets\n"
+        "Exec=/usr/local/bin/clover-conky start --quiet\n"
+        "Icon=utilities-system-monitor\n"
+        "Terminal=false\n"
+        "NoDisplay=true\n"
+        "X-GNOME-Autostart-enabled=true\n"
+    )
+    AUTOSTART.write_text(content, encoding="utf-8")
+
+
+def prepare_configs(preset_ids):
+    by_id = {preset["id"]: preset for preset in load_presets()}
+    ordered = sidebar_order([pid for pid in preset_ids if pid in by_id])
+    if not ordered:
+        return None, t("No valid preset selected.", "Nenhum preset válido selecionado.")
+    offsets = sidebar_offsets(ordered)
+    ACTIVE_DIR.mkdir(parents=True, exist_ok=True)
+    wanted = {f"{pid}.conf" for pid in ordered}
+    for old in ACTIVE_DIR.glob("*.conf"):
+        if old.name not in wanted:
+            try:
+                old.unlink()
+            except OSError:
+                pass
+    configs = []
+    for pid in ordered:
+        preset = by_id[pid]
+        target = ACTIVE_DIR / f"{pid}.conf"
+        target.write_text(sidebar_config_text(preset["path"], offsets[pid]), encoding="utf-8")
+        MANAGER2_DIR.joinpath(pid).mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(preset["path"], MANAGER2_DIR / pid / "conky.conf")
+        meta = preset["folder"] / "preset.json"
+        if meta.is_file():
+            shutil.copyfile(meta, MANAGER2_DIR / pid / "preset.json")
+        configs.append({"id": pid, "preset": preset, "path": target, "gap_y": offsets[pid]})
+    CONKY_CFG.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(configs[0]["path"], CONKY_CFG)
+    return configs, ""
+
+
+def apply_presets(preset_ids, autostart=True, dry_run=False, quiet=False):
+    all_presets = load_presets()
+    by_id = {preset["id"]: preset for preset in all_presets}
+    if isinstance(preset_ids, str):
+        preset_ids = [preset_ids]
+    ids = []
+    for pid in preset_ids:
+        if pid == "all":
+            ids.extend(preset["id"] for preset in all_presets)
+        elif pid in by_id:
+            if pid not in ids:
+                ids.append(pid)
+        else:
+            return False, t(f"Unknown preset: {pid}", f"Preset desconhecido: {pid}")
+    ordered = sidebar_order(ids)
+    if not ordered:
+        return False, t("Select at least one preset.", "Selecione pelo menos um preset.")
+    offsets = sidebar_offsets(ordered)
+    if dry_run:
+        lines = [f"mkdir -p {ACTIVE_DIR}"]
+        for pid in ordered:
+            preset = by_id[pid]
+            target = ACTIVE_DIR / f"{pid}.conf"
+            lines.append(f"cp {preset['path']} {target}")
+            lines.append(f"  set alignment='top_right' gap_x={SIDEBAR_RIGHT} gap_y={offsets[pid]}")
+        lines.append(f"copy {ACTIVE_DIR / (ordered[0] + '.conf')} {CONKY_CFG}")
+        lines.append(f"autostart: {'on' if autostart else 'off'}")
+        lines.append("pkill -x conky")
+        for pid in ordered:
+            lines.append(f"start: conky -q -c {ACTIVE_DIR / (pid + '.conf')}")
+        return True, "\n".join(lines)
+    configs, error = prepare_configs(ordered)
+    if configs is None:
+        return False, error
+    write_active_file(ordered)
+    if autostart:
+        write_autostart(True)
+    ok, message = start_conky([str(item["path"]) for item in configs], quiet=quiet)
+    if not ok:
+        return False, message
+    if len(ordered) > 1:
+        message = t(
+            f"{len(ordered)} presets applied on the right sidebar.",
+            f"{len(ordered)} presets aplicados na barra lateral direita.",
         )
-    conky = shutil.which("conky") or "/usr/bin/conky"
-    if not os.path.isfile(conky):
-        return False, t(
-            "Conky is not installed. Install conky-all.",
-            "O Conky não está instalado. Instale conky-all.",
-        )
-    try:
-        subprocess.Popen(
-            [conky, "-q", "-c", str(conf)],
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
-        )
-    except OSError as exc:
-        return False, str(exc)
-    return True, t("Conky started.", "Conky iniciado.")
+    return True, message
 
 
 def apply_preset(preset_id, autostart=True, dry_run=False):
-    presets = {p["id"]: p for p in load_presets()}
-    if preset_id not in presets:
-        return False, t(f"Unknown preset: {preset_id}", f"Preset desconhecido: {preset_id}")
-    preset = presets[preset_id]
-    export_dir = MANAGER2_DIR / preset_id
-    if dry_run:
-        print(f"mkdir -p {CONKY_CFG.parent}")
-        print(f"cp {preset['path']} {CONKY_CFG}")
-        print(f"mkdir -p {export_dir}")
-        print(f"cp {preset['path']} {export_dir / 'conky.conf'}")
-        print(f"write {ACTIVE_FILE} = {preset_id}")
-        print(f"autostart: {'on' if autostart else 'off'}")
-        print("pkill -x conky")
-        print(f"start: conky -q -c {CONKY_CFG}")
-        return True, ""
-    CONKY_CFG.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(preset["path"], CONKY_CFG)
-    try:
-        (preset["folder"] / "preset.json").read_text(encoding="utf-8")
-        shutil.copyfile(preset["folder"] / "preset.json", CONKY_CFG.parent / "preset.json")
-    except OSError:
-        pass
-    export_dir.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(preset["path"], export_dir / "conky.conf")
-    ACTIVE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    ACTIVE_FILE.write_text(preset_id + "\n", encoding="utf-8")
-    write_autostart(autostart)
-    stop_conky()
-    ok, msg = start_conky(CONKY_CFG)
-    if ok:
-        return True, t(
-            f"Preset '{preset['title']}' applied and Conky started.",
-            f"Preset '{preset['title']}' aplicado e Conky iniciado.",
-        )
-    return True, t(
-        f"Preset '{preset['title']}' applied. {msg}",
-        f"Preset '{preset['title']}' aplicado. {msg}",
-    )
+    return apply_presets([preset_id], autostart=autostart, dry_run=dry_run)
+
+
+def start_active(quiet=False):
+    ids = active_presets()
+    if not ids:
+        return False, t("Apply a preset first.", "Aplique um preset primeiro.")
+    configs, error = prepare_configs(ids)
+    if configs is None:
+        return False, error
+    return start_conky([str(item["path"]) for item in configs], quiet=quiet)
 
 
 def print_list():
-    presets = load_presets()
-    active = active_preset()
+    active = set(active_presets())
     running = conky_running()
-    print(f"{APP_NAME} {APP_VERSION} ({t('active', 'ativo')}: {active or '-'}; "
-          f"{t('running', 'rodando')}: {'yes' if running else 'no'})")
-    for p in presets:
-        mark = "*" if p["id"] == active else " "
-        print(f" {mark} {p['id']:<10} {p['title']}")
-        if p["desc"]:
-            print(f"      {p['desc']}")
-    return 0
+    if lang_is_pt():
+        active_text = ", ".join(active) if active else "nenhum"
+        print(f"{APP_NAME} {APP_VERSION} (ativos: {active_text}; rodando: {'sim' if running else 'não'})")
+    else:
+        active_text = ", ".join(active) if active else "none"
+        print(f"{APP_NAME} {APP_VERSION} (active: {active_text}; running: {'yes' if running else 'no'})")
+    for preset in load_presets():
+        mark = " *" if preset["id"] in active else ""
+        print(f"   {preset['id']:<10} {preset['title']}{mark}")
+        print(f"      {preset['desc'] or preset['id']}")
 
 
 def print_status():
-    data = {
-        "presets": len(load_presets()),
-        "active": active_preset(),
-        "running": conky_running(),
-        "autostart": autostart_enabled(),
-        "config": str(CONKY_CFG),
-    }
-    print("mode=status"
-          f" presets={data['presets']} active={data['active'] or '-'}"
-          f" running={int(data['running'])} autostart={int(data['autostart'])}")
-    return 0
+    active = active_presets()
+    print(f"{APP_NAME} {APP_VERSION}")
+    print(f"presets: {len(load_presets())}")
+    print(f"active: {', '.join(active) if active else '-'}")
+    print(f"running: {running_count()}")
+    print(f"autostart: {'on' if AUTOSTART.exists() else 'off'}")
+    print(f"sidebar: right gap_x={SIDEBAR_RIGHT} top={SIDEBAR_TOP} gap={SIDEBAR_GAP}")
 
 
-def gui():
+def usage():
+    print(
+        "Usage: clover-conky [list|apply NAME...|apply all|start|stop|status|"
+        "autostart on|off|--text|--dry-run|--version]"
+    )
+
+
+def run_gui():
     try:
         import gi
-        gi.require_version("Gtk", "3.0")
-        from gi.repository import GLib, Gtk
-    except Exception:
-        return print_list()
 
-    class Window(Gtk.ApplicationWindow):
-        def __init__(self, application):
-            super().__init__(application=application)
-            self.set_title(f"{APP_NAME} - Clover")
-            self.set_default_size(680, 520)
+        gi.require_version("Gtk", "3.0")
+        gi.require_version("Gdk", "3.0")
+        from gi.repository import Gdk, GLib, Gtk
+    except Exception:
+        print(t(
+            "GTK 3 is not available; use --text, list or apply.",
+            "GTK 3 não está disponível; use --text, list ou apply.",
+        ))
+        return 1
+
+    def workarea_size():
+        width, height = 700, 560
+        try:
+            display = Gdk.Display.get_default()
+            monitor = display.get_primary_monitor() or display.get_monitor(0) if display else None
+            area = monitor.get_workarea() if monitor else None
+            if area and area.width > 0 and area.height > 0:
+                width = max(520, min(int(area.width * 0.92), width))
+                height = max(420, min(int(area.height * 0.9), height))
+        except Exception:
+            pass
+        return width, height
+
+    class ConkyManagerWindow(Gtk.Window):
+        def __init__(self):
+            super().__init__(title=f"{APP_NAME} {APP_VERSION}")
+            self.set_border_width(12)
             self.set_icon_name("utilities-system-monitor")
-            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-            box.set_border_width(14)
-            self.add(box)
-            title = Gtk.Label()
-            title.set_markup("<span size='large' weight='bold'>Conky Manager 2</span>")
-            title.set_xalign(0)
-            box.pack_start(title, False, False, 0)
+            width, height = workarea_size()
+            self.set_default_size(width, height)
+            self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+            self.add(self.box)
+            self.rows = {}
+            self.checks = {}
+            self.timer_id = None
+
+            header = Gtk.Label()
+            header.set_markup(
+                f"<b>{GLib.markup_escape_text(t('Clover Conky sidebar', 'Barra lateral do Conky'))}</b>"
+            )
+            header.set_xalign(0)
+            self.box.pack_start(header, False, False, 0)
+
             subtitle = Gtk.Label(label=t(
-                "Clover presets for Conky. Pick one and apply; it starts now and on next login.",
-                "Presets do Clover para Conky. Escolha um e aplique; inicia agora e no próximo login.",
+                "Select one or more cards. Apply selected or apply all on the right edge.",
+                "Selecione um ou mais cartões. Aplique os selecionados ou todos à direita.",
             ))
             subtitle.set_xalign(0)
             subtitle.set_line_wrap(True)
             subtitle.get_style_context().add_class("dim-label")
-            box.pack_start(subtitle, False, False, 0)
-            self.listbox = Gtk.ListBox()
-            self.listbox.set_selection_mode(Gtk.SelectionMode.SINGLE)
-            scroller = Gtk.ScrolledWindow()
-            scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-            scroller.add(self.listbox)
-            box.pack_start(scroller, True, True, 0)
-            self.rows = {}
-            self.reload()
-            self.auto = Gtk.CheckButton(label=t(
-                "Start automatically on login", "Iniciar automaticamente no login"))
-            self.auto.set_active(autostart_enabled())
-            box.pack_start(self.auto, False, False, 0)
-            buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-            box.pack_start(buttons, False, False, 0)
-            for label_en, label_pt, cb in (
-                ("Apply preset", "Aplicar preset", self.on_apply),
-                ("Start", "Iniciar", self.on_start),
-                ("Stop", "Parar", self.on_stop),
-            ):
-                btn = Gtk.Button(label=t(label_en, label_pt))
-                btn.connect("clicked", cb)
-                buttons.pack_start(btn, False, False, 0)
+            self.box.pack_start(subtitle, False, False, 6)
+
             self.status = Gtk.Label()
             self.status.set_xalign(0)
-            box.pack_start(self.status, False, False, 0)
+            self.status.set_line_wrap(True)
+            self.box.pack_start(self.status, False, False, 4)
+
+            scrolled = Gtk.ScrolledWindow()
+            scrolled.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            scrolled.set_vexpand(True)
+            self.listbox = Gtk.ListBox()
+            self.listbox.set_selection_mode(Gtk.SelectionMode.NONE)
+            self.listbox.set_activate_on_single_click(False)
+            scrolled.add(self.listbox)
+            self.box.pack_start(scrolled, True, True, 6)
+
+            select_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            select_all = Gtk.Button(label=t("Select all", "Selecionar todos"))
+            select_all.connect("clicked", self.on_select_all)
+            select_none = Gtk.Button(label=t("Clear selection", "Limpar seleção"))
+            select_none.connect("clicked", self.on_select_none)
+            select_row.pack_start(select_all, False, False, 0)
+            select_row.pack_start(select_none, False, False, 0)
+            self.box.pack_start(select_row, False, False, 2)
+
+            actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            apply_selected = Gtk.Button(label=t("Apply selected", "Aplicar selecionados"))
+            apply_selected.connect("clicked", self.on_apply_selected)
+            apply_all = Gtk.Button(label=t("Apply all", "Aplicar todos"))
+            apply_all.connect("clicked", self.on_apply_all)
+            start = Gtk.Button(label=t("Start", "Iniciar"))
+            start.connect("clicked", self.on_start)
+            stop = Gtk.Button(label=t("Stop", "Parar"))
+            stop.connect("clicked", self.on_stop)
+            actions.pack_start(apply_selected, True, True, 0)
+            actions.pack_start(apply_all, True, True, 0)
+            actions.pack_start(start, False, False, 0)
+            actions.pack_start(stop, False, False, 0)
+            self.box.pack_start(actions, False, False, 6)
+
+            self.auto = Gtk.CheckButton(label=t(
+                "Start Conky automatically", "Iniciar o Conky automaticamente"
+            ))
+            self.auto.set_active(AUTOSTART.exists())
+            self.box.pack_start(self.auto, False, False, 0)
+
+            self.reload()
             self.refresh_status()
+            self.timer_id = GLib.timeout_add_seconds(2, self.on_timer)
+            self.connect("destroy", self.on_destroy)
 
         def reload(self):
-            for child in self.listbox.get_children():
-                self.listbox.remove(child)
-            self.rows = {}
-            active = active_preset()
-            for preset in load_presets():
-                row = Gtk.ListBoxRow()
-                hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-                hb.set_border_width(8)
-                icon = Gtk.Image.new_from_icon_name("utilities-system-monitor", Gtk.IconSize.LARGE_TOOLBAR)
-                hb.pack_start(icon, False, False, 0)
-                col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-                name = Gtk.Label()
-                mark = " *" if preset["id"] == active else ""
-                name.set_markup(f"<b>{GLib.markup_escape_text(preset['title'])}{mark}</b>")
-                name.set_xalign(0)
-                col.pack_start(name, False, False, 0)
-                desc = Gtk.Label(label=preset["desc"] or preset["id"])
-                desc.set_xalign(0)
-                desc.set_line_wrap(True)
-                desc.get_style_context().add_class("dim-label")
-                col.pack_start(desc, False, False, 0)
-                hb.pack_start(col, True, True, 0)
-                row.add(hb)
-                self.listbox.add(row)
-                self.rows[preset["id"]] = row
+            try:
+                for child in self.listbox.get_children():
+                    self.listbox.remove(child)
+                self.rows = {}
+                self.checks = {}
+                active = set(active_presets())
+                for preset in load_presets():
+                    row = Gtk.ListBoxRow()
+                    row.set_activatable(False)
+                    hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+                    hb.set_border_width(6)
+                    check = Gtk.CheckButton()
+                    check.set_active(preset["id"] in active)
+                    check.connect("toggled", self.on_check_toggled)
+                    hb.pack_start(check, False, False, 0)
+                    icon = Gtk.Image.new_from_icon_name(
+                        "utilities-system-monitor", Gtk.IconSize.LARGE_TOOLBAR
+                    )
+                    hb.pack_start(icon, False, False, 0)
+                    col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+                    title = Gtk.Label()
+                    title.set_markup(f"<b>{GLib.markup_escape_text(preset['title'])}</b>")
+                    title.set_xalign(0)
+                    col.pack_start(title, False, False, 0)
+                    desc = Gtk.Label(label=preset["desc"] or preset["id"])
+                    desc.set_xalign(0)
+                    desc.set_line_wrap(True)
+                    desc.get_style_context().add_class("dim-label")
+                    col.pack_start(desc, False, False, 0)
+                    hb.pack_start(col, True, True, 0)
+                    row.add(hb)
+                    self.listbox.add(row)
+                    self.listbox.show_all()
+                    self.rows[preset["id"]] = row
+                    self.checks[preset["id"]] = check
+            except Exception:
+                pass
 
-        def selected(self):
-            row = self.listbox.get_selected_row()
-            if row is None:
-                return None
-            for pid, candidate in self.rows.items():
-                if candidate is row:
-                    return pid
-            return None
+        def on_check_toggled(self, _check):
+            pass
+
+        def chosen(self):
+            return [pid for pid in sidebar_order(self.checks.keys()) if self.checks[pid].get_active()]
+
+        def selected_text(self):
+            active = ", ".join(active_presets()) or "-"
+            running = running_count()
+            return t(
+                f"Active: {active}. Conky running: {running}.",
+                f"Ativos: {active}. Conky rodando: {running}.",
+            )
 
         def refresh_status(self):
-            running = conky_running()
-            active = active_preset() or "-"
-            self.status.set_text(t(
-                f"Active preset: {active}. Conky: {'running' if running else 'stopped'}.",
-                f"Preset ativo: {active}. Conky: {'rodando' if running else 'parado'}.",
-            ))
+            try:
+                self.status.set_text(self.selected_text())
+            except Exception:
+                pass
+
+        def on_timer(self):
+            self.refresh_status()
+            return True
+
+        def on_destroy(self, _widget):
+            if self.timer_id is not None:
+                try:
+                    GLib.source_remove(self.timer_id)
+                except Exception:
+                    pass
+                self.timer_id = None
 
         def message(self, text):
-            dlg = Gtk.MessageDialog(transient_for=self, modal=True,
-                                    message_type=Gtk.MessageType.INFO,
-                                    buttons=Gtk.ButtonsType.CLOSE)
+            dlg = Gtk.MessageDialog(
+                transient_for=self,
+                modal=True,
+                message_type=Gtk.MessageType.INFO,
+                buttons=Gtk.ButtonsType.CLOSE,
+            )
             dlg.set_title(APP_NAME)
             dlg.set_property("text", text)
             dlg.run()
             dlg.destroy()
 
-        def on_apply(self, _button):
-            pid = self.selected()
-            if not pid:
-                self.message(t("Select a preset first.", "Selecione um preset primeiro."))
+        def on_select_all(self, _button):
+            for check in self.checks.values():
+                check.set_active(True)
+
+        def on_select_none(self, _button):
+            for check in self.checks.values():
+                check.set_active(False)
+
+        def on_apply_selected(self, _button):
+            ids = self.chosen()
+            if not ids:
+                self.message(t("Select at least one preset.", "Selecione pelo menos um preset."))
                 return
-            ok, msg = apply_preset(pid, autostart=self.auto.get_active())
-            if not ok:
-                self.message(msg)
-                return
+            ok, msg = apply_presets(ids, autostart=self.auto.get_active())
+            self.reload()
+            self.refresh_status()
+            self.message(msg)
+
+        def on_apply_all(self, _button):
+            ids = [preset["id"] for preset in load_presets()]
+            for pid, check in self.checks.items():
+                check.set_active(True)
+            ok, msg = apply_presets(ids, autostart=self.auto.get_active())
             self.reload()
             self.refresh_status()
             self.message(msg)
 
         def on_start(self, _button):
-            if not CONKY_CFG.is_file():
-                self.message(t("Apply a preset first.", "Aplique um preset primeiro."))
-                return
-            stop_conky()
-            ok, msg = start_conky(CONKY_CFG)
+            ok, msg = start_active()
             self.refresh_status()
             if not ok:
                 self.message(msg)
@@ -366,88 +598,87 @@ def gui():
             stop_conky()
             self.refresh_status()
 
-    app = Gtk.Application(application_id="org.clover.ConkyManager")
-
-    def on_activate(application):
-        win = Window(application)
-        win.show_all()
-
-    app.connect("activate", on_activate)
-    return app.run([sys.argv[0]])
+    window = ConkyManagerWindow()
+    window.connect("destroy", Gtk.main_quit)
+    window.show_all()
+    Gtk.main()
+    return 0
 
 
 def main(argv):
-    args = list(argv[1:])
-    dry_run = False
-    no_autostart = False
-    filtered = []
-    for arg in args:
-        if arg == "--dry-run":
-            dry_run = True
-        elif arg == "--no-autostart":
-            no_autostart = True
-        else:
-            filtered.append(arg)
-    args = filtered
-    if args and args[0] in ("--version", "--help", "-h"):
-        if args[0] == "--version":
-            print(f"{APP_NAME} {APP_VERSION}")
-        else:
-            print(__doc__.strip())
+    raw = argv[1:]
+    if "--version" in raw:
+        print(f"{APP_NAME} {APP_VERSION}")
         return 0
-    if args and args[0] == "--text":
-        return print_list()
-    if not args:
-        if os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"):
-            try:
-                import gi  # noqa: F401
-                return gui()
-            except Exception:
-                pass
-        return print_list()
-    cmd = args[0]
-    if cmd in ("list", "presets"):
-        return print_list()
-    if cmd == "status":
-        return print_status()
-    if cmd == "apply":
-        if len(args) < 2:
-            print(t("Usage: clover-conky apply NAME", "Uso: clover-conky apply NOME"), file=sys.stderr)
-            return 2
-        if dry_run:
-            ok, msg = apply_preset(args[1], autostart=not no_autostart, dry_run=True)
-            if not ok:
-                print(msg, file=sys.stderr)
-                return 1
-            return 0
-        ok, msg = apply_preset(args[1], autostart=not no_autostart)
-        print(msg, file=sys.stdout if ok else sys.stderr)
-        return 0 if ok else 1
-    if cmd == "stop":
-        stop_conky()
-        print(t("Conky stopped.", "Conky parado."))
+    if "--text" in raw:
+        print_list()
         return 0
-    if cmd == "start":
-        if not CONKY_CFG.is_file():
-            print(t("No active preset. Apply one first: clover-conky apply system",
-                    "Nenhum preset ativo. Aplique um primeiro: clover-conky apply system"),
-                  file=sys.stderr)
+    dry_run = "--dry-run" in raw
+    quiet = "--quiet" in raw
+    no_autostart = "--no-autostart" in raw
+    args = [arg for arg in raw if arg not in (
+        "--dry-run", "--quiet", "--no-autostart", "--text", "--version"
+    )]
+    command = args[0] if args else ""
+    if command == "":
+        return run_gui()
+    if command == "list":
+        print_list()
+        return 0
+    if command == "apply":
+        names = []
+        for arg in args[1:]:
+            names.extend([name for name in re.split(r"[\s,]+", arg) if name])
+        if not names:
+            print(t(
+                "Usage: clover-conky apply NAME [NAME...] | apply all",
+                "Uso: clover-conky apply NOME [NOME...] | apply all",
+            ))
             return 1
-        stop_conky()
-        ok, msg = start_conky(CONKY_CFG)
-        print(msg, file=sys.stdout if ok else sys.stderr)
+        ids = []
+        all_presets = load_presets()
+        valid_ids = {preset["id"] for preset in all_presets}
+        for name in names:
+            if name.lower() == "all":
+                ids.extend(preset["id"] for preset in all_presets)
+            elif name in valid_ids:
+                if name not in ids:
+                    ids.append(name)
+            else:
+                print(t(f"Unknown preset: {name}", f"Preset desconhecido: {name}"))
+                return 1
+        ok, msg = apply_presets(
+            ids, autostart=not no_autostart, dry_run=dry_run, quiet=quiet
+        )
+        if not quiet or not ok:
+            print(msg)
         return 0 if ok else 1
-    if cmd == "autostart":
-        if len(args) < 2 or args[1] not in ("on", "off"):
-            print(t("Usage: clover-conky autostart on|off",
-                    "Uso: clover-conky autostart on|off"), file=sys.stderr)
-            return 2
-        if not dry_run:
-            write_autostart(args[1] == "on")
-        print(t(f"Autostart: {args[1]}", f"Início automático: {args[1]}"))
+    if command == "start":
+        ok, msg = start_active(quiet=quiet)
+        if not quiet or not ok:
+            print(msg)
+        return 0 if ok else 1
+    if command == "stop":
+        stop_conky()
+        if not quiet:
+            print(t("Conky stopped.", "Conky parado."))
         return 0
-    print(t(f"Unknown command: {cmd}", f"Comando desconhecido: {cmd}"), file=sys.stderr)
-    return 2
+    if command == "status":
+        print_status()
+        return 0
+    if command == "autostart":
+        value = args[1] if len(args) > 1 else ""
+        if value not in ("on", "off"):
+            print(t("Usage: clover-conky autostart on|off", "Uso: clover-conky autostart on|off"))
+            return 1
+        write_autostart(value == "on")
+        print(t(
+            f"autostart: {'on' if value == 'on' else 'off'}",
+            f"autostart: {'ligado' if value == 'on' else 'desligado'}",
+        ))
+        return 0
+    usage()
+    return 1
 
 
 if __name__ == "__main__":

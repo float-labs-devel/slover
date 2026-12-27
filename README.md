@@ -29,14 +29,24 @@ A ideia aqui não é inventar modas nem reescrever o Linux do zero: é entregar 
 - **Instalação direta:** o instalador Calamares instala e depois se remove do sistema instalado (junto com o `clover-install`). Padrões iniciais em US, UTC e `en_US.UTF-8` (ajustáveis no instalador ou depois), sem regras artificiais de palavra-passe.
 - **Clover For Everyone:** perfis prontos com `clover-profile`: estudante, escritório, músico, gamer e infraestrutura/redes.
 - **Desligar, energia e temperatura:** `zramswap` com `swapoff` limitado, serviço `clover-shutdown` e `logind.conf` do elogind para desligar/reiniciar sem travar; `power-profiles-daemon` sob SysVinit com `clover-power` (`status`, `set`, `thermal`); `clover-thermal` reduz calor em MacBooks e Wi-Fi Broadcom (power save de áudio/Wi-Fi, piso seguro de ventoinha via `applesmc`).
-- **Conky do Clover:** 6 presets prontos (sistema, rede, relógio, processos, energia e armazenamento) com o gerenciador **Conky Manager 2** (`clover-conky` / `conky-manager2`), início automático opcional e exportação para `~/.conky/Clover/`.
+- **Conky do Clover:** 6 presets prontos (sistema, rede, relógio, processos, energia e armazenamento) em cartões transparentes, sem caixa, alinhados à direita e empilhados como uma sidebar. O **Conky Manager 2** (`clover-conky` / `conky-manager2`) permite marcar vários presets na janela, aplicar os selecionados ou aplicar todos de uma vez, com início automático dos presets ativos e exportação para `~/.conky/Clover/`.
+- **Apps adaptativos:** as janelas dos apps Clover (Central, Yogurt, Conky Manager 2, Ajuda, Boas-vindas, Doctor, Snapshot e Recuperação) se ajustam à área útil do monitor; a barra lateral da Central recolhe para ícones em janelas estreitas e o Conky Manager 2 atualiza o estado a cada dois segundos. O `clover-thermal` no modo `auto` adapta o power save do Wi-Fi à fonte de energia (bateria ou tomada) e aumenta o piso de ventoinha em MacBooks quando a temperatura passa de 72 C.
 - **Clover Snapshot:** `clover-snapshot` (janela GTK 3 e CLI) cria uma ISO live inicializável BIOS/UEFI do sistema atual, como o MX Snapshot, com nome, versão, saída, `/home` opcional, exclusões e compressão zstd/xz. O Clover vira uma base sólida para distros derivadas.
 - **Kernel Liquorix opcional:** `clover-liquorix` adiciona o repositório upstream assinado `liquorix.net`, um pin e o comando `clover-liquorix status|install|remove`; a Central Clover traz a ação **Kernel Liquorix (baixa latência)** e o kernel padrão continua no GRUB.
 - **Central com ações dinâmicas:** ações novas podem ser adicionadas por arquivos JSON em `/usr/share/clover/central/actions.d/`, `/etc/clover/central-actions.d/` e `~/.config/clover/central-actions.d/`, sem editar o `central-clover`.
 
 Ferramentas incluídas (com `--text` ou `--dry-run` quando aplicável): `central-clover`, `clover-welcome`, `clover-help`, `clover-services`, `clover-init`, `clover-look`, `clover-doctor`, `clover-rescue`, `clover-install`, `clover-update`, `clover-desktop-sync`, `clover-migrate`, `clover-typography-sync`, `clover-wallpaper-sync`, `clover-conky`, `conky-manager2`, `clover-snapshot`, `clover-liquorix`, `clover-power`, `clover-thermal`, `yogurt` e `yogurt-gui` (além de `powerprofilesctl`).
 
-**Versão atual:** `26.12.22` (esquema `AA.MM.x`: ano/mês + hotpatch, sem codinome; próximo hotpatch: `26.12.23`). Projeto: `https://github.com/clover-devel/clover` · site (repositório separado): `https://clover-devel.github.io/site/` (`https://github.com/clover-devel/site`) · repositório APT assinado: `https://clover-devel.github.io/clover/debian` (`excalibur main`).
+## Equipe e créditos
+
+- **floatingskies:** fundador e desenvolvedor principal
+- **Gugamineyt13:** co-fundador e tester
+- **Narayanls:** tester
+- **Casual Knowledge Group (Fluxer):** principal divulgador, comunidade em https://fluxer.gg/EFkj5lJ9
+
+Veja também [Equipe e créditos](docs/creditos.md) e a seção de equipe no site.
+
+**Versão atual:** `26.12.23` (esquema `AA.MM.x`: ano/mês + hotpatch, sem codinome; próximo hotpatch: `26.12.24`). Projeto: `https://github.com/clover-devel/clover` · site (repositório separado): `https://clover-devel.github.io/site/` (`https://github.com/clover-devel/site`) · repositório APT assinado: `https://clover-devel.github.io/clover/debian` (`excalibur main`).
 
 ## Baixar e gravar
 

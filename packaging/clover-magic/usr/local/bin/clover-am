@@ -22,10 +22,16 @@ import sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+if os.path.isdir("/usr/lib/clover/ui") and "/usr/lib/clover/ui" not in sys.path:
+    sys.path.insert(0, "/usr/lib/clover/ui")
+try:
+    import clover_ui
+except Exception:
+    clover_ui = None
 from clover_i18n import BOLD, CYAN, DIM, GREEN, RED, YELLOW, paint, tr
 
 APP_NAME = "Clover AM"
-APP_VERSION = "26.12.22"
+APP_VERSION = "26.12.23"
 AM = "/usr/local/bin/am"
 AM_CORE = "/opt/am/APP-MANAGER"
 AM_GUI = "/usr/local/bin/am-gui"
@@ -173,7 +179,9 @@ def run_gui():
             except Exception:
                 pass
             break
-    win.set_default_size(760, 540)
+    sw, sh = clover_ui.adaptive_window_size(760, 540) if clover_ui else (760, 540)
+    win.set_default_size(sw, sh)
+    win.set_size_request(min(600, sw), min(420, sh))
     header = Gtk.HeaderBar()
     header.set_show_close_button(True)
     header.set_title(APP_NAME)

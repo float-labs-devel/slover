@@ -53,7 +53,7 @@ except Exception:  # pragma: no cover - clover-ui is a hard dependency
     clover_ui = None
 
 APP_NAME = "Clover Rescue"
-APP_VERSION = "26.12.22"
+APP_VERSION = "26.12.23"
 DOCTOR = "/usr/local/bin/clover-doctor"
 
 TOOLS = [
@@ -295,7 +295,9 @@ def run_gui():
             except Exception:
                 pass
             break
-    win.set_default_size(760, 600)
+    sw, sh = clover_ui.adaptive_window_size(760, 600) if clover_ui else (760, 600)
+    win.set_default_size(sw, sh)
+    win.set_size_request(min(620, sw), min(460, sh))
     header = Gtk.HeaderBar()
     header.set_show_close_button(True)
     header.set_title(APP_NAME)
@@ -323,7 +325,7 @@ def run_gui():
         dlg = Gtk.Dialog(title=f"{tr('View command')} - {tool['label']}", transient_for=win, modal=True)
         dlg.add_button(tr("Close"), Gtk.ResponseType.CLOSE)
         copy_btn = dlg.add_button(tr("Copy"), Gtk.ResponseType.APPLY)
-        dlg.set_default_size(640, 320)
+        dlg.set_default_size(*(clover_ui.adaptive_window_size(640, 320, fraction=0.84) if clover_ui else (640, 320)))
         area = dlg.get_content_area()
         area.set_border_width(12)
         area.set_spacing(8)

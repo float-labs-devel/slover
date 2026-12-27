@@ -1,7 +1,7 @@
 {
   "title": "Storage and IO",
   "title_pt": "Armazenamento e IO",
-  "desc": "Root and home usage plus disk read and write graphs.",
-  "desc_pt": "Uso de / e /home com gráficos de leitura e escrita do disco.",
+  "desc": "Transparent right sidebar card with root and /home usage and disk read graph.",
+  "desc_pt": "Cartão transparente na barra lateral direita com uso de / e /home e gráfico de leitura do disco.",
   "icon": "drive-harddisk"
 }

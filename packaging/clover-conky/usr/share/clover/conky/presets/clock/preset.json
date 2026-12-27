@@ -1,7 +1,7 @@
 {
   "title": "Clock and calendar",
   "title_pt": "Relógio e calendário",
-  "desc": "Large clock, date, timezone, user and uptime.",
-  "desc_pt": "Relógio grande, data, fuso horário, usuário e tempo ligado.",
+  "desc": "Transparent right sidebar card with a large clock, date and timezone.",
+  "desc_pt": "Cartão transparente na barra lateral direita com relógio grande, data e fuso horário.",
   "icon": "preferences-system-time"
 }

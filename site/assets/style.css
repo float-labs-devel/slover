@@ -620,6 +620,53 @@ pre code { background: none; padding: 0; font-size: inherit; }
 .code-note { margin: 0; font-size: 0.92rem; color: #a9c6c1; }
 .code-note code { background: rgba(255, 255, 255, 0.08); padding: 0.08em 0.35em; }
 
+/* Team and credits */
+.team-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+@media (min-width: 640px) {
+  .team-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 1024px) {
+  .team-grid { grid-template-columns: repeat(4, 1fr); }
+}
+.team-card {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1.1rem;
+  border: 1px solid var(--base-300, #dfe7e5);
+  border-radius: 1rem;
+  background: var(--base-100, #ffffff);
+  box-shadow: 0 4px 14px rgba(11, 23, 32, 0.06);
+}
+.team-card img {
+  width: 4.5rem;
+  height: 4.5rem;
+  flex: 0 0 4.5rem;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--primary, #8bc34a);
+}
+.team-card h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+.team-role {
+  margin: 0.2rem 0 0;
+  color: var(--base-content, #1f2a33);
+  font-size: 0.9rem;
+  opacity: 0.82;
+}
+.team-link {
+  margin: 0.35rem 0 0;
+  font-size: 0.82rem;
+  word-break: break-word;
+}
+
 /* Footer (Manjaro: dark gray-900, grid columns, border-t bottom line) */
 .footer {
   margin-top: 4.5rem;

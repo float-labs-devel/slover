@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = "Clover Thermal"
-APP_VERSION = "26.12.22"
+APP_VERSION = "26.12.23"
 CONF = Path("/etc/default/clover-thermal")
 STATE = Path("/var/lib/clover/thermal-mode")
 DEFAULTS = {
@@ -167,6 +167,35 @@ def fan_status():
     return fans
 
 
+def power_source():
+    base = Path("/sys/class/power_supply")
+    if not base.is_dir():
+        return "unknown"
+    has_battery = False
+    discharging = False
+    ac_online = False
+    for item in sorted(base.iterdir()):
+        kind = read_text(item / "type").lower()
+        status = read_text(item / "status").lower()
+        online = read_text(item / "online")
+        if kind == "battery":
+            has_battery = True
+            if status == "discharging":
+                discharging = True
+        elif kind in ("mains", "usb", "ac") and online == "1":
+            ac_online = True
+    if has_battery:
+        return "battery" if discharging and not ac_online else "ac"
+    return "ac" if ac_online else "unknown"
+
+
+def max_temp():
+    temps = read_temps()
+    if not temps:
+        return None
+    return max(value for _name, value in temps)
+
+
 def wifi_power_state():
     states = []
     iw = shutil.which("iw")
@@ -189,6 +218,7 @@ def wifi_power_state():
 def status_lines():
     conf = load_conf()
     lines = [f"thermal_mode={current_mode()}"]
+    lines.append(f"power_source={power_source()}")
     hda = read_text("/sys/module/snd_hda_intel/parameters/power_save")
     lines.append(f"hda_power_save={hda or conf.get('HDA_POWER_SAVE', '1')}")
     lines.append("wifi_power_save=" + (",".join(wifi_power_state()) or "none"))
@@ -220,13 +250,25 @@ def apply_mode(requested, dry_run=False, quiet=False):
         print(t("ERROR: use: clover-thermal apply|auto|cool|off",
                 "ERRO: use: clover-thermal apply|auto|cool|off"), file=sys.stderr)
         return 2
+    source = power_source()
+    hottest = max_temp()
     active = mode != "off"
     actions = []
+    fan_floor = 3500
     if active:
         hda_on = conf.get("HDA_POWER_SAVE", "1") != "0"
+        wifi_on = conf.get("WIFI_POWER_SAVE", "1") != "0"
+        if mode == "auto":
+            hda_on = True
+            if source == "ac":
+                wifi_on = False
+            elif source == "battery":
+                wifi_on = conf.get("WIFI_POWER_SAVE", "1") != "0"
+        elif mode == "cool":
+            hda_on = True
+            wifi_on = True
         write_sys("/sys/module/snd_hda_intel/parameters/power_save", "1" if hda_on else "0", dry_run, actions)
         write_sys("/sys/module/snd_hda_intel/parameters/power_save_controller", "Y" if hda_on else "N", dry_run, actions)
-        wifi_on = conf.get("WIFI_POWER_SAVE", "1") != "0"
         iw = shutil.which("iw")
         if iw:
             for iface in wifi_interfaces():
@@ -238,13 +280,16 @@ def apply_mode(requested, dry_run=False, quiet=False):
             fan_min = int(conf.get("FAN_MIN_RPM", "3500") or 3500)
         except ValueError:
             fan_min = 3500
+        fan_floor = fan_min
+        if mode == "auto" and hottest is not None and hottest >= 72.0:
+            fan_floor = fan_min + 1200
         for manual in sorted(glob.glob("/sys/devices/platform/applesmc.*/fan*_manual")):
             base = Path(manual)
             parent = base.parent
             prefix = base.name[:-len("_manual")]
             minv = read_int(parent / f"{prefix}_min") or 0
             maxv = read_int(parent / f"{prefix}_max") or 0
-            target = max(minv, fan_min)
+            target = max(minv, fan_floor)
             if maxv > 0:
                 target = min(target, maxv)
             write_sys(base, "1", dry_run, actions)
@@ -262,6 +307,9 @@ def apply_mode(requested, dry_run=False, quiet=False):
             write_sys(manual, "0", dry_run, actions)
     if dry_run:
         print(f"thermal_mode={mode}")
+        print(f"power_source={source}")
+        if active:
+            print(f"fan_floor={fan_floor}")
         for action in actions:
             print(action)
         if not actions:
@@ -270,8 +318,8 @@ def apply_mode(requested, dry_run=False, quiet=False):
     write_state(mode)
     if not quiet:
         if active:
-            print(t(f"Thermal tuning active ({mode}): audio and Wi-Fi power save, MacBook fan floor {fan_min} RPM.",
-                    f"Ajuste termico ativo ({mode}): economia de energia no audio e Wi-Fi, piso de ventoinha {fan_min} RPM em MacBooks."))
+            print(t(f"Thermal tuning active ({mode}, power source {source}): audio and Wi-Fi power save, MacBook fan floor {fan_floor} RPM.",
+                    f"Ajuste termico ativo ({mode}, fonte {source}): economia de energia no audio e Wi-Fi, piso de ventoinha {fan_floor} RPM em MacBooks."))
         else:
             print(t("Thermal tuning off: MacBook fans back to automatic, audio and Wi-Fi defaults.",
                     "Ajuste termico desligado: ventoinhas do MacBook voltam ao automatico e audio/Wi-Fi aos padroes."))
@@ -291,6 +339,7 @@ def print_text():
     for line in lines[1:]:
         key, _, value = line.partition("=")
         labels = {
+            "power_source": t("Power source", "Fonte de energia"),
             "hda_power_save": t("HD audio power save", "Audio HD power save"),
             "wifi_power_save": t("Wi-Fi power save", "Wi-Fi power save"),
             "fans": t("Fans", "Ventoinhas"),

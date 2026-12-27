@@ -1,7 +1,7 @@
 {
   "title": "System monitor",
   "title_pt": "Monitor do sistema",
-  "desc": "CPU, memory, swap, root disk and uptime at a glance.",
-  "desc_pt": "CPU, memória, swap, disco raiz e tempo ligado em um olhar.",
+  "desc": "Transparent right sidebar card with CPU, RAM, root disk and uptime.",
+  "desc_pt": "Cartão transparente na barra lateral direita com CPU, RAM, disco raiz e tempo ligado.",
   "icon": "utilities-system-monitor"
 }

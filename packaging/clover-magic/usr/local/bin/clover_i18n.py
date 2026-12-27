@@ -963,4 +963,14 @@ A ISO inicia em BIOS e em UEFI.
       clover-doctor --text       # diagnóstico do sistema
       clover-init status         # sistema de boot
 """),
+    "credits": ("Equipe e comunidade", """Equipe e comunidade do Clover GNU/Linux
+
+  - floatingskies: fundador e desenvolvedor principal
+  - Gugamineyt13: co-fundador e tester
+  - Narayanls: tester
+  - Casual Knowledge Group (Fluxer): principal divulgador
+
+Comunidade no Fluxer: https://fluxer.gg/EFkj5lJ9
+Projeto: https://github.com/clover-devel/clover
+"""),
 }

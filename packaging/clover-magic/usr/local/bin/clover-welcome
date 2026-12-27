@@ -22,10 +22,16 @@ import sys
 from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+if os.path.isdir("/usr/lib/clover/ui") and "/usr/lib/clover/ui" not in sys.path:
+    sys.path.insert(0, "/usr/lib/clover/ui")
+try:
+    import clover_ui
+except Exception:
+    clover_ui = None
 from clover_i18n import get_language, has_language_choice, set_language, tr
 
 APP_NAME = "Welcome to Clover GNU/Linux"
-APP_VERSION = "26.12.22"
+APP_VERSION = "26.12.23"
 RELEASE = "26.12"
 
 CENTRAL = "/usr/local/bin/central-clover"
@@ -224,7 +230,9 @@ def run_gui():
 
     image_icon = "clover-tux"
     win = Gtk.Window(title=tr(APP_NAME))
-    win.set_default_size(960, 680)
+    sw, sh = clover_ui.adaptive_window_size(960, 680) if clover_ui else (960, 680)
+    win.set_default_size(sw, sh)
+    win.set_size_request(min(700, sw), min(480, sh))
     win.set_border_width(18)
     for p in ("/usr/share/pixmaps/clover-logo.png",
               "/usr/share/icons/hicolor/256x256/apps/clover-logo.png"):

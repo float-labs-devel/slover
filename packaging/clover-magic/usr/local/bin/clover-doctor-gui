@@ -50,7 +50,7 @@ except Exception:  # pragma: no cover - clover-ui is a hard dependency
     clover_ui = None
 
 APP_NAME = "Clover Doctor"
-APP_VERSION = "26.12.22"
+APP_VERSION = "26.12.23"
 
 
 def doctor_script():
@@ -181,8 +181,9 @@ def main():
     parsed = parse_report(report["text"])
 
     win = Gtk.Window(title=tr(APP_NAME))
-    win.set_default_size(960, 680)
-    win.set_size_request(720, 480)
+    sw, sh = clover_ui.adaptive_window_size(960, 680) if clover_ui else (960, 680)
+    win.set_default_size(sw, sh)
+    win.set_size_request(min(680, sw), min(460, sh))
     for icon_path in ("/usr/share/pixmaps/clover-doctor.png",
                       "/usr/share/icons/hicolor/256x256/apps/clover-doctor.png",
                       "/usr/share/pixmaps/clover-logo.png"):

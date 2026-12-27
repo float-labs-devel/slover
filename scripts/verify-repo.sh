@@ -132,7 +132,7 @@ for pkgdir in packaging/*/; do
         [ -z "$missing" ] && ok "$pkg: DEBIAN/control has required fields" || fail "$pkg: missing fields in control:$missing"
         pname="$(sed -n 's/^Package:[[:space:]]*//p' "$ctl" | head -1)"
         [ "$pname" = "$pkg" ] && ok "$pkg: Package matches directory" || fail "$pkg: Package '$pname' differs from directory"
-        grep -q '^Version: 26.12.22$' "$ctl" && ok "$pkg: Version 26.12.22" || fail "$pkg: Version is not 26.12.22"
+        grep -q '^Version: 26.12.23$' "$ctl" && ok "$pkg: Version 26.12.23" || fail "$pkg: Version is not 26.12.23"
     else
         fail "$pkg: DEBIAN/control missing"
     fi
@@ -263,10 +263,10 @@ OSR="packaging/clover-base-config/etc/os-release"
 if grep -q '^ID=clover$' "$OSR" && grep -q '^INIT=sysvinit$' "$OSR" \
     && grep -q '^PRETTY_NAME="Clover GNU/Linux 26.12"$' "$OSR" \
     && grep -q '^VERSION_ID="26.12"$' "$OSR" \
-    && grep -q '^BUILD_ID="26.12.22"$' "$OSR" \
+    && grep -q '^BUILD_ID="26.12.23"$' "$OSR" \
     && ! grep -qi 'alfredo' "$OSR" \
     && grep -q '^INIT_FREEDOM="sysvinit runit"' "$OSR"; then
-    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.22) and init freedom"
+    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.23) and init freedom"
 else
     fail "branding: os-release without ID=clover/INIT_FREEDOM/PRETTY_NAME"
 fi
@@ -618,7 +618,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q '^    versionedName:       Clover GNU/Linux 26.12$' "$BE/branding.desc" \
     && grep -q '^    shortVersionedName:  Clover 26.12$' "$BE/branding.desc" \
     && ! grep -qi 'alfredo' "$BE/branding.desc" \
-    && grep -qE '^    version:[[:space:]]+26.12.22$' "$BE/branding.desc" \
+    && grep -qE '^    version:[[:space:]]+26.12.23$' "$BE/branding.desc" \
     && grep -q '^slideshow:[[:space:]]*"show.qml"$' "$BE/branding.desc" \
     && grep -q '^slideshowAPI:[[:space:]]*2$' "$BE/branding.desc" \
     && [ -s "$BE/show.qml" ] && grep -q 'clover-wordmark.png' "$BE/show.qml" \
@@ -639,7 +639,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && [ ! -e "$BE/clover-banner.jpg" ] \
     && grep -q '#f4f7fb' "$BE/stylesheet.qss" && grep -q '#16242f' "$BE/stylesheet.qss" && grep -q '#b3261e' "$BE/stylesheet.qss" \
     && grep -q '#35bfa4' "$BE/stylesheet.qss" && ! grep -q '#2f7d3a' "$BE/stylesheet.qss"; then
-    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.22, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
+    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.23, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
 else
     fail "Calamares without 26.12 branding, contrast stylesheet.qss or slideshow with logo/Zilla Slab"
 fi
@@ -1004,7 +1004,7 @@ if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && grep -q 'search-changed' packaging/yogurt/usr/local/bin/yogurt-gui \
     && grep -q 'def category_for_package' "$YOG_CORE" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --version >"$TMP/yogver" 2>&1 \
-    && grep -q '26.12.22' "$TMP/yogver" \
+    && grep -q '26.12.23' "$TMP/yogver" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --text >"$TMP/yogtxt" 2>&1 \
     && grep -q 'yogurt install' "$TMP/yogtxt" \
     && grep -q 'yogurt build' "$TMP/yogtxt" \
@@ -1382,7 +1382,7 @@ for ed in desktop summit server; do
     [ -s "$rel/DEBIAN/control" ] || REL_OK=0
     [ -s "$rel/usr/lib/clover/releases/$ed" ] || REL_OK=0
     grep -q "^Package: clover-${ed}-release$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
-    grep -q "^Version: 26.12.22$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
+    grep -q "^Version: 26.12.23$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
     [ -x "$rel/DEBIAN/postinst" ] || REL_OK=0
 done
 grep -q 'Conflicts: clover-summit-release, clover-server-release' packaging/clover-desktop-release/DEBIAN/control \
@@ -2124,7 +2124,7 @@ fi
 UI_MOD="packaging/clover-ui/usr/lib/clover/ui/clover_ui.py"
 if [ -s "$UI_MOD" ] \
     && grep -q '^Package: clover-ui$' packaging/clover-ui/DEBIAN/control \
-    && grep -q '^Version: 26.12.22$' packaging/clover-ui/DEBIAN/control \
+    && grep -q '^Version: 26.12.23$' packaging/clover-ui/DEBIAN/control \
     && grep -q 'clover-ui' packaging/clover-magic/DEBIAN/control \
     && grep -q 'clover-ui' packaging/yogurt/DEBIAN/control \
     && grep -q 'clover-ui' scripts/02-chroot-setup.sh \
@@ -2346,12 +2346,12 @@ else
 fi
 
 # --- Version and branding ---
-if grep -q '^CLOVER_VERSION="26.12.22"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
-    && grep -q '^CLOVER_NEXT_VERSION="26.12.23"$' VERSION \
+if grep -q '^CLOVER_VERSION="26.12.23"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
+    && grep -q '^CLOVER_NEXT_VERSION="26.12.24"$' VERSION \
     && ! grep -qE 'CODENAME|RELEASE_NAME' VERSION; then
-    ok "VERSION: 26.12.22 current and 26.12.23 hotpatch next, numeric date scheme without codename"
+    ok "VERSION: 26.12.23 current and 26.12.24 hotpatch next, numeric date scheme without codename"
 else
-    fail "VERSION missing or not in the 26.12.22 / 26.12.23 numeric plan"
+    fail "VERSION missing or not in the 26.12.23 / 26.12.24 numeric plan"
 fi
 grep -q 'Clover GNU/Linux 26.12$' packaging/clover-base-config/etc/motd \
     && grep -q '▄▄▄▄▄' packaging/clover-base-config/etc/motd \
@@ -2649,7 +2649,9 @@ for rel_page, lang in (('index.html', 'pt'), ('en/index.html', 'en')):
     assert 'clover-devel.github.io/clover/clover-archive-keyring.gpg' in html, rel_page
     assert 'https://github.com/clover-devel/clover/releases/latest/download/clover-amd64.iso' in html, rel_page
     assert 'https://github.com/clover-devel/site' in html, rel_page
-    assert 'floatingskies' not in html, rel_page
+    assert 'floatingskies.github.io' not in html and 'floatingskies/clover' not in html, rel_page
+    assert 'Equipe e comunidade' in html or 'Team and community' in html, rel_page
+    assert 'https://fluxer.gg/EFkj5lJ9' in html, rel_page
     assert 'clover-archive-keyring.gpg' in html and 'clover.list' in html and 'apt.html' in html, rel_page
     assert ('assets/screenshot-' in html) or ('../assets/screenshot-' in html), rel_page
     assert 'hero.jpg' not in html, rel_page
@@ -2690,7 +2692,7 @@ if [ -x "$MIG" ] && [ -x "$PUB" ] && bash -n "$MIG" && bash -n "$PUB" \
     && grep -q 'dry-run' "$TMP/site-plan" \
     && grep -q 'clover-devel.github.io/clover/debian' scripts/fix-old-repo-url.sh \
     && grep -q 'migrate_repo_urls' packaging/clover-magic/usr/local/bin/clover-migrate \
-    && ! grep -q 'floatingskies' repo/clover.list packaging/clover-repo/etc/apt/sources.list.d/clover.list packaging/clover-repo/etc/apt/preferences.d/99-clover-repo site/index.html packaging/clover-base-config/etc/os-release packaging/clover-base-config/usr/lib/os-release packaging/clover-calamares/etc/calamares/branding/clover/branding.desc packaging/clover-magic/usr/local/bin/clover-doctor; then
+    && ! grep -q 'floatingskies.github.io\|floatingskies/clover' repo/clover.list packaging/clover-repo/etc/apt/sources.list.d/clover.list packaging/clover-repo/etc/apt/preferences.d/99-clover-repo site/index.html packaging/clover-base-config/etc/os-release packaging/clover-base-config/usr/lib/os-release packaging/clover-calamares/etc/calamares/branding/clover/branding.desc packaging/clover-magic/usr/local/bin/clover-doctor; then
     ok "clover-devel: new org URLs/pin/list, migration script (dry-run rewrite/transfer/site/profile), site publisher and org profile (purpose/objective/maintained repos)"
 else
     fail "clover-devel URLs, migration helpers or org profile incomplete"
@@ -2815,9 +2817,9 @@ if CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/central-clover --
 else
     NEW_OK=0; fail "Central Clover dynamic actions not loaded"
 fi
-[ "$NEW_OK" -eq 1 ] && ok "26.12.22 features (Conky, Snapshot, Liquorix, dynamic actions) verified" || fail "26.12.22 feature checks failed"
+[ "$NEW_OK" -eq 1 ] && ok "26.12.23 features (Conky, Snapshot, Liquorix, dynamic actions) verified" || fail "26.12.23 feature checks failed"
 
-# --- Shutdown, power profiles and thermal tuning (26.12.22) ---
+# --- Shutdown, power profiles and thermal tuning (26.12.23) ---
 PWR_OK=1
 for f in \
     packaging/clover-power/DEBIAN/control \
@@ -2899,7 +2901,7 @@ if python3 packaging/clover-power/usr/local/bin/clover-thermal --dry-run apply >
     && python3 packaging/clover-power/usr/local/bin/clover-thermal --text >"$TMP/thermaltxt" 2>&1 \
     && grep -q 'Clover Thermal' "$TMP/thermaltxt" \
     && python3 packaging/clover-power/usr/local/bin/clover-power --version >"$TMP/pwrver" 2>&1 \
-    && grep -q '26.12.22' "$TMP/pwrver" \
+    && grep -q '26.12.23' "$TMP/pwrver" \
     && python3 packaging/clover-power/usr/local/bin/clover-power --dry-run set balanced >"$TMP/pwrdry" 2>&1 \
     && grep -q '^powerprofilesctl set balanced$' "$TMP/pwrdry" \
     && python3 packaging/clover-power/usr/local/bin/clover-power --text >"$TMP/pwrtxt" 2>&1 \
@@ -2914,7 +2916,91 @@ if python3 packaging/clover-power/usr/local/bin/clover-thermal --dry-run apply >
 else
     PWR_OK=0; fail "clover-power/clover-thermal command or Central action test failed"
 fi
-[ "$PWR_OK" -eq 1 ] && ok "26.12.22 features (shutdown/reboot, power profiles, MacBook/Broadcom thermal) verified" || fail "26.12.22 power/thermal checks failed"
+[ "$PWR_OK" -eq 1 ] && ok "26.12.23 features (shutdown/reboot, power profiles, MacBook/Broadcom thermal) verified" || fail "26.12.23 power/thermal checks failed"
+
+# --- 26.12.23: adaptive apps, team credits, prominent Conky presets ---
+ADAPT_OK=1
+if grep -q '^def screen_workarea' packaging/clover-ui/usr/lib/clover/ui/clover_ui.py \
+    && grep -q '^def adaptive_window_size' packaging/clover-ui/usr/lib/clover/ui/clover_ui.py \
+    && grep -q 'adaptive_window_size' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'adaptive_window_size' packaging/yogurt/usr/local/bin/yogurt-gui \
+    && grep -q 'get_workarea' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q 'set_default_size(width, height)' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q 'adaptive_window_size' packaging/clover-magic/usr/local/bin/clover-help \
+    && grep -q 'adaptive_window_size' packaging/clover-magic/usr/local/bin/clover-welcome \
+    && grep -q 'adaptive_window_size' packaging/clover-magic/usr/local/bin/clover-doctor-gui \
+    && grep -q 'adaptive_window_size' packaging/clover-magic/usr/local/bin/clover-rescue \
+    && grep -q 'adaptive_window_size' packaging/clover-snapshot/usr/local/bin/clover-snapshot \
+    && grep -q 'adaptive_window_size' packaging/clover-magic/usr/local/bin/clover-am \
+    && grep -q 'adaptive_window_size' packaging/clover-magic/usr/local/bin/clover-services \
+    && grep -q 'apply_sidebar_compact' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'Exec=/usr/local/bin/clover-conky start --quiet' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q '^def active_presets' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q '^def apply_presets' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q 'SIDEBAR_HEIGHTS' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q 'Aplicar todos' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q 'Apply all' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q 'Gtk.CheckButton' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q 'timeout_add_seconds(2' packaging/clover-conky/usr/local/bin/clover-conky; then
+    ok "adaptive apps: shared monitor work-area sizing in 10 apps, collapsible Central sidebar, multi-select Conky Manager with sidebar stacking and status timer"
+else
+    ADAPT_OK=0; fail "adaptive app window/sidebar/Conky manager checks failed"
+fi
+for p in system network clock processes power storage; do
+    cf="packaging/clover-conky/usr/share/clover/conky/presets/$p/conky.conf"
+    if grep -q "alignment = 'top_right'" "$cf" \
+        && grep -q 'minimum_width = 320' "$cf" \
+        && grep -q 'draw_borders = false' "$cf" \
+        && grep -q 'own_window_transparent = true' "$cf" \
+        && grep -q 'own_window_argb_value = 0' "$cf" \
+        && grep -q 'draw_outline = true' "$cf" \
+        && ! grep -qE "alignment = '(top_left|top_middle|bottom_left|bottom_right|middle_left|middle_right)'" "$cf"; then
+        :
+    else
+        ADAPT_OK=0; fail "Conky preset not transparent/right-sidebar: $p"
+    fi
+done
+[ "$ADAPT_OK" -eq 1 ] && ok "Conky presets: six transparent right-sidebar cards without boxes, with outlined text and compact width" || fail "transparent Conky preset checks failed"
+if HOME="$CHOME" CLOVER_LANG=pt-BR python3 packaging/clover-conky/usr/local/bin/clover-conky --dry-run apply system clock >"$TMP/conkymulti" 2>&1 \
+    && grep -q 'presets/system/conky.conf.*active/system.conf' "$TMP/conkymulti" \
+    && grep -q 'presets/clock/conky.conf.*active/clock.conf' "$TMP/conkymulti" \
+    && grep -q 'alignment=.top_right. gap_x=20 gap_y=16' "$TMP/conkymulti" \
+    && grep -q 'alignment=.top_right. gap_x=20 gap_y=180' "$TMP/conkymulti" \
+    && [ "$(grep -c 'start: conky -q -c' "$TMP/conkymulti")" -eq 2 ] \
+    && HOME="$CHOME" CLOVER_LANG=en python3 packaging/clover-conky/usr/local/bin/clover-conky --dry-run apply all >"$TMP/conkyall" 2>&1 \
+    && [ "$(grep -c 'start: conky -q -c' "$TMP/conkyall")" -eq 6 ] \
+    && grep -q 'presets/storage/conky.conf.*active/storage.conf' "$TMP/conkyall"; then
+    ok "Conky Manager 2: selects and applies several presets (or all six), stacking them right-aligned with sidebar offsets"
+else
+    ADAPT_OK=0; fail "Conky multi-select/sidebar stacking checks failed"
+fi
+if grep -q 'floatingskies' README.md \
+    && grep -q 'Gugamineyt13' README.md \
+    && grep -q 'Narayanls' README.md \
+    && grep -q 'Casual Knowledge Group' README.md \
+    && grep -q 'https://fluxer.gg/EFkj5lJ9' README.md docs/creditos.md site/index.html site/en/index.html \
+    && grep -q 'Gugamineyt13' docs/creditos.md site/index.html site/en/index.html packaging/clover-ui/usr/lib/clover/ui/clover_ui.py \
+    && grep -q 'Co-fundador e tester' docs/creditos.md site/index.html \
+    && grep -q 'Founder and lead developer' site/en/index.html \
+    && grep -q 'principal divulgador' docs/creditos.md site/index.html packaging/clover-magic/usr/local/bin/clover_i18n.py \
+    && grep -q 'FLUXER_URL' packaging/clover-ui/usr/lib/clover/ui/clover_ui.py \
+    && CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/clover-help --text credits 2>/dev/null | grep -q 'founder and lead developer' \
+    && CLOVER_LANG=pt-BR python3 packaging/clover-magic/usr/local/bin/clover-help --text credits 2>/dev/null | grep -q 'fundador e desenvolvedor principal'; then
+    ok "team credits: floatingskies (founder/lead dev), Gugamineyt13 (co-founder/tester), Narayanls (tester) and Casual Knowledge Group Fluxer link in README, docs, site, Central/UI and clover-help"
+else
+    ADAPT_OK=0; fail "team credits missing in docs, site, help or UI"
+fi
+if grep -q '^def power_source' packaging/clover-power/usr/local/bin/clover-thermal \
+    && grep -q 'source == "ac"' packaging/clover-power/usr/local/bin/clover-thermal \
+    && grep -q 'hottest >= 72.0' packaging/clover-power/usr/local/bin/clover-thermal \
+    && python3 packaging/clover-power/usr/local/bin/clover-thermal --dry-run auto >"$TMP/thauto" 2>&1 \
+    && grep -q '^power_source=' "$TMP/thauto" \
+    && grep -q '^fan_floor=' "$TMP/thauto"; then
+    ok "adaptive thermal: clover-thermal auto selects Wi-Fi power save by power source and raises the MacBook fan floor above 72 C"
+else
+    ADAPT_OK=0; fail "adaptive thermal auto checks failed"
+fi
+[ "$ADAPT_OK" -eq 1 ] && ok "26.12.23 features (responsive apps, adaptive thermal, transparent sidebar Conky, team credits) verified" || fail "26.12.23 adaptive/credits checks failed"
 
 # ===========================================================================
 sec "6. ISO smoke test"

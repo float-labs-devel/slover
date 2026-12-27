@@ -1,7 +1,7 @@
 {
   "title": "Top processes",
   "title_pt": "Principais processos",
-  "desc": "Top five processes by CPU and top three by memory.",
-  "desc_pt": "Cinco processos com mais CPU e três com mais memória.",
+  "desc": "Transparent right sidebar card with top 4 CPU processes and top 3 memory processes.",
+  "desc_pt": "Cartão transparente na barra lateral direita com 4 processos com mais CPU e 3 com mais memória.",
   "icon": "utilities-system-monitor"
 }
