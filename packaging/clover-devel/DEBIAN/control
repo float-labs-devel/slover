@@ -10,4 +10,6 @@ Description: Ferramentas para desenvolvedores no Clover (metapacote)
  Git, compiladores GCC/G++ e Clang/LLD, make, cmake e ninja, pkg-config,
  GDB, Rust (rustc e cargo), Python 3 com pip/venv e headers, Node.js com
  npm, jq, tree, shellcheck e vim-tiny. Base pronta para C/C++, Rust,
- Python, JavaScript/Node e shell.
+ Python, JavaScript/Node e shell. O comando clover-dev prepara Podman
+ rootless ou Docker com SysVinit (sem systemd) e abre um shell no projeto
+ com clover-dev shell.

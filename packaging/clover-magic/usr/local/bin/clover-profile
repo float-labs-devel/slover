@@ -7,9 +7,10 @@ Ready-made setups for common users. Each profile installs the right
 packages from the official Clover, Devuan and Debian repositories.
 
   student    study, notes, PDF/OCR and programming basics
+  developer  toolchain, rootless Podman and docker/compose wrappers, no systemd
   office     office suite, passwords, money and documents
   musician   audio production (Ardour, Audacity, JACK, LV2 plugins)
-  gamer      gaming kit, Wine, GameMode and Vulkan
+  gamer      gaming kit, Wine, GameMode, Vulkan and native SysVinit tuning
   infra      sysadmin and network tools (Clover Server is the server OS)
 
 Usage:
@@ -56,6 +57,16 @@ PROFILES = {
         ],
         "post": [],
     },
+    "developer": {
+        "title": "Developer",
+        "title_pt": "Desenvolvedor",
+        "desc": "Dev toolchain, rootless Podman, buildah, skopeo, compose and docker/docker-compose wrappers, configured for SysVinit without systemd.",
+        "desc_pt": "Ferramentas de desenvolvimento, Podman rootless, buildah, skopeo, compose e wrappers docker/docker-compose, configurados para SysVinit sem systemd.",
+        "pkgs": ["clover-devel"],
+        "post": [
+            ["/usr/local/bin/clover-dev", "setup", "podman"],
+        ],
+    },
     "office": {
         "title": "Office",
         "title_pt": "Escritório",
@@ -96,7 +107,7 @@ PROFILES = {
             "mesa-utils", "libglx-mesa0", "joystick",
         ],
         "post": [
-            ["usermod", "-aG", "input", "@USER@"],
+            ["/usr/local/bin/clover-gaming", "apply"],
         ],
     },
     "infra": {
@@ -112,7 +123,7 @@ PROFILES = {
     },
 }
 
-ORDER = ("student", "office", "musician", "gamer", "infra")
+ORDER = ("student", "developer", "office", "musician", "gamer", "infra")
 
 
 def lang_pt():

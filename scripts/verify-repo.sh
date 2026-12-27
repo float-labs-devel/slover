@@ -836,7 +836,7 @@ if python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run >"$TMP/
     else
         ok "central-clover --dry-run without forbidden commands"
     fi
-    for a in init update hardware-auto hardware-report nvidia broadcom graphics firmware codecs zram store am loja-catalogo work flatpak flatpak-update jogos gaming office kernel lts extras dev design multimedia vscode vscodium trim battery macbook-thermal webcam apps-extras theme-breath theme-breath-dark theme-breeze theme-breeze-dark everyone-student everyone-office everyone-musician everyone-gamer everyone-infra sddm-wallpaper migrar aptfix repo grub timeshift backup seguranca clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall firewall-status users clock power update-settings gamma accessibility default-apps look fonts tipografia hardwareinfo repositories backup-center network-center accounts updates hardening safety enterprise enterprise-audit enterprise-office enterprise-server enterprise-homelab; do
+    for a in init update hardware-auto hardware-report nvidia broadcom graphics mesa-backports firmware codecs zram store am loja-catalogo work flatpak flatpak-update jogos gaming office kernel lts extras dev containers-podman containers-docker design multimedia vscode vscodium trim battery macbook-thermal webcam apps-extras theme-breath theme-breath-dark theme-breeze theme-breeze-dark everyone-student everyone-developer everyone-office everyone-musician everyone-gamer everyone-infra sddm-wallpaper migrar aptfix repo grub timeshift backup seguranca clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall firewall-status users clock power update-settings gamma accessibility default-apps look fonts tipografia hardwareinfo repositories backup-center network-center accounts updates hardening safety enterprise enterprise-audit enterprise-office enterprise-server enterprise-homelab; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "dry-run action present: $a"; else fail "dry-run action missing: $a"; fi
     done
     python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run office 2>/dev/null | grep -q 'libreoffice-writer' \
@@ -1436,11 +1436,14 @@ else
 fi
 if [ -x packaging/clover-magic/usr/local/bin/clover-profile ] \
     && python3 packaging/clover-magic/usr/local/bin/clover-profile --list 2>/dev/null | grep -q '^student' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-profile --list 2>/dev/null | grep -q '^developer' \
     && python3 packaging/clover-magic/usr/local/bin/clover-profile --dry-run musician 2>/dev/null | grep -q 'apt-get update' \
     && python3 packaging/clover-magic/usr/local/bin/clover-profile --dry-run gamer 2>/dev/null | grep -q 'clover-gaming' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-profile --dry-run developer 2>/dev/null | grep -q '/usr/local/bin/clover-dev setup podman' \
     && grep -q '"id": "everyone-infra"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"id": "everyone-developer"' packaging/clover-magic/usr/local/bin/central-clover \
     && [ -s docs/clover-for-everyone.md ]; then
-    ok "Clover For Everyone: profiles (student, office, musician, gamer, infra), Sucuri actions and docs"
+    ok "Clover For Everyone: profiles (student, developer, office, musician, gamer, infra), Sucuri actions and docs"
 else
     fail "Clover For Everyone profiles/actions/docs incomplete"
 fi
@@ -2621,6 +2624,60 @@ if [ -s packaging/clover-gaming/DEBIAN/control ] \
     ok "gaming: clover-gaming metapackage, vm.max_map_count sysctl and Sucuri action"
 else
     fail "gaming setup incomplete"
+fi
+# --- Mesa backports, developer containers and native gaming automation (26.12.27) ---
+if grep -q '"id": "mesa-backports"' packaging/clover-magic/usr/local/bin/central-clover \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run mesa-backports 2>/dev/null | grep -q 'excalibur-backports' \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run mesa-backports 2>/dev/null | grep -q 'mesa-vulkan-drivers' \
+    && grep -q '"mesa-backports": (' packaging/clover-magic/usr/local/bin/clover_i18n.py; then
+    ok "Sucuri: Latest Mesa via backports installs the Mesa/Vulkan stack from excalibur-backports"
+else
+    fail "Sucuri Latest Mesa via backports action missing"
+fi
+if [ -x packaging/clover-magic/usr/local/bin/clover-dev ] \
+    && [ -x packaging/clover-magic/etc/init.d/clover-docker ] \
+    && grep -q '^/etc/init.d/clover-docker$' packaging/clover-magic/DEBIAN/conffiles \
+    && sh -n packaging/clover-magic/etc/init.d/clover-docker \
+    && ! grep -qE 'systemctl[[:space:]]+(enable|start|stop|restart|disable|status|mask)' packaging/clover-magic/usr/local/bin/clover-dev packaging/clover-magic/etc/init.d/clover-docker \
+    && CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/clover-dev --dry-run setup podman >"$TMP/devpod" 2>&1 \
+    && grep -q 'apt-get install' "$TMP/devpod" \
+    && grep -q 'podman' "$TMP/devpod" \
+    && grep -q 'containers.conf.d/99-clover-sysvinit.conf' "$TMP/devpod" \
+    && grep -q '/etc/subuid' "$TMP/devpod" \
+    && grep -q '/usr/local/bin/docker' "$TMP/devpod" \
+    && CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/clover-dev --dry-run setup docker >"$TMP/devdock" 2>&1 \
+    && grep -q 'docker.io' "$TMP/devdock" \
+    && grep -q 'daemon.json' "$TMP/devdock" \
+    && grep -q 'clover-docker' "$TMP/devdock" \
+    && CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/clover-dev --dry-run shell >"$TMP/devshell" 2>&1 \
+    && grep -q 'run' "$TMP/devshell" \
+    && grep -q '/workspace' "$TMP/devshell" \
+    && grep -q 'DOCKER_PKGS' packaging/clover-magic/usr/local/bin/clover-dev \
+    && grep -q 'PODMAN_PKGS' packaging/clover-magic/usr/local/bin/clover-dev \
+    && grep -q '"containers-podman"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"containers-docker"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"containers-podman": (' packaging/clover-magic/usr/local/bin/clover_i18n.py \
+    && grep -q '"containers-docker": (' packaging/clover-magic/usr/local/bin/clover_i18n.py; then
+    ok "dev automation: clover-dev setup podman|docker (only one engine), SysVinit clover-docker, wrappers, shell, Sucuri actions and i18n"
+else
+    fail "dev automation or container actions incomplete"
+fi
+if [ -x packaging/clover-gaming/usr/local/bin/clover-gaming ] \
+    && [ -x packaging/clover-gaming/DEBIAN/postinst ] \
+    && [ -s packaging/clover-gaming/etc/security/limits.d/99-clover-gaming.conf ] \
+    && [ -s packaging/clover-gaming/etc/skel/.config/MangoHud/MangoHud.conf ] \
+    && grep -q 'winetricks' packaging/clover-gaming/DEBIAN/control \
+    && grep -q 'clover-gaming apply' packaging/clover-gaming/DEBIAN/postinst \
+    && CLOVER_LANG=en bash packaging/clover-gaming/usr/local/bin/clover-gaming --dry-run apply >"$TMP/gamedry" 2>&1 \
+    && grep -q 'vm.max_map_count=2147483642' "$TMP/gamedry" \
+    && grep -q 'usermod -aG input' "$TMP/gamedry" \
+    && grep -q 'usermod -aG video' "$TMP/gamedry" \
+    && grep -q 'usermod -aG render' "$TMP/gamedry" \
+    && python3 packaging/clover-magic/usr/local/bin/clover-profile --dry-run gamer 2>/dev/null | grep -q '/usr/local/bin/clover-gaming apply' \
+    && ! grep -qE 'systemctl|snap ' packaging/clover-gaming/usr/local/bin/clover-gaming packaging/clover-gaming/DEBIAN/postinst; then
+    ok "gaming automation: clover-gaming apply (vm.max_map_count, nofile limits, input/video/render groups), MangoHud defaults, Winetricks and SysVinit friendly"
+else
+    fail "gaming native automation incomplete"
 fi
 grep -q 'shellprocess@clover-postinstall' packaging/clover-calamares/etc/calamares/settings.conf \
     && ! grep -q 'services-systemd' packaging/clover-calamares/etc/calamares/settings.conf \
