@@ -232,7 +232,16 @@ if [ "$CLOVER_DESKTOP" = "1" ]; then
             [ -s "$TDM_CONF" ] || die "Configuracao do TDM ausente ($TDM_CONF) no ISO Trinity."
             [ -s "$CHROOT_DIR/usr/share/xsessions/$DESKTOP_SESSION" ] \
                 || die "Sessao $DESKTOP_SESSION ausente no ISO Trinity."
-            log "Trinity: TDM configurado ($TDM_CONF), sessao $DESKTOP_SESSION."
+            grep -q '^Session=/etc/trinity/tdm/Xsession$' "$TDM_CONF" \
+                || die "TDM sem Session=/etc/trinity/tdm/Xsession no ISO Trinity."
+            # Autologin somente no live; o pacote clover-trinity fica sem autologin
+            # para nao sobrescrever o sistema instalado em atualizacoes.
+            sed -i \
+                -e 's/^AutoLoginEnable=.*/AutoLoginEnable=true/' \
+                -e 's/^AutoLoginAgain=.*/AutoLoginAgain=true/' \
+                -e 's/^AutoLoginUser=.*/AutoLoginUser=clover/' \
+                "$TDM_CONF"
+            log "Trinity: TDM configurado ($TDM_CONF), sessao $DESKTOP_SESSION, autologin live clover."
             ;;
         openbox)
             DESKTOP_SESSION="clover-openbox.desktop"

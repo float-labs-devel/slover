@@ -103,7 +103,10 @@ check_rm() {
         case "$p" in
             "$HOME"|"$HOME"/*)
                 if [ "$(id -u)" = "0" ] && [ "$p" = "$HOME" ] && [ "$recursive" = "1" ]; then
-                    block "rm -r na pasta pessoal do root: $p"; return 1
+                    case "$HOME" in
+                        /tmp/*|/var/tmp/*|/run/*|/dev/shm/*) ;;
+                        *) block "rm -r na pasta pessoal do root: $p"; return 1 ;;
+                    esac
                 fi
                 ;;
         esac

@@ -1436,8 +1436,10 @@ grep -q 'clover-dotfiles' scripts/02-chroot-setup.sh \
     && grep -q 'clover-audio-session' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
     && grep -q 'OnlyShowIn=Trinity;TDE;openbox;OPENBOX;' packaging/clover-dotfiles/etc/xdg/autostart/clover-picom.desktop \
     && grep -q 'OnlyShowIn=Trinity;TDE;openbox;OPENBOX;' packaging/clover-dotfiles/etc/xdg/autostart/clover-conky.desktop \
-    && grep -q '^AutoLoginUser=clover$' packaging/clover-trinity/etc/trinity/tdm/tdmrc \
-    && grep -q '^AutoLoginEnable=true$' packaging/clover-trinity/etc/trinity/tdm/tdmrc \
+    && grep -q '^AutoLoginEnable=false$' packaging/clover-trinity/etc/trinity/tdm/tdmrc \
+    && grep -q '^Session=/etc/trinity/tdm/Xsession$' packaging/clover-trinity/etc/trinity/tdm/tdmrc \
+    && grep -q "AutoLoginUser=clover" scripts/02-chroot-setup.sh \
+    && grep -q "AutoLoginEnable=true" scripts/02-chroot-setup.sh \
     && grep -q '^Session=clover-trinity$' packaging/clover-trinity/etc/skel/.dmrc \
     && grep -q '^user-session=clover-openbox$' packaging/clover-openbox/etc/lightdm/lightdm.conf.d/10-clover.conf \
     && grep -q '^autologin-session=clover-openbox$' packaging/clover-openbox/etc/lightdm/lightdm.conf.d/10-clover.conf \
@@ -1810,6 +1812,7 @@ if [ -x "$LITE_MIG" ] \
     && grep -q 'apt-get purge' "$LITE_MIG" \
     && grep -q 'update-rc.d -f sddm remove' "$LITE_MIG" \
     && grep -q 'AutoLoginEnable=false' "$LITE_MIG" \
+    && grep -q '^Session=/etc/trinity/tdm/Xsession$' "$LITE_MIG" \
     && grep -q 'user-session=clover-openbox' "$LITE_MIG" \
     && grep -q 'Session=clover-trinity' "$LITE_MIG" \
     && grep -q 'Session=clover-openbox' "$LITE_MIG" \

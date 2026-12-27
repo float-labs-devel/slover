@@ -143,6 +143,8 @@ else
                     -e 's/^AutoLoginAgain=.*/AutoLoginAgain=false/' \
                     -e 's/^AutoLoginUser=.*/AutoLoginUser=/' \
                     "$TDM_CONF" 2>/dev/null || true
+                grep -q '^Session=' "$TDM_CONF" 2>/dev/null \
+                    || sed -i '/^\[X-\*-Core\]/a Session=/etc/trinity/tdm/Xsession' "$TDM_CONF" 2>/dev/null || true
             fi
             # New users get the Clover Trinity session from TDM.
             mkdir -p /etc/skel

@@ -218,6 +218,8 @@ if [ "$MODE" = "check" ]; then
     if [ "$LITE_ENV" = "trinity" ]; then
         if [ ! -s /etc/trinity/tdm/tdmrc ]; then
             echo "$(t "TDM configuration: missing" "Configuracao do TDM: ausente")"
+        elif ! grep -q '^Session=/etc/trinity/tdm/Xsession$' /etc/trinity/tdm/tdmrc 2>/dev/null; then
+            echo "$(t "TDM configuration: missing Session=/etc/trinity/tdm/Xsession" "Configuracao do TDM: falta Session=/etc/trinity/tdm/Xsession")"
         elif grep -q '^AutoLoginEnable=true' /etc/trinity/tdm/tdmrc 2>/dev/null; then
             echo "$(t "TDM configuration: live autologin still enabled" "Configuracao do TDM: autologin live ainda ligado")"
         else
@@ -250,7 +252,7 @@ if [ "$DRY" -eq 1 ]; then
     echo "apt-get install -y --no-install-recommends ${LITE_PKGS[*]}"
     echo "apt-get autoremove --purge -y"
     if [ "$LITE_ENV" = "trinity" ]; then
-        echo "# write /etc/trinity/tdm/tdmrc (AutoLoginEnable=false, AutoLoginAgain=false, AutoLoginUser=)"
+        echo "# write /etc/trinity/tdm/tdmrc (Session=/etc/trinity/tdm/Xsession, AutoLoginEnable=false, AutoLoginAgain=false, AutoLoginUser=)"
         echo "# write /etc/skel/.dmrc and ~/.dmrc (Session=clover-trinity)"
     else
         echo "# write /etc/lightdm/lightdm.conf.d/10-clover.conf (greeter-session=lightdm-gtk-greeter, user-session=clover-openbox, no autologin)"
@@ -385,7 +387,11 @@ HaltCmd=/sbin/shutdown -h now
 RebootCmd=/sbin/shutdown -r now
 
 [X-*-Core]
-SessionsDirs=/usr/share/xsessions,/opt/trinity/share/apps/tdm/sessions
+Setup=/etc/trinity/tdm/Xsetup
+Startup=/etc/trinity/tdm/Xstartup
+Reset=/etc/trinity/tdm/Xreset
+Session=/etc/trinity/tdm/Xsession
+SessionsDirs=/usr/share/xsessions,/var/lib/menu-xdg/xsessions,/opt/trinity/share/apps/tdm/sessions
 AllowRootLogin=false
 AllowNullPasswd=true
 
