@@ -1710,7 +1710,7 @@ mkdir -p "$TH/.trinity/share/config" "$TH/.trinity/share/apps/tdedisplay/color-s
     "$TH/.config/polybar" "$TH/.config/dunst" "$TH/.config/conky/active" 2>/dev/null || true
 cp packaging/clover-trinity/opt/trinity/share/apps/tdedisplay/color-schemes/*.kcsrc \
     "$TH/.trinity/share/apps/tdedisplay/color-schemes/" 2>/dev/null || true
-printf '[General]\nColorScheme=CloverBreath\n[Icons]\nTheme=crystalsvg\n' > "$TH/.trinity/share/config/kdeglobals"
+printf '[General]\nColorScheme=CloverBreath\n[Icons]\nTheme=breeze\n' > "$TH/.trinity/share/config/kdeglobals"
 printf '<openbox_config><theme><name>CloverBreath</name></theme></openbox_config>\n' > "$TH/.config/openbox/rc.xml"
 printf 'configuration {\n    theme: "~/.config/rofi/clover-breath.rasi";\n}\n' > "$TH/.config/rofi/config.rasi"
 printf '[colors]\nbackground = #ececec\nbackground-alt = #d7d7d7\nforeground = #292f34\naccent = #35bfa4\naccent-alt = #16a085\nmuted = #6b7a85\nalert = #e74c3c\n' > "$TH/.config/polybar/config.ini"
@@ -1734,8 +1734,8 @@ if python3 "$THEME_ENGINE" apply --home "$TH" --mode dark >/dev/null 2>&1 \
     && grep -q '^foreground=222,222,222$' "$TH/.trinity/share/config/kdeglobals" \
     && grep -q '^activeBackground=40,46,51$' "$TH/.trinity/share/config/kdeglobals" \
     && grep -q '^contrast=4$' "$TH/.trinity/share/config/kdeglobals" \
-    && grep -q '^Theme=breeze-dark$' "$TH/.trinity/share/config/kdeglobals" \
-    && if grep -q '^Theme=crystalsvg$' "$TH/.trinity/share/config/kdeglobals"; then false; else true; fi \
+    && grep -q '^Theme=crystalsvg$' "$TH/.trinity/share/config/kdeglobals" \
+    && if grep -q '^Theme=breeze' "$TH/.trinity/share/config/kdeglobals"; then false; else true; fi \
     && grep -q '<name>CloverBreathDark</name>' "$TH/.config/openbox/rc.xml" \
     && grep -q 'theme: "~/.config/rofi/clover-dark.rasi"' "$TH/.config/rofi/config.rasi" \
     && grep -q '^background = #292f34$' "$TH/.config/polybar/config.ini" \
@@ -1751,7 +1751,8 @@ if python3 "$THEME_ENGINE" apply --home "$TH" --mode dark >/dev/null 2>&1 \
     && grep -q '^colorScheme=Breeze.kcsrc$' "$TH/.trinity/share/config/kdeglobals" \
     && grep -q '^background=239,240,241$' "$TH/.trinity/share/config/kdeglobals" \
     && grep -q '^activeBackground=239,240,241$' "$TH/.trinity/share/config/kdeglobals" \
-    && grep -q '^Theme=breeze$' "$TH/.trinity/share/config/kdeglobals" \
+    && grep -q '^Theme=crystalsvg$' "$TH/.trinity/share/config/kdeglobals" \
+    && if grep -q '^Theme=breeze' "$TH/.trinity/share/config/kdeglobals"; then false; else true; fi \
     && grep -q '<name>Breeze</name>' "$TH/.config/openbox/rc.xml" \
     && grep -q 'theme: "~/.config/rofi/breeze.rasi"' "$TH/.config/rofi/config.rasi" \
     && grep -q '^background = #eff0f1$' "$TH/.config/polybar/config.ini" \
@@ -2918,6 +2919,33 @@ print("tde wallpaper ok")
 PYTDE
 then
     [ ! -e "$TDE_WALL_TEST/plasma_called" ] || ST_OK=0
+else
+    ST_OK=0
+fi
+# On Trinity, clover-look restarts kicker for a theme change. Kicker writes its
+# old in-memory height on restart; clover-look must restore the live height.
+TDE_PANEL_TEST="$TMP/tde-panel-test"
+rm -rf "$TDE_PANEL_TEST"
+mkdir -p "$TDE_PANEL_TEST/bin" "$TDE_PANEL_TEST/home/.trinity/share/config" "$TDE_PANEL_TEST/home/.config"
+echo 37 > "$TDE_PANEL_TEST/panel_size"
+printf '#!/bin/sh\ncase "$*" in\n  *"-x twin"*|*"-x kicker"*) exit 0 ;;\nesac\nexit 1\n' > "$TDE_PANEL_TEST/bin/pgrep"
+printf '#!/bin/sh\ncase "$*" in\n  "kicker Panel panelSize") cat "%s/panel_size" ;;\n  "kicker Panel restart") echo 30 > "%s/panel_size"; echo "$*" >> "%s/dcop.log" ;;\n  "kicker Panel setPanelSize "*) echo "$4" > "%s/panel_size"; echo "$*" >> "%s/dcop.log" ;;\n  *) echo "$*" >> "%s/dcop.log" ;;\nesac\nexit 0\n' \
+    "$TDE_PANEL_TEST" "$TDE_PANEL_TEST" "$TDE_PANEL_TEST" "$TDE_PANEL_TEST" "$TDE_PANEL_TEST" "$TDE_PANEL_TEST" > "$TDE_PANEL_TEST/bin/dcop"
+chmod +x "$TDE_PANEL_TEST/bin/pgrep" "$TDE_PANEL_TEST/bin/dcop"
+if HOME="$TDE_PANEL_TEST/home" TDEHOME="$TDE_PANEL_TEST/home/.trinity" \
+    XDG_CONFIG_HOME="$TDE_PANEL_TEST/home/.config" CLOVER_LANG=en \
+    PATH="$TDE_PANEL_TEST/bin:$PATH" \
+    timeout 30 bash packaging/clover-magic/usr/local/bin/clover-look light >"$TDE_PANEL_TEST/out" 2>&1 \
+    && [ "$(cat "$TDE_PANEL_TEST/panel_size")" = "37" ] \
+    && python3 - "$TDE_PANEL_TEST/dcop.log" <<'PYTDPANEL'
+import sys
+lines = open(sys.argv[1], encoding="utf-8").read().splitlines()
+assert "kicker Panel restart" in lines, lines
+restart = lines.index("kicker Panel restart")
+assert "kicker Panel setPanelSize 37" in lines[restart + 1:], lines
+PYTDPANEL
+then
+    :
 else
     ST_OK=0
 fi

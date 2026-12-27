@@ -62,6 +62,9 @@ done
 
 TARGET_USER="${SUDO_USER:-$(id -un)}"
 TARGET_HOME="$(getent passwd "$TARGET_USER" 2>/dev/null | cut -d: -f6)"
+if [ "$(id -u)" -ne 0 ] && [ -n "${HOME:-}" ] && [ -d "$HOME" ]; then
+    TARGET_HOME="$HOME"
+fi
 [ -n "$TARGET_HOME" ] || TARGET_HOME="${HOME:-/root}"
 TARGET_UID="$(id -u "$TARGET_USER" 2>/dev/null || echo 0)"
 KDEGLOBALS="$TARGET_HOME/.config/kdeglobals"
@@ -336,8 +339,26 @@ if [ -n "$DCOP_BIN" ] && pgrep -u "$TARGET_UID" -x twin >/dev/null 2>&1; then
         run_user /opt/trinity/bin/tdebuildsycoca >/dev/null 2>&1 || true
     fi
     # Reload kicker so the panel uses the new palette and icon theme.
+    # Kicker writes its old in-memory height on restart, so save the live height
+    # first and apply it again after the new kicker DCOP object is available.
     if pgrep -u "$TARGET_UID" -x kicker >/dev/null 2>&1; then
+        panel_size="$(run_user "$DCOP_BIN" kicker Panel panelSize 2>/dev/null | tr -dc '0-9' || true)"
+        if [ -z "$panel_size" ] && [ -f "$TARGET_HOME/.trinity/share/config/kickerrc" ]; then
+            panel_size="$(awk -F= '
+                /^\[/ { in_general = ($0 == "[General]") ; next }
+                in_general && $1 == "PanelSize" { print $2; exit }
+            ' "$TARGET_HOME/.trinity/share/config/kickerrc" 2>/dev/null | tr -dc '0-9' || true)"
+        fi
         run_user "$DCOP_BIN" kicker Panel restart >/dev/null 2>&1 || true
+        if [ -n "$panel_size" ]; then
+            for _ in {1..20}; do
+                if run_user "$DCOP_BIN" kicker Panel panelSize >/dev/null 2>&1; then
+                    break
+                fi
+                sleep 0.25
+            done
+            run_user "$DCOP_BIN" kicker Panel setPanelSize "$panel_size" >/dev/null 2>&1 || true
+        fi
     fi
 fi
 # OpenBox: decorations, Polybar, Rofi and Dunst.

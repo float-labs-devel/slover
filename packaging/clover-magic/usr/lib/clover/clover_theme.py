@@ -64,7 +64,7 @@ THEMES = {
         "scheme": "CloverBreath", "plasma": "CloverBreath",
         "icons": "breeze", "gtk": "Breath", "gtk_dark": False,
         "color_scheme": "default",
-        "tde_scheme": "CloverBreath", "tde_icons": "breeze",
+        "tde_scheme": "CloverBreath", "tde_icons": "crystalsvg",
         "openbox": "CloverBreath", "rofi": "clover-light.rasi",
     },
     "dark": {
@@ -72,7 +72,7 @@ THEMES = {
         "scheme": "CloverBreathDark", "plasma": "CloverBreathDark",
         "icons": "breeze-dark", "gtk": "Breath-Dark", "gtk_dark": True,
         "color_scheme": "prefer-dark",
-        "tde_scheme": "CloverBreathDark", "tde_icons": "breeze-dark",
+        "tde_scheme": "CloverBreathDark", "tde_icons": "crystalsvg",
         "openbox": "CloverBreathDark", "rofi": "clover-dark.rasi",
     },
     "breeze": {
@@ -80,7 +80,7 @@ THEMES = {
         "scheme": "Breeze", "plasma": "breeze",
         "icons": "breeze", "gtk": "Breeze", "gtk_dark": False,
         "color_scheme": "default",
-        "tde_scheme": "Breeze", "tde_icons": "breeze",
+        "tde_scheme": "Breeze", "tde_icons": "crystalsvg",
         "openbox": "Breeze", "rofi": "breeze.rasi",
     },
     "breeze-dark": {
@@ -88,7 +88,7 @@ THEMES = {
         "scheme": "BreezeDark", "plasma": "breeze-dark",
         "icons": "breeze-dark", "gtk": "Breeze-Dark", "gtk_dark": True,
         "color_scheme": "prefer-dark",
-        "tde_scheme": "BreezeDark", "tde_icons": "breeze-dark",
+        "tde_scheme": "BreezeDark", "tde_icons": "crystalsvg",
         "openbox": "BreezeDark", "rofi": "breeze-dark.rasi",
     },
 }
