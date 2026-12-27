@@ -1705,8 +1705,11 @@ else
     fail "clover-look shared theme engine or login screen integration missing"
 fi
 TH="$TMP/theme-home"
-mkdir -p "$TH/.trinity/share/config" "$TH/.config/openbox" "$TH/.config/rofi" \
+mkdir -p "$TH/.trinity/share/config" "$TH/.trinity/share/apps/tdedisplay/color-schemes" \
+    "$TH/.config/openbox" "$TH/.config/rofi" \
     "$TH/.config/polybar" "$TH/.config/dunst" "$TH/.config/conky/active" 2>/dev/null || true
+cp packaging/clover-trinity/opt/trinity/share/apps/tdedisplay/color-schemes/*.kcsrc \
+    "$TH/.trinity/share/apps/tdedisplay/color-schemes/" 2>/dev/null || true
 printf '[General]\nColorScheme=CloverBreath\n[Icons]\nTheme=crystalsvg\n' > "$TH/.trinity/share/config/kdeglobals"
 printf '<openbox_config><theme><name>CloverBreath</name></theme></openbox_config>\n' > "$TH/.config/openbox/rc.xml"
 printf 'configuration {\n    theme: "~/.config/rofi/clover-breath.rasi";\n}\n' > "$TH/.config/rofi/config.rasi"
@@ -1726,6 +1729,13 @@ if python3 "$THEME_ENGINE" apply --home "$TH" --mode dark >/dev/null 2>&1 \
     && grep -q '^Net/IconThemeName "breeze-dark"$' "$TH/.config/xsettingsd/xsettingsd.conf" \
     && grep -q '^Gtk/ApplicationPreferDarkTheme 1$' "$TH/.config/xsettingsd/xsettingsd.conf" \
     && grep -q '^ColorScheme=CloverBreathDark$' "$TH/.trinity/share/config/kdeglobals" \
+    && grep -q '^colorScheme=CloverBreathDark.kcsrc$' "$TH/.trinity/share/config/kdeglobals" \
+    && grep -q '^background=40,46,51$' "$TH/.trinity/share/config/kdeglobals" \
+    && grep -q '^foreground=222,222,222$' "$TH/.trinity/share/config/kdeglobals" \
+    && grep -q '^activeBackground=40,46,51$' "$TH/.trinity/share/config/kdeglobals" \
+    && grep -q '^contrast=4$' "$TH/.trinity/share/config/kdeglobals" \
+    && grep -q '^Theme=breeze-dark$' "$TH/.trinity/share/config/kdeglobals" \
+    && if grep -q '^Theme=crystalsvg$' "$TH/.trinity/share/config/kdeglobals"; then false; else true; fi \
     && grep -q '<name>CloverBreathDark</name>' "$TH/.config/openbox/rc.xml" \
     && grep -q 'theme: "~/.config/rofi/clover-dark.rasi"' "$TH/.config/rofi/config.rasi" \
     && grep -q '^background = #292f34$' "$TH/.config/polybar/config.ini" \
@@ -1738,6 +1748,10 @@ if python3 "$THEME_ENGINE" apply --home "$TH" --mode dark >/dev/null 2>&1 \
     && grep -q '^gtk-icon-theme-name=breeze$' "$TH/.config/gtk-3.0/settings.ini" \
     && grep -q '^gtk-application-prefer-dark-theme=false$' "$TH/.config/gtk-3.0/settings.ini" \
     && grep -q '^ColorScheme=Breeze$' "$TH/.trinity/share/config/kdeglobals" \
+    && grep -q '^colorScheme=Breeze.kcsrc$' "$TH/.trinity/share/config/kdeglobals" \
+    && grep -q '^background=239,240,241$' "$TH/.trinity/share/config/kdeglobals" \
+    && grep -q '^activeBackground=239,240,241$' "$TH/.trinity/share/config/kdeglobals" \
+    && grep -q '^Theme=breeze$' "$TH/.trinity/share/config/kdeglobals" \
     && grep -q '<name>Breeze</name>' "$TH/.config/openbox/rc.xml" \
     && grep -q 'theme: "~/.config/rofi/breeze.rasi"' "$TH/.config/rofi/config.rasi" \
     && grep -q '^background = #eff0f1$' "$TH/.config/polybar/config.ini" \
@@ -2727,9 +2741,15 @@ grep -q 'KEY_f' packaging/yogurt/usr/local/bin/yogurt-gui || FOUND_OK=0
 grep -q 'Runit services' packaging/clover-magic/usr/local/bin/clover-init || FOUND_OK=0
 grep -q '/etc/service' packaging/clover-magic/usr/local/bin/clover-init || FOUND_OK=0
 grep -q 'sv.*status' packaging/clover-magic/usr/local/bin/clover-services || FOUND_OK=0
-if CLOVER_LANG=en bash packaging/clover-magic/usr/local/bin/clover-terminal status >"$TMP/fnd_term" 2>&1 \
+# CI runners have no desktop terminal; stub x-terminal-emulator so the check is portable.
+FND_BIN="$TMP/foundation-bin"
+rm -rf "$FND_BIN" "$TMP/fndcfg"
+mkdir -p "$FND_BIN" "$TMP/fndcfg"
+printf '#!/bin/sh\nexit 0\n' > "$FND_BIN/x-terminal-emulator"
+chmod +x "$FND_BIN/x-terminal-emulator"
+if env CLOVER_LANG=en CLOVER_TERMINAL= PATH="$FND_BIN:$PATH" XDG_CONFIG_HOME="$TMP/fndcfg" bash packaging/clover-magic/usr/local/bin/clover-terminal status >"$TMP/fnd_term" 2>&1 \
     && grep -q 'Selected terminal' "$TMP/fnd_term" \
-    && CLOVER_LANG=en bash packaging/clover-magic/usr/local/bin/clover-terminal --dry-run launch "Test" "/tmp/runner.sh" >"$TMP/fnd_launch" 2>&1 \
+    && env CLOVER_LANG=en CLOVER_TERMINAL= PATH="$FND_BIN:$PATH" XDG_CONFIG_HOME="$TMP/fndcfg" bash packaging/clover-magic/usr/local/bin/clover-terminal --dry-run launch "Test" "/tmp/runner.sh" >"$TMP/fnd_launch" 2>&1 \
     && grep -q 'bash /tmp/runner.sh' "$TMP/fnd_launch" \
     && CLOVER_LANG=en bash packaging/clover-magic/usr/local/bin/clover-apparmor status >"$TMP/fnd_aa" 2>&1 \
     && grep -q 'Kernel support' "$TMP/fnd_aa" \
@@ -2761,13 +2781,15 @@ ST_OK=1
 for f in packaging/clover-sound/DEBIAN/control \
          packaging/clover-sound/usr/local/bin/clover-sound \
          packaging/clover-sound/usr/share/applications/clover-sound.desktop \
-         packaging/clover-sound/usr/share/icons/hicolor/scalable/apps/clover-sound.svg \
+         packaging/clover-sound/usr/share/icons/hicolor/256x256/apps/clover-sound.png \
          packaging/clover-themes/DEBIAN/control \
          packaging/clover-themes/usr/local/bin/clover-themes \
          packaging/clover-themes/usr/share/applications/clover-themes.desktop \
-         packaging/clover-themes/usr/share/icons/hicolor/scalable/apps/clover-themes.svg; do
+         packaging/clover-themes/usr/share/icons/hicolor/256x256/apps/clover-themes.png; do
     [ -s "$f" ] || ST_OK=0
 done
+cmp -s clover-sound.png packaging/clover-sound/usr/share/icons/hicolor/256x256/apps/clover-sound.png || ST_OK=0
+cmp -s clover-themes.png packaging/clover-themes/usr/share/icons/hicolor/256x256/apps/clover-themes.png || ST_OK=0
 for f in packaging/clover-sound/usr/local/bin/clover-sound packaging/clover-themes/usr/local/bin/clover-themes; do
     [ -x "$f" ] || ST_OK=0
 done
@@ -2847,6 +2869,72 @@ if XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clo
     && grep -q 'clover-bliss' "$TMP/th_dry_wall" \
     && grep -q 'kdesktoprc' "$TMP/th_dry_wall"; then
     :
+else
+    ST_OK=0
+fi
+# On TDE/Trinity, apply-layout must not fail when Plasma is not running,
+# even if plasma-apply-wallpaperimage is installed.
+TDE_WALL_TEST="$TMP/tde-wallpaper-test"
+rm -rf "$TDE_WALL_TEST"
+mkdir -p "$TDE_WALL_TEST/bin" "$TDE_WALL_TEST/home/.trinity/share/config"
+printf '#!/bin/sh\nexit 1\n' > "$TDE_WALL_TEST/bin/qdbus6"
+printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s/dcop_called"\nif [ "$*" = "kicker Panel panelSize" ]; then echo 42; fi\nexit 0\n' "$TDE_WALL_TEST" > "$TDE_WALL_TEST/bin/dcop"
+printf '#!/bin/sh\nprintf "%%s\\n" "$*" > "%s/look_called"\nexit 0\n' "$TDE_WALL_TEST" > "$TDE_WALL_TEST/bin/clover-look"
+printf '#!/bin/sh\necho called > "%s/plasma_called"\necho "not running" >&2\nexit 1\n' "$TDE_WALL_TEST" > "$TDE_WALL_TEST/bin/plasma-apply-wallpaperimage"
+chmod +x "$TDE_WALL_TEST/bin/qdbus6" "$TDE_WALL_TEST/bin/dcop" "$TDE_WALL_TEST/bin/clover-look" "$TDE_WALL_TEST/bin/plasma-apply-wallpaperimage"
+if PATH="$TDE_WALL_TEST/bin:$PATH" HOME="$TDE_WALL_TEST/home" TDEHOME="$TDE_WALL_TEST/home/.trinity" \
+    XDG_CONFIG_HOME="$TDE_WALL_TEST/home/.config" CLOVER_WALLPAPER_DIRS="$REPO_ROOT/packaging/clover-base-config/usr/share/backgrounds/clover" \
+    CLOVER_LANG=en python3 - <<'PYTDE'
+import importlib.util
+from importlib.machinery import SourceFileLoader
+from pathlib import Path
+loader = SourceFileLoader("clover_themes_mod", "packaging/clover-themes/usr/local/bin/clover-themes")
+spec = importlib.util.spec_from_loader(loader.name, loader)
+mod = importlib.util.module_from_spec(spec)
+loader.exec_module(mod)
+root = Path.home().parent
+mod.CLOVER_LOOK = str(root / "bin" / "clover-look")
+msg, rc = mod.apply_wallpaper("clover-bliss")
+assert rc == 0, (msg, rc)
+assert "Plasma wallpaper" not in msg, msg
+text = (mod.tde_config_dir() / "kdesktoprc").read_text(encoding="utf-8")
+assert "clover-bliss.jpg" in text
+calls = (root / "dcop_called").read_text(encoding="utf-8")
+assert "kdesktop KBackgroundIface setWallpaper" in calls, calls
+assert any(line.endswith(" 6") and "setWallpaper" in line for line in calls.splitlines()), calls
+msg, rc = mod.apply_panel(mod.LAYOUTS["modern"])
+assert rc == 0, (msg, rc)
+kicker = (mod.tde_config_dir() / "kickerrc").read_text(encoding="utf-8")
+assert "PanelSize=42" in kicker, kicker
+calls = (root / "dcop_called").read_text(encoding="utf-8")
+assert "kicker Panel setPanelSize 42" in calls, calls
+assert "kicker kicker reconfigure" not in calls, calls
+msg, rc = mod.apply_theme("dark")
+assert rc == 0, (msg, rc)
+look = (root / "look_called").read_text(encoding="utf-8").strip()
+assert look == "dark", look
+assert "--text" not in look, look
+print("tde wallpaper ok")
+PYTDE
+then
+    [ ! -e "$TDE_WALL_TEST/plasma_called" ] || ST_OK=0
+else
+    ST_OK=0
+fi
+# No arguments with a display must launch the GTK window, not print text.
+if CLOVER_LANG=en python3 - <<'PYGUI' > "$TMP/th_gui_dispatch" 2>&1
+import importlib.util, os
+from importlib.machinery import SourceFileLoader
+loader = SourceFileLoader("clover_themes_gui", "packaging/clover-themes/usr/local/bin/clover-themes")
+spec = importlib.util.spec_from_loader(loader.name, loader)
+mod = importlib.util.module_from_spec(spec)
+loader.exec_module(mod)
+mod.run_gui = lambda: (print("GUI_CALLED") or 0)
+os.environ["DISPLAY"] = ":0"
+assert mod.main([]) == 0
+PYGUI
+then
+    grep -qx 'GUI_CALLED' "$TMP/th_gui_dispatch" || ST_OK=0
 else
     ST_OK=0
 fi
@@ -3269,9 +3357,9 @@ else
     fail "clover-devel URLs, migration helpers or org profile incomplete"
 fi
 
-ROOT_IMAGES="$(find "$REPO_ROOT" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) ! -name 'clover-logo.png' ! -name 'clover-logo.svg' ! -name 'Bliss.jpeg' ! -name 'Coast of Emerald.jpeg' ! -name 'Emerald Coast.jpeg' ! -name 'Lake.jpeg' ! -name 'Noronha.jpeg' ! -name 'Snowfall.jpeg' ! -name 'Sugarloaf.jpeg' ! -name 'Yosemite Valley Daytime.jpeg' ! -name 'Yosemite Valley Nighttime.jpeg' ! -name 'clover-wave.jpg' ! -name 'trinity-clover-logo.png' -print -quit 2>/dev/null || true)"
-if [ -s "$REPO_ROOT/clover-logo.png" ] && [ -s "$REPO_ROOT/clover-logo.svg" ] && [ -z "$ROOT_IMAGES" ]; then
-    ok "project root clean: clover-logo.png and clover-logo.svg are the logo sources, trinity-clover-logo.png and clover-wave.jpg are the Trinity sources, clover-logo.txt the ASCII art and the nine original wallpaper JPEGs are kept outside packaging; no other stray png/svg/jpg files"
+ROOT_IMAGES="$(find "$REPO_ROOT" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) ! -name 'clover-logo.png' ! -name 'clover-logo.svg' ! -name 'clover-sound.png' ! -name 'clover-themes.png' ! -name 'Bliss.jpeg' ! -name 'Coast of Emerald.jpeg' ! -name 'Emerald Coast.jpeg' ! -name 'Lake.jpeg' ! -name 'Noronha.jpeg' ! -name 'Snowfall.jpeg' ! -name 'Sugarloaf.jpeg' ! -name 'Yosemite Valley Daytime.jpeg' ! -name 'Yosemite Valley Nighttime.jpeg' ! -name 'clover-wave.jpg' ! -name 'trinity-clover-logo.png' -print -quit 2>/dev/null || true)"
+if [ -s "$REPO_ROOT/clover-logo.png" ] && [ -s "$REPO_ROOT/clover-logo.svg" ] && [ -s "$REPO_ROOT/clover-sound.png" ] && [ -s "$REPO_ROOT/clover-themes.png" ] && [ -z "$ROOT_IMAGES" ]; then
+    ok "project root clean: clover-logo.png and clover-logo.svg are the logo sources, clover-sound.png and clover-themes.png are the Sound/Themes icon sources, trinity-clover-logo.png and clover-wave.jpg are the Trinity sources, clover-logo.txt the ASCII art and the nine original wallpaper JPEGs are kept outside packaging; no other stray png/svg/jpg files"
 else
     if [ ! -s "$REPO_ROOT/clover-logo.png" ]; then fail "missing logo source in project root: clover-logo.png"; fi
     if [ ! -s "$REPO_ROOT/clover-logo.svg" ]; then fail "missing logo source in project root: clover-logo.svg"; fi

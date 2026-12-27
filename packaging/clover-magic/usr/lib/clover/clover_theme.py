@@ -64,7 +64,7 @@ THEMES = {
         "scheme": "CloverBreath", "plasma": "CloverBreath",
         "icons": "breeze", "gtk": "Breath", "gtk_dark": False,
         "color_scheme": "default",
-        "tde_scheme": "CloverBreath", "tde_icons": "crystalsvg",
+        "tde_scheme": "CloverBreath", "tde_icons": "breeze",
         "openbox": "CloverBreath", "rofi": "clover-light.rasi",
     },
     "dark": {
@@ -72,7 +72,7 @@ THEMES = {
         "scheme": "CloverBreathDark", "plasma": "CloverBreathDark",
         "icons": "breeze-dark", "gtk": "Breath-Dark", "gtk_dark": True,
         "color_scheme": "prefer-dark",
-        "tde_scheme": "CloverBreathDark", "tde_icons": "crystalsvg",
+        "tde_scheme": "CloverBreathDark", "tde_icons": "breeze-dark",
         "openbox": "CloverBreathDark", "rofi": "clover-dark.rasi",
     },
     "breeze": {
@@ -276,6 +276,42 @@ def apply_gtk(home: Path, theme) -> None:
     write_text(cfg / "clover" / "look", theme["name"] + "\n")
 
 
+TDE_GENERAL_COLOR_KEYS = (
+    "alternateBackground", "background", "buttonBackground", "buttonForeground",
+    "foreground", "linkColor", "selectBackground", "selectForeground",
+    "visitedLinkColor", "windowBackground", "windowForeground",
+)
+TDE_WM_COLOR_KEYS = (
+    "activeBackground", "activeBlend", "activeForeground", "activeTitleBtnBg",
+    "inactiveBackground", "inactiveBlend", "inactiveForeground", "inactiveTitleBtnBg",
+)
+
+
+def read_tde_color_scheme(scheme: str, tdehome: Path) -> dict:
+    candidates = [
+        tdehome / "share" / "apps" / "tdedisplay" / "color-schemes" / (scheme + ".kcsrc"),
+        Path("/opt/trinity/share/apps/tdedisplay/color-schemes") / (scheme + ".kcsrc"),
+        Path("/usr/share/apps/tdedisplay/color-schemes") / (scheme + ".kcsrc"),
+    ]
+    for path in candidates:
+        if not path.is_file():
+            continue
+        values = {}
+        section = ""
+        for raw in read_text(path).splitlines():
+            line = raw.strip()
+            if not line or line.startswith(("#", ";")):
+                continue
+            if line.startswith("[") and line.endswith("]"):
+                section = line[1:-1].strip().lower()
+                continue
+            if section == "color scheme" and "=" in line:
+                key, value = line.split("=", 1)
+                values[key.strip()] = value.strip()
+        return values
+    return {}
+
+
 def apply_trinity(home: Path, theme) -> None:
     if not (Path("/opt/trinity").is_dir() or (home / ".trinity").exists()):
         return
@@ -291,8 +327,19 @@ def apply_trinity(home: Path, theme) -> None:
     path = tdehome / "share" / "config" / "kdeglobals"
     base = read_text(Path("/etc/trinity/kdeglobals")) if not path.exists() else ""
     text = read_text(path, base)
-    text = set_ini_key(text, "General", "ColorScheme", theme["tde_scheme"])
+    scheme = theme["tde_scheme"]
+    text = set_ini_key(text, "General", "ColorScheme", scheme)
+    text = set_ini_key(text, "KDE", "colorScheme", scheme + ".kcsrc")
     text = set_ini_key(text, "Icons", "Theme", theme["tde_icons"])
+    colors = read_tde_color_scheme(scheme, tdehome)
+    for key in TDE_GENERAL_COLOR_KEYS:
+        if key in colors:
+            text = set_ini_key(text, "General", key, colors[key])
+    if "contrast" in colors:
+        text = set_ini_key(text, "KDE", "contrast", colors["contrast"])
+    for key in TDE_WM_COLOR_KEYS:
+        if key in colors:
+            text = set_ini_key(text, "WM", key, colors[key])
     write_text(path, text)
 
 

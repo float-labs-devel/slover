@@ -335,6 +335,10 @@ if [ -n "$DCOP_BIN" ] && pgrep -u "$TARGET_UID" -x twin >/dev/null 2>&1; then
     if [ -x /opt/trinity/bin/tdebuildsycoca ]; then
         run_user /opt/trinity/bin/tdebuildsycoca >/dev/null 2>&1 || true
     fi
+    # Reload kicker so the panel uses the new palette and icon theme.
+    if pgrep -u "$TARGET_UID" -x kicker >/dev/null 2>&1; then
+        run_user "$DCOP_BIN" kicker Panel restart >/dev/null 2>&1 || true
+    fi
 fi
 # OpenBox: decorations, Polybar, Rofi and Dunst.
 if pgrep -u "$TARGET_UID" -x openbox >/dev/null 2>&1; then

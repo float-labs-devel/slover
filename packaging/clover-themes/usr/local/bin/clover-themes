@@ -39,6 +39,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -466,11 +467,11 @@ def apply_theme(mode, dry=False):
     if mode not in THEMES:
         return f"Unknown theme: {mode} (use light, dark, breeze or breeze-dark)", 2
     if dry:
-        print(f"{CLOVER_LOOK or 'clover-look'} --text {mode}")
+        print(f"{CLOVER_LOOK or 'clover-look'} {mode}")
         return "", 0
     if not CLOVER_LOOK:
         return "clover-look was not found. Install or reinstall clover-magic.", 1
-    rc, out, err = run_cmd([CLOVER_LOOK, "--text", mode])
+    rc, out, err = run_cmd([CLOVER_LOOK, mode])
     if rc != 0:
         return (err.strip() or out.strip() or "clover-look failed"), rc
     st = read_json(state_path(), {})
@@ -486,7 +487,7 @@ def apply_wallpaper(name, dry=False):
     if dry:
         print(f"Plasma 6: qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript (wallpaper={path})")
         print(f"Plasma 6 fallback: plasma-apply-wallpaperimage {path}")
-        print(f"TDE: {tde_config_dir() / 'kdesktoprc'}: [Desktop0] Wallpaper={path} (+ dcop kdesktop KDesktopIface refresh)")
+        print(f"TDE: {tde_config_dir() / 'kdesktoprc'}: [Desktop0] Wallpaper={path} (+ dcop kdesktop KBackgroundIface setWallpaper {path} 6)")
     messages = []
     if plasma_running():
         q = qdbus_bin()
@@ -509,12 +510,9 @@ def apply_wallpaper(name, dry=False):
                     messages.append(f"Plasma wallpaper: {err2.strip() or 'failed'}")
             else:
                 messages.append("Plasma wallpaper could not be set (no Plasma shell or plasma-apply-wallpaperimage).")
-    elif not dry:
-        pp = shutil.which("plasma-apply-wallpaperimage")
-        if pp:
-            rc, _, err = run_cmd([pp, path])
-            if rc != 0:
-                messages.append(f"Plasma wallpaper: {err.strip() or 'not running'}")
+    # Do not call plasma-apply-wallpaperimage when Plasma is not running.
+    # On TDE/Trinity that tool only fails with "not running" and hides the
+    # TDE wallpaper update below.
     if tde_present() or dry:
         kdesktoprc = tde_config_dir() / "kdesktoprc"
         if dry:
@@ -528,7 +526,11 @@ def apply_wallpaper(name, dry=False):
             write_text(kdesktoprc, text)
             dcop = dcop_bin()
             if dcop:
-                run_cmd([dcop, "kdesktop", "KDesktopIface", "refresh"], timeout=5)
+                # KBackgroundIface applies the wallpaper live in TDE (mode 6 = Scaled).
+                rc_live, _, _ = run_cmd([dcop, "kdesktop", "KBackgroundIface",
+                                         "setWallpaper", path, "6"], timeout=8)
+                if rc_live != 0:
+                    run_cmd([dcop, "kdesktop", "KDesktopIface", "refresh"], timeout=5)
     if not dry:
         st = read_json(state_path(), {})
         st["wallpaper"] = Path(path).stem.lower()
@@ -544,7 +546,7 @@ def apply_panel(layout, dry=False):
     if dry:
         print(f"Plasma 6: qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "
               f"(height={height}, hiding={hiding}, floating={str(floating).lower()}, opacity={opacity})")
-        print(f"TDE: {tde_config_dir() / 'kickerrc'}: [General] PanelSize={layout['tde_size']} (+ dcop kicker kicker reconfigure)")
+        print(f"TDE: {tde_config_dir() / 'kickerrc'}: [General] PanelSize={layout['tde_size']} (+ dcop kicker Panel setPanelSize {layout['tde_size']})")
     messages = []
     if plasma_running():
         q = qdbus_bin()
@@ -572,7 +574,16 @@ def apply_panel(layout, dry=False):
             write_text(kickerrc, text)
             dcop = dcop_bin()
             if dcop:
-                run_cmd([dcop, "kicker", "kicker", "reconfigure"], timeout=5)
+                size = str(layout["tde_size"])
+                # Kicker may still be restarting after a theme change; retry until live.
+                rc_live, out_live, _ = run_cmd([dcop, "kicker", "Panel", "panelSize"], timeout=3)
+                if rc_live == 0:
+                    for _ in range(10):
+                        run_cmd([dcop, "kicker", "Panel", "setPanelSize", size], timeout=5)
+                        rc_live, out_live, _ = run_cmd([dcop, "kicker", "Panel", "panelSize"], timeout=3)
+                        if rc_live == 0 and out_live.strip() == size:
+                            break
+                        time.sleep(0.25)
     return "\n".join(messages), 0 if not messages else 1
 
 
@@ -1149,7 +1160,21 @@ def main(argv=None):
     raw = list(sys.argv[1:] if argv is None else argv)
     dry = "--dry-run" in raw
     args = [a for a in raw if a != "--dry-run"]
-    if not args or args[0] in ("--text", "status", "text"):
+    if not args:
+        if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+            print_text()
+            return 0
+        try:
+            rc = run_gui()
+        except Exception as exc:
+            print(f"clover-themes: {exc}", file=sys.stderr)
+            print_text()
+            return 1
+        if rc is None:
+            print_text()
+            return 0
+        return int(rc or 0)
+    if args[0] in ("--text", "status", "text"):
         print_text()
         return 0
     cmd = args[0]
