@@ -122,8 +122,8 @@ def print_text():
     print()
     for a in actions():
         print(f"{a['id']} | {a['title']} | {a['cmd']}")
-    print(tr("Tabs: Explore, Installed, Updates, Sources and GitHub/GitLab; Recommended/Home section; multi-select for batch install; sidebar with categories and grouped backends; list/grid view; app icons.",
-             "Abas: Explorar, Instalados, Atualizações, Fontes e GitHub/GitLab; seção Recomendados/Início; seleção múltipla para instalar em lote; barra lateral com categorias e backends agrupados; visão em lista/grade; ícones dos apps."))
+    print(tr("Tabs: Explore, Installed, Updates, Sources and GitHub/GitLab; Recommended/Home section; manager filter (All, APT, AM + Flatpak, AM, Flatpak, Homebrew); multi-select for batch install; sidebar with categories and grouped backends; list/grid view; app icons.",
+             "Abas: Explorar, Instalados, Atualizações, Fontes e GitHub/GitLab; seção Recomendados/Início; filtro de gerenciador (Todos, APT, AM + Flatpak, AM, Flatpak, Homebrew); seleção múltipla para instalar em lote; barra lateral com categorias e backends agrupados; visão em lista/grade; ícones dos apps."))
     print(tr("Search, inspect, install, remove, update and upgrade packages from all sources in one window. "
              "Build .deb packages from GitHub/GitLab releases and install them with APT/yogurt.",
              "Busque, veja detalhes, instale, remova, atualize e melhore pacotes de todas as fontes em uma janela. "
@@ -655,6 +655,16 @@ def run_gui(initial_search=None):
     }
     source_icons = {sid: core.SOURCE_ICONS.get(sid, "package-x-generic") for sid in core.SOURCES}
 
+    manager_filters = [
+        ("all", ("apt", "flatpak", "brew", "am")),
+        ("apt", ("apt",)),
+        ("am-flatpak", ("am", "flatpak")),
+        ("am", ("am",)),
+        ("flatpak", ("flatpak",)),
+        ("brew", ("brew",)),
+    ]
+    manager_combo = None
+
     state = {
         "page": "explore",
         "view": "grid",
@@ -663,6 +673,7 @@ def run_gui(initial_search=None):
         "selected": set(),
         "updating_checks": False,
         "sources": {sid: True for sid in core.SOURCES},
+        "syncing_filter": False,
         "seq": 0,
         "seq_inst": 0,
         "seq_upd": 0,
@@ -1351,25 +1362,65 @@ def run_gui(initial_search=None):
                 cb.set_active(active)
         state["syncing"] = False
 
+    def sync_manager_combo():
+        if manager_combo is None:
+            return
+        active_set = {sid for sid in core.SOURCES if state["sources"].get(sid)}
+        state["syncing_filter"] = True
+        matched = False
+        for fid, sids in manager_filters:
+            if active_set == set(sids):
+                manager_combo.set_active_id(fid)
+                matched = True
+                break
+        if not matched:
+            manager_combo.set_active(-1)
+        state["syncing_filter"] = False
+
+    def refresh_after_source_change(only_apt_toggle=False):
+        if search_entry.get_text().strip():
+            do_search()
+            return
+        if state.get("page") == "explore":
+            if state["sources"].get("apt"):
+                if state.get("browse_loaded"):
+                    state["base_rows"]["explore"] = state.get("catalog_rows") or []
+                    apply_rows("explore")
+            else:
+                state["base_rows"]["explore"] = []
+                apply_rows("explore")
+                set_status(ctext("APT catalog hidden. Search to list apps from the selected managers.",
+                                 "Catálogo APT oculto. Busque para listar apps dos gerenciadores selecionados."))
+        if state.get("page") == "updates":
+            do_updates()
+        if state.get("installed_loaded"):
+            do_installed()
+
     def on_source_toggle(sid, button):
         if state.get("syncing"):
             return
         active = bool(button.get_active())
         state["sources"][sid] = active
         sync_source_checks(sid, active)
-        if search_entry.get_text().strip():
-            do_search()
-        elif state["page"] == "explore" and sid == "apt":
-            if active and state.get("browse_loaded"):
-                state["base_rows"]["explore"] = state.get("catalog_rows") or []
-                apply_rows("explore")
-            elif not active:
-                state["base_rows"]["explore"] = []
-                apply_rows("explore")
-                set_status(ctext("APT catalog hidden. Enable APT or search another source.",
-                                 "Catálogo APT oculto. Ative o APT ou busque outra fonte."))
-        if state["installed_loaded"]:
-            do_installed()
+        sync_manager_combo()
+        refresh_after_source_change(True)
+
+    def on_manager_filter_changed(combo):
+        if state.get("syncing_filter"):
+            return
+        fid = combo.get_active_id()
+        if not fid:
+            return
+        allowed = set(dict(manager_filters).get(fid, core.SOURCES))
+        state["syncing"] = True
+        for sid in core.SOURCES:
+            active = sid in allowed
+            state["sources"][sid] = active
+            for cb in (source_checks.get(sid), backend_checks.get(sid)):
+                if cb is not None and cb.get_active() != active:
+                    cb.set_active(active)
+        state["syncing"] = False
+        refresh_after_source_change()
 
     def on_page_changed(*_args):
         name = stack.get_visible_child_name() or "explore"
@@ -1396,8 +1447,11 @@ def run_gui(initial_search=None):
             if state["base_rows"]["explore"]:
                 shown = apply_rows("explore")
                 set_status(ctext("Results: ", "Resultados: ") + str(len(shown)))
-            elif not search_entry.get_text().strip():
+            elif not search_entry.get_text().strip() and state["sources"].get("apt", True):
                 do_browse()
+            elif not search_entry.get_text().strip():
+                set_status(ctext("Search to list apps from the selected managers.",
+                                 "Busque para listar apps dos gerenciadores selecionados."))
 
     def make_browser(page_id):
         view_stack = Gtk.Stack()
@@ -1694,6 +1748,20 @@ def run_gui(initial_search=None):
     search_btn.get_style_context().add_class("suggested-action")
     search_btn.connect("clicked", lambda _b: do_search())
     toolbar.pack_start(search_btn, False, False, 0)
+    filter_lbl = Gtk.Label(label=ctext("Manager:", "Gerenciador:"))
+    filter_lbl.get_style_context().add_class("dim-label")
+    toolbar.pack_start(filter_lbl, False, False, 0)
+    manager_combo = Gtk.ComboBoxText()
+    manager_combo.append("all", ctext("All managers", "Todos os gerenciadores"))
+    manager_combo.append("apt", "APT")
+    manager_combo.append("am-flatpak", ctext("AM + Flatpak", "AM + Flatpak"))
+    manager_combo.append("am", "AM")
+    manager_combo.append("flatpak", "Flatpak")
+    manager_combo.append("brew", "Homebrew")
+    manager_combo.set_active_id("all")
+    manager_combo.set_tooltip_text(ctext("Filter by package manager", "Filtrar por gerenciador de pacotes"))
+    manager_combo.connect("changed", on_manager_filter_changed)
+    toolbar.pack_start(manager_combo, False, False, 0)
     clear_btn = Gtk.Button()
     clear_btn.set_image(make_icon("edit-clear-symbolic" if theme_has("edit-clear-symbolic") else "edit-clear", 16))
     clear_btn.set_tooltip_text(ctext("Clear search", "Limpar busca"))

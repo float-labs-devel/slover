@@ -33,6 +33,7 @@ vim-tiny
 bash-completion
 # Base Debian/Devuan: mostra changelogs nas atualizações
 apt-listchanges
+bsdextrautils
 rsync
 parted
 dosfstools

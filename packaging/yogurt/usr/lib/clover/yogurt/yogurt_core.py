@@ -891,33 +891,63 @@ class AmBackend(Backend):
         am = self._bin()
         if not am:
             return "", 1
-        out, rc = _run_quiet([am] + args, timeout=timeout)
+        env = dict(os.environ)
+        env["NO_COLOR"] = "1"
+        env["AMSYNC"] = "1"
+        env["TERM"] = "dumb"
+        env["COLUMNS"] = "200"
+        out, rc = _run_quiet([am] + args, timeout=timeout, env=env)
         return out, rc
 
-    def _parse_lines(self, out: str, installed: set, default_summary: str) -> list:
-        rows = []
-        seen = set()
-        for raw in out.splitlines():
+    def _parse_lines(self, out: str, installed: set, default_summary: str,
+                     stop_at_list: bool = False) -> list:
+        raw_lines = out.splitlines()
+        lines = []
+        for raw in raw_lines:
             line = _clean_text(raw)
             if not line:
                 continue
-            if re.match(r"^(==+|-{2,}|\[|AM\b|Search|Found|Total|List|Available|Installed|No\b|Usage|Error)", line, re.I):
+            if stop_at_list and re.match(r"^(LIST OF THE|TO LIST ALL)", line, re.I):
+                break
+            lines.append(line)
+        bullets = [line for line in lines if line.startswith("◆")]
+        # AM prints bullets as "◆ app : description" (search) and
+        # "◆ app version" (installed list). Continuation/wrapped lines are ignored.
+        if bullets:
+            candidates = bullets
+        else:
+            candidates = [line for line in lines
+                          if not re.match(r"^(==+|-{2,}|\[|AM\b|Search|Found|Total|List|Available|Installed|No\b|Usage|Error|Do you|Press|Shell completion|AppMan Mode)", line, re.I)]
+        rows = []
+        seen = set()
+        for line in candidates:
+            text = line.lstrip("◆").strip()
+            if not text:
                 continue
             name, desc = "", ""
-            if " - " in line:
-                left, right = line.split(" - ", 1)
+            if " : " in text:
+                left, right = text.split(" : ", 1)
                 name = left.strip().split()[0] if left.strip() else ""
                 desc = right.strip()
-            elif "\t" in line:
-                parts = line.split("\t")
-                name = parts[0].strip().split()[0] if parts[0].strip() else ""
-                desc = parts[1].strip() if len(parts) > 1 else ""
-            elif ":" in line:
-                left, right = line.split(":", 1)
+            elif "\t" in text:
+                parts = text.split("\t")
+                left = parts[0].replace("|", " ").strip()
+                name = left.split()[0] if left else ""
+                desc = " ".join(parts[1:]).strip().strip("|").strip()
+            elif " | " in text:
+                left, right = text.split(" | ", 1)
+                name = left.strip().split()[0] if left.strip() else ""
+                desc = right.strip()
+            elif " - " in text:
+                left, right = text.split(" - ", 1)
+                name = left.strip().split()[0] if left.strip() else ""
+                desc = right.strip()
+            elif ":" in text:
+                left, right = text.split(":", 1)
                 name = left.strip().split()[0] if left.strip() else ""
                 desc = right.strip()
             else:
-                parts = line.split()
+                parts = text.split()
                 name = parts[0] if parts else ""
                 desc = " ".join(parts[1:]).strip()
             name = name.strip(".,:;[]()")
@@ -935,11 +965,11 @@ class AmBackend(Backend):
         out, rc = self._run(["-l"], timeout=25)
         if rc != 0 or not out.strip():
             return []
-        return self._parse_lines(out, set(), "AppImage app (AM)")
+        return self._parse_lines(out, set(), "AppImage app (AM)", stop_at_list=True)
 
     def search(self, terms: list, installed: set) -> list:
         terms = validate_terms(terms)
-        out, rc = self._run(["-q", " ".join(terms)], timeout=35)
+        out, rc = self._run(["-q"] + terms, timeout=35)
         if rc != 0 or not out.strip():
             return []
         return self._parse_lines(out, installed, "AppImage app (AM)")

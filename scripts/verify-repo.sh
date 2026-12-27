@@ -999,6 +999,10 @@ if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && grep -q 'def list_available' "$YOG_CORE" \
     && grep -q 'def list_upgradable' "$YOG_CORE" \
     && grep -q 'def validate_name' "$YOG_CORE" \
+    && grep -q 'stop_at_list' "$YOG_CORE" \
+    && grep -q 'line.startswith("◆")' "$YOG_CORE" \
+    && grep -qx 'bsdextrautils' config/packages.list \
+    && grep -q 'bsdextrautils' packaging/clover-magic/DEBIAN/control \
     && grep -q 'def _apt_regex' "$YOG_CORE" \
     && grep -q 'def appstream_icons' packaging/yogurt/usr/local/bin/yogurt-gui \
     && grep -q 'search-changed' packaging/yogurt/usr/local/bin/yogurt-gui \
@@ -1085,8 +1089,8 @@ SH
 cat > "$YB/am" <<'SH'
 #!/bin/sh
 case "$1" in
-  -l) printf 'demo-am\n' ;;
-  -q) printf 'demo-am - AM demo app\n' ;;
+  -l) printf '◆ demo-am 1.0\n\nLIST OF THE AM DATABASE:\n◆ available-only : not installed\n' ;;
+  -q) printf 'Search results for "demo":\n◆ demo-am : AM demo app\n' ;;
 esac
 SH
 chmod +x "$YB"/*
@@ -1101,6 +1105,7 @@ if PATH="$YB:$PATH" python3 packaging/yogurt/usr/local/bin/yogurt search demo >"
     && PATH="$YB:$PATH" python3 packaging/yogurt/usr/local/bin/yogurt list >"$TMP/yoglist" 2>&1 \
     && grep -q '^apt:demo-apt' "$TMP/yoglist" && grep -q '^flatpak:org.demo.Flatpak' "$TMP/yoglist" \
     && grep -q '^brew:demo-brew' "$TMP/yoglist" && grep -q '^am:demo-am' "$TMP/yoglist" \
+    && ! grep -q '^am:available-only' "$TMP/yoglist" \
     && PATH="$YB:$PATH" python3 packaging/yogurt/usr/local/bin/yogurt --dry-run install apt:demo-apt flatpak:org.demo.Flatpak brew:demo-brew am:demo-am >"$TMP/yogmix" 2>&1 \
     && grep -q 'apt-get install -y demo-apt' "$TMP/yogmix" \
     && grep -q 'flatpak install -y --system flathub org.demo.Flatpak' "$TMP/yogmix" \
@@ -2338,6 +2343,9 @@ if grep -q 'import clover_ui' "$YOG_GUI" \
     && grep -q 'on_batch_install' "$YOG_GUI" \
     && grep -q 'update_all_btn' "$YOG_GUI" \
     && grep -q 'on_select_all' "$YOG_GUI" \
+    && grep -q 'on_manager_filter_changed' "$YOG_GUI" \
+    && grep -q 'manager_combo' "$YOG_GUI" \
+    && grep -q 'am-flatpak' "$YOG_GUI" \
     && python3 - <<'PYYOG'
 import ast
 ast.parse(open('packaging/yogurt/usr/local/bin/yogurt-gui', encoding='utf-8').read())
