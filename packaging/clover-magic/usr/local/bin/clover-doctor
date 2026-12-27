@@ -131,6 +131,9 @@ fi
 ACTIVE_HOME="$(getent passwd "$ACTIVE_USER" 2>/dev/null | cut -d: -f6)"
 [ -n "$ACTIVE_HOME" ] || ACTIVE_HOME="${HOME:-/root}"
 ACTIVE_KDE="$ACTIVE_HOME/.config/kdeglobals"
+if [ "$DESKTOP_ENV" = "trinity" ] && [ -f "$ACTIVE_HOME/.trinity/share/config/kdeglobals" ]; then
+    ACTIVE_KDE="$ACTIVE_HOME/.trinity/share/config/kdeglobals"
+fi
 kde_ini_value() {
     awk -v section="[$2]" -v key="$3" '
         /^\[/ { in_section = ($0 == section); next }
@@ -138,7 +141,9 @@ kde_ini_value() {
     ' "$1" 2>/dev/null
 }
 if [ ! -f "$ACTIVE_KDE" ]; then
-    warn "Active user profile has no ~/.config/kdeglobals (run clover-desktop-sync or sudo clover-migrate)."
+    if [ "$DESKTOP_ENV" = "kde" ] || [ "$DESKTOP_ENV" = "trinity" ]; then
+        warn "Active user profile has no ~/.config/kdeglobals (run clover-desktop-sync or sudo clover-migrate)."
+    fi
 else
     ACTIVE_MISSING=""
     for key in font fixed XftAntialias XftHintStyle XftSubPixel forceFontDPI; do
@@ -415,6 +420,11 @@ else
     else
         warn "GTK 3 theme Clover Breath not found (/usr/share/themes/Breath/gtk-3.0/gtk.css; reinstall clover-base-config)."
     fi
+    if [ -f /usr/share/themes/Breeze/gtk-3.0/gtk.css ] || [ -f /usr/share/themes/Breeze-Dark/gtk-3.0/gtk.css ]; then
+        ok "GTK 3 Breeze theme available as optional look (clover-look breeze)."
+    else
+        warn "GTK 3 theme Breeze not found (install breeze-gtk-theme)."
+    fi
 fi
 # Active theme metadata: checks what fastfetch and GTK read from the profile.
 ACTIVE_DEFAULTS_KDE="$ACTIVE_HOME/.config/kdedefaults/kdeglobals"
@@ -428,16 +438,31 @@ THEME_DEFAULT_SCHEME=""
 [ -n "$THEME_SCHEME" ] || THEME_SCHEME="$THEME_DEFAULT_SCHEME"
 THEME_ICONS_QT="$(kde_ini_value "$ACTIVE_KDE" Icons Theme)"
 [ -n "$THEME_ICONS_QT" ] || THEME_ICONS_QT="$(kde_ini_value "$ACTIVE_DEFAULTS_KDE" Icons Theme)"
+if [ "$DESKTOP_ENV" = "openbox" ] && [ -f "$ACTIVE_HOME/.config/openbox/rc.xml" ]; then
+    OB_THEME="$(awk '/<theme>/{f=1} f&&/<name>/{gsub(/.*<name>|[<]\/name>.*/,""); print; exit}' "$ACTIVE_HOME/.config/openbox/rc.xml" 2>/dev/null)"
+    case "$OB_THEME" in
+        CloverBreath)     THEME_SCHEME="CloverBreath" ;;
+        CloverBreathDark) THEME_SCHEME="CloverBreathDark" ;;
+        Breeze)           THEME_SCHEME="Breeze" ;;
+        BreezeDark)       THEME_SCHEME="BreezeDark" ;;
+        *)                THEME_SCHEME="$OB_THEME" ;;
+    esac
+fi
 THEME_ICONS_GTK="$(kde_ini_value "$GTK3_ACTIVE" Settings gtk-icon-theme-name)"
+if [ "$DESKTOP_ENV" = "openbox" ]; then
+    THEME_ICONS_QT="$THEME_ICONS_GTK"
+fi
 THEME_GTK="$(kde_ini_value "$GTK3_ACTIVE" Settings gtk-theme-name)"
 THEME_ICONS_GTK4="$(kde_ini_value "$GTK4_ACTIVE" Settings gtk-icon-theme-name)"
 THEME_GTK4="$(kde_ini_value "$GTK4_ACTIVE" Settings gtk-theme-name)"
+THEME_DARK_GTK="$(kde_ini_value "$GTK3_ACTIVE" Settings gtk-application-prefer-dark-theme)"
+THEME_DARK_GTK4="$(kde_ini_value "$GTK4_ACTIVE" Settings gtk-application-prefer-dark-theme)"
 case "$THEME_SCHEME" in
-    CloverBreath|CloverBreathLight) EXP_ICONS="breeze"; EXP_GTK="Breath" ;;
-    CloverBreathDark)             EXP_ICONS="breeze-dark"; EXP_GTK="Breath-Dark" ;;
-    Breeze)                       EXP_ICONS="breeze"; EXP_GTK="Breeze" ;;
-    BreezeDark)                   EXP_ICONS="breeze-dark"; EXP_GTK="Breeze-Dark" ;;
-    *)                            EXP_ICONS=""; EXP_GTK="" ;;
+    CloverBreath|CloverBreathLight) EXP_ICONS="breeze"; EXP_GTK="Breath"; EXP_TDE_ICONS="crystalsvg"; EXP_DARK="false" ;;
+    CloverBreathDark)              EXP_ICONS="breeze-dark"; EXP_GTK="Breath-Dark"; EXP_TDE_ICONS="crystalsvg"; EXP_DARK="true" ;;
+    Breeze)                        EXP_ICONS="breeze"; EXP_GTK="Breeze"; EXP_TDE_ICONS="breeze"; EXP_DARK="false" ;;
+    BreezeDark)                    EXP_ICONS="breeze-dark"; EXP_GTK="Breeze-Dark"; EXP_TDE_ICONS="breeze-dark"; EXP_DARK="true" ;;
+    *)                             EXP_ICONS=""; EXP_GTK=""; EXP_TDE_ICONS=""; EXP_DARK="" ;;
 esac
 THEME_DRIFT=""
 [ -n "$THEME_SCHEME" ] || THEME_DRIFT="$THEME_DRIFT scheme"
@@ -445,11 +470,14 @@ if [ -n "$THEME_DEFAULT_SCHEME" ] && [ -n "$(kde_ini_value "$ACTIVE_KDE" General
     && [ "$THEME_DEFAULT_SCHEME" != "$(kde_ini_value "$ACTIVE_KDE" General ColorScheme)" ]; then
     THEME_DRIFT="$THEME_DRIFT kdedefaults"
 fi
-if [ -n "$EXP_ICONS" ] && [ "$THEME_ICONS_QT" != "$EXP_ICONS" ]; then THEME_DRIFT="$THEME_DRIFT qt-icons"; fi
+if [ "$DESKTOP_ENV" = "kde" ] && [ -n "$EXP_ICONS" ] && [ "$THEME_ICONS_QT" != "$EXP_ICONS" ]; then THEME_DRIFT="$THEME_DRIFT qt-icons"; fi
+if [ "$DESKTOP_ENV" = "trinity" ] && [ -n "$EXP_TDE_ICONS" ] && [ "$THEME_ICONS_QT" != "$EXP_TDE_ICONS" ]; then THEME_DRIFT="$THEME_DRIFT qt-icons"; fi
 if [ -n "$EXP_GTK" ] && [ "$THEME_GTK" != "$EXP_GTK" ]; then THEME_DRIFT="$THEME_DRIFT gtk-theme"; fi
 if [ -n "$EXP_ICONS" ] && { [ "$THEME_ICONS_GTK" != "$EXP_ICONS" ] || [ "$THEME_ICONS_GTK4" != "$EXP_ICONS" ]; }; then THEME_DRIFT="$THEME_DRIFT gtk-icons"; fi
 if [ -n "$EXP_GTK" ] && [ "$THEME_GTK4" != "$THEME_GTK" ]; then THEME_DRIFT="$THEME_DRIFT gtk4-theme"; fi
-if [ "$THEME_ICONS_QT" != "$THEME_ICONS_GTK" ] || [ "$THEME_ICONS_GTK" != "$THEME_ICONS_GTK4" ]; then THEME_DRIFT="$THEME_DRIFT icon-theme"; fi
+if [ -n "$EXP_DARK" ] && { [ "$THEME_DARK_GTK" != "$EXP_DARK" ] || [ "$THEME_DARK_GTK4" != "$EXP_DARK" ]; }; then THEME_DRIFT="$THEME_DRIFT gtk-dark"; fi
+if [ "$DESKTOP_ENV" = "kde" ] && { [ "$THEME_ICONS_QT" != "$THEME_ICONS_GTK" ] || [ "$THEME_ICONS_GTK" != "$THEME_ICONS_GTK4" ]; }; then THEME_DRIFT="$THEME_DRIFT icon-theme"; fi
+if [ "$DESKTOP_ENV" = "openbox" ] && [ -n "$THEME_SCHEME" ] && [ ! -f "/usr/share/themes/$THEME_SCHEME/openbox-3/themerc" ]; then THEME_DRIFT="$THEME_DRIFT openbox-theme"; fi
 if [ -z "$THEME_DRIFT" ]; then
     ok "Active theme metadata consistent: scheme $THEME_SCHEME, Qt/GTK icons $THEME_ICONS_QT, GTK theme $THEME_GTK (fastfetch shows the same values)."
 else
@@ -564,6 +592,20 @@ if command -v loginctl >/dev/null 2>&1; then
     ok "loginctl available (elogind) for session, lock and power."
 else
     warn "loginctl not found (install elogind)."
+fi
+if [ -r /sys/module/apparmor/parameters/enabled ] && grep -qi '^Y' /sys/module/apparmor/parameters/enabled 2>/dev/null; then
+    if command -v aa-status >/dev/null 2>&1; then
+        ok "AppArmor is enabled in the kernel and aa-status is available."
+    else
+        warn "AppArmor kernel support is on, but apparmor-utils is missing (install apparmor-utils or run: sudo clover-apparmor harden)."
+    fi
+else
+    warn "AppArmor is not enabled in the kernel (install apparmor and reboot; run: sudo clover-apparmor harden)."
+fi
+if pgrep -x polkitd >/dev/null 2>&1 || pgrep -x polkitd-pkla >/dev/null 2>&1; then
+    ok "PolicyKit daemon (polkitd) is running (KDE/SDDM admin dialogs work)."
+else
+    warn "PolicyKit daemon (polkitd) is not running (Sucuri, SDDM theme install and admin dialogs need it; run: sudo /etc/init.d/polkitd start)."
 fi
 if pgrep -x dbus-daemon >/dev/null 2>&1 || pgrep -x dbus >/dev/null 2>&1; then
     ok "D-Bus active in the session (notifications, OSD and power)."

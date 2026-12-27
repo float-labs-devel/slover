@@ -29,4 +29,13 @@ while [ "$i" -lt 30 ] && [ ! -S "$runtime/pipewire-0" ]; do
 done
 start_daemon /usr/bin/wireplumber
 start_daemon /usr/bin/pipewire-pulse
+# Optional Clover Sound equalizer sink (created by clover-sound eq apply).
+# It runs as a normal user PipeWire filter-chain process, so it works with
+# SysVinit, runit and any other init.
+eq_conf="${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/filter-chain.conf.d/60-clover-sound-eq.conf"
+if [ -f "$eq_conf" ] && [ -x /usr/bin/pipewire ]; then
+    if ! pgrep -u "$uid" -f 'pipewire -c filter-chain.conf' >/dev/null 2>&1; then
+        /usr/bin/pipewire -c filter-chain.conf >/dev/null 2>&1 &
+    fi
+fi
 exit 0

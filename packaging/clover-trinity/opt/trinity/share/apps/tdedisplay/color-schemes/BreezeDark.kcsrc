@@ -1,0 +1,23 @@
+[Color Scheme]
+Name=Breeze Dark
+Name[pt_BR]=Breeze Dark
+activeBackground=35,38,41
+activeBlend=61,174,233
+activeForeground=239,240,241
+activeTitleBtnBg=42,46,50
+alternateBackground=27,30,32
+background=35,38,41
+buttonBackground=42,46,50
+buttonForeground=239,240,241
+contrast=4
+foreground=239,240,241
+inactiveBackground=27,30,32
+inactiveBlend=27,30,32
+inactiveForeground=160,166,171
+inactiveTitleBtnBg=27,30,32
+linkColor=61,174,233
+selectBackground=41,128,185
+selectForeground=255,255,255
+visitedLinkColor=155,89,182
+windowBackground=42,46,50
+windowForeground=239,240,241

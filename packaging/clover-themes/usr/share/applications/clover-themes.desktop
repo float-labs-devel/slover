@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Clover Themes
+Name[pt_BR]=Clover Themes
+Comment=Themes, desktop layouts and wallpapers for Plasma 6 and Trinity Desktop.
+Comment[pt_BR]=Temas, layouts de desktop e papéis de parede para Plasma 6 e Trinity Desktop.
+Exec=/usr/local/bin/clover-themes
+Icon=clover-themes
+Terminal=false
+Categories=DesktopSettings;Settings;Graphics;
+Keywords=clover;theme;themes;wallpaper;plasma;trinity;tde;breeze;gtk;layout;
+StartupNotify=true

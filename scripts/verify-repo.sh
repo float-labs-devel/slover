@@ -132,7 +132,7 @@ for pkgdir in packaging/*/; do
         [ -z "$missing" ] && ok "$pkg: DEBIAN/control has required fields" || fail "$pkg: missing fields in control:$missing"
         pname="$(sed -n 's/^Package:[[:space:]]*//p' "$ctl" | head -1)"
         [ "$pname" = "$pkg" ] && ok "$pkg: Package matches directory" || fail "$pkg: Package '$pname' differs from directory"
-        grep -q '^Version: 26.12.28$' "$ctl" && ok "$pkg: Version 26.12.28" || fail "$pkg: Version is not 26.12.28"
+        grep -q '^Version: 26.12.30$' "$ctl" && ok "$pkg: Version 26.12.30" || fail "$pkg: Version is not 26.12.30"
     else
         fail "$pkg: DEBIAN/control missing"
     fi
@@ -263,10 +263,10 @@ OSR="packaging/clover-base-config/etc/os-release"
 if grep -q '^ID=clover$' "$OSR" && grep -q '^INIT=sysvinit$' "$OSR" \
     && grep -q '^PRETTY_NAME="Clover GNU/Linux 26.12"$' "$OSR" \
     && grep -q '^VERSION_ID="26.12"$' "$OSR" \
-    && grep -q '^BUILD_ID="26.12.28"$' "$OSR" \
+    && grep -q '^BUILD_ID="26.12.30"$' "$OSR" \
     && ! grep -qi 'alfredo' "$OSR" \
     && grep -q '^INIT_FREEDOM="sysvinit runit"' "$OSR"; then
-    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.28) and init freedom"
+    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.30) and init freedom"
 else
     fail "branding: os-release without ID=clover/INIT_FREEDOM/PRETTY_NAME"
 fi
@@ -607,7 +607,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q '^    versionedName:       Clover GNU/Linux 26.12$' "$BE/branding.desc" \
     && grep -q '^    shortVersionedName:  Clover 26.12$' "$BE/branding.desc" \
     && ! grep -qi 'alfredo' "$BE/branding.desc" \
-    && grep -qE '^    version:[[:space:]]+26.12.28$' "$BE/branding.desc" \
+    && grep -qE '^    version:[[:space:]]+26.12.30$' "$BE/branding.desc" \
     && grep -q '^slideshow:[[:space:]]*"show.qml"$' "$BE/branding.desc" \
     && grep -q '^slideshowAPI:[[:space:]]*2$' "$BE/branding.desc" \
     && [ -s "$BE/show.qml" ] && grep -q 'clover-wordmark.png' "$BE/show.qml" \
@@ -628,7 +628,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && [ ! -e "$BE/clover-banner.jpg" ] \
     && grep -q '#f4f7fb' "$BE/stylesheet.qss" && grep -q '#16242f' "$BE/stylesheet.qss" && grep -q '#b3261e' "$BE/stylesheet.qss" \
     && grep -q '#35bfa4' "$BE/stylesheet.qss" && ! grep -q '#2f7d3a' "$BE/stylesheet.qss"; then
-    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.28, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
+    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.30, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
 else
     fail "Calamares without 26.12 branding, contrast stylesheet.qss or slideshow with logo/Zilla Slab"
 fi
@@ -830,7 +830,7 @@ if python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run >"$TMP/
     else
         ok "central-clover --dry-run without forbidden commands"
     fi
-    for a in init update hardware-auto hardware-report nvidia broadcom graphics mesa-backports firmware codecs zram store am loja-catalogo work flatpak flatpak-update jogos gaming office kernel lts extras dev containers-podman containers-docker design multimedia vscode vscodium trim battery macbook-thermal webcam apps-extras theme-breath theme-breath-dark theme-breeze theme-breeze-dark everyone-student everyone-developer everyone-office everyone-musician everyone-gamer everyone-infra sddm-wallpaper migrar aptfix repo grub timeshift backup seguranca clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall firewall-status users clock power update-settings gamma accessibility default-apps look fonts tipografia hardwareinfo repositories backup-center network-center accounts updates hardening safety enterprise enterprise-audit enterprise-office enterprise-server enterprise-homelab; do
+    for a in init update hardware-auto hardware-report nvidia broadcom graphics mesa-backports firmware codecs zram store am loja-catalogo work flatpak flatpak-update jogos gaming office kernel lts extras dev containers-podman containers-docker design multimedia vscode vscodium trim battery macbook-thermal webcam apps-extras theme-breath theme-breath-dark theme-breeze theme-breeze-dark everyone-student everyone-developer everyone-office everyone-musician everyone-gamer everyone-infra sddm-wallpaper migrar aptfix repo grub timeshift backup seguranca clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall firewall-status firewall-hardening apparmor apparmor-status terminal users clock power update-settings gamma accessibility default-apps look fonts tipografia hardwareinfo repositories backup-center network-center accounts updates hardening safety enterprise enterprise-gui enterprise-audit enterprise-office enterprise-server enterprise-homelab clover-sound clover-themes; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "dry-run action present: $a"; else fail "dry-run action missing: $a"; fi
     done
     python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run office 2>/dev/null | grep -q 'libreoffice-writer' \
@@ -997,7 +997,7 @@ if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && grep -q 'search-changed' packaging/yogurt/usr/local/bin/yogurt-gui \
     && grep -q 'def category_for_package' "$YOG_CORE" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --version >"$TMP/yogver" 2>&1 \
-    && grep -q '26.12.28' "$TMP/yogver" \
+    && grep -q '26.12.30' "$TMP/yogver" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --text >"$TMP/yogtxt" 2>&1 \
     && grep -q 'yogurt install' "$TMP/yogtxt" \
     && grep -q 'yogurt build' "$TMP/yogtxt" \
@@ -1362,13 +1362,13 @@ fi
 LITE_OK=1
 [ -s config/packages-trinity.list ] || LITE_OK=0
 [ -s config/packages-openbox.list ] || LITE_OK=0
-for need in tdebase-trinity tdeutils-trinity tdegraphics-trinity tdemultimedia-trinity tdeartwork-trinity tde-i18n-ptbr-trinity tdm-trinity picom conky-all; do
+for need in tdebase-trinity tdeutils-trinity tdegraphics-trinity tdemultimedia-trinity tdeartwork-trinity tde-i18n-ptbr-trinity tdm-trinity picom conky-all breeze-gtk-theme xsettingsd; do
     grep -qx "$need" config/packages-trinity.list 2>/dev/null || LITE_OK=0
 done
-for need in openbox obconf polybar rofi dunst picom conky-all pcmanfm lxterminal feh scrot lxappearance lxpolkit lightdm lightdm-gtk-greeter; do
+for need in openbox obconf polybar rofi dunst picom conky-all pcmanfm lxterminal feh scrot lxappearance lxpolkit lightdm lightdm-gtk-greeter breeze-gtk-theme xsettingsd; do
     grep -qx "$need" config/packages-openbox.list 2>/dev/null || LITE_OK=0
 done
-for bad in plasma-desktop kde-plasma-desktop plasma-workspace kwin-x11 dolphin kate sddm sddm-theme-breeze konsole kdialog breeze-gtk-theme; do
+for bad in plasma-desktop kde-plasma-desktop plasma-workspace kwin-x11 dolphin kate sddm sddm-theme-breeze konsole kdialog; do
     grep -qx "$bad" config/packages-trinity.list 2>/dev/null && LITE_OK=0
     grep -qx "$bad" config/packages-openbox.list 2>/dev/null && LITE_OK=0
 done
@@ -1388,13 +1388,22 @@ for f in packaging/clover-trinity/usr/share/xsessions/clover-trinity.desktop \
          packaging/clover-trinity/usr/share/keyrings/trinity-archive-keyring.gpg \
          packaging/clover-trinity/opt/trinity/share/apps/tdedisplay/color-schemes/CloverBreath.kcsrc \
          packaging/clover-trinity/opt/trinity/share/apps/tdedisplay/color-schemes/CloverBreathDark.kcsrc \
+         packaging/clover-trinity/opt/trinity/share/apps/tdedisplay/color-schemes/Breeze.kcsrc \
+         packaging/clover-trinity/opt/trinity/share/apps/tdedisplay/color-schemes/BreezeDark.kcsrc \
          packaging/clover-trinity/opt/trinity/share/apps/tdeui/pics/abouttde.png \
          packaging/clover-openbox/usr/share/themes/CloverBreath/openbox-3/themerc \
+         packaging/clover-openbox/usr/share/themes/CloverBreathDark/openbox-3/themerc \
+         packaging/clover-openbox/usr/share/themes/Breeze/openbox-3/themerc \
+         packaging/clover-openbox/usr/share/themes/BreezeDark/openbox-3/themerc \
          packaging/clover-openbox/etc/skel/.config/openbox/rc.xml \
          packaging/clover-openbox/etc/skel/.config/openbox/menu.xml \
          packaging/clover-openbox/etc/skel/.config/openbox/autostart \
          packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
          packaging/clover-openbox/etc/skel/.config/rofi/config.rasi \
+         packaging/clover-openbox/etc/skel/.config/rofi/clover-light.rasi \
+         packaging/clover-openbox/etc/skel/.config/rofi/clover-dark.rasi \
+         packaging/clover-openbox/etc/skel/.config/rofi/breeze.rasi \
+         packaging/clover-openbox/etc/skel/.config/rofi/breeze-dark.rasi \
          packaging/clover-openbox/etc/skel/.config/dunst/dunstrc \
          packaging/clover-trinity/etc/trinity/tdm/tdmrc \
          packaging/clover-trinity/etc/trinity/tdm/backgroundrc \
@@ -1420,6 +1429,14 @@ grep -q 'clover-dotfiles' scripts/02-chroot-setup.sh \
     && grep -q '16x16/apps/kmenu.png' packaging/clover-trinity/DEBIAN/preinst \
     && grep -q 'abouttde.png' packaging/clover-trinity/DEBIAN/preinst \
     && grep -q 'CloverBreath' packaging/clover-trinity/etc/skel/.trinity/share/config/kdeglobals \
+    && grep -q '^forceFontDPI=96$' packaging/clover-trinity/etc/skel/.trinity/share/config/kdeglobals \
+    && grep -q '^PluginLib=twin3_plastik$' packaging/clover-trinity/etc/skel/.trinity/share/config/twinrc \
+    && [ "$(readlink packaging/clover-trinity/opt/trinity/share/icons/breeze 2>/dev/null)" = "/usr/share/icons/breeze" ] \
+    && [ "$(readlink packaging/clover-trinity/opt/trinity/share/icons/breeze-dark 2>/dev/null)" = "/usr/share/icons/breeze-dark" ] \
+    && grep -q 'xsettingsd' packaging/clover-trinity/usr/local/bin/clover-trinity-session \
+    && grep -q 'xsettingsd' packaging/clover-openbox/usr/local/bin/clover-openbox-session \
+    && grep -q 'clover_theme.py sync-xsettings' packaging/clover-trinity/usr/local/bin/clover-trinity-session \
+    && grep -q 'clover_theme.py sync-xsettings' packaging/clover-openbox/usr/local/bin/clover-openbox-session \
     && grep -q 'name>CloverBreath<' packaging/clover-openbox/etc/skel/.config/openbox/rc.xml \
     && grep -q 'clover-polybar-start' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
     && grep -q 'clover-picom-start' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
@@ -1427,7 +1444,7 @@ grep -q 'clover-dotfiles' scripts/02-chroot-setup.sh \
     && grep -q 'clover-coast-of-emerald.jpg' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
     && grep -q '35bfa4' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
     && grep -q 'modules-right = pulseaudio network cpu memory battery date' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
-    && grep -q 'theme: "~/.config/rofi/clover-breath.rasi"' packaging/clover-openbox/etc/skel/.config/rofi/config.rasi \
+    && grep -q 'theme: "~/.config/rofi/clover-light.rasi"' packaging/clover-openbox/etc/skel/.config/rofi/config.rasi \
     && grep -q 'modi: "drun,run,window"' packaging/clover-openbox/etc/skel/.config/rofi/config.rasi \
     && grep -q 'frame_color = "#35bfa4"' packaging/clover-openbox/etc/skel/.config/dunst/dunstrc \
     && grep -q 'W-space' packaging/clover-openbox/etc/skel/.config/openbox/rc.xml \
@@ -1518,7 +1535,7 @@ for ed in desktop summit server trinity summit-trinity openbox summit-openbox; d
     [ -s "$rel/DEBIAN/control" ] || REL_OK=0
     [ -s "$rel/usr/lib/clover/releases/$ed" ] || REL_OK=0
     grep -q "^Package: clover-${ed}-release$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
-    grep -q "^Version: 26.12.28$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
+    grep -q "^Version: 26.12.30$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
     [ -x "$rel/DEBIAN/postinst" ] || REL_OK=0
 done
 grep -q 'Conflicts:.*clover-trinity-release' packaging/clover-desktop-release/DEBIAN/control \
@@ -1671,6 +1688,67 @@ else
     fail "clover-look does not apply Clover Breath/Breeze decoration or refresh KDE"
 fi
 
+# --- Shared theme engine: GTK 3/4 dark mode + every Clover ecosystem ---
+THEME_ENGINE="packaging/clover-magic/usr/lib/clover/clover_theme.py"
+if [ -x "$THEME_ENGINE" ] \
+    && grep -q 'THEME_ENGINE' packaging/clover-magic/usr/local/bin/clover-look \
+    && grep -q 'apply-system' packaging/clover-magic/usr/local/bin/clover-look \
+    && grep -q 'xsettingsd' packaging/clover-magic/usr/local/bin/clover-look \
+    && grep -q 'openbox --reconfigure' packaging/clover-magic/usr/local/bin/clover-look \
+    && grep -q 'KWinInterface reconfigure' packaging/clover-magic/usr/local/bin/clover-look \
+    && grep -q 'clover-conky start' packaging/clover-magic/usr/local/bin/clover-look \
+    && grep -q 'autoLoginEnable\|tdmrc\|lightdm-gtk-greeter' "$THEME_ENGINE" \
+    && grep -q 'X-\*-Greeter' "$THEME_ENGINE" \
+    && grep -q 'lightdm-gtk-greeter.conf.d/10-clover.conf' "$THEME_ENGINE"; then
+    ok "clover-look + clover_theme.py: shared engine for Plasma, Trinity, OpenBox, GTK 2/3/4 and TDM/LightDM greeters, with live refresh"
+else
+    fail "clover-look shared theme engine or login screen integration missing"
+fi
+TH="$TMP/theme-home"
+mkdir -p "$TH/.trinity/share/config" "$TH/.config/openbox" "$TH/.config/rofi" \
+    "$TH/.config/polybar" "$TH/.config/dunst" "$TH/.config/conky/active" 2>/dev/null || true
+printf '[General]\nColorScheme=CloverBreath\n[Icons]\nTheme=crystalsvg\n' > "$TH/.trinity/share/config/kdeglobals"
+printf '<openbox_config><theme><name>CloverBreath</name></theme></openbox_config>\n' > "$TH/.config/openbox/rc.xml"
+printf 'configuration {\n    theme: "~/.config/rofi/clover-breath.rasi";\n}\n' > "$TH/.config/rofi/config.rasi"
+printf '[colors]\nbackground = #ececec\nbackground-alt = #d7d7d7\nforeground = #292f34\naccent = #35bfa4\naccent-alt = #16a085\nmuted = #6b7a85\nalert = #e74c3c\n' > "$TH/.config/polybar/config.ini"
+printf '[global]\n    background = "#ececec"\n    foreground = "#292f34"\n    frame_color = "#35bfa4"\n[urgency_low]\n    background = "#ececec"\n    foreground = "#6b7a85"\n[urgency_normal]\n    background = "#ececec"\n    foreground = "#292f34"\n[urgency_critical]\n    background = "#3a2024"\n    foreground = "#ffffff"\n    frame_color = "#e74c3c"\n' > "$TH/.config/dunst/dunstrc"
+printf "conky.config = {\n    default_color = 'f2f7f5',\n    default_shade_color = '0b1720',\n    color0 = '8bc34a',\n    color1 = 'f2f7f5',\n    color2 = 'b8ccd6',\n};\n" > "$TH/.config/conky/active/system.conf"
+if python3 "$THEME_ENGINE" apply --home "$TH" --mode dark >/dev/null 2>&1 \
+    && python3 "$THEME_ENGINE" sync-xsettings --home "$TH" >/dev/null 2>&1 \
+    && grep -q '^gtk-theme-name=Breath-Dark$' "$TH/.config/gtk-3.0/settings.ini" \
+    && grep -q '^gtk-icon-theme-name=breeze-dark$' "$TH/.config/gtk-3.0/settings.ini" \
+    && grep -q '^gtk-application-prefer-dark-theme=true$' "$TH/.config/gtk-3.0/settings.ini" \
+    && grep -q '^gtk-theme-name=Breath-Dark$' "$TH/.config/gtk-4.0/settings.ini" \
+    && grep -q '^gtk-application-prefer-dark-theme=true$' "$TH/.config/gtk-4.0/settings.ini" \
+    && grep -q '^gtk-theme-name = "Breath-Dark"$' "$TH/.config/gtk-2.0/gtkrc" \
+    && grep -q '^gtk-theme-name = "Breath-Dark"$' "$TH/.gtkrc-2.0" \
+    && grep -q '^Net/ThemeName "Breath-Dark"$' "$TH/.config/xsettingsd/xsettingsd.conf" \
+    && grep -q '^Net/IconThemeName "breeze-dark"$' "$TH/.config/xsettingsd/xsettingsd.conf" \
+    && grep -q '^Gtk/ApplicationPreferDarkTheme 1$' "$TH/.config/xsettingsd/xsettingsd.conf" \
+    && grep -q '^ColorScheme=CloverBreathDark$' "$TH/.trinity/share/config/kdeglobals" \
+    && grep -q '<name>CloverBreathDark</name>' "$TH/.config/openbox/rc.xml" \
+    && grep -q 'theme: "~/.config/rofi/clover-dark.rasi"' "$TH/.config/rofi/config.rasi" \
+    && grep -q '^background = #292f34$' "$TH/.config/polybar/config.ini" \
+    && grep -q '^accent = #35bfa4$' "$TH/.config/polybar/config.ini" \
+    && grep -q 'background = "#292f34"' "$TH/.config/dunst/dunstrc" \
+    && grep -q "color0 = '35bfa4'" "$TH/.config/conky/active/system.conf" \
+    && grep -qx 'Clover Dark' "$TH/.config/clover/look" \
+    && python3 "$THEME_ENGINE" apply --home "$TH" --mode breeze >/dev/null 2>&1 \
+    && grep -q '^gtk-theme-name=Breeze$' "$TH/.config/gtk-3.0/settings.ini" \
+    && grep -q '^gtk-icon-theme-name=breeze$' "$TH/.config/gtk-3.0/settings.ini" \
+    && grep -q '^gtk-application-prefer-dark-theme=false$' "$TH/.config/gtk-3.0/settings.ini" \
+    && grep -q '^ColorScheme=Breeze$' "$TH/.trinity/share/config/kdeglobals" \
+    && grep -q '<name>Breeze</name>' "$TH/.config/openbox/rc.xml" \
+    && grep -q 'theme: "~/.config/rofi/breeze.rasi"' "$TH/.config/rofi/config.rasi" \
+    && grep -q '^background = #eff0f1$' "$TH/.config/polybar/config.ini" \
+    && grep -q '^accent = #3daee9$' "$TH/.config/polybar/config.ini" \
+    && grep -q 'background = "#eff0f1"' "$TH/.config/dunst/dunstrc" \
+    && grep -q "color0 = '3daee9'" "$TH/.config/conky/active/system.conf"; then
+    ok "theme engine: Clover Dark/Breeze switch GTK 2/3/4 (prefer-dark + XSETTINGS), Trinity, OpenBox, Rofi, Polybar, Dunst and Conky consistently"
+else
+    fail "theme engine did not switch every ecosystem or GTK dark mode correctly"
+fi
+
 # --- Welcome, help, desktop sync ---
 if [ -x packaging/clover-magic/usr/local/bin/clover-welcome ] \
     && head -1 packaging/clover-magic/usr/local/bin/clover-welcome | grep -q python \
@@ -1710,6 +1788,27 @@ if [ -x packaging/clover-magic/usr/local/bin/clover-desktop-sync ] \
     ok "dynamic icons: Live shows 'Install Clover'; installed system removes the shortcut and hides the menu entry"
 else
     fail "dynamic desktop icon sync incomplete"
+fi
+# User-deleted Sucuri/Yogurt/Clover Help/Firewatch desktop shortcuts must stay deleted.
+DSYNC_TEST="$TMP/desktop-sync-test"
+rm -rf "$DSYNC_TEST"
+mkdir -p "$DSYNC_TEST/home/Desktop" "$DSYNC_TEST/skel" "$DSYNC_TEST/bin"
+cp packaging/clover-base-config/etc/skel/Desktop/*.desktop "$DSYNC_TEST/skel/"
+printf '#!/bin/sh\nexit 0\n' > "$DSYNC_TEST/bin/qdbus6"
+chmod +x "$DSYNC_TEST/bin/qdbus6"
+# Existing old Sucuri shortcut must still be migrated.
+printf '[Desktop Entry]\nType=Application\nName=Central\nExec=/usr/local/bin/central-clover\nIcon=clover-center\n' > "$DSYNC_TEST/home/Desktop/central-clover.desktop"
+# The other three shortcuts are absent: the user deleted them.
+PATH="$DSYNC_TEST/bin:$PATH" CLOVER_SYNC_HOME="$DSYNC_TEST/home" \
+    CLOVER_SKEL_DESKTOP="$DSYNC_TEST/skel" CLOVER_FORCE_INSTALLED=1 \
+    bash packaging/clover-magic/usr/local/bin/clover-desktop-sync >/dev/null 2>&1 || true
+if grep -q '^Name=Sucuri$' "$DSYNC_TEST/home/Desktop/central-clover.desktop" \
+    && [ ! -e "$DSYNC_TEST/home/Desktop/clover-store.desktop" ] \
+    && [ ! -e "$DSYNC_TEST/home/Desktop/clover-help.desktop" ] \
+    && [ ! -e "$DSYNC_TEST/home/Desktop/clover-rescue.desktop" ]; then
+    ok "deleted desktop shortcuts: Sucuri, Yogurt, Clover Help and Firewatch icons stay deleted after login; existing old shortcuts still migrate"
+else
+    fail "clover-desktop-sync recreates deleted desktop shortcuts or breaks migration"
 fi
 
 # --- General-use tools: no Brazil-only packages, generic work tools, typography sync, SDDM wallpaper and migration ---
@@ -1869,8 +1968,10 @@ for f in \
     packaging/clover-magic/usr/local/bin/clover-welcome; do
     grep -q 'clover_i18n' "$f" || { PT_OK=0; fail "$f: missing clover_i18n translation import"; }
 done
-printf '%s\n' "$(XDG_CONFIG_HOME="$TMP/i18n-cfg" CLOVER_LANG=pt-BR python3 packaging/clover-magic/usr/local/bin/central-clover --text 2>/dev/null)" | grep -q 'Atualizar o sistema' && \
-    printf '%s\n' "$(XDG_CONFIG_HOME="$TMP/i18n-cfg" CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/central-clover --text 2>/dev/null)" | grep -q 'Update the system' || { PT_OK=0; fail "central-clover: pt-BR/en switching failed"; }
+XDG_CONFIG_HOME="$TMP/i18n-cfg" CLOVER_LANG=pt-BR python3 packaging/clover-magic/usr/local/bin/central-clover --text >"$TMP/i18n_central_pt" 2>/dev/null
+XDG_CONFIG_HOME="$TMP/i18n-cfg" CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/central-clover --text >"$TMP/i18n_central_en" 2>/dev/null
+grep -q 'Atualizar o sistema' "$TMP/i18n_central_pt" && \
+    grep -q 'Update the system' "$TMP/i18n_central_en" || { PT_OK=0; fail "central-clover: pt-BR/en switching failed"; }
 grep -q 'Atualizar e sincronizar sem reinstalar' <<< "$(XDG_CONFIG_HOME="$TMP/i18n-cfg" CLOVER_LANG=pt-BR python3 packaging/clover-magic/usr/local/bin/clover-help --text migrar 2>/dev/null)" || { PT_OK=0; fail "clover-help: pt-BR help text missing"; }
 printf '%s\n' "$(XDG_CONFIG_HOME="$TMP/i18n-cfg" CLOVER_LANG=pt-BR python3 packaging/clover-magic/usr/local/bin/clover-welcome --text 2>/dev/null)" | grep -q 'Sistema live\|sistema instalado' || { PT_OK=0; fail "clover-welcome: pt-BR text missing"; }
 [ -x packaging/clover-magic/usr/local/bin/clover-language ] \
@@ -1955,10 +2056,18 @@ if grep -qx 'breeze-gtk-theme' config/packages.list \
     && [ -s packaging/clover-base-config/etc/skel/.config/gtk-3.0/settings.ini ] \
     && grep -q '^gtk-theme-name=Breath$' packaging/clover-base-config/etc/skel/.config/gtk-3.0/settings.ini \
     && grep -q '^gtk-icon-theme-name=breeze$' packaging/clover-base-config/etc/skel/.config/gtk-3.0/settings.ini \
+    && grep -q '^gtk-application-prefer-dark-theme=false$' packaging/clover-base-config/etc/skel/.config/gtk-3.0/settings.ini \
+    && [ -s packaging/clover-base-config/etc/skel/.config/gtk-4.0/settings.ini ] \
+    && grep -q '^gtk-theme-name=Breath$' packaging/clover-base-config/etc/skel/.config/gtk-4.0/settings.ini \
+    && grep -q '^gtk-application-prefer-dark-theme=false$' packaging/clover-base-config/etc/gtk-3.0/settings.ini \
+    && grep -q '^gtk-application-prefer-dark-theme=false$' packaging/clover-base-config/etc/gtk-4.0/settings.ini \
     && [ -s packaging/clover-base-config/etc/skel/.config/gtk-2.0/gtkrc ] \
     && grep -q 'gtk-theme-name = "Breath"' packaging/clover-base-config/etc/skel/.config/gtk-2.0/gtkrc \
+    && grep -q 'gtk-theme-name = "Breath"' packaging/clover-base-config/etc/skel/.gtkrc-2.0 \
     && grep -q '/etc/skel/.config/gtk-3.0/settings.ini' packaging/clover-base-config/DEBIAN/conffiles \
+    && grep -q '/etc/skel/.config/gtk-4.0/settings.ini' packaging/clover-base-config/DEBIAN/conffiles \
     && grep -q '/etc/skel/.config/gtk-2.0/gtkrc' packaging/clover-base-config/DEBIAN/conffiles \
+    && grep -q '/etc/skel/.gtkrc-2.0' packaging/clover-base-config/DEBIAN/conffiles \
     && grep -q '^gtk settings.ini: gtk-theme-name=Breath ' "$TMP/lookbreath" \
     && grep -q '^gtk-4.0 settings.ini: gtk-theme-name=Breath ' "$TMP/lookbreath" \
     && grep -q '^gtk settings.ini: gtk-theme-name=Breath-Dark ' "$TMP/lookbreathdark" \
@@ -2352,7 +2461,7 @@ fi
 UI_MOD="packaging/clover-ui/usr/lib/clover/ui/clover_ui.py"
 if [ -s "$UI_MOD" ] \
     && grep -q '^Package: clover-ui$' packaging/clover-ui/DEBIAN/control \
-    && grep -q '^Version: 26.12.28$' packaging/clover-ui/DEBIAN/control \
+    && grep -q '^Version: 26.12.30$' packaging/clover-ui/DEBIAN/control \
     && grep -q 'clover-ui' packaging/clover-magic/DEBIAN/control \
     && grep -q 'clover-ui' packaging/yogurt/DEBIAN/control \
     && grep -q 'clover-ui' scripts/02-chroot-setup.sh \
@@ -2580,13 +2689,185 @@ else
     fail "Yogurt GUI grid/sidebar polish missing"
 fi
 
-# --- Version and branding ---
-if grep -q '^CLOVER_VERSION="26.12.28"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
-    && grep -q '^CLOVER_NEXT_VERSION="26.12.29"$' VERSION \
-    && ! grep -qE 'CODENAME|RELEASE_NAME' VERSION; then
-    ok "VERSION: 26.12.28 current and 26.12.29 hotpatch next, numeric date scheme without codename"
+# --- Foundation hardening: AppArmor, firewall, terminal, runit, Enterprise GUI ---
+FOUND_OK=1
+for f in packaging/clover-magic/usr/local/bin/clover-terminal \
+         packaging/clover-magic/usr/local/bin/clover-apparmor \
+         packaging/clover-magic/usr/local/bin/clover-firewall \
+         packaging/clover-magic/usr/local/bin/clover-enterprise-gui \
+         packaging/clover-magic/usr/share/applications/clover-enterprise.desktop \
+         packaging/clover-base-config/etc/sysctl.d/99-clover-foundation.conf \
+         docs/roadmap-27.01.md; do
+    [ -s "$f" ] || FOUND_OK=0
+done
+for f in clover-terminal clover-apparmor clover-firewall clover-enterprise-gui; do
+    [ -x "packaging/clover-magic/usr/local/bin/$f" ] || FOUND_OK=0
+done
+for list in config/packages.list config/packages-trinity.list config/packages-openbox.list config/packages-server.list; do
+    for pkg in apparmor apparmor-profiles apparmor-utils; do
+        grep -qx "$pkg" "$list" 2>/dev/null || FOUND_OK=0
+    done
+done
+for scr in scripts/02-chroot-setup.sh packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh packaging/clover-base-config/DEBIAN/postinst packaging/clover-magic/usr/local/bin/clover-migrate; do
+    grep -q 'apparmor' "$scr" 2>/dev/null || FOUND_OK=0
+    grep -q 'polkitd' "$scr" 2>/dev/null || FOUND_OK=0
+done
+grep -q '99-clover-foundation.conf' packaging/clover-base-config/etc/init.d/clover-bootcheck || FOUND_OK=0
+grep -q 'sysctl -q -p /etc/sysctl.d/99-clover-foundation.conf' packaging/clover-base-config/etc/init.d/clover-bootcheck || FOUND_OK=0
+grep -q 'clover-terminal' packaging/clover-magic/usr/local/bin/clover-magic-cmd || FOUND_OK=0
+grep -q 'default deny routed' packaging/clover-magic/usr/local/bin/central-clover || FOUND_OK=0
+grep -q 'ufw logging low' packaging/clover-magic/usr/local/bin/central-clover || FOUND_OK=0
+grep -q 'clover-firewall' packaging/clover-magic/usr/local/bin/central-clover || FOUND_OK=0
+grep -q 'clover-apparmor' packaging/clover-magic/usr/local/bin/central-clover || FOUND_OK=0
+grep -q 'clover-terminal' packaging/clover-magic/usr/local/bin/central-clover || FOUND_OK=0
+grep -q 'clover-enterprise-gui' packaging/clover-magic/usr/local/bin/central-clover || FOUND_OK=0
+grep -q 'refresh_local' packaging/yogurt/usr/local/bin/yogurt-gui || FOUND_OK=0
+grep -q 'KEY_F5' packaging/yogurt/usr/local/bin/yogurt-gui || FOUND_OK=0
+grep -q 'KEY_f' packaging/yogurt/usr/local/bin/yogurt-gui || FOUND_OK=0
+grep -q 'Runit services' packaging/clover-magic/usr/local/bin/clover-init || FOUND_OK=0
+grep -q '/etc/service' packaging/clover-magic/usr/local/bin/clover-init || FOUND_OK=0
+grep -q 'sv.*status' packaging/clover-magic/usr/local/bin/clover-services || FOUND_OK=0
+if CLOVER_LANG=en bash packaging/clover-magic/usr/local/bin/clover-terminal status >"$TMP/fnd_term" 2>&1 \
+    && grep -q 'Selected terminal' "$TMP/fnd_term" \
+    && CLOVER_LANG=en bash packaging/clover-magic/usr/local/bin/clover-terminal --dry-run launch "Test" "/tmp/runner.sh" >"$TMP/fnd_launch" 2>&1 \
+    && grep -q 'bash /tmp/runner.sh' "$TMP/fnd_launch" \
+    && CLOVER_LANG=en bash packaging/clover-magic/usr/local/bin/clover-apparmor status >"$TMP/fnd_aa" 2>&1 \
+    && grep -q 'Kernel support' "$TMP/fnd_aa" \
+    && CLOVER_LANG=en bash packaging/clover-magic/usr/local/bin/clover-apparmor --dry-run harden >"$TMP/fnd_aah" 2>&1 \
+    && grep -q 'aa-enforce' "$TMP/fnd_aah" \
+    && CLOVER_LANG=en bash packaging/clover-magic/usr/local/bin/clover-firewall --dry-run harden >"$TMP/fnd_fw" 2>&1 \
+    && grep -q 'ufw default deny routed' "$TMP/fnd_fw" \
+    && grep -q 'sysctl -p' "$TMP/fnd_fw" \
+    && CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/clover-enterprise-gui --dry-run >"$TMP/fnd_guid" 2>&1 \
+    && grep -q 'clover-enterprise apply server' "$TMP/fnd_guid" \
+    && CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/clover-enterprise-gui --text >"$TMP/fnd_guit" 2>&1 \
+    && grep -q 'Clover Enterprise' "$TMP/fnd_guit" \
+    && CLOVER_LANG=en bash packaging/clover-magic/usr/local/bin/clover-init set runit --dry-run >"$TMP/fnd_runit" 2>&1 \
+    && grep -q 'mkdir -p /etc/service' "$TMP/fnd_runit" \
+    && CLOVER_LANG=en bash packaging/clover-magic/usr/local/bin/clover-init set sysvinit --dry-run >"$TMP/fnd_sysv" 2>&1 \
+    && grep -q 'runit-init' "$TMP/fnd_sysv"; then
+    :
 else
-    fail "VERSION missing or not in the 26.12.28 / 26.12.29 numeric plan"
+    FOUND_OK=0
+fi
+if [ "$FOUND_OK" -eq 1 ]; then
+    ok "Foundation: AppArmor default + hardening, hardened UFW in Sucuri, terminal chooser used by Sucuri/apps, richer runit support, Enterprise GUI GTK3 + Clover-UI, Yogurt refresh/shortcuts, polkitd enabled and 27.01 roadmap"
+else
+    fail "Foundation hardening, terminal, runit, Enterprise GUI, Yogurt or polkitd checks incomplete"
+fi
+
+# --- Clover Sound and Clover Themes (GTK 3, no BigLinux components, no systemd) ---
+ST_OK=1
+for f in packaging/clover-sound/DEBIAN/control \
+         packaging/clover-sound/usr/local/bin/clover-sound \
+         packaging/clover-sound/usr/share/applications/clover-sound.desktop \
+         packaging/clover-sound/usr/share/icons/hicolor/scalable/apps/clover-sound.svg \
+         packaging/clover-themes/DEBIAN/control \
+         packaging/clover-themes/usr/local/bin/clover-themes \
+         packaging/clover-themes/usr/share/applications/clover-themes.desktop \
+         packaging/clover-themes/usr/share/icons/hicolor/scalable/apps/clover-themes.svg; do
+    [ -s "$f" ] || ST_OK=0
+done
+for f in packaging/clover-sound/usr/local/bin/clover-sound packaging/clover-themes/usr/local/bin/clover-themes; do
+    [ -x "$f" ] || ST_OK=0
+done
+grep -q '^Version: 26.12.30$' packaging/clover-sound/DEBIAN/control || ST_OK=0
+grep -q '^Version: 26.12.30$' packaging/clover-themes/DEBIAN/control || ST_OK=0
+grep -q 'clover-ui' packaging/clover-sound/DEBIAN/control || ST_OK=0
+grep -q 'pipewire' packaging/clover-sound/DEBIAN/control || ST_OK=0
+grep -q 'clover-ui' packaging/clover-themes/DEBIAN/control || ST_OK=0
+grep -q 'clover-magic' packaging/clover-themes/DEBIAN/control || ST_OK=0
+for pkg in clover-desktop clover-trinity clover-openbox; do
+    grep -q 'clover-sound' "packaging/$pkg/DEBIAN/control" || ST_OK=0
+    grep -q 'clover-themes' "packaging/$pkg/DEBIAN/control" || ST_OK=0
+done
+grep -q 'clover-sound_' scripts/02-chroot-setup.sh || ST_OK=0
+grep -q 'clover-themes_' scripts/02-chroot-setup.sh || ST_OK=0
+grep -q 'clover-sound' scripts/build-repo.sh || ST_OK=0
+grep -q 'clover-themes' scripts/build-repo.sh || ST_OK=0
+grep -q 'clover-sound' packaging/clover-magic/usr/local/bin/central-clover || ST_OK=0
+grep -q 'clover-themes' packaging/clover-magic/usr/local/bin/central-clover || ST_OK=0
+grep -q '"clover-sound":' packaging/clover-magic/usr/local/bin/clover_i18n.py || ST_OK=0
+grep -q '"clover-themes":' packaging/clover-magic/usr/local/bin/clover_i18n.py || ST_OK=0
+grep -q 'pipewire -c filter-chain.conf' packaging/clover-base-config/usr/lib/clover/clover-audio-session || ST_OK=0
+grep -q '60-clover-sound-eq.conf' packaging/clover-base-config/usr/lib/clover/clover-audio-session || ST_OK=0
+if grep -qE 'big-theme-apps|big-theme-plasma|bigcontrolcenter|/usr/share/biglinux|biglinux-microphone' packaging/clover-sound/usr/local/bin/clover-sound packaging/clover-themes/usr/local/bin/clover-themes \
+    || grep -qE 'systemctl[[:space:]]+(enable|start|stop|restart|disable|status|mask)' packaging/clover-sound/usr/local/bin/clover-sound packaging/clover-themes/usr/local/bin/clover-themes; then
+    ST_OK=0
+fi
+export CLOVER_LANG=en
+export CLOVER_WALLPAPER_DIRS="$REPO_ROOT/packaging/clover-base-config/usr/share/backgrounds/clover"
+if XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clover-sound --version >"$TMP/st_ver" 2>&1 \
+    && grep -q 'Clover Sound 26.12.30' "$TMP/st_ver" \
+    && XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clover-sound --text >"$TMP/st_txt" 2>&1 \
+    && grep -q 'Clover Sound' "$TMP/st_txt" \
+    && grep -q 'Equalizer presets' "$TMP/st_txt" \
+    && python3 packaging/clover-sound/usr/local/bin/clover-sound eq list >"$TMP/st_eqlist" 2>&1 \
+    && grep -q 'Bass boost' "$TMP/st_eqlist" \
+    && python3 packaging/clover-sound/usr/local/bin/clover-sound mode list >"$TMP/st_modelist" 2>&1 \
+    && grep -q 'Music and films' "$TMP/st_modelist" \
+    && python3 packaging/clover-sound/usr/local/bin/clover-sound eq-config bass >"$TMP/st_eqcfg" 2>&1 \
+    && grep -q 'bq_lowshelf' "$TMP/st_eqcfg" \
+    && grep -q 'clover_sound_eq' "$TMP/st_eqcfg" \
+    && grep -q 'Gain\" = 5.5' "$TMP/st_eqcfg" \
+    && XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clover-sound --dry-run set-volume default 50 >"$TMP/st_dry_vol" 2>&1 \
+    && grep -qE 'set-volume|amixer -q sset' "$TMP/st_dry_vol" \
+    && XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clover-sound --dry-run mode apply music >"$TMP/st_dry_mode" 2>&1 \
+    && grep -qE 'set-volume|amixer -q sset' "$TMP/st_dry_mode" \
+    && grep -q '60-clover-sound-eq.conf' "$TMP/st_dry_mode" \
+    && XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clover-sound --dry-run eq apply bass >"$TMP/st_dry_eq" 2>&1 \
+    && grep -q '60-clover-sound-eq.conf' "$TMP/st_dry_eq" \
+    && [ ! -f "$TMP/stcfg/pipewire/filter-chain.conf.d/60-clover-sound-eq.conf" ] \
+    && XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clover-sound --dry-run restart-audio >"$TMP/st_dry_rst" 2>&1 \
+    && grep -q 'pkill' "$TMP/st_dry_rst" \
+    && python3 packaging/clover-sound/usr/local/bin/clover-sound doctor >"$TMP/st_doc" 2>&1 \
+    && grep -q 'No systemd dependency' "$TMP/st_doc" \
+    && XDG_CONFIG_HOME="$TMP/stcfg2" python3 packaging/clover-sound/usr/local/bin/clover-sound eq apply bass >"$TMP/st_eqapply" 2>&1 \
+    && grep -q 'bq_peaking' "$TMP/stcfg2/pipewire/filter-chain.conf.d/60-clover-sound-eq.conf" \
+    && XDG_CONFIG_HOME="$TMP/stcfg2" python3 packaging/clover-sound/usr/local/bin/clover-sound eq off >"$TMP/st_eqoff" 2>&1 \
+    && [ ! -f "$TMP/stcfg2/pipewire/filter-chain.conf.d/60-clover-sound-eq.conf" ] \
+    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/clover-themes/usr/local/bin/clover-themes --version >"$TMP/th_ver" 2>&1 \
+    && grep -q 'Clover Themes 26.12.30' "$TMP/th_ver" \
+    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/clover-themes/usr/local/bin/clover-themes --text >"$TMP/th_txt" 2>&1 \
+    && grep -q 'Clover Themes' "$TMP/th_txt" \
+    && grep -q 'Clover Light' "$TMP/th_txt" \
+    && grep -q 'Desktop layouts' "$TMP/th_txt" \
+    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/clover-themes/usr/local/bin/clover-themes list-themes >"$TMP/th_themes" 2>&1 \
+    && grep -q 'Clover Dark' "$TMP/th_themes" \
+    && grep -q 'Breeze Dark' "$TMP/th_themes" \
+    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/clover-themes/usr/local/bin/clover-themes list-layouts >"$TMP/th_layouts" 2>&1 \
+    && grep -q 'Modern' "$TMP/th_layouts" \
+    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/clover-themes/usr/local/bin/clover-themes --dry-run apply-theme dark >"$TMP/th_dry_theme" 2>&1 \
+    && grep -qE 'clover-look.*dark' "$TMP/th_dry_theme" \
+    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/clover-themes/usr/local/bin/clover-themes --dry-run apply-layout modern >"$TMP/th_dry_layout" 2>&1 \
+    && grep -q 'org.kde.plasmashell' "$TMP/th_dry_layout" \
+    && grep -q 'PanelSize=42' "$TMP/th_dry_layout" \
+    && grep -q 'clover-bliss' "$TMP/th_dry_layout" \
+    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/clover-themes/usr/local/bin/clover-themes --dry-run wallpaper set clover-bliss >"$TMP/th_dry_wall" 2>&1 \
+    && grep -q 'clover-bliss' "$TMP/th_dry_wall" \
+    && grep -q 'kdesktoprc' "$TMP/th_dry_wall"; then
+    :
+else
+    ST_OK=0
+fi
+unset CLOVER_WALLPAPER_DIRS CLOVER_LANG
+if [ "$ST_OK" -eq 1 ]; then
+    ok "Clover Sound and Clover Themes: native GTK 3 + Clover-UI packages, PipeWire equalizer config and SysVinit audio start, Plasma 6/TDE themes, layouts and wallpapers, no BigLinux components, no systemd"
+else
+    fail "Clover Sound or Clover Themes files, integration, text/dry-run or no-systemd checks failed"
+fi
+
+# --- Version and branding ---
+if grep -q '^CLOVER_VERSION="26.12.30"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
+    && grep -q '^CLOVER_NEXT_VERSION="27.01.0"$' VERSION \
+    && ! grep -qE 'CODENAME|RELEASE_NAME' VERSION \
+    && [ -s docs/roadmap-27.01.md ] && [ ! -e docs/roadmap-27.04.md ] \
+    && grep -q '27.06.0' docs/roadmap-27.01.md \
+    && grep -q 'novos recursos e apps' docs/roadmap-27.01.md \
+    && grep -q 'add-ons' docs/roadmap-27.01.md; then
+    ok "VERSION: 26.12.30 current (active, adaptable 26.12 series with fixes, new features/apps, security and add-ons), 27.01.0 next regular series and 27.06.0 next LTS, numeric date scheme without codename"
+else
+    fail "VERSION missing or not in the 26.12.30 / 27.01.0 / 27.06.0 numeric plan"
 fi
 grep -q 'Clover GNU/Linux 26.12$' packaging/clover-base-config/etc/motd \
     && grep -q '▄▄▄▄▄' packaging/clover-base-config/etc/motd \
@@ -3191,7 +3472,7 @@ if python3 packaging/clover-power/usr/local/bin/clover-thermal --dry-run apply >
     && python3 packaging/clover-power/usr/local/bin/clover-thermal --text >"$TMP/thermaltxt" 2>&1 \
     && grep -q 'Clover Thermal' "$TMP/thermaltxt" \
     && python3 packaging/clover-power/usr/local/bin/clover-power --version >"$TMP/pwrver" 2>&1 \
-    && grep -q '26.12.28' "$TMP/pwrver" \
+    && grep -q '26.12.30' "$TMP/pwrver" \
     && python3 packaging/clover-power/usr/local/bin/clover-power --dry-run set balanced >"$TMP/pwrdry" 2>&1 \
     && grep -q '^powerprofilesctl set balanced$' "$TMP/pwrdry" \
     && python3 packaging/clover-power/usr/local/bin/clover-power --text >"$TMP/pwrtxt" 2>&1 \
@@ -3475,7 +3756,7 @@ PYDATE
         fail "repository: Release Date is in the future (APT would say 'not valid yet')"
     fi
     if [ -s "$RPACK" ]; then
-        for need in clover-ui clover-base-config clover-magic clover-calamares clover-desktop clover-desktop-release clover-summit-release clover-server-release clover-trinity-release clover-summit-trinity-release clover-openbox-release clover-summit-openbox-release clover-dotfiles clover-trinity clover-openbox clover-edition clover-server clover-devel clover-design clover-extras clover-gaming clover-multimedia clover-vscode clover-vscodium clover-rescue clover-archive-keyring clover-repo clover-apt-guard clover-conky clover-snapshot clover-liquorix; do
+        for need in clover-ui clover-base-config clover-magic clover-calamares clover-desktop clover-desktop-release clover-summit-release clover-server-release clover-trinity-release clover-summit-trinity-release clover-openbox-release clover-summit-openbox-release clover-dotfiles clover-trinity clover-openbox clover-edition clover-server clover-devel clover-design clover-extras clover-gaming clover-multimedia clover-vscode clover-vscodium clover-rescue clover-archive-keyring clover-repo clover-apt-guard clover-conky clover-snapshot clover-liquorix clover-sound clover-themes; do
             grep -qx "Package: $need" "$RPACK" && ok "repository has $need" || fail "repository without $need"
         done
         if grep -qE '^Version: .*\+clover[0-9]+' "$RPACK"; then

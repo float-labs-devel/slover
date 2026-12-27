@@ -11,6 +11,7 @@ fixed=Noto Sans Mono,10,-1,5,50,0,0,0,0,0
 XftAntialias=true
 XftHintStyle=hintslight
 XftSubPixel=rgb
+forceFontDPI=96
 widgetStyle=Plastik
 SingleClick=false
 AutoSelectDelay=-1

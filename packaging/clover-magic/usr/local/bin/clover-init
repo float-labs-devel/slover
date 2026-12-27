@@ -99,6 +99,15 @@ show_status() {
         echo "  $(t 'Init binary:       missing (run: clover-init set sysvinit)' 'Binario do init:   ausente (rode: clover-init set sysvinit)')"
     fi
     echo "  $(t 'Init freedom:     sysvinit, runit (systemd is not installed)' 'Liberdade de init: sysvinit, runit (o systemd nao esta instalado)')"
+    if [ -d /etc/service ]; then
+        _runit_count="$(find /etc/service -mindepth 1 -maxdepth 1 2>/dev/null | wc -l | tr -d ' ')"
+        echo "  $(t 'Runit services:    /etc/service (' "$_runit_count" ' entries, managed with sv)' 'Servicos runit:    /etc/service (' "$_runit_count" ' entradas, gerenciadas com sv)')"
+    else
+        echo "  $(t 'Runit services:    /etc/service not created yet (clover-init set runit creates it)' 'Servicos runit:    /etc/service ainda nao criado (clover-init set runit cria)')"
+    fi
+    if [ "$_sel" = runit ] && [ ! -x /sbin/init ]; then
+        echo "  $(t 'Note:              runit-init replaces sysvinit-core; run clover-init set sysvinit to restore SysVinit' 'Nota:             runit-init substitui sysvinit-core; rode clover-init set sysvinit para restaurar o SysVinit')"
+    fi
 }
 
 show_list() {
@@ -139,6 +148,13 @@ case "$CMD" in
         PKG="$(init_package "$TARGET")"
         if [ "$DRY" -eq 1 ]; then
             echo "apt-get update && apt-get install -y $PKG"
+            if [ "$TARGET" = "runit" ]; then
+                echo "mkdir -p /etc/service"
+                echo "# runit-init conflicts with sysvinit-core; clover-init set sysvinit restores SysVinit"
+                echo "# runit supervision: sv status /etc/service/* (create links in /etc/service from /etc/sv or /etc/init.d)"
+            else
+                echo "$(t 'apt-get purge -y runit-init  # if installed (restores /sbin/init as SysVinit)' 'apt-get purge -y runit-init  # se instalado (restaura /sbin/init como SysVinit)')"
+            fi
             echo "write $CONF: INIT=$TARGET"
             if [ "$TARGET" = "sysvinit" ]; then
                 echo "$(t "write $GRUB_CFG: no init= parameter (SysVinit is the default)" "gravar $GRUB_CFG: sem parametro init= (o SysVinit e o padrao)")"
@@ -166,9 +182,19 @@ case "$CMD" in
             apt-get update && apt-get install -y --no-install-recommends "$PKG" || {
                 echo "$(t "ERROR: could not install $PKG." "ERRO: nao foi possivel instalar $PKG.")" >&2; exit 1; }
         fi
+        if [ "$TARGET" = "sysvinit" ] && pkg_state runit-init | grep -qx installed; then
+            # sysvinit-core conflicts with runit-init; install may have already removed it.
+            dpkg --purge runit-init >/dev/null 2>&1 || true
+        fi
         if [ ! -x "$BIN" ]; then
             echo "$(t "ERROR: $BIN is missing after installing $PKG." "ERRO: $BIN esta ausente depois de instalar $PKG.")" >&2
             exit 1
+        fi
+        if [ "$TARGET" = "runit" ]; then
+            mkdir -p /etc/service
+            if ! command -v sv >/dev/null 2>&1; then
+                apt-get install -y --no-install-recommends runit >/dev/null 2>&1 || true
+            fi
         fi
         mkdir -p /etc/default/grub.d
         printf '# Clover GNU/Linux - selected init (clover-init)\nINIT=%s\n' "$TARGET" > "$CONF"
@@ -193,7 +219,12 @@ EOF
             /usr/sbin/update-grub >/dev/null 2>&1 || true
         fi
         echo "$(t "Clover: $TARGET selected for the next boot" "Clover: $TARGET escolhido para o proximo boot")"
-        [ "$TARGET" = "sysvinit" ] || t '  (GRUB menu entry without the init= parameter always boots SysVinit)' '  (a entrada do GRUB sem o parametro init= sempre inicia o SysVinit)'
+        if [ "$TARGET" = "runit" ]; then
+            t '  (runit service directory: /etc/service; manage with: ls /etc/service && sudo sv status /etc/service/*)' '  (diretorio de servicos runit: /etc/service; gerencie com: ls /etc/service && sudo sv status /etc/service/*)'
+            t '  (runit-init replaces sysvinit-core; run clover-init set sysvinit to restore SysVinit)' '  (runit-init substitui sysvinit-core; rode clover-init set sysvinit para restaurar o SysVinit)'
+        else
+            t '  (GRUB menu entry without the init= parameter always boots SysVinit)' '  (a entrada do GRUB sem o parametro init= sempre inicia o SysVinit)'
+        fi
         ;;
     -h|--help)
         sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'

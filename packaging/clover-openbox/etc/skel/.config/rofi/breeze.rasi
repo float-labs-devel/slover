@@ -1,0 +1,62 @@
+* {
+    bg: #eff0f1;
+    bg-alt: #dce0e3;
+    fg: #232629;
+    accent: #3daee9;
+    muted: #7f8c8d;
+    urgent: #da4453;
+    font: "Noto Sans 10";
+}
+
+window {
+    width: 640px;
+    border: 2px;
+    border-color: @accent;
+    border-radius: 8px;
+    background-color: @bg;
+}
+
+mainbox {
+    padding: 12px;
+}
+
+inputbar {
+    background-color: #ffffff;
+    text-color: @fg;
+    padding: 8px;
+    border-radius: 6px;
+    children: [ prompt, entry ];
+}
+
+prompt {
+    text-color: @accent;
+    padding: 0 6px 0 0;
+}
+
+entry {
+    text-color: @fg;
+}
+
+listview {
+    lines: 8;
+    spacing: 4px;
+    scrollbar: false;
+}
+
+element {
+    padding: 6px;
+    border-radius: 4px;
+}
+
+element selected {
+    background-color: @accent;
+    text-color: #ffffff;
+}
+
+element-text {
+    text-color: inherit;
+}
+
+element-icon {
+    size: 1.2em;
+}

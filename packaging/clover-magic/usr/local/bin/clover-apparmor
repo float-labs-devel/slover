@@ -1,0 +1,183 @@
+#!/usr/bin/env bash
+# Clover GNU/Linux - clover-apparmor
+# ---------------------------------------------------------------------------
+# AppArmor status and hardening (SysVinit only, no systemd).
+#   status    show kernel support, service and profile state
+#   enable    install AppArmor packages if missing and enable the service
+#   harden    enable the service, enforce complain profiles and apply safe sysctl
+#   complain  set loaded profiles to complain mode (debugging)
+#   enforce   set loaded profiles to enforce mode
+# --dry-run shows the exact commands without changing anything.
+# ---------------------------------------------------------------------------
+set -u
+
+lang_is_pt() {
+    local cfg="${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/clover/language"
+    local lang="${CLOVER_LANG:-}" name value
+    [ -n "$lang" ] || lang="$(cat "$cfg" 2>/dev/null || true)"
+    if [ -z "$lang" ]; then
+        for name in LANGUAGE LC_ALL LC_MESSAGES LANG; do
+            value="${!name:-}"
+            [ -n "$value" ] || continue
+            value="${value%%:*}"
+            case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" in
+                c|posix|c.utf-8|c.utf8) continue ;;
+                *) lang="$value"; break ;;
+            esac
+        done
+    fi
+    case "$(printf '%s' "$lang" | tr '[:upper:]' '[:lower:]')" in
+        pt*) return 0 ;;
+    esac
+    return 1
+}
+t() { if lang_is_pt; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }
+
+DRY=0
+TEXT=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --dry-run) DRY=1; shift ;;
+        --text) TEXT=1; shift ;;
+        -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) break ;;
+    esac
+done
+CMD="${1:-status}"
+
+kernel_enabled() {
+    [ -r /sys/module/apparmor/parameters/enabled ] || return 1
+    grep -qi '^Y' /sys/module/apparmor/parameters/enabled 2>/dev/null
+}
+
+pkg_installed() {
+    command -v dpkg-query >/dev/null 2>&1 && dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok installed'
+}
+
+run_cmd() {
+    if [ "$DRY" -eq 1 ]; then
+        printf '%s\n' "$*"
+        return 0
+    fi
+    "$@"
+}
+
+install_packages() {
+    local missing=""
+    for p in apparmor apparmor-profiles apparmor-utils; do
+        pkg_installed "$p" || missing="$missing $p"
+    done
+    [ -n "$missing" ] || return 0
+    run_cmd apt-get update
+    # shellcheck disable=SC2086
+    run_cmd apt-get install -y --no-install-recommends $missing
+}
+
+enable_service() {
+    install_packages
+    if [ -x /etc/init.d/apparmor ] || [ "$DRY" -eq 1 ]; then
+        run_cmd update-rc.d apparmor defaults
+        if [ "$DRY" -eq 1 ] || ! /etc/init.d/apparmor status >/dev/null 2>&1; then
+            run_cmd /etc/init.d/apparmor start || true
+        else
+            run_cmd /etc/init.d/apparmor reload || true
+        fi
+    else
+        echo "$(t 'WARNING: /etc/init.d/apparmor not found (install the apparmor package).' 'AVISO: /etc/init.d/apparmor nao encontrado (instale o pacote apparmor).')" >&2
+    fi
+}
+
+show_status() {
+    local enabled="no" profiles="" enforcing="" complaining=""
+    kernel_enabled && enabled="yes"
+    if command -v aa-status >/dev/null 2>&1; then
+        profiles="$(aa-status --profiles 2>/dev/null || true)"
+        enforcing="$(aa-status --enforced 2>/dev/null || true)"
+        complaining="$(aa-status --complaining 2>/dev/null || true)"
+    fi
+    echo "$(t 'Clover AppArmor' 'Clover AppArmor')"
+    echo "  $(t 'Kernel support:   ' 'Suporte do kernel: ')$enabled"
+    if pkg_installed apparmor; then
+        echo "  $(t 'Package:          ' 'Pacote:            ')installed (apparmor)"
+    else
+        echo "  $(t 'Package:          ' 'Pacote:            ')not installed (apparmor)"
+    fi
+    if [ -x /etc/init.d/apparmor ]; then
+        if /etc/init.d/apparmor status >/dev/null 2>&1; then
+            echo "  $(t 'Service:          ' 'Servico:           ')running (SysVinit)"
+        else
+            echo "  $(t 'Service:          ' 'Servico:           ')installed / stopped"
+        fi
+    else
+        echo "  $(t 'Service:          ' 'Servico:           ')not installed"
+    fi
+    if command -v aa-status >/dev/null 2>&1; then
+        echo "  $(t 'Profiles loaded:  ' 'Perfis carregados: ')$profiles"
+        echo "  $(t 'Profiles enforce: ' 'Perfis enforce:    ')$enforcing"
+        echo "  $(t 'Profiles complain:' 'Perfis complain:   ')$complaining"
+    else
+        echo "  $(t 'Profiles loaded:  ' 'Perfis carregados: ')aa-status not installed"
+    fi
+    echo
+    if [ "$enabled" = yes ] && pkg_installed apparmor; then
+        echo "  $(t 'AppArmor is available. Run: sudo clover-apparmor harden' 'AppArmor disponivel. Rode: sudo clover-apparmor harden')"
+    else
+        echo "  $(t 'Run: sudo clover-apparmor harden' 'Rode: sudo clover-apparmor harden')"
+    fi
+    return 0
+}
+
+require_root_or_dry() {
+    if [ "$(id -u)" -ne 0 ] && [ "$DRY" -eq 0 ]; then
+        echo "$(t 'Root is required. Run with sudo or add --dry-run.' 'E preciso ser root. Rode com sudo ou use --dry-run.')" >&2
+        exit 1
+    fi
+}
+
+do_harden() {
+    require_root_or_dry
+    enable_service
+    if [ "$DRY" -eq 1 ]; then
+        echo "aa-enforce /etc/apparmor.d/*"
+        echo "write /etc/sysctl.d/99-clover-apparmor.conf: kernel.apparmor_restrict_unprivileged_userns = 1"
+        echo "sysctl -p /etc/sysctl.d/99-clover-apparmor.conf"
+        return 0
+    fi
+    if command -v aa-enforce >/dev/null 2>&1; then
+        # Enforce every loaded profile that is still in complain mode.
+        local names n
+        names="$(aa-status --complaining 2>/dev/null || true)"
+        for n in $names; do
+            aa-enforce "$n" >/dev/null 2>&1 || true
+        done
+        aa-enforce /etc/apparmor.d/* >/dev/null 2>&1 || true
+    fi
+    mkdir -p /etc/sysctl.d
+    printf '# Clover AppArmor hardening\nkernel.apparmor_restrict_unprivileged_userns = 1\n' \
+        > /etc/sysctl.d/99-clover-apparmor.conf
+    sysctl -p /etc/sysctl.d/99-clover-apparmor.conf >/dev/null 2>&1 || true
+    echo "$(t 'AppArmor enabled and hardened (complaining profiles set to enforce; unsafe unprivileged user namespaces restricted).' 'AppArmor habilitado e endurecido (perfis em complain passaram para enforce; namespaces de usuario sem privilegio restritos).')"
+}
+
+do_mode() {
+    local mode="$1"
+    require_root_or_dry
+    if [ "$DRY" -eq 1 ]; then
+        echo "aa-$mode /etc/apparmor.d/*"
+        return 0
+    fi
+    if ! command -v "aa-$mode" >/dev/null 2>&1; then
+        echo "$(t 'aa-utils is not installed. Run: sudo clover-apparmor harden' 'aa-utils nao esta instalado. Rode: sudo clover-apparmor harden')" >&2
+        return 1
+    fi
+    "aa-$mode" /etc/apparmor.d/* >/dev/null 2>&1 || true
+    echo "$(t "AppArmor profiles set to $mode." "Perfis do AppArmor definidos como $mode.")"
+}
+
+case "$CMD" in
+    status|list) show_status ;;
+    enable) require_root_or_dry; enable_service ;;
+    harden|hardening) do_harden ;;
+    complain|enforce) do_mode "$CMD" ;;
+    *) echo "$(t "Unknown command: $CMD (use status, enable, harden, complain or enforce)" "Comando desconhecido: $CMD (use status, enable, harden, complain ou enforce)")" >&2; exit 2 ;;
+esac

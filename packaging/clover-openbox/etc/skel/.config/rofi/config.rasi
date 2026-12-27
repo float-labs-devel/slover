@@ -2,5 +2,5 @@ configuration {
     modi: "drun,run,window";
     show-icons: true;
     font: "Noto Sans 10";
-    theme: "~/.config/rofi/clover-breath.rasi";
+    theme: "~/.config/rofi/clover-light.rasi";
 }

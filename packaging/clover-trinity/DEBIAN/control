@@ -1,9 +1,9 @@
 Package: clover-trinity
-Version: 26.12.28
+Version: 26.12.30
 Architecture: all
 Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
-Depends: clover-base-config, clover-dotfiles, clover-conky, tdebase-trinity, tdeutils-trinity, tdegraphics-trinity, tdemultimedia-trinity, tdeartwork-trinity, tde-i18n-ptbr-trinity, tdm-trinity, network-manager-gnome, blueman, pavucontrol, brightnessctl, breeze-icon-theme, breeze-cursor-theme, gtk2-engines-murrine, gtk2-engines-pixbuf, xdg-desktop-portal-gtk, xarchiver, picom, conky-all
+Depends: clover-base-config, clover-ui, clover-magic, clover-sound, clover-themes, clover-dotfiles, clover-conky, tdebase-trinity, tdeutils-trinity, tdegraphics-trinity, tdemultimedia-trinity, tdeartwork-trinity, tde-i18n-ptbr-trinity, tdm-trinity, network-manager-gnome, blueman, pavucontrol, brightnessctl, breeze-icon-theme, breeze-cursor-theme, gtk2-engines-murrine, gtk2-engines-pixbuf, xdg-desktop-portal-gtk, xarchiver, picom, conky-all
 Section: metapackages
 Priority: optional
 Description: Clover Lite Trinity desktop layout and dotfiles

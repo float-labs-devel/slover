@@ -195,7 +195,7 @@ if [ "$DRY" -eq 1 ]; then
     echo "if ! dpkg-query -W -f='\${Status}' $REL_PKG 2>/dev/null | grep -q 'install ok installed'; then apt-get install -y --no-install-recommends $REL_PKG; fi"
     echo "if [ -x /etc/init.d/elogind ]; then update-rc.d elogind defaults >/dev/null 2>&1 || true; fi"
     echo "if [ -x /etc/init.d/dbus ]; then update-rc.d dbus defaults >/dev/null 2>&1 || true; fi"
-    echo 'for s in clover-shutdown clover-thermal power-profiles-daemon; do if [ -x "/etc/init.d/$s" ]; then update-rc.d "$s" defaults >/dev/null 2>&1 || true; fi; done'
+    echo 'for s in clover-shutdown clover-thermal power-profiles-daemon polkitd apparmor; do if [ -x "/etc/init.d/$s" ]; then update-rc.d "$s" defaults >/dev/null 2>&1 || true; fi; done'
     echo "if [ -S /run/dbus/system_bus_socket ] && [ -x /etc/init.d/power-profiles-daemon ]; then /etc/init.d/power-profiles-daemon restart >/dev/null 2>&1 || true; fi"
     echo "if [ -x /usr/local/bin/clover-thermal ]; then /usr/local/bin/clover-thermal apply --quiet >/dev/null 2>&1 || true; fi"
     echo "if dpkg-query -W -f='\${Status}' clover-desktop 2>/dev/null | grep -q 'install ok installed'; then apt-get install -y --no-install-recommends clover-power; fi"
@@ -315,7 +315,7 @@ if [ "$IS_LITE" = 1 ]; then
     fi
 fi
 
-for s in elogind dbus clover-shutdown clover-thermal power-profiles-daemon; do
+for s in elogind dbus polkitd apparmor clover-shutdown clover-thermal power-profiles-daemon; do
     if [ -x "/etc/init.d/$s" ]; then
         update-rc.d "$s" defaults >/dev/null 2>&1 || true
     fi

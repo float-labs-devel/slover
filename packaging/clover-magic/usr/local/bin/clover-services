@@ -39,7 +39,7 @@ def t(en, pt):
     return pt if get_language() == "pt-BR" else en
 
 APP_NAME = "Serviceman"
-APP_VERSION = "26.12.28"
+APP_VERSION = "26.12.30"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 INIT_D = Path("/etc/init.d")
 
@@ -95,7 +95,26 @@ def current_init():
         return "unknown"
 
 
+def runit_service_names():
+    service_dir = Path("/etc/service")
+    if not service_dir.is_dir():
+        return []
+    return sorted(p.name for p in service_dir.iterdir() if p.name and not p.name.startswith("."))
+
+
+def is_runit():
+    comm = current_init()
+    return comm in ("runit", "runit-init")
+
+
 def service_status(name):
+    if is_runit() and (Path("/etc/service") / name).exists() and subprocess.run(["sh", "-c", "command -v sv"], capture_output=True).returncode == 0:
+        try:
+            res = subprocess.run(["sv", "status", f"/etc/service/{name}"], capture_output=True, text=True, timeout=4)
+            text = ((res.stdout or "") + (res.stderr or "")).strip()
+            return text.startswith("run:"), text or "runit service"
+        except Exception as exc:
+            return False, str(exc)
     script = INIT_D / name
     if not script.is_file():
         return False, "missing"
@@ -191,6 +210,11 @@ def print_text():
     print(f"{APP_NAME} {APP_VERSION} - /etc/init.d services")
     print(f"init: PID 1 = {current_init()}")
     print(tr("SysVinit services: scripts in /etc/init.d (runit also uses /etc/init.d on Devuan)."))
+    runit = runit_service_names()
+    if runit:
+        print(tr("Runit services (/etc/service, managed with sv): ") + ", ".join(runit))
+        if is_runit():
+            print(tr("PID 1 is runit: service status reads sv for /etc/service entries and /etc/init.d otherwise."))
     services = list_services()
     enabled_count = sum(1 for _name, enabled in services if enabled)
     print(t(f"{len(services)} services, {enabled_count} enabled at boot",

@@ -138,6 +138,8 @@ if [ "$CLOVER_DESKTOP" = "1" ]; then
     LOCAL_PKGS="$LOCAL_PKGS clover-magic yogurt clover-conky clover-snapshot clover-power"
     LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-ui_*.deb /tmp/clover-apt-guard_*.deb"
     LOCAL_PKGS="$LOCAL_PKGS clover-ui clover-apt-guard"
+    LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-sound_*.deb /tmp/clover-themes_*.deb"
+    LOCAL_PKGS="$LOCAL_PKGS clover-sound clover-themes"
     case "${CLOVER_DESKTOP_ENV:-kde}" in
         trinity)
             LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-dotfiles_*.deb /tmp/clover-trinity_*.deb"
@@ -334,6 +336,8 @@ if [ "$CLOVER_DESKTOP" = "1" ]; then
     in_chroot update-rc.d cups defaults || true
     in_chroot update-rc.d elogind defaults || true
     in_chroot update-rc.d dbus defaults || true
+    [ -x "$CHROOT_DIR/etc/init.d/polkitd" ] && in_chroot update-rc.d polkitd defaults || true
+    [ -x "$CHROOT_DIR/etc/init.d/apparmor" ] && in_chroot update-rc.d apparmor defaults || true
     [ -x "$CHROOT_DIR/etc/init.d/chrony" ] && in_chroot update-rc.d chrony defaults || true
 else
     log "Habilitando serviços do servidor com update-rc.d (ssh, ufw, fail2ban, cron, live-config)..."
@@ -349,6 +353,8 @@ else
     in_chroot update-rc.d live-config defaults || true
     in_chroot update-rc.d elogind defaults || true
     in_chroot update-rc.d dbus defaults || true
+    [ -x "$CHROOT_DIR/etc/init.d/polkitd" ] && in_chroot update-rc.d polkitd defaults || true
+    [ -x "$CHROOT_DIR/etc/init.d/apparmor" ] && in_chroot update-rc.d apparmor defaults || true
     [ -x "$CHROOT_DIR/etc/init.d/chrony" ] && in_chroot update-rc.d chrony defaults || true
 fi
 # No sistema live, o network-manager cuida da rede; o ifupdown não é necessário.

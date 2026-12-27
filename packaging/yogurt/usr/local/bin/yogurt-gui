@@ -1540,8 +1540,13 @@ def run_gui(initial_search=None):
     stack_switcher.set_stack(stack)
     header.set_custom_title(stack_switcher)
 
+    header_refresh = Gtk.Button()
+    header_refresh.set_image(make_icon("view-refresh-symbolic", 16))
+    header_refresh.set_tooltip_text(ctext("Reload lists (F5 / Ctrl+R)", "Recarregar listas (F5 / Ctrl+R)"))
+    header_refresh.connect("clicked", lambda _b: refresh_local())
+    header.pack_start(header_refresh)
     header_update = Gtk.Button()
-    header_update.set_image(make_icon("view-refresh-symbolic", 16))
+    header_update.set_image(make_icon("system-software-update", 16))
     header_update.set_tooltip_text(ctext("Update package sources", "Atualizar fontes de pacotes"))
     header_update.connect("clicked", lambda _b: on_update())
     header.pack_start(header_update)
@@ -2068,6 +2073,42 @@ def run_gui(initial_search=None):
     source_summary.get_style_context().add_class("dim-label")
     status_bar.pack_end(source_summary, False, False, 0)
 
+    def refresh_local():
+        """Reload the visible lists without closing the window (F5 / Ctrl+R)."""
+        state["browse_loaded"] = False
+        state["browse_loading"] = False
+        state["installed_loaded"] = False
+        state["updates_loaded"] = False
+        clear_selection()
+        if search_entry.get_text().strip():
+            do_search()
+        else:
+            if state.get("page") == "explore":
+                state["base_rows"]["explore"] = []
+                do_browse()
+            do_installed()
+            if state.get("page") == "updates":
+                do_updates()
+        set_status(ctext("Lists reloaded.", "Listas recarregadas."))
+
+    def on_key(_widget, event):
+        ctrl = bool(event.state & Gdk.ModifierType.CONTROL_MASK)
+        keyval = Gdk.keyval_to_lower(event.keyval)
+        if ctrl and keyval == Gdk.KEY_f:
+            search_entry.grab_focus()
+            return True
+        if event.keyval == Gdk.KEY_F5 or (ctrl and keyval == Gdk.KEY_r):
+            refresh_local()
+            return True
+        if event.keyval == Gdk.KEY_Escape and search_entry.get_text():
+            on_clear()
+            return True
+        if ctrl and keyval == Gdk.KEY_q:
+            win.close()
+            return True
+        return False
+
+    win.connect("key-press-event", on_key)
     stack.connect("notify::visible-child", on_page_changed)
     win.connect("destroy", Gtk.main_quit)
     win.show_all()

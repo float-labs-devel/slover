@@ -192,6 +192,15 @@ chmod 700 "$RUNNER"
 
 # The runner deletes itself at the end, so a terminal that returns at once
 # (reusing an existing Konsole window) cannot remove the file too early.
+TERMINAL_HELPER="$(command -v clover-terminal 2>/dev/null || true)"
+if [ -z "$TERMINAL_HELPER" ] && [ -x "$(dirname "$0")/clover-terminal" ]; then
+    TERMINAL_HELPER="$(dirname "$0")/clover-terminal"
+fi
+if [ "$TEXT_MODE" -eq 0 ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && [ -n "$TERMINAL_HELPER" ]; then
+    if "$TERMINAL_HELPER" launch "$TITLE" "$RUNNER"; then
+        exit 0
+    fi
+fi
 if [ "$TEXT_MODE" -eq 0 ] && command -v konsole >/dev/null 2>&1; then
     konsole --title "Clover - $TITLE" --hold -e bash "$RUNNER" || {
         rm -f -- "$RUNNER"

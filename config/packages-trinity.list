@@ -147,11 +147,18 @@ apt-config-icons-large-hidpi
 # breeze-icon-theme: tema de ícones Breeze colorido, usado pelo GTK e pelo TDE.
 # Sem ele, os ícones do GTK (Central, Boas-vindas, Serviços) ficam em branco.
 breeze-icon-theme
+# breeze-gtk-theme: temas GTK 2/3/4 Breeze e Breeze Dark (opção Breeze no clover-look).
+breeze-gtk-theme
+# xsettingsd: XSETTINGS para apps GTK 3 (Sucuri, Yogurt e ferramentas) seguirem o tema ao vivo.
+xsettingsd
 # librsvg2-common: carregador SVG do gdk-pixbuf. Os ícones do Breeze são SVG;
 # sem ele o GTK mostra o placeholder genérico no lugar de cada ícone.
 librsvg2-common
-# Firewall (UFW) e tarefas agendadas (cron) no sistema.
+# Firewall (UFW), AppArmor e tarefas agendadas (cron) no sistema.
 ufw
+apparmor
+apparmor-profiles
+apparmor-utils
 cron
 # Bluetooth completo (notebooks modernos, MacBooks, fones e controles).
 bluez

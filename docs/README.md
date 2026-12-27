@@ -2,7 +2,8 @@
 
 - [Propósito e filosofia](proposito.md)
 - [Recursos](features.md)
-- [Versões (26.12.28, esquema AA.MM.x)](versoes.md)
+- [Versões (26.12.30, esquema AA.MM.x)](versoes.md)
+- [Plano 27.01, série 26.12 ativa e próximo LTS 27.06](roadmap-27.01.md)
 - [Equipe e créditos](creditos.md)
 - [Arquitetura e pacotes](arquitetura.md)
 - [Build da ISO e testes](build.md)
@@ -16,7 +17,7 @@ Comandos rápidos:
 
 ```bash
 central-clover                 # Sucuri (Python + GTK 3)
-clover-look breeze|breeze-dark|clover|raspberry|pop|clover-dark|raspberry-dark|pop-dark
+clover-look light|dark|breeze|breeze-dark
 clover-init status|list|set sysvinit|runit
 clover-wallpaper-sync          # papel de parede do Plasma no SDDM
 clover-migrate --check         # versão atual e estado do repositório

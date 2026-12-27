@@ -14,7 +14,7 @@
  - Recovery:              clover-rescue
  - Services:              clover-services
  - Init freedom:          clover-init status | list | set sysvinit|runit
- - Themes:                clover-look clover|raspberry|pop (+ -dark)
+ - Themes:                clover-look light|dark|breeze|breeze-dark
  - Wallpaper to SDDM:     clover-wallpaper-sync
  - Update without reinstall: clover-migrate
  - Work and documents:    Sucuri > Software

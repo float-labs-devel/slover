@@ -14,7 +14,9 @@
 /etc/skel/Desktop/clover-install.desktop
 /etc/skel/Desktop/clover-store.desktop
 /etc/skel/.config/gtk-3.0/settings.ini
+/etc/skel/.config/gtk-4.0/settings.ini
 /etc/skel/.config/gtk-2.0/gtkrc
+/etc/skel/.gtkrc-2.0
 /usr/lib/firefox-esr/distribution/policies.json
 /etc/issue
 /etc/issue.net
@@ -32,3 +34,4 @@
 /etc/fonts/conf.d/99-clover-hinting.conf
 /etc/gtk-3.0/settings.ini
 /etc/gtk-4.0/settings.ini
+/etc/sysctl.d/99-clover-foundation.conf

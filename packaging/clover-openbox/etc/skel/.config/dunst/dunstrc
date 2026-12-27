@@ -12,20 +12,20 @@
     frame_color = "#35bfa4"
     separator_color = frame
     corner_radius = 6
-    background = "#292f34"
-    foreground = "#ececec"
+    background = "#ececec"
+    foreground = "#292f34"
     timeout = 6
     icon_position = left
     max_icon_size = 48
 
 [urgency_low]
-    background = "#292f34"
-    foreground = "#b8ccd6"
+    background = "#ececec"
+    foreground = "#6b7a85"
     timeout = 4
 
 [urgency_normal]
-    background = "#292f34"
-    foreground = "#ececec"
+    background = "#ececec"
+    foreground = "#292f34"
     timeout = 6
 
 [urgency_critical]

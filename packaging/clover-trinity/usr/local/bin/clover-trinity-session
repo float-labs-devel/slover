@@ -27,6 +27,17 @@ if [ -w "$HOME" ]; then
     done
 fi
 
+# XSETTINGS: keeps GTK 3 apps (Sucuri, Yogurt and other tools) in the same
+# light/dark theme as Trinity.
+if command -v xsettingsd >/dev/null 2>&1; then
+    if [ -f /usr/lib/clover/clover_theme.py ] && command -v python3 >/dev/null 2>&1; then
+        python3 /usr/lib/clover/clover_theme.py sync-xsettings --home "$HOME" >/dev/null 2>&1 || true
+    fi
+    if [ -s "$HOME/.config/xsettingsd/xsettingsd.conf" ] && ! pgrep -u "$(id -u)" -x xsettingsd >/dev/null 2>&1; then
+        xsettingsd -c "$HOME/.config/xsettingsd/xsettingsd.conf" >/dev/null 2>&1 &
+    fi
+fi
+
 if command -v tdebuildsycoca >/dev/null 2>&1; then
     tdebuildsycoca >/dev/null 2>&1 || true
 fi

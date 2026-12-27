@@ -31,7 +31,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = "Clover Server"
-APP_VERSION = "26.12.28"
+APP_VERSION = "26.12.30"
 EDITION_FILE = Path("/etc/clover/edition")
 SSH_DROPIN = Path("/etc/ssh/sshd_config.d/99-clover-server.conf")
 SYSCTL_DROPIN = Path("/etc/sysctl.d/99-clover-server-hardening.conf")
@@ -299,6 +299,13 @@ def cmd_ssh(args):
     return 2
 
 
+def apparmor_active():
+    try:
+        return Path("/sys/module/apparmor/parameters/enabled").read_text(encoding="utf-8").strip().lower().startswith("y")
+    except OSError:
+        return False
+
+
 def cmd_firewall(args):
     if not shutil.which("ufw") and not DRY:
         print("ufw is not installed. Install it with: apt-get install ufw", file=sys.stderr)
@@ -309,7 +316,9 @@ def cmd_firewall(args):
     need_root()
     if action == "enable":
         run(["ufw", "default", "deny", "incoming"], check=True)
+        run(["ufw", "default", "deny", "routed"], check=True)
         run(["ufw", "default", "allow", "outgoing"], check=True)
+        run(["ufw", "logging", "low"])
         run(["ufw", "allow", "22/tcp"])
         return run(["ufw", "--force", "enable"], check=True)
     if action == "disable":
@@ -457,6 +466,7 @@ def cmd_enterprise(args):
             res = subprocess.run(["ufw", "status"], capture_output=True, text=True)
             fw_active = "Status: active" in (res.stdout or "")
         add(fw_active, "UFW firewall active")
+        add(apparmor_active(), "AppArmor enabled")
         add(Path("/etc/apt/apt.conf.d/20auto-upgrades").is_file(), "unattended-upgrades enabled")
         add(Path("/etc/sysctl.d/99-clover-server-hardening.conf").is_file(), "kernel/network hardening sysctl applied")
         add(Path("/usr/sbin/fail2ban-server").exists() or shutil.which("fail2ban-client") is not None, "fail2ban installed")
@@ -506,11 +516,20 @@ def cmd_enterprise(args):
         else:
             print("$ write " + str(auto))
         run(["/etc/init.d/ssh", "reload"])
+        if Path("/etc/init.d/apparmor").is_file():
+            run(["update-rc.d", "apparmor", "defaults"])
+            run(["/etc/init.d/apparmor", "reload"])
+        if Path("/usr/local/bin/clover-apparmor").is_file():
+            run(["/usr/local/bin/clover-apparmor", "harden"])
         if shutil.which("ufw"):
             run(["ufw", "default", "deny", "incoming"])
+            run(["ufw", "default", "deny", "routed"])
             run(["ufw", "default", "allow", "outgoing"])
+            run(["ufw", "logging", "low"])
             run(["ufw", "allow", "22/tcp"])
             run(["ufw", "--force", "enable"])
+        if Path("/usr/local/bin/clover-firewall").is_file():
+            run(["/usr/local/bin/clover-firewall", "harden"])
         print("Hardening applied. Test a new SSH login before closing this session.")
         return 0
     print("Usage: clover-server enterprise check|harden", file=sys.stderr)

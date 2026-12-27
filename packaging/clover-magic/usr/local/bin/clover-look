@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 # Clover GNU/Linux - clover-look
 # ---------------------------------------------------------------------------
-# Applies the Clover Breath look in one step, live (no logout, no restart):
-# colour scheme, icon theme, window decoration, Plasma style and GTK 2/3 theme.
-# Clover Breath is based on Manjaro Breath, adapted with Clover green accents,
-# Clover logo and KDE Discover instead of Pamac.
+# Applies a Clover look in one step, live (no logout, no restart) to every
+# Clover ecosystem: KDE Plasma, Trinity Desktop, OpenBox (Polybar/Rofi/Dunst),
+# GTK 2/3/4 apps (Sucuri, Yogurt and all Clover tools, via settings.ini and
+# XSETTINGS) and the TDM/LightDM login screens when run as root.
 #
-# Themes:
-#   breath | breath-dark          Clover Breath (light/dark, default)
-#   breeze | breeze-dark          Breeze GTK + Breeze/Breeze Dark (KDE vanilla)
-# Shortcuts: light = breath, dark = breath-dark.
-# The old Clover, Raspberry and Pop GTK themes were removed: Clover Breath
-# (Manjaro Breath based) and Breeze are the only looks.
+# Themes (user-facing names):
+#   light | breath        Clover Light (default, Clover Breath base)
+#   dark | breath-dark    Clover Dark (Clover Breath Dark base)
+#   breeze                Breeze (Light)
+#   breeze-dark           Breeze Dark
+# The old Clover, Raspberry and Pop GTK themes were removed: Clover Light,
+# Clover Dark and Breeze/Breeze Dark are the only looks.
 #
 # Usage:
 #   clover-look <theme>
@@ -75,21 +76,21 @@ GTK2RC="$TARGET_HOME/.config/gtk-2.0/gtkrc"
 
 if [ -z "$MODE" ] || [ "$MODE" = "help" ]; then
     if lang_is_pt; then
-        echo "clover-look - visual do Clover GNU/Linux (Clover Breath, icones Breeze e GTK), ao vivo"
+        echo "clover-look - visual do Clover GNU/Linux (Clover Light/Dark e Breeze), ao vivo"
         echo
         echo "Uso: clover-look <tema> [--dry-run] [--text]"
-        echo "  breath                  Clover Breath claro (padrao; baseado no Manjaro Breath)"
-        echo "  breath-dark             Clover Breath escuro (baseado no Manjaro Breath)"
-        echo "  breeze | breeze-dark    Breeze GTK + icones Breeze (KDE original)"
-        echo "  light | dark            atalhos para breath / breath-dark"
+        echo "  light | breath          Clover Light (padrao; base Clover Breath)"
+        echo "  dark | breath-dark      Clover Dark (base Clover Breath Dark)"
+        echo "  breeze | breeze-dark    Breeze Light / Breeze Dark"
+        echo "  Aplica em Plasma, Trinity, OpenBox, GTK 2/3/4 (Sucuri, Yogurt e ferramentas) e login (root)"
     else
-        echo "clover-look - Clover GNU/Linux look (Clover Breath KDE + Breeze icons + GTK), live"
+        echo "clover-look - Clover GNU/Linux look (Clover Light/Dark and Breeze), live"
         echo
         echo "Usage: clover-look <theme> [--dry-run] [--text]"
-        echo "  breath                  Clover Breath light (default; based on Manjaro Breath)"
-        echo "  breath-dark             Clover Breath Dark (based on Manjaro Breath)"
-        echo "  breeze | breeze-dark    Breeze GTK + Breeze icons (KDE vanilla)"
-        echo "  light | dark            shortcuts for breath / breath-dark"
+        echo "  light | breath          Clover Light (default; Clover Breath base)"
+        echo "  dark | breath-dark      Clover Dark (Clover Breath Dark base)"
+        echo "  breeze | breeze-dark    Breeze Light / Breeze Dark"
+        echo "  Applies to Plasma, Trinity, OpenBox, GTK 2/3/4 (Sucuri, Yogurt and tools) and login (root)"
     fi
     exit 0
 fi
@@ -97,22 +98,22 @@ fi
 # SCHEME: KDE colour scheme | ICONS: icon theme | PLASMA: Plasma style
 # DECO_LIB/DECO_THEME: window decoration (Breeze by default) | GTK: GTK 2/3 theme
 case "$MODE" in
-    breath)
+            breath)
         SCHEME="CloverBreath"; ICONS="breeze"; PLASMA="CloverBreath"
         DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"
-        GTK="Breath"; DESC="Clover Breath (light)" ;;
+        GTK="Breath"; DESC="Clover Light" ; THEME_KEY="light" ;;
     breath-dark)
         SCHEME="CloverBreathDark"; ICONS="breeze-dark"; PLASMA="CloverBreathDark"
         DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"
-        GTK="Breath-Dark"; DESC="Clover Breath Dark" ;;
+        GTK="Breath-Dark"; DESC="Clover Dark" ; THEME_KEY="dark" ;;
     breeze)
         SCHEME="Breeze"; ICONS="breeze"; PLASMA="breeze"
         DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"
-        GTK="Breeze"; DESC="Breeze (light)" ;;
+        GTK="Breeze"; DESC="Breeze (light)" ; THEME_KEY="breeze" ;;
     breeze-dark)
         SCHEME="BreezeDark"; ICONS="breeze-dark"; PLASMA="breeze-dark"
         DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"
-        GTK="Breeze-Dark"; DESC="Breeze Dark" ;;
+        GTK="Breeze-Dark"; DESC="Breeze Dark" ; THEME_KEY="breeze-dark" ;;
 esac
 case "$MODE" in
     *-dark) PREFER_DARK="true";  GS_SCHEME="prefer-dark" ;;
@@ -165,6 +166,15 @@ notify() {
         org.kde.KGlobalSettings.notifyChange "$t" 0 >/dev/null 2>&1 || true
 }
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+THEME_ENGINE=""
+for cand in /usr/lib/clover/clover_theme.py "$SCRIPT_DIR/../../lib/clover/clover_theme.py"; do
+    if [ -f "$cand" ]; then
+        THEME_ENGINE="$cand"
+        break
+    fi
+done
+
 if [ "$TEXT" -eq 1 ]; then
     echo "Look: $MODE ($DESC) -> $SCHEME, icons $ICONS, Plasma $PLASMA, decoration $DECO_THEME, GTK $GTK"
     exit 0
@@ -185,6 +195,8 @@ if [ "$DRY_RUN" -eq 1 ]; then
     echo "gtk-4.0 settings.ini: gtk-theme-name=$GTK gtk-icon-theme-name=$ICONS gtk-application-prefer-dark-theme=$PREFER_DARK"
     echo "gsettings set org.gnome.desktop.interface gtk-theme $GTK"
     echo "gsettings set org.gnome.desktop.interface color-scheme $GS_SCHEME"
+    echo "clover_theme.py apply --home $TARGET_HOME --mode $THEME_KEY (GTK 2/3/4, xsettingsd, TDE, OpenBox, Polybar, Rofi, Dunst, Conky)"
+    echo "clover_theme.py apply-system --mode $THEME_KEY (TDM/LightDM greeter when root)"
     echo "notifyChange 0 (colours), 3 (settings), 4 (icons)"
     echo "mode=$MODE plasma=$PLASMA"
     echo "mode=$MODE scheme=$SCHEME icons=$ICONS gtk=$GTK"
@@ -257,8 +269,12 @@ os.replace(tmp, path)
 PY
 }
 
-if [ -z "$KW" ] && ! command -v python3 >/dev/null 2>&1; then
-    t "WARNING: kwriteconfig6/5 and python3 not found; install plasma-workspace." "AVISO: kwriteconfig6/5 e python3 nao encontrados; instale plasma-workspace." >&2
+if ! command -v python3 >/dev/null 2>&1; then
+    t "WARNING: python3 not found; install python3 (clover-magic)." "AVISO: python3 nao encontrado; instale python3 (clover-magic)." >&2
+    exit 1
+fi
+if [ -z "$THEME_ENGINE" ]; then
+    t "WARNING: clover_theme.py not found (reinstall clover-magic)." "AVISO: clover_theme.py nao encontrado (reinstale o clover-magic)." >&2
     exit 1
 fi
 
@@ -283,37 +299,12 @@ if [ -n "$PLASMA_THEME" ]; then
     run_user "$PLASMA_THEME" "$PLASMA" >/dev/null 2>&1 || true
 fi
 
-# 2) GTK 2/3/4 theme (used by GTK apps, by the Clover tools and by fastfetch).
-cat > "$GTK3RC" <<EOF
-[Settings]
-gtk-theme-name=$GTK
-gtk-icon-theme-name=$ICONS
-gtk-application-prefer-dark-theme=$PREFER_DARK
-gtk-font-name=Noto Sans 10
-gtk-xft-antialias=1
-gtk-xft-hinting=1
-gtk-xft-hintstyle=hintslight
-gtk-xft-rgba=rgb
-gtk-xft-dpi=98304
-EOF
-cat > "$GTK4RC" <<EOF
-[Settings]
-gtk-theme-name=$GTK
-gtk-icon-theme-name=$ICONS
-gtk-application-prefer-dark-theme=$PREFER_DARK
-gtk-font-name=Noto Sans 10
-gtk-xft-antialias=1
-gtk-xft-hinting=1
-gtk-xft-hintstyle=hintslight
-gtk-xft-rgba=rgb
-gtk-xft-dpi=98304
-EOF
-cat > "$GTK2RC" <<EOF
-# Clover GNU/Linux - GTK 2 theme written by clover-look
-gtk-theme-name = "$GTK"
-gtk-icon-theme-name = "$ICONS"
-gtk-font-name = "Noto Sans 10"
-EOF
+# 2) Every ecosystem: GTK 2/3/4 (Sucuri, Yogurt and all tools), XSETTINGS,
+# Trinity, OpenBox, Polybar, Rofi, Dunst and Clonky/Conky. Runs as the user.
+run_user python3 "$THEME_ENGINE" apply --home "$TARGET_HOME" --mode "$THEME_KEY" || true
+if [ "$(id -u)" -eq 0 ]; then
+    python3 "$THEME_ENGINE" apply-system --mode "$THEME_KEY" || true
+fi
 if [ -n "$GSETTINGS" ]; then
     run_user "$GSETTINGS" set org.gnome.desktop.interface gtk-theme "$GTK" >/dev/null 2>&1 || true
     run_user "$GSETTINGS" set org.gnome.desktop.interface color-scheme "$GS_SCHEME" >/dev/null 2>&1 || true
@@ -326,7 +317,7 @@ if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
     [ ! -f "$KDEDEFAULTS_PLASMARC" ] || chown "$TARGET_USER:$TARGET_GROUP" "$KDEDEFAULTS_PLASMARC" 2>/dev/null || true
 fi
 
-# 3) Tell KDE to refresh immediately.
+# 3) Live refresh for each running ecosystem.
 notify 0
 notify 3
 notify 4
@@ -334,4 +325,37 @@ notify 4
 if command -v kbuildsycoca6 >/dev/null 2>&1; then
     run_user kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
 fi
-echo "$(t "Clover: look applied live -> $DESC (scheme $SCHEME, icons $ICONS, decoration $DECO_THEME, GTK $GTK)." "Clover: visual aplicado na hora -> $DESC (esquema $SCHEME, icones $ICONS, decoracao $DECO_THEME, GTK $GTK).")"
+# Trinity Desktop: palette and icons through DCOP.
+DCOP_BIN="$(command -v dcop 2>/dev/null || true)"
+[ -n "$DCOP_BIN" ] || [ ! -x /opt/trinity/bin/dcop ] || DCOP_BIN=/opt/trinity/bin/dcop
+if [ -n "$DCOP_BIN" ] && pgrep -u "$TARGET_UID" -x twin >/dev/null 2>&1; then
+    run_user "$DCOP_BIN" kded kded reconfigure >/dev/null 2>&1 || true
+    run_user "$DCOP_BIN" twin KWinInterface reconfigure >/dev/null 2>&1 || true
+    run_user "$DCOP_BIN" kdesktop KDesktopIface refresh >/dev/null 2>&1 || true
+    if [ -x /opt/trinity/bin/tdebuildsycoca ]; then
+        run_user /opt/trinity/bin/tdebuildsycoca >/dev/null 2>&1 || true
+    fi
+fi
+# OpenBox: decorations, Polybar, Rofi and Dunst.
+if pgrep -u "$TARGET_UID" -x openbox >/dev/null 2>&1; then
+    run_user openbox --reconfigure >/dev/null 2>&1 || true
+    if [ -x /usr/local/bin/clover-polybar-start ] && pgrep -u "$TARGET_UID" -x polybar >/dev/null 2>&1; then
+        run_user sh -c 'pkill -x polybar >/dev/null 2>&1 || true; sleep 0.2; /usr/local/bin/clover-polybar-start >/dev/null 2>&1 &' || true
+    fi
+    if pgrep -u "$TARGET_UID" -x dunst >/dev/null 2>&1; then
+        run_user sh -c 'dunstctl reload >/dev/null 2>&1 || { pkill -x dunst >/dev/null 2>&1; sleep 0.2; dunst >/dev/null 2>&1 & }' || true
+    fi
+fi
+# Clonky/Conky colors (light/dark).
+if pgrep -u "$TARGET_UID" -x conky >/dev/null 2>&1 && [ -x /usr/local/bin/clover-conky ]; then
+    run_user sh -c 'pkill -x conky >/dev/null 2>&1 || true; sleep 0.2; /usr/local/bin/clover-conky start --quiet >/dev/null 2>&1 &' || true
+fi
+# XSETTINGS for GTK apps (Sucuri, Yogurt, other GTK 3 tools).
+if command -v xsettingsd >/dev/null 2>&1; then
+    if pgrep -u "$TARGET_UID" -x xsettingsd >/dev/null 2>&1; then
+        run_user pkill -HUP -x xsettingsd >/dev/null 2>&1 || true
+    elif pgrep -u "$TARGET_UID" -x twin >/dev/null 2>&1 || pgrep -u "$TARGET_UID" -x openbox >/dev/null 2>&1; then
+        run_user sh -c 'nohup xsettingsd -c "$HOME/.config/xsettingsd/xsettingsd.conf" >/dev/null 2>&1 &' || true
+    fi
+fi
+echo "$(t "Clover: look applied live -> $DESC (scheme $SCHEME, icons $ICONS, decoration $DECO_THEME, GTK $GTK; Plasma, Trinity, OpenBox, GTK apps and login screens)." "Clover: visual aplicado na hora -> $DESC (esquema $SCHEME, icones $ICONS, decoracao $DECO_THEME, GTK $GTK; Plasma, Trinity, OpenBox, apps GTK e telas de login).")"

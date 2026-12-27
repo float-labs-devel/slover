@@ -31,6 +31,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
     from clover_i18n import get_language
@@ -39,7 +41,7 @@ except Exception:  # pragma: no cover - clover_i18n is shipped with this tool
         return "en"
 
 APP_NAME = "Clover Enterprise"
-APP_VERSION = "26.12.28"
+APP_VERSION = "26.12.30"
 
 
 def pt():
@@ -98,9 +100,9 @@ PROFILES = {
         "pkgs": [
             "clover-server", "openssh-server", "ufw", "fail2ban",
             "unattended-upgrades", "rsync", "chrony", "logrotate",
-            "tmux", "htop", "borgbackup",
+            "tmux", "htop", "borgbackup", "apparmor", "apparmor-profiles",
         ],
-        "services": ["ssh"],
+        "services": ["ssh", "apparmor"],
         "harden": True,
         "note": "Test a new SSH login before closing the current session. Add users with: clover-server user add NAME --sudo",
         "note_pt": "Teste um novo login SSH antes de fechar a sessao atual. Adicione usuarios com: clover-server user add NOME --sudo",
@@ -210,6 +212,13 @@ def firewall_active():
         return False
 
 
+def apparmor_active():
+    try:
+        return Path("/sys/module/apparmor/parameters/enabled").read_text(encoding="utf-8").strip().lower().startswith("y")
+    except OSError:
+        return False
+
+
 def ssh_root_disabled():
     cfg = (read("/etc/ssh/sshd_config.d/99-clover-server.conf") + "\n" + read("/etc/ssh/sshd_config")).lower()
     if "permitrootlogin no" in cfg:
@@ -274,6 +283,7 @@ def cmd_status():
     admins = sorted(set(admins))
     print(t("  Admin users: ", "  Administradores: ") + (', '.join(admins) if admins else t("(none in sudo/adm)", "(nenhum em sudo/adm)")))
     print(t("  Firewall:    ", "  Firewall:    ") + (t("active (UFW)", "ativo (UFW)") if firewall_active() else t("not active / UFW not installed", "inativo / UFW nao instalado")))
+    print(t("  AppArmor:    ", "  AppArmor:    ") + (t("enabled", "habilitado") if apparmor_active() else t("not enabled", "nao habilitado")))
     ssh_state = t("running", "ativo") if service_running('sshd') or service_running('ssh') else t("not running", "parado")
     ssh_boot = t("enabled", "habilitado") if service_enabled('ssh') else t("disabled", "desabilitado")
     print(f"  SSH:         {ssh_state} / boot: {ssh_boot}")
@@ -322,6 +332,7 @@ def cmd_audit():
         t("Shell safety guard active (rm/dd/mkfs/sudo)", "Guarda do shell ativa (rm/dd/mkfs/sudo)"),
         "clover-enterprise apply server")
     add(firewall_active(), t("UFW firewall active", "Firewall UFW ativo"), "clover-enterprise apply server")
+    add(apparmor_active(), t("AppArmor enabled", "AppArmor habilitado"), "clover-enterprise apply server")
     add(service_enabled("ssh") and service_running("ssh") or service_running("sshd"),
         t("SSH installed and enabled at boot", "SSH instalado e habilitado no boot"), "clover-enterprise apply server")
     add(ssh_root_disabled(), t("SSH root login disabled", "Login root do SSH desativado"), "clover-enterprise apply server")
@@ -456,6 +467,13 @@ def main():
         return cmd_plan(rest)
     if cmd == "apply":
         return cmd_apply(rest)
+    if cmd == "gui":
+        gui = shutil.which("clover-enterprise-gui") or "/usr/local/bin/clover-enterprise-gui"
+        if os.path.isfile(gui):
+            os.execv(gui, [gui] + rest)
+        print(t("clover-enterprise-gui not found (reinstall clover-magic).",
+                "clover-enterprise-gui nao encontrado (reinstale clover-magic)."), file=sys.stderr)
+        return 1
     print(t(f"Unknown command: {cmd} (try --help)", f"Comando desconhecido: {cmd} (use --help)"), file=sys.stderr)
     return 2
 

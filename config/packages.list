@@ -198,6 +198,9 @@ plasma-disks
 plasma-thunderbolt
 plasma-firewall
 ufw
+apparmor
+apparmor-profiles
+apparmor-utils
 kde-config-cron
 cron
 plasma-systemmonitor

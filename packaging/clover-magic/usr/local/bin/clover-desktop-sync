@@ -35,8 +35,9 @@ DESKTOP_DIR="$TARGET_HOME/Desktop"
 TYPO_SYNC="$(dirname "$0")/clover-typography-sync"
 [ -x "$TYPO_SYNC" ] || TYPO_SYNC="/usr/local/bin/clover-typography-sync"
 
+SKEL_DESKTOP="${CLOVER_SKEL_DESKTOP:-/etc/skel/Desktop}"
 INSTALL_ICON="$DESKTOP_DIR/clover-install.desktop"
-SRC_ICON="/etc/skel/Desktop/clover-install.desktop"
+SRC_ICON="$SKEL_DESKTOP/clover-install.desktop"
 LOCAL_APPS="$TARGET_HOME/.local/share/applications"
 HIDE_MENU="$LOCAL_APPS/clover-install.desktop"
 
@@ -122,17 +123,18 @@ fi
 # Mantem os atalhos da Area de Trabalho (live e instalado) com os
 # icones Breeze coloridos de Central, Ajuda, Recuperacao e Loja. Roda em
 # todas as pastas de Area de Trabalho (Desktop e nome localizado).
+# Se o utilizador apagou um atalho, nao o recria: a escolha e dele.
 while IFS= read -r ddir; do
     [ -n "$ddir" ] || continue
     for name in central-clover.desktop clover-help.desktop clover-rescue.desktop clover-store.desktop; do
         dst="$ddir/$name"
-        src="/etc/skel/Desktop/$name"
+        src="$SKEL_DESKTOP/$name"
         [ -f "$src" ] || continue
-        if [ ! -e "$dst" ]; then
-            cp "$src" "$dst" 2>/dev/null || true
-            chmod 0755 "$dst" 2>/dev/null || true
-            fix_owner "$dst"
-        elif grep -q '^Icon=clover-' "$dst" 2>/dev/null; then
+        if [ ! -e "$dst" ] && [ ! -L "$dst" ]; then
+            # Atalho apagado pelo utilizador: respeitar e nao recriar.
+            continue
+        fi
+        if grep -q '^Icon=clover-' "$dst" 2>/dev/null; then
             # Migra atalhos antigos com o logo do Clover para os icones Breeze coloridos.
             cp "$src" "$dst" 2>/dev/null || true
             chmod 0755 "$dst" 2>/dev/null || true

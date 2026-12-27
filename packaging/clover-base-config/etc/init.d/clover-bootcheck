@@ -23,6 +23,9 @@ start() {
             dbus-uuidgen --ensure=/etc/machine-id >/dev/null 2>&1 || true
         fi
     fi
+    if [ -f /etc/sysctl.d/99-clover-foundation.conf ] && command -v sysctl >/dev/null 2>&1; then
+        sysctl -q -p /etc/sysctl.d/99-clover-foundation.conf >/dev/null 2>&1 || true
+    fi
     INIT_NAME="$(cat /proc/1/comm 2>/dev/null || echo desconhecido)"
     MSG="CLOVER_BOOT_OK init=${INIT_NAME} runlevel=$(runlevel 2>/dev/null | awk '{print $2}') data=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo "$MSG" > "$MARKER" 2>/dev/null || true

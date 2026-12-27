@@ -318,7 +318,7 @@ CAT_DESC_PT = {
     "home": "Ações recomendadas e ferramentas rápidas",
     "hardware": "Drivers, firmware, kernels, memória e dispositivos",
     "software": "Escritório, jogos, desenvolvimento, design e codecs",
-    "appearance": "Clover Breath (padrão, baseado no Manjaro Breath) e o visual Breeze opcional",
+    "appearance": "Clover Light/Dark (base Clover Breath) e Breeze para Plasma, Trinity, OpenBox e apps GTK 2/3/4",
     "everyone": "Conjuntos prontos para estudante, escritório, músico, gamer e infraestrutura de redes",
     "enterprise": "Empresas, escritórios, servidores, administradores e homelabs",
     "system": "Atualizações, boot, conserto, limpeza e backups",
@@ -538,10 +538,10 @@ ACTION_PT = {
     "multimedia": ("Multimídia (clover-multimedia)", "VLC, MPV, Audacity, FFmpeg, HandBrake, yt-dlp e plugins do GStreamer para tocar, editar, converter e baixar vídeo e áudio.", "Metapacote"),
     "vscode": ("VS Code (clover-vscode)", "Adiciona o repositório assinado da Microsoft (vscode.sources + chave microsoft.gpg) e instala o Visual Studio Code como pacote code. As atualizações vêm pelo APT; sem snap.", "Editor"),
     "vscodium": ("VSCodium (clover-vscodium)", "Adiciona o repositório assinado do VSCodium (vscodium.sources + chave vscodium.gpg) e instala o VSCodium como pacote codium: um VS Code livre, sem telemetria da Microsoft. Atualiza pelo APT.", "Editor"),
-    "theme-breath": ("Clover Breath (padrão, baseado no Manjaro Breath)", "Visual padrão do Clover: esquema Clover Breath (cores originais do Manjaro Breath, sem verde extra), ícones Breeze com o logo do Clover nos menus Iniciar, estilo Plasma Clover Breath, decoração de janelas Breeze e tema GTK Breath para apps GTK.", "Padrão"),
-    "theme-breath-dark": ("Clover Breath Dark", "Clover Breath escuro: esquema e estilo Plasma Clover Breath Dark (baseados no Manjaro Breath), ícones Breeze Dark com o logo do Clover, decoração Breeze e tema GTK Breath Dark. As opções clara e escura do KDE usam Clover Breath Light e Clover Breath Dark.", "Escuro"),
-    "theme-breeze": ("Breeze (KDE Breeze + GTK Breeze)", "Visual opcional Breeze: cores e estilo Plasma Breeze originais, ícones Breeze (com o logo do Clover nos menus Iniciar) e tema GTK Breeze, para os apps GTK 3 seguirem o KDE.", "Claro"),
-    "theme-breeze-dark": ("Breeze Dark (KDE Breeze Dark + GTK Breeze Dark)", "Cores e estilo Plasma Breeze Dark originais, ícones Breeze Dark (com o logo do Clover nos menus Iniciar) e tema GTK Breeze Dark para apps GTK 3.", "Escuro"),
+    "theme-breath": ("Clover Light (padrão)", "Visual padrão do Clover (base Clover Breath): esquema CloverBreath e estilo Plasma Clover Breath, ícones Breeze, decoração Breeze, tema GTK Breath e apps GTK 3/4 claros (Sucuri, Yogurt e ferramentas do Clover). Aplica ao vivo no Plasma, Trinity, OpenBox (Polybar/Rofi/Dunst), todos os apps GTK e, como root, nas telas de login TDM/LightDM.", "Claro"),
+    "theme-breath-dark": ("Clover Dark", "Visual escuro do Clover (base Clover Breath Dark): esquema CloverBreathDark e estilo Plasma Clover Breath Dark, ícones Breeze Dark, decoração Breeze, tema GTK Breath-Dark e modo escuro nos apps GTK 3/4 (Sucuri, Yogurt e ferramentas do Clover). Aplica ao vivo no Plasma, Trinity, OpenBox (Polybar/Rofi/Dunst), todos os apps GTK e, como root, nas telas de login TDM/LightDM.", "Escuro"),
+    "theme-breeze": ("Breeze (claro)", "Visual opcional Breeze: cores e estilo Plasma Breeze originais, ícones Breeze, decoração Breeze, temas Breeze do OpenBox/Trinity e tema GTK Breeze para apps GTK 2/3/4, para Sucuri, Yogurt e todos os apps GTK seguirem o KDE Breeze.", "Claro"),
+    "theme-breeze-dark": ("Breeze Dark", "Cores e estilo Plasma Breeze Dark originais, ícones Breeze Dark, decoração Breeze, temas Breeze Dark do OpenBox/Trinity e modo escuro nos apps GTK 2/3/4 (Sucuri, Yogurt e ferramentas do Clover). Aplica ao vivo em todo o ecossistema Clover.", "Escuro"),
     "everyone-student": ("Estudante (Clover For Everyone)", "Instala o kit de estudos: LibreOffice, Zotero, Anki, fontes de tipografia, ferramentas de PDF/OCR, anotações e as ferramentas de desenvolvimento do Clover para aulas de programação.", "Estudante"),
     "everyone-developer": ("Desenvolvedor (Clover For Everyone)", "Instala o kit de desenvolvimento: clover-devel (GCC, Clang, Rust, Python, Node.js, Git) e Podman rootless, buildah, skopeo, compose e wrappers docker/docker-compose, tudo configurado para SysVinit sem systemd. Use clover-dev shell em qualquer projeto. Rode clover-dev setup docker depois se preferir Docker.", "Desenvolvedor"),
     "everyone-office": ("Escritório (Clover For Everyone)", "Instala o kit de escritório: LibreOffice, fontes compatíveis com Word, HomeBank, KeePassXC, PDF Arranger, OCRmyPDF, Tesseract, Simple Scan e Poppler.", "Escritório"),
@@ -565,8 +565,11 @@ ACTION_PT = {
     "network-settings": ("Configurações de rede", "Abre as configurações de Rede: Wi-Fi, cabo, VPN e proxy.", "Configurações"),
     "bluetooth": ("Bluetooth", "Instala BlueZ e Blueman, inicia o serviço Bluetooth (compatível com SysVinit) e habilita Configurações do Sistema > Bluetooth (bluedevil).", "Sem fio"),
     "printers": ("Impressoras e scanners", "Instala CUPS, drivers de impressora, scanners SANE e o app de Impressoras, e habilita o CUPS.", "Impressoras"),
-    "firewall": ("Firewall simples (UFW)", "Instala o UFW com padrão seguro (nega entrada, permite saída), adiciona o KCM de Firewall e mostra o status.", "Segurança"),
+    "firewall": ("Firewall (UFW) com hardening", "Instala o UFW com padrão seguro (nega entrada e roteamento, permite saída, log baixo), ativa e mostra o status. Mantém as regras atuais.", "Segurança"),
     "firewall-status": ("Ver o firewall (UFW)", "Mostra o estado do firewall UFW, sem alterar regras.", "Status"),
+    "firewall-hardening": ("Hardening do firewall (UFW + kernel)", "Aplica padrões seguros do UFW (nega entrada/roteamento, permite saída, log baixo), ativa o UFW, mantém as regras atuais e adiciona hardening de rede do kernel (rp_filter, TCP syncookies, sem redirecionamentos, log de pacotes marcianos) pelo clover-firewall.", "Hardening"),
+    "apparmor-status": ("Status do AppArmor", "Mostra se o AppArmor está ativo no kernel, o serviço SysVinit, os perfis carregados e os perfis em enforce/complain.", "Status"),
+    "apparmor": ("Hardening do AppArmor", "Instala o AppArmor com perfis e utilitários, habilita o serviço SysVinit no boot, coloca os perfis carregados em enforce, restringe namespaces de usuário sem privilégio e mostra o estado. Padrão seguro em todas as edições.", "AppArmor"),
     "flatpak": ("Flatpak + Flathub", "Instala o Flatpak, habilita o repositório Flathub e o KCM de permissões do Flatpak (Configurações do Sistema > Flatpak). O Yogurt e o Clover Store instalam, removem e atualizam apps Flatpak. O Clover não inclui Flatpak por padrão.", "Opcional"),
     "flatpak-update": ("Atualizar Flatpaks", "Roda flatpak update -y para atualizar todos os apps Flatpak instalados.", "Opcional"),
     "users": ("Usuários e contas", "Abre as configurações de Usuários para adicionar contas, trocar senhas e imagens.", "Configurações"),
@@ -576,6 +579,7 @@ ACTION_PT = {
     "gamma": ("Cor do monitor (gamma)", "Abre as configurações de Cor do Monitor (kgamma): ajusta gamma e brilho de cada monitor.", "Configurações"),
     "accessibility": ("Acessibilidade", "Abre as configurações de Acessibilidade: zoom, leitor de tela, teclas de aderência e alto contraste.", "Configurações"),
     "default-apps": ("Aplicativos padrão", "Abre as configurações de Aplicativos Padrão: navegador, e-mail, gerenciador de arquivos e mais.", "Configurações"),
+    "terminal": ("Terminal da Sucuri e dos apps", "Escolhe o terminal usado pela Sucuri e por outras ferramentas do Clover: padrão do sistema (x-terminal-emulator), Konsole, Xfce Terminal, LXTerminal, GNOME Terminal, MATE Terminal, Ptyxis, Alacritty, Kitty, Foot, WezTerm ou XTerm. O clover-magic-cmd usa a escolha automaticamente.", "Terminal"),
     "look": ("Estilo do desktop (fontes, ícones, cursores, efeitos)", "Abre as configurações de Estilo do Plasma para ícones, cursores, fontes, decoração de janelas e efeitos. Use Aparência aqui para temas em um clique.", "Configurações"),
     "fonts": ("Fontes", "Abre as configurações de Fontes (kcm_fonts): muda fontes geral, largura fixa, pequena, barra de ferramentas e menu. O padrão do Clover é Noto Sans 10 e DejaVu Sans Mono 10 em 96 DPI.", "Configurações"),
     "tipografia": ("Aplicar tipografia aos perfis", "Aplica Noto Sans 10, 96 DPI, hinting leve e RGB subpixel no seu perfil do KDE e do GTK, sem sobrescrever preferências que você já definiu. Use depois de atualizar o sistema ou ao abrir um perfil antigo.", "Sincronizar"),
@@ -593,11 +597,14 @@ ACTION_PT = {
     "hardening": ("Segurança e hardening", "Firewall (UFW), estado dos serviços e atalhos de proteção. No Clover Server mostra também os helpers do servidor; no Summit, o foco em estabilidade LTS.", "Segurança"),
     "server": ("Clover Server (helpers)", "Abre o clover-server: status, serviços, SSH, firewall e helpers de homelab da edição Server.", "Servidor"),
     "safety": ("Proteção contra acidentes (APT, rm, dd)", "Mostra as proteções: guarda do APT (sem systemd/snap e sem remover a base), wrapper do rm e funções interativas para sudo/rm/dd/mkfs/chmod/chown. Para executar mesmo assim: CLOVER_ALLOW_DESTRUCTIVE=1 comando.", "Proteção"),
-    "enterprise": ("Painel enterprise", "Mostra computador, edição, kernel, tempo ligado, memória, disco, administradores, firewall, SSH, proteções e perfis enterprise instalados. Para empresas, escritórios, servidores e homelabs.", "Enterprise"),
+    "enterprise": ("Painel enterprise", "Mostra computador, edição, kernel, tempo ligado, memória, disco, administradores, firewall, AppArmor, SSH, proteções e perfis enterprise instalados. Para empresas, escritórios, servidores e homelabs.", "Enterprise"),
+    "enterprise-gui": ("Painel enterprise (GTK 3 + Clover-UI)", "Abre o painel gráfico do Clover Enterprise com cartões de visão geral, auditoria somente leitura e Planejar/Aplicar para os perfis escritório, servidor e homelab.", "GUI"),
     "enterprise-audit": ("Auditoria enterprise (somente leitura)", "Verifica proteções do APT e do shell, firewall, SSH, fail2ban, atualizações automáticas, backups, suíte de escritório e repositório Clover; mostra OK/TODO e os próximos comandos exatos.", "Auditoria"),
     "enterprise-office": ("Escritório e empresas (estações de trabalho)", "Instala LibreOffice, fontes compatíveis com Word, KeePassXC, HomeBank, PDF Arranger, qpdf, OCRmyPDF, Simple Scan, rsync e Timeshift para escritórios e empresas.", "Escritório"),
     "enterprise-server": ("Perfil servidor (SSH, firewall, hardening)", "Instala os helpers do Clover Server, OpenSSH, UFW, fail2ban, unattended-upgrades, chrony, Borg, tmux e htop, ativa o SSH no boot e aplica o hardening de SSH, kernel e firewall.", "Servidor"),
     "enterprise-homelab": ("Perfil homelab (arquivos, web e backup)", "Instala os helpers do Clover Server, OpenSSH, UFW, Samba, NFS, Avahi, Borg, Glances, tmux e htop, com os serviços ativados no boot para um laboratório em casa.", "Homelab"),
+    "clover-sound": ("Clover Sound (áudio, modos e equalizador)", "Abre o Clover Sound: saídas, microfone, programas, modos de som e equalizador PipeWire de 6 bandas. Funciona com SysVinit, runit e qualquer init, sem systemd e sem componentes do BigLinux.", "Som"),
+    "clover-themes": ("Clover Themes (temas, layouts e papéis de parede)", "Abre o Clover Themes: Clover Light/Dark e Breeze para Plasma 6, Trinity Desktop, OpenBox e apps GTK, além de layouts de desktop e papéis de parede do Clover. Funciona sem componentes do BigLinux e sem systemd.", "Temas"),
 }
 
 # --- Ajuda (clover-help) em pt-BR: tid -> (titulo, texto) ---
@@ -630,7 +637,9 @@ O Clover Breath é construído sobre o Manjaro Breath
   - Ícones Breeze / Breeze Dark com o logo do Clover nos menus Iniciar
     (Kickoff, Kicker e Dashboard).
   - Decoração de janelas Breeze (a mesma usada pelo Manjaro Breath).
-  - Tema GTK Breath / Breath-Dark para apps GTK 2/3 e ferramentas do Clover.
+  - Tema GTK Breath / Breath-Dark para apps GTK 2/3/4 (Sucuri, Yogurt e
+    ferramentas do Clover), com modo escuro real (gtk-application-prefer-dark-theme,
+    color-scheme e XSETTINGS via xsettingsd).
   - Logo do Clover na tela de abertura do Breath; atalhos do Pamac trocados
     pelo KDE Discover.
 Só os esquemas de cor, estilos Plasma e temas globais Clover Breath estão
@@ -650,17 +659,17 @@ em /etc/fonts/conf.d/99-clover-hinting.conf, /etc/gtk-3.0/settings.ini,
 /etc/gtk-4.0/settings.ini e kdeglobals.
 O clover-typography-sync adiciona só as chaves que faltam no perfil.
 
-Clover Breath (claro e escuro, padrão) e Breeze (claro e escuro) são os dois
-visuais. Abra Sucuri > Aparência e clique num tema, ou rode:
-  clover-look breath
-  clover-look breath-dark
+Clover Light e Clover Dark (padrão, base Clover Breath) e Breeze / Breeze Dark
+são os visuais. Abra Sucuri > Aparência e clique num tema, ou rode:
+  clover-look light     (Clover Light; breath é alias)
+  clover-look dark      (Clover Dark; breath-dark é alias)
   clover-look breeze
   clover-look breeze-dark
-  clover-look light     (igual a breath)
-  clover-look dark      (igual a breath-dark)
 
-O clover-look troca na hora o esquema de cores, os ícones Breeze, a decoração
-Breeze, o estilo Plasma e o tema GTK. Sem logout e sem reiniciar.
+A troca é ao vivo em todo o ecossistema Clover, sem logout e sem reiniciar:
+KDE Plasma, Trinity Desktop (esquema de cores e ícones), OpenBox (decoração,
+Polybar, Rofi, Dunst e Clonky/Conky), apps GTK 2/3/4 (Sucuri, Yogurt e todas
+as ferramentas do Clover) e, com root, as telas de login TDM e LightDM.
 
 Papéis de parede: 45 papéis de parede do Clover vêm no pacote base (fotos do Unsplash, imagens MIUI 12.5 Stock, imagens do projeto, Coast of Emerald, Noronha, Snowfall, Sugarloaf e Bliss atualizado). O padrão
 é o Coast of Emerald, no GRUB 2, no desktop do Plasma, na tela de login do SDDM
@@ -919,6 +928,7 @@ Uma central para trabalho sério e para diversão:
   sudo clover-enterprise apply office
   sudo clover-enterprise apply server
   sudo clover-enterprise apply homelab
+  clover-enterprise-gui            painel grafico (GTK 3 + Clover-UI)
 
 Perfis:
   office    LibreOffice, fontes compatíveis com Word, KeePassXC, HomeBank,
@@ -934,6 +944,21 @@ usuários, compartilhamentos Samba e apps de homelab. Todos os comandos usam
 SysVinit (update-rc.d e /etc/init.d), nunca systemctl. Use --dry-run para ver
 cada comando antes. Abra Sucuri > Empresas e servidores para as mais
 das mesmas ações com um clique.
+
+Firewall e AppArmor (hardening no Sucuri > Segurança e hardening):
+  sudo clover-firewall harden
+  sudo clover-apparmor harden
+  clover-apparmor status
+O UFW nega entrada e roteamento, permite saida, usa log baixo e aplica
+hardening de rede do kernel. O AppArmor vem com perfis e utilitarios, servico
+SysVinit habilitado e perfis em enforce.
+
+Terminal usado pela Sucuri e outros apps:
+  clover-terminal                 escolhe o terminal (padrao do sistema ou outro)
+  clover-terminal list
+  clover-terminal set xfce4-terminal
+  clover-terminal set system
+O clover-magic-cmd usa a escolha automaticamente.
 
 Proteções contra acidentes:
   - A guarda do APT bloqueia systemd, snap e a remoção dos pacotes da base.

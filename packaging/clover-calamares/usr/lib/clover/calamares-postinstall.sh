@@ -227,14 +227,14 @@ fi
 
 # --- Services enabled at boot (SysVinit) ---
 if [ "$EDITION" = "server" ]; then
-    SERVICES="network-manager ssh ufw fail2ban cron rsyslog zramswap clover-bootcheck clover-shutdown elogind dbus chrony"
+    SERVICES="network-manager ssh ufw fail2ban cron rsyslog zramswap clover-bootcheck clover-shutdown elogind dbus polkitd apparmor chrony"
 else
     DM_SERVICE="sddm"
     case "$EDITION" in
         trinity|summit-trinity) DM_SERVICE="tdm" ;;
         openbox|summit-openbox) DM_SERVICE="lightdm" ;;
     esac
-    SERVICES="network-manager $DM_SERVICE zramswap clover-bootcheck clover-shutdown power-profiles-daemon clover-thermal cron cups elogind dbus chrony"
+    SERVICES="network-manager $DM_SERVICE zramswap clover-bootcheck clover-shutdown power-profiles-daemon clover-thermal cron cups elogind dbus polkitd apparmor chrony"
 fi
 for s in $SERVICES; do
     if [ -x "/etc/init.d/$s" ]; then

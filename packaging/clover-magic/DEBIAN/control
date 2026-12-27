@@ -1,5 +1,5 @@
 Package: clover-magic
-Version: 26.12.28
+Version: 26.12.30
 Architecture: all
 Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
@@ -13,9 +13,13 @@ Description: Sucuri and tools (Python + GTK 3, native theme)
  magic-cmd (shows and runs the exact command in a terminal), clover-services
  (service manager for SysVinit with repair), clover-hardware (detects and installs
  GPU, Wi-Fi, firmware and microcode drivers), clover-init (SysVinit or runit at boot),
- clover-doctor (local health check with sanitized report), clover-rescue
- (recovery tools panel that opens tools directly), clover-look (Raspberry,
- Clover and Pop themes for GTK 3 and upstream Breeze), clover-help,
+ clover-doctor (local health check with sanitized report), clover-terminal (picks
+ the terminal used by Sucuri and apps), clover-apparmor (AppArmor status and
+ hardening), clover-firewall (UFW and kernel network hardening),
+ clover-enterprise-gui (GTK 3 + Clover-UI enterprise dashboard), clover-rescue
+ (recovery tools panel that opens tools directly), clover-look (Clover Light/
+ Dark and Breeze for Plasma, Trinity, OpenBox, GTK 2/3/4 apps and login screens,
+ with dark mode), clover-help,
  clover-welcome, clover-install (Calamares or simple fallback), clover-migrate
  (update and sync without reinstalling), clover-migrate-lite (Lite editions:
  disables/removes SDDM and installs/configures TDM or LightDM),

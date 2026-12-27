@@ -1,9 +1,9 @@
 Package: clover-openbox
-Version: 26.12.28
+Version: 26.12.30
 Architecture: all
 Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
-Depends: clover-base-config, clover-dotfiles, clover-conky, openbox, obconf, polybar, rofi, dunst, picom, conky-all, pcmanfm, lxterminal, feh, scrot, lxappearance, lxpolkit, xarchiver, network-manager-gnome, blueman, pavucontrol, brightnessctl, breeze-icon-theme, breeze-cursor-theme, gtk2-engines-murrine, gtk2-engines-pixbuf, xdg-desktop-portal-gtk, libnotify-bin, lightdm, lightdm-gtk-greeter
+Depends: clover-base-config, clover-ui, clover-magic, clover-sound, clover-themes, clover-dotfiles, clover-conky, openbox, obconf, polybar, rofi, dunst, picom, conky-all, pcmanfm, lxterminal, feh, scrot, lxappearance, lxpolkit, xarchiver, network-manager-gnome, blueman, pavucontrol, brightnessctl, breeze-icon-theme, breeze-cursor-theme, gtk2-engines-murrine, gtk2-engines-pixbuf, xdg-desktop-portal-gtk, libnotify-bin, lightdm, lightdm-gtk-greeter
 Section: metapackages
 Priority: optional
 Description: Clover Lite OpenBox + Polybar desktop layout and dotfiles

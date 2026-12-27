@@ -22,7 +22,10 @@ if [ -w "$HOME" ]; then
         openbox/autostart \
         polybar/config.ini \
         rofi/config.rasi \
-        rofi/clover-breath.rasi \
+        rofi/clover-light.rasi \
+        rofi/clover-dark.rasi \
+        rofi/breeze.rasi \
+        rofi/breeze-dark.rasi \
         dunst/dunstrc \
         picom/picom.conf
     do
@@ -30,6 +33,17 @@ if [ -w "$HOME" ]; then
     done
     if [ -f "$HOME/.config/openbox/autostart" ]; then
         chmod 0755 "$HOME/.config/openbox/autostart" 2>/dev/null || true
+    fi
+fi
+
+# XSETTINGS: keeps GTK 3 apps (Sucuri, Yogurt and other tools) in the same
+# light/dark theme as OpenBox, Polybar and Rofi.
+if command -v xsettingsd >/dev/null 2>&1; then
+    if [ -f /usr/lib/clover/clover_theme.py ] && command -v python3 >/dev/null 2>&1; then
+        python3 /usr/lib/clover/clover_theme.py sync-xsettings --home "$HOME" >/dev/null 2>&1 || true
+    fi
+    if [ -s "$HOME/.config/xsettingsd/xsettingsd.conf" ] && ! pgrep -u "$(id -u)" -x xsettingsd >/dev/null 2>&1; then
+        xsettingsd -c "$HOME/.config/xsettingsd/xsettingsd.conf" >/dev/null 2>&1 &
     fi
 fi
 
