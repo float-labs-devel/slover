@@ -3007,7 +3007,8 @@ if grep -q 'fonts-urw-base35' config/packages.list \
 else
     ADAPT_OK=0; fail "Clonky fonts or shadow options missing"
 fi
-CHOME2="$TMP/chome2"; mkdir -p "$CHOME2"
+CHOME2="$TMP/chome2"; mkdir -p "$CHOME2/.config/clover/conky"
+cp -a packaging/clover-conky/usr/share/clover/conky/presets "$CHOME2/.config/clover/conky/presets"
 if HOME="$CHOME2" python3 packaging/clover-conky/usr/local/bin/clover-conky --dry-run apply system --font 'DejaVu Serif' --cursive --shadow strong >"$TMP/conkystyle" 2>&1 \
     && grep -q 'font=DejaVu Serif' "$TMP/conkystyle" \
     && grep -q 'shadow=strong' "$TMP/conkystyle" \
