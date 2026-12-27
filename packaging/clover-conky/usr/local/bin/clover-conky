@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Clover GNU/Linux - clover-conky (Conky Manager 2 front-end)
+Clover GNU/Linux - clover-conky (Clonky front-end)
 ============================================================
-Lists and applies the Clover Conky presets, supports selecting several
+Lists and applies the Clonky presets, supports selecting several
 presets at the same time and stacks them on the right edge of the desktop as
-a clean transparent sidebar. Presets are plain Conky Manager 2 compatible
+a clean transparent sidebar. Presets are plain Clonky compatible
 folders with conky.conf and preset.json. The manager also exports the active
-presets to ~/.conky/Clover/<preset>/conky.conf for Conky Manager 2.
+presets to ~/.conky/Clover/<preset>/conky.conf for Clonky.
 
 Usage:
   clover-conky                         open the GTK 3 window (multi-select)
@@ -29,8 +29,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-APP_NAME = "Conky Manager 2"
-APP_VERSION = "26.12.23"
+APP_NAME = "Clonky"
+APP_VERSION = "26.12.24"
 SYSTEM_PRESETS = Path("/usr/share/clover/conky/presets")
 USER_HOME = Path.home()
 USER_PRESETS = USER_HOME / ".config" / "clover" / "conky" / "presets"
@@ -39,6 +39,14 @@ ACTIVE_FILE = USER_HOME / ".config" / "clover" / "conky-preset"
 ACTIVE_DIR = USER_HOME / ".config" / "conky" / "active"
 AUTOSTART = USER_HOME / ".config" / "autostart" / "clover-conky.desktop"
 MANAGER2_DIR = USER_HOME / ".conky" / "Clover"
+STYLE_FILE = USER_HOME / ".config" / "clover" / "conky-style.json"
+DEFAULT_TEXT_FONT = "Noto Sans"
+DEFAULT_TITLE_FONT = "Z003"
+DEFAULT_SHADOW = "soft"
+SHADOW_MODES = ("none", "soft", "strong")
+CURSIVE_FONTS = ("Z003", "URW Chancery L", "Comic Neue", "Comic Sans MS", "Lobster", "Dancing Script")
+FONT_FALLBACKS = ("Noto Sans", "Z003", "DejaVu Sans", "DejaVu Serif", "Liberation Sans",
+                  "Liberation Serif", "FreeSans", "FreeSerif", "Comic Neue")
 
 # Sidebar layout on the right edge. Heights are the real compact card heights
 # at font size 9 with no background box.
@@ -120,6 +128,54 @@ def load_presets():
     return [presets[k] for k in sidebar_order(presets.keys())]
 
 
+def load_style():
+    style = {"text_font": DEFAULT_TEXT_FONT, "title_font": DEFAULT_TITLE_FONT, "shadow": DEFAULT_SHADOW}
+    try:
+        data = json.loads(STYLE_FILE.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            for key in ("text_font", "title_font"):
+                value = str(data.get(key) or "").strip()
+                if value:
+                    style[key] = value
+            shadow = str(data.get("shadow") or "").strip().lower()
+            if shadow in SHADOW_MODES:
+                style["shadow"] = shadow
+    except (OSError, ValueError):
+        pass
+    return style
+
+
+def save_style(style):
+    STYLE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    data = {
+        "text_font": style.get("text_font") or DEFAULT_TEXT_FONT,
+        "title_font": style.get("title_font") or DEFAULT_TITLE_FONT,
+        "shadow": style.get("shadow") if style.get("shadow") in SHADOW_MODES else DEFAULT_SHADOW,
+    }
+    STYLE_FILE.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    return data
+
+
+def font_families():
+    names = set(FONT_FALLBACKS)
+    try:
+        result = subprocess.run(["fc-list", ":", "family"], capture_output=True, text=True, timeout=5)
+        for line in result.stdout.splitlines():
+            for item in line.split(","):
+                name = item.strip()
+                if name:
+                    names.add(name)
+    except Exception:
+        pass
+    cursive = [n for n in CURSIVE_FONTS if n in names] + [n for n in CURSIVE_FONTS if n not in names]
+    ordered = cursive[:len(CURSIVE_FONTS)] + sorted(n for n in names if n not in CURSIVE_FONTS)
+    return ordered
+
+
+def style_summary(style):
+    return f"font={style['text_font']} title_font={style['title_font']} shadow={style['shadow']}"
+
+
 def active_presets():
     try:
         raw = ACTIVE_FILE.read_text(encoding="utf-8")
@@ -171,11 +227,32 @@ def set_option(text, key, value):
     return updated
 
 
-def sidebar_config_text(preset_path, gap_y):
+def sidebar_config_text(preset_path, gap_y, style=None):
+    style = style or load_style()
     text = Path(preset_path).read_text(encoding="utf-8")
     text = set_option(text, "alignment", "'top_right'")
     text = set_option(text, "gap_x", str(SIDEBAR_RIGHT))
     text = set_option(text, "gap_y", str(gap_y))
+    text = set_option(text, "use_xft", "true")
+    # Body font and cursive title font selected by the user.
+    text_font = style.get("text_font") or DEFAULT_TEXT_FONT
+    title_font = style.get("title_font") or DEFAULT_TITLE_FONT
+    text = re.sub(r"(?m)^(\s*)font\s*=\s*'[^']*'", lambda m: f"{m.group(1)}font = '{text_font}:size=9'", text, count=1)
+    text = text.replace("Z003", title_font)
+    text = re.sub(r"font Noto Sans(?=[:}])", f"font {text_font}", text)
+    # Shadow mode: none = outline only; soft = light shade + outline; strong = shade.
+    shadow = style.get("shadow") if style.get("shadow") in SHADOW_MODES else DEFAULT_SHADOW
+    if shadow == "none":
+        text = set_option(text, "draw_shades", "false")
+        text = set_option(text, "draw_outline", "true")
+    elif shadow == "strong":
+        text = set_option(text, "draw_shades", "true")
+        text = set_option(text, "draw_outline", "false")
+        text = set_option(text, "default_shade_color", "'000000'")
+    else:
+        text = set_option(text, "draw_shades", "true")
+        text = set_option(text, "draw_outline", "true")
+        text = set_option(text, "default_shade_color", "'0b1720'")
     return text
 
 
@@ -238,8 +315,8 @@ def write_autostart(enabled):
     content = (
         "[Desktop Entry]\n"
         "Type=Application\n"
-        "Name=Conky do Clover\n"
-        "Comment=Clover Conky desktop widgets\n"
+        "Name=Clonky\n"
+        "Comment=Clonky desktop widgets\n"
         "Exec=/usr/local/bin/clover-conky start --quiet\n"
         "Icon=utilities-system-monitor\n"
         "Terminal=false\n"
@@ -249,7 +326,8 @@ def write_autostart(enabled):
     AUTOSTART.write_text(content, encoding="utf-8")
 
 
-def prepare_configs(preset_ids):
+def prepare_configs(preset_ids, style=None):
+    style = style or load_style()
     by_id = {preset["id"]: preset for preset in load_presets()}
     ordered = sidebar_order([pid for pid in preset_ids if pid in by_id])
     if not ordered:
@@ -267,7 +345,7 @@ def prepare_configs(preset_ids):
     for pid in ordered:
         preset = by_id[pid]
         target = ACTIVE_DIR / f"{pid}.conf"
-        target.write_text(sidebar_config_text(preset["path"], offsets[pid]), encoding="utf-8")
+        target.write_text(sidebar_config_text(preset["path"], offsets[pid], style), encoding="utf-8")
         MANAGER2_DIR.joinpath(pid).mkdir(parents=True, exist_ok=True)
         shutil.copyfile(preset["path"], MANAGER2_DIR / pid / "conky.conf")
         meta = preset["folder"] / "preset.json"
@@ -279,7 +357,8 @@ def prepare_configs(preset_ids):
     return configs, ""
 
 
-def apply_presets(preset_ids, autostart=True, dry_run=False, quiet=False):
+def apply_presets(preset_ids, autostart=True, dry_run=False, quiet=False, style=None):
+    style = style or load_style()
     all_presets = load_presets()
     by_id = {preset["id"]: preset for preset in all_presets}
     if isinstance(preset_ids, str):
@@ -303,14 +382,14 @@ def apply_presets(preset_ids, autostart=True, dry_run=False, quiet=False):
             preset = by_id[pid]
             target = ACTIVE_DIR / f"{pid}.conf"
             lines.append(f"cp {preset['path']} {target}")
-            lines.append(f"  set alignment='top_right' gap_x={SIDEBAR_RIGHT} gap_y={offsets[pid]}")
+            lines.append(f"  set alignment='top_right' gap_x={SIDEBAR_RIGHT} gap_y={offsets[pid]} " + style_summary(style))
         lines.append(f"copy {ACTIVE_DIR / (ordered[0] + '.conf')} {CONKY_CFG}")
         lines.append(f"autostart: {'on' if autostart else 'off'}")
         lines.append("pkill -x conky")
         for pid in ordered:
             lines.append(f"start: conky -q -c {ACTIVE_DIR / (pid + '.conf')}")
         return True, "\n".join(lines)
-    configs, error = prepare_configs(ordered)
+    configs, error = prepare_configs(ordered, style)
     if configs is None:
         return False, error
     write_active_file(ordered)
@@ -364,12 +443,13 @@ def print_status():
     print(f"running: {running_count()}")
     print(f"autostart: {'on' if AUTOSTART.exists() else 'off'}")
     print(f"sidebar: right gap_x={SIDEBAR_RIGHT} top={SIDEBAR_TOP} gap={SIDEBAR_GAP}")
+    print("style: " + style_summary(load_style()))
 
 
 def usage():
     print(
         "Usage: clover-conky [list|apply NAME...|apply all|start|stop|status|"
-        "autostart on|off|--text|--dry-run|--version]"
+        "autostart on|off|--font FAMILY|--title-font FAMILY|--cursive|--shadow none|soft|strong|--text|--dry-run|--version]"
     )
 
 
@@ -415,7 +495,7 @@ def run_gui():
 
             header = Gtk.Label()
             header.set_markup(
-                f"<b>{GLib.markup_escape_text(t('Clover Conky sidebar', 'Barra lateral do Conky'))}</b>"
+                f"<b>{GLib.markup_escape_text(t('Clonky sidebar', 'Barra lateral do Conky'))}</b>"
             )
             header.set_xalign(0)
             self.box.pack_start(header, False, False, 0)
@@ -466,6 +546,40 @@ def run_gui():
             actions.pack_start(start, False, False, 0)
             actions.pack_start(stop, False, False, 0)
             self.box.pack_start(actions, False, False, 6)
+
+            style = load_style()
+            style_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            style_box.set_border_width(0)
+            style_title = Gtk.Label(label=t("Fonts and shadow", "Fontes e sombra"))
+            style_title.set_xalign(0)
+            style_title.set_markup(f"<b>{GLib.markup_escape_text(t('Fonts and shadow', 'Fontes e sombra'))}</b>")
+            style_box.pack_start(style_title, False, False, 0)
+            grid = Gtk.Grid(column_spacing=8, row_spacing=4)
+            families = font_families()
+            self.font_combo = Gtk.ComboBoxText()
+            for family in families:
+                self.font_combo.append(family, family)
+            self.font_combo.set_active_id(style["text_font"] if style["text_font"] in families else DEFAULT_TEXT_FONT)
+            self.title_combo = Gtk.ComboBoxText()
+            for family in families:
+                self.title_combo.append(family, family)
+            self.title_combo.set_active_id(style["title_font"] if style["title_font"] in families else DEFAULT_TITLE_FONT)
+            self.shadow_combo = Gtk.ComboBoxText()
+            for value, label in (
+                ("none", t("No shadow (outline only)", "Sem sombra (só contorno)")),
+                ("soft", t("Soft shadow", "Sombra leve")),
+                ("strong", t("Shadow", "Com sombra")),
+            ):
+                self.shadow_combo.append(value, label)
+            self.shadow_combo.set_active_id(style["shadow"])
+            grid.attach(Gtk.Label(label=t("Text font", "Fonte do texto")), 0, 0, 1, 1)
+            grid.attach(self.font_combo, 1, 0, 1, 1)
+            grid.attach(Gtk.Label(label=t("Title font", "Fonte do título")), 0, 1, 1, 1)
+            grid.attach(self.title_combo, 1, 1, 1, 1)
+            grid.attach(Gtk.Label(label=t("Shadow", "Sombra")), 0, 2, 1, 1)
+            grid.attach(self.shadow_combo, 1, 2, 1, 1)
+            style_box.pack_start(grid, False, False, 0)
+            self.box.pack_start(style_box, False, False, 6)
 
             self.auto = Gtk.CheckButton(label=t(
                 "Start Conky automatically", "Iniciar o Conky automaticamente"
@@ -561,6 +675,13 @@ def run_gui():
             dlg.run()
             dlg.destroy()
 
+        def current_style(self):
+            return {
+                "text_font": self.font_combo.get_active_id() or DEFAULT_TEXT_FONT,
+                "title_font": self.title_combo.get_active_id() or DEFAULT_TITLE_FONT,
+                "shadow": self.shadow_combo.get_active_id() or DEFAULT_SHADOW,
+            }
+
         def on_select_all(self, _button):
             for check in self.checks.values():
                 check.set_active(True)
@@ -574,7 +695,8 @@ def run_gui():
             if not ids:
                 self.message(t("Select at least one preset.", "Selecione pelo menos um preset."))
                 return
-            ok, msg = apply_presets(ids, autostart=self.auto.get_active())
+            style = save_style(self.current_style())
+            ok, msg = apply_presets(ids, autostart=self.auto.get_active(), style=style)
             self.reload()
             self.refresh_status()
             self.message(msg)
@@ -583,7 +705,8 @@ def run_gui():
             ids = [preset["id"] for preset in load_presets()]
             for pid, check in self.checks.items():
                 check.set_active(True)
-            ok, msg = apply_presets(ids, autostart=self.auto.get_active())
+            style = save_style(self.current_style())
+            ok, msg = apply_presets(ids, autostart=self.auto.get_active(), style=style)
             self.reload()
             self.refresh_status()
             self.message(msg)
@@ -616,9 +739,35 @@ def main(argv):
     dry_run = "--dry-run" in raw
     quiet = "--quiet" in raw
     no_autostart = "--no-autostart" in raw
-    args = [arg for arg in raw if arg not in (
-        "--dry-run", "--quiet", "--no-autostart", "--text", "--version"
-    )]
+    style = load_style()
+    args = []
+    idx = 0
+    while idx < len(raw):
+        arg = raw[idx]
+        if arg in ("--dry-run", "--quiet", "--no-autostart", "--text", "--version"):
+            idx += 1
+            continue
+        if arg in ("--font", "--title-font", "--shadow") and idx + 1 < len(raw):
+            value = raw[idx + 1]
+            if arg == "--font":
+                style["text_font"] = value
+            elif arg == "--title-font":
+                style["title_font"] = value
+            else:
+                if value not in SHADOW_MODES:
+                    print(t(f"Unknown shadow mode: {value} (use none, soft or strong)", f"Sombra desconhecida: {value} (use none, soft ou strong)"))
+                    return 1
+                style["shadow"] = value
+            idx += 2
+            continue
+        if arg == "--cursive":
+            style["title_font"] = "Z003"
+            idx += 1
+            continue
+        args.append(arg)
+        idx += 1
+    if args and args[0] == "apply":
+        style = save_style(style)
     command = args[0] if args else ""
     if command == "":
         return run_gui()
@@ -648,7 +797,7 @@ def main(argv):
                 print(t(f"Unknown preset: {name}", f"Preset desconhecido: {name}"))
                 return 1
         ok, msg = apply_presets(
-            ids, autostart=not no_autostart, dry_run=dry_run, quiet=quiet
+            ids, autostart=not no_autostart, dry_run=dry_run, quiet=quiet, style=style
         )
         if not quiet or not ok:
             print(msg)

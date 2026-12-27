@@ -52,8 +52,8 @@ try:
 except Exception:  # pragma: no cover - clover-ui is a hard dependency
     clover_ui = None
 
-APP_NAME = "Clover Rescue"
-APP_VERSION = "26.12.23"
+APP_NAME = "Firewatch"
+APP_VERSION = "26.12.24"
 DOCTOR = "/usr/local/bin/clover-doctor"
 
 TOOLS = [
@@ -70,7 +70,7 @@ TOOLS = [
         "id": "testdisk",
         "label": tr("Recover partitions and files (TestDisk / PhotoRec)"),
         "desc": tr("Recover lost partitions and files from a damaged disk."),
-        "cmd": "konsole --title \"Clover Rescue: TestDisk\" -e sh -c \"sudo testdisk; exec bash\"",
+        "cmd": "konsole --title \"Firewatch: TestDisk\" -e sh -c \"sudo testdisk; exec bash\"",
         "icon": "edit-undo",
         "bin": "testdisk",
         "pkg": "testdisk",
@@ -80,7 +80,7 @@ TOOLS = [
         "id": "smart",
         "label": tr("Check disk health (smartctl)"),
         "desc": tr("Check the health and S.M.A.R.T. data of your disks."),
-        "cmd": "konsole --title \"Clover Rescue: smartctl\" -e sh -c \"for d in /dev/sd? /dev/nvme?n1; do [ -b \\\"$d\\\" ] && echo \\\"===== $d =====\\\" && sudo smartctl -H -A \\\"$d\\\"; done; exec bash\"",
+        "cmd": "konsole --title \"Firewatch: smartctl\" -e sh -c \"for d in /dev/sd? /dev/nvme?n1; do [ -b \\\"$d\\\" ] && echo \\\"===== $d =====\\\" && sudo smartctl -H -A \\\"$d\\\"; done; exec bash\"",
         "icon": "drive-harddisk",
         "bin": "smartctl",
         "pkg": "smartmontools",
@@ -90,7 +90,7 @@ TOOLS = [
         "id": "clone",
         "label": tr("Clone a disk or partition (ddrescue / fsarchiver)"),
         "desc": tr("Clone a disk or partition with ddrescue or fsarchiver (opens a terminal with the command)."),
-        "cmd": "konsole --title \"Clover Rescue: clone\" -e sh -c \"echo 'Use: sudo ddrescue -d -r3 /dev/SOURCE /dev/TARGET map.log; or sudo fsarchiver savefs /path/backup.fsa /dev/PARTITION'; exec bash\"",
+        "cmd": "konsole --title \"Firewatch: clone\" -e sh -c \"echo 'Use: sudo ddrescue -d -r3 /dev/SOURCE /dev/TARGET map.log; or sudo fsarchiver savefs /path/backup.fsa /dev/PARTITION'; exec bash\"",
         "icon": "edit-copy",
         "bin": "konsole",
         "pkg": "konsole",
@@ -117,7 +117,7 @@ TOOLS = [
         "id": "terminal",
         "label": tr("Open a recovery terminal"),
         "desc": tr("Open a terminal to run recovery commands manually."),
-        "cmd": "konsole --title \"Clover Rescue: terminal\"",
+        "cmd": "konsole --title \"Firewatch: terminal\"",
         "icon": "utilities-terminal",
         "bin": "konsole",
         "pkg": "konsole",

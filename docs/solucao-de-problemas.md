@@ -22,16 +22,16 @@
 | Sem rede no live | `network-manager` parado | `sudo /etc/init.d/network-manager start` |
 | A tela de login não aparece | Serviço `sddm` parado | `sudo /etc/init.d/sddm start` e veja `tail -f /var/log/syslog` |
 | O autologin não entra no Plasma | Sessão Wayland em vez de X11 | Ajuste `Session=` em `/etc/sddm.conf.d/10-clover.conf` |
-| O desktop não abre a Central Clover | `.desktop` sem permissão de execução | `chmod +x ~/Desktop/central-clover.desktop` |
+| O desktop não abre a Sucuri | `.desktop` sem permissão de execução | `chmod +x ~/Desktop/central-clover.desktop` |
 | O zram não está ativo | Serviço parado ou kernel sem zram | `sudo /etc/init.d/zramswap start` e `clover-doctor --text` |
 | A loja (KDE Discover) não mostra pacotes ou falha ao instalar | Cache do PackageKit ou listas do APT desatualizadas | `sudo pkill packagekitd` e abra a loja de novo; rode `sudo apt update` |
-| A Loja mostra "Não foi possível carregar os aplicativos" na tela inicial | O Devuan não publica os dados AppStream (DEP-11) que o Discover lê | `sudo clover-store-catalog` (ou Central Clover > Software > Atualizar catálogo da Loja); depois abra a Loja de novo |
+| A Loja mostra "Não foi possível carregar os aplicativos" na tela inicial | O Devuan não publica os dados AppStream (DEP-11) que o Discover lê | `sudo clover-store-catalog` (ou Sucuri > Software > Atualizar catálogo da Loja); depois abra a Loja de novo |
 | O SDDM mostra sessões Wayland | Sessões de `/usr/share/wayland-sessions` presentes | O `clover-base-config` desvia esses arquivos para `*.clover-disabled`; reinicie o SDDM ou o sistema e use a sessão Plasma X11 (`kwin-x11`) |
 | Dúvida sobre comandos ou serviços | Não se aplica | Abra o `clover-help` ou o `clover-doctor` |
 | Atualizar o sistema sem reinstalar | Instalação antiga do Clover | `sudo clover-migrate` (veja `--check` e `--dry-run`); ele atualiza os pacotes e sincroniza tipografia, pastas XDG, perfil do Konsole e SDDM sem sobrescrever preferências |
 | O fundo da tela de login (SDDM) não é o do Plasma | `theme.conf.user` desatualizado | `sudo clover-wallpaper-sync` (ou a ação "Wallpaper do Plasma no SDDM" na Central) |
 | A fonte parece diferente entre KDE, GTK e Konsole | Perfil do usuário sem as chaves de tipografia | `clover-typography-sync` (como o próprio usuário) adiciona só as chaves que faltam; o `clover-migrate` já faz isso para todos os usuários |
-| O LibreOffice ou as ferramentas de trabalho não abriram | Pacote não instalado | `sudo apt install libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-gtk3` ou Central Clover > Software > Work and documents. Os favoritos do Firefox não abrem sem navegador padrão: rode `xdg-settings set default-web-browser firefox-esr.desktop` |
+| O LibreOffice ou as ferramentas de trabalho não abriram | Pacote não instalado | `sudo apt install libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-gtk3` ou Sucuri > Software > Work and documents. Os favoritos do Firefox não abrem sem navegador padrão: rode `xdg-settings set default-web-browser firefox-esr.desktop` |
 
 ## Instalação no disco
 

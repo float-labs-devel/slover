@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Clover Services
-Name[pt_BR]=Serviços do Clover
+Name=Serviceman
+Name[pt_BR]=Serviceman
 Comment=Start, stop and enable services (works with SysVinit; runit optional).
 Exec=/usr/local/bin/clover-services
 Icon=clover-services

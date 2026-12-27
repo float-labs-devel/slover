@@ -147,13 +147,18 @@ while IFS= read -r ddir; do
             cp "$src" "$dst" 2>/dev/null || true
             chmod 0755 "$dst" 2>/dev/null || true
             fix_owner "$dst"
-        elif [ "$name" = "central-clover.desktop" ] && { ! grep -q '^Name=Central Clover$' "$dst" || ! grep -q '^Name\[pt_BR\]=Central Clover$' "$dst"; } 2>/dev/null; then
-            # Rotulo curto "Central Clover" para nao cortar na Area de Trabalho.
+        elif [ "$name" = "central-clover.desktop" ] && { ! grep -q '^Name=Sucuri$' "$dst" || ! grep -q '^Name\[pt_BR\]=Sucuri$' "$dst"; } 2>/dev/null; then
+            # Rotulo curto "Sucuri" para nao cortar na Area de Trabalho.
             cp "$src" "$dst" 2>/dev/null || true
             chmod 0755 "$dst" 2>/dev/null || true
             fix_owner "$dst"
         elif [ "$name" = "clover-store.desktop" ] && grep -q '^Icon=system-software-install' "$dst" 2>/dev/null; then
             # Clover Store passa a usar o icone proprio do Yogurt.
+            cp "$src" "$dst" 2>/dev/null || true
+            chmod 0755 "$dst" 2>/dev/null || true
+            fix_owner "$dst"
+        elif [ "$name" = "clover-rescue.desktop" ] && ! grep -q '^Name=Firewatch$' "$dst" 2>/dev/null; then
+            # Atalho antigo recebe o novo nome Firewatch.
             cp "$src" "$dst" 2>/dev/null || true
             chmod 0755 "$dst" 2>/dev/null || true
             fix_owner "$dst"

@@ -83,7 +83,7 @@ do_status() {
     elif repo_state; then
         t "Liquorix repository enabled. Install with: clover-liquorix install" "Repositorio Liquorix ativo. Instale com: clover-liquorix install"
     else
-        t "Liquorix repository not installed. Use Central Clover > Hardware > Liquorix kernel, or: sudo apt install clover-liquorix" "Repositorio Liquorix nao instalado. Use Central Clover > Hardware > Kernel Liquorix, ou: sudo apt install clover-liquorix"
+        t "Liquorix repository not installed. Use Sucuri > Hardware > Liquorix kernel, or: sudo apt install clover-liquorix" "Repositorio Liquorix nao instalado. Use Sucuri > Hardware > Kernel Liquorix, ou: sudo apt install clover-liquorix"
     fi
 }
 

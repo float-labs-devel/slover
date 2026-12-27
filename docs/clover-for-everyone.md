@@ -4,7 +4,7 @@ Clover tem uma edição e um conjunto de pacotes para cada tipo de uso. A ideia 
 
 ## Perfis
 
-No Desktop e no Summit (LTS), abra **Central Clover > Clover For Everyone** ou rode `clover-profile`:
+No Desktop e no Summit (LTS), abra **Sucuri > Clover For Everyone** ou rode `clover-profile`:
 
 | Perfil | Para quem | O que instala |
 |---|---|---|

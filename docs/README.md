@@ -2,7 +2,7 @@
 
 - [Propósito e filosofia](proposito.md)
 - [Recursos](features.md)
-- [Versões (26.12.23, esquema AA.MM.x)](versoes.md)
+- [Versões (26.12.24, esquema AA.MM.x)](versoes.md)
 - [Equipe e créditos](creditos.md)
 - [Arquitetura e pacotes](arquitetura.md)
 - [Build da ISO e testes](build.md)
@@ -15,7 +15,7 @@
 Comandos rápidos:
 
 ```bash
-central-clover                 # Central Clover (Python + GTK 3)
+central-clover                 # Sucuri (Python + GTK 3)
 clover-look breeze|breeze-dark|clover|raspberry|pop|clover-dark|raspberry-dark|pop-dark
 clover-init status|list|set sysvinit|runit
 clover-wallpaper-sync          # papel de parede do Plasma no SDDM
@@ -24,7 +24,7 @@ clover-doctor --text
 clover-services
 clover-rescue
 clover-help
-clover-conky list             # presets Conky e Conky Manager 2 (wrapper: conky-manager2)
+clover-conky list             # presets Conky e Clonky (wrapper: conky-manager2)
 clover-snapshot --text        # resumo do Clover Snapshot
 clover-snapshot --dry-run     # plano da ISO personalizada
 clover-liquorix status        # estado do repositorio/kernel Liquorix

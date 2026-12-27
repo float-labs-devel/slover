@@ -122,8 +122,8 @@ def print_text():
     print()
     for a in actions():
         print(f"{a['id']} | {a['title']} | {a['cmd']}")
-    print(tr("Tabs: Explore, Installed, Sources and GitHub/GitLab; sidebar with categories and grouped backends; list/grid view; app icons.",
-             "Abas: Explorar, Instalados, Fontes e GitHub/GitLab; barra lateral com categorias e backends agrupados; visão em lista/grade; ícones dos apps."))
+    print(tr("Tabs: Explore, Installed, Updates, Sources and GitHub/GitLab; Recommended/Home section; multi-select for batch install; sidebar with categories and grouped backends; list/grid view; app icons.",
+             "Abas: Explorar, Instalados, Atualizações, Fontes e GitHub/GitLab; seção Recomendados/Início; seleção múltipla para instalar em lote; barra lateral com categorias e backends agrupados; visão em lista/grade; ícones dos apps."))
     print(tr("Search, inspect, install, remove, update and upgrade packages from all sources in one window. "
              "Build .deb packages from GitHub/GitLab releases and install them with APT/yogurt.",
              "Busque, veja detalhes, instale, remova, atualize e melhore pacotes de todas as fontes em uma janela. "
@@ -658,8 +658,10 @@ def run_gui(initial_search=None):
     state = {
         "page": "explore",
         "view": "grid",
-        "category": "all",
+        "category": "home",
         "current": None,
+        "selected": set(),
+        "updating_checks": False,
         "sources": {sid: True for sid in core.SOURCES},
         "seq": 0,
         "seq_inst": 0,
@@ -752,17 +754,48 @@ def run_gui(initial_search=None):
             return str(pkg.extra["title"])
         return pkg.name
 
+    def recommended_rows(rows):
+        by_name = {}
+        for p in rows:
+            if p.source == "apt" and p.name not in by_name:
+                by_name[p.name] = p
+        out = []
+        for name in core.RECOMMENDED:
+            if name in by_name:
+                out.append(by_name[name])
+        return out
+
+    def select_category(cid):
+        row = category_list.get_row_at_index(0)
+        while row is not None:
+            if getattr(row, "cat_id", None) == cid:
+                state["syncing_cat"] = True
+                category_list.select_row(row)
+                state["syncing_cat"] = False
+                return
+            row = row.get_next_sibling()
+
     def filtered_rows(page_id):
         rows = state["base_rows"].get(page_id, [])
         cat = state["category"]
         if cat == "all":
             return list(rows)
+        if cat == "home":
+            if page_id == "explore":
+                return recommended_rows(rows)
+            wanted = set(core.RECOMMENDED)
+            return [p for p in rows if p.name in wanted]
         return [p for p in rows if core.package_category(p) == cat]
 
     def update_category_counts():
         page = state["page"] if state["page"] in ("explore", "installed") else "explore"
         rows = state["base_rows"].get(page, [])
         counts = {"all": len(rows)}
+        if page == "explore":
+            counts["home"] = len(recommended_rows(rows))
+        else:
+            wanted = set(core.RECOMMENDED)
+            counts["home"] = len([p for p in rows if p.name in wanted])
         for p in rows:
             cid = core.package_category(p)
             counts[cid] = counts.get(cid, 0) + 1
@@ -772,6 +805,7 @@ def run_gui(initial_search=None):
     def fill_browser(page_id, rows, placeholder=""):
         br = browsers[page_id]
         br["packages"] = {p.ref: p for p in rows}
+        br["checks"] = {}
         br["store"].clear()
         for ch in br["flow"].get_children():
             br["flow"].remove(ch)
@@ -799,16 +833,25 @@ def run_gui(initial_search=None):
             src = source_labels.get(p.source, p.source)
             br["store"].append([
                 icon_pixbuf(icon, 24), title, src, p.version or "", status,
-                p.summary or "", p.ref,
+                p.summary or "", p.ref, p.ref in state["selected"],
             ])
             btn = Gtk.Button()
             btn.set_relief(Gtk.ReliefStyle.NONE)
             btn.set_tooltip_text(f"{p.ref}\n{ctext('Click to see details; double-click to install.', 'Clique para ver detalhes; clique duas vezes para instalar.')}")
             card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
             card.set_border_width(10)
+            top_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
             ic = make_icon(icon, 52)
             ic.set_halign(Gtk.Align.START)
-            card.pack_start(ic, False, False, 0)
+            top_row.pack_start(ic, False, False, 0)
+            pick = Gtk.CheckButton()
+            pick.set_valign(Gtk.Align.START)
+            pick.set_active(p.ref in state["selected"])
+            pick.set_tooltip_text(ctext("Select for batch action", "Selecionar para ação em lote"))
+            pick.connect("toggled", lambda b, pkg=p: on_grid_check(b, pkg))
+            top_row.pack_end(pick, False, False, 0)
+            br["checks"].setdefault(p.ref, []).append(pick)
+            card.pack_start(top_row, False, False, 0)
             nm = Gtk.Label()
             nm.set_markup(f"<b>{GLib.markup_escape_text(title)}</b>")
             nm.set_xalign(0)
@@ -945,6 +988,66 @@ def run_gui(initial_search=None):
             pass
         return False
 
+    def sync_checks():
+        state["updating_checks"] = True
+        try:
+            for br in browsers.values():
+                store = br["store"]
+                it = store.get_iter_first()
+                while it is not None:
+                    ref = store[it][6]
+                    want = ref in state["selected"]
+                    if bool(store[it][7]) != want:
+                        store[it][7] = want
+                    it = store.iter_next(it)
+                for ref, boxes in br.get("checks", {}).items():
+                    want = ref in state["selected"]
+                    for box in boxes:
+                        if box.get_active() != want:
+                            box.set_active(want)
+        finally:
+            state["updating_checks"] = False
+        update_batch_ui()
+
+    def toggle_selected(ref, active=None):
+        if active is None:
+            active = ref not in state["selected"]
+        if active:
+            state["selected"].add(ref)
+        else:
+            state["selected"].discard(ref)
+        sync_checks()
+
+    def on_grid_check(button, pkg):
+        if state.get("updating_checks"):
+            return
+        toggle_selected(pkg.ref, button.get_active())
+
+    def on_list_check(_cell, path, page_id):
+        if state.get("updating_checks"):
+            return
+        br = browsers[page_id]
+        it = br["store"].get_iter(path)
+        if it is None:
+            return
+        ref = br["store"][it][6]
+        toggle_selected(ref, ref not in state["selected"])
+
+    def clear_selection():
+        if state["selected"]:
+            state["selected"].clear()
+        sync_checks()
+
+    def update_batch_ui():
+        n = len(state["selected"])
+        page = state.get("page")
+        if page == "updates":
+            batch_btn.set_label(ctext(f"Upgrade selected ({n})", f"Atualizar selecionados ({n})"))
+        else:
+            batch_btn.set_label(ctext(f"Install selected ({n})", f"Instalar selecionados ({n})"))
+        batch_btn.set_sensitive(n > 0)
+        select_all_btn.set_sensitive(page in ("explore", "installed", "updates"))
+
     def on_info_finished(seq, ref, data, error):
         if seq != state["seq_info"] or state.get("current") != ref:
             return False
@@ -1027,12 +1130,9 @@ def run_gui(initial_search=None):
         # A category filter from browsing must not hide search results.
         if state.get("category") != "all":
             state["category"] = "all"
-            all_row = category_list.get_row_at_index(0)
-            if all_row is not None and category_list.get_selected_row() is not all_row:
-                state["syncing_cat"] = True
-                category_list.select_row(all_row)
-                state["syncing_cat"] = False
-                restyle_categories()
+            select_category("all")
+            restyle_categories()
+        clear_selection()
         if stack.get_visible_child_name() != "explore":
             stack.set_visible_child_name("explore")
         busy(True)
@@ -1277,6 +1377,12 @@ def run_gui(initial_search=None):
         is_pkg = name in ("explore", "installed", "updates")
         toolbar.set_visible(is_pkg)
         detail.set_visible(is_pkg)
+        update_all_btn.set_visible(name == "updates")
+        if name in ("installed", "updates") and state.get("category") == "home":
+            state["category"] = "all"
+            select_category("all")
+            restyle_categories()
+        clear_selection()
         if name == "updates":
             do_updates()
         elif name == "installed":
@@ -1296,12 +1402,19 @@ def run_gui(initial_search=None):
     def make_browser(page_id):
         view_stack = Gtk.Stack()
         view_stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
-        store = Gtk.ListStore(GdkPixbuf.Pixbuf, str, str, str, str, str, str)
+        store = Gtk.ListStore(GdkPixbuf.Pixbuf, str, str, str, str, str, str, bool)
         tree = Gtk.TreeView(model=store)
         tree.set_headers_clickable(False)
         icon_col = Gtk.TreeViewColumn("", Gtk.CellRendererPixbuf(), pixbuf=0)
         icon_col.set_fixed_width(38)
         tree.append_column(icon_col)
+        check_col = Gtk.TreeViewColumn()
+        check_renderer = Gtk.CellRendererToggle()
+        check_renderer.set_property("activatable", True)
+        check_renderer.connect("toggled", on_list_check, page_id)
+        check_col.pack_start(check_renderer, False)
+        check_col.add_attribute(check_renderer, "active", 7)
+        tree.append_column(check_col)
         columns = [
             (ctext("Package", "Pacote"), 1, True, 180),
             (ctext("Source", "Fonte"), 2, False, 82),
@@ -1344,7 +1457,8 @@ def run_gui(initial_search=None):
         view_stack.add_named(sw_grid, "grid")
         view_stack.add_named(sw_list, "list")
         view_stack.set_visible_child_name(state["view"])
-        return {"view_stack": view_stack, "tree": tree, "store": store, "flow": flow, "packages": {}}
+        return {"view_stack": view_stack, "tree": tree, "store": store, "flow": flow,
+                "packages": {}, "checks": {}}
 
     # ---- window / header ----
     win = Gtk.Window(title=f"{APP_NAME} - {ctext('Package Manager', 'Gerenciador de Pacotes')}")
@@ -1422,13 +1536,19 @@ def run_gui(initial_search=None):
     category_list.set_selection_mode(Gtk.SelectionMode.SINGLE)
     category_list.set_activate_on_single_click(True)
     category_count_labels = {}
-    for cid, en, pt, icon in core.CATEGORIES:
+    cat_items = [("home", ctext("Recommended", "Recomendados"), ctext("Recommended", "Recomendados"), "user-home")]
+    cat_items += [(cid, en, pt, icon) for cid, en, pt, icon in core.CATEGORIES]
+    for cid, en, pt, icon in cat_items:
         row = Gtk.ListBoxRow()
         hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         hb.set_border_width(6)
         ic = make_icon(icon, 18)
         hb.pack_start(ic, False, False, 0)
-        lbl = Gtk.Label(label=pt if lang_pt() else en)
+        if cid == "home":
+            lbl = Gtk.Label()
+            lbl.set_markup(f"<b>{GLib.markup_escape_text(pt if lang_pt() else en)}</b>")
+        else:
+            lbl = Gtk.Label(label=pt if lang_pt() else en)
         lbl.set_xalign(0)
         lbl.set_ellipsize(3)
         hb.pack_start(lbl, True, True, 0)
@@ -1553,7 +1673,19 @@ def run_gui(initial_search=None):
         elif len(text) >= 2:
             state["search_timer"] = GLib.timeout_add(350, delayed_search)
 
-    search_entry.connect("activate", lambda _e: do_search())
+    def on_search_activate(_entry):
+        if state.get("search_timer"):
+            try:
+                GLib.source_remove(state["search_timer"])
+            except Exception:
+                pass
+            state["search_timer"] = 0
+        text = search_entry.get_text().strip()
+        if text:
+            do_search(text.split())
+        return True
+
+    search_entry.connect("activate", on_search_activate)
     search_entry.connect("search-changed", on_search_changed)
     toolbar.pack_start(search_entry, True, True, 0)
     search_btn = Gtk.Button(label=ctext("Search", "Buscar"))
@@ -1570,6 +1702,10 @@ def run_gui(initial_search=None):
         state["clearing"] = True
         search_entry.set_text("")
         state["clearing"] = False
+        state["category"] = "home"
+        select_category("home")
+        restyle_categories()
+        clear_selection()
         show_catalog()
 
     clear_btn.connect("clicked", lambda _b: on_clear())
@@ -1596,6 +1732,48 @@ def run_gui(initial_search=None):
 
     deb_btn.connect("clicked", lambda _b: on_install_deb())
     toolbar.pack_start(deb_btn, False, False, 0)
+
+    def on_batch_install():
+        refs = list(state["selected"])
+        if not refs:
+            return
+        quoted = " ".join(shlex.quote(r) for r in refs)
+        if state.get("page") == "updates":
+            title = "Yogurt - " + ctext("Upgrade selected", "Atualizar selecionados")
+        else:
+            title = "Yogurt - " + ctext("Install selected", "Instalar selecionados")
+        do_action(title, f"{YOGURT} install {quoted}")
+        clear_selection()
+
+    def on_select_all():
+        page = state.get("page")
+        if page not in ("explore", "installed", "updates"):
+            return
+        refs = {p.ref for p in filtered_rows(page)[:MAX_BROWSER_ROWS]}
+        if refs and refs.issubset(state["selected"]):
+            state["selected"].difference_update(refs)
+        else:
+            state["selected"].update(refs)
+        sync_checks()
+
+    batch_btn = Gtk.Button(label=ctext("Install selected (0)", "Instalar selecionados (0)"))
+    batch_btn.set_image(make_icon("system-software-install", 16))
+    batch_btn.set_always_show_image(True)
+    batch_btn.get_style_context().add_class("suggested-action")
+    batch_btn.set_sensitive(False)
+    batch_btn.connect("clicked", lambda _b: on_batch_install())
+    toolbar.pack_start(batch_btn, False, False, 0)
+    select_all_btn = Gtk.Button(label=ctext("Select all", "Selecionar todos"))
+    select_all_btn.connect("clicked", lambda _b: on_select_all())
+    toolbar.pack_start(select_all_btn, False, False, 0)
+    update_all_btn = Gtk.Button(label=ctext("Upgrade all", "Atualizar todos"))
+    update_all_btn.set_image(make_icon("software-update-available-symbolic" if theme_has("software-update-available-symbolic") else "system-software-update", 16))
+    update_all_btn.set_always_show_image(True)
+    update_all_btn.set_tooltip_text(ctext("Install all available updates", "Instalar todas as atualizações disponíveis"))
+    update_all_btn.connect("clicked", lambda _b: on_upgrade())
+    update_all_btn.set_no_show_all(True)
+    update_all_btn.hide()
+    toolbar.pack_start(update_all_btn, False, False, 0)
     view_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
     view_box.get_style_context().add_class("linked")
     list_btn = Gtk.ToggleButton()
@@ -1829,6 +2007,7 @@ def run_gui(initial_search=None):
     category_list.select_row(category_list.get_row_at_index(0))
     detail_reset()
     on_page_changed()
+    update_batch_ui()
     search_entry.grab_focus()
     if initial_search:
         search_entry.set_text(initial_search)

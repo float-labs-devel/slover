@@ -50,7 +50,7 @@ if [ -z "$EDITION" ]; then
     case "$EDITION" in
         summit) EDITION_NAME="Clover Summit"; EDITION_KIND="LTS"; PROFILE="summit"; DESKTOP="1"; SERVER="0"; LTS="1" ;;
         desktop) EDITION_NAME="Clover GNU/Linux"; EDITION_KIND="Desktop"; PROFILE="desktop"; DESKTOP="1"; SERVER="0"; LTS="0" ;;
-        server) EDITION_NAME="Clover Server"; EDITION_KIND="Server"; PROFILE="server"; DESKTOP="0"; SERVER="1"; LTS="0" ;;
+        server) EDITION_NAME="Servermaster"; EDITION_KIND="Server"; PROFILE="server"; DESKTOP="0"; SERVER="1"; LTS="0" ;;
         netinstall) EDITION_NAME="Clover Netinstall"; EDITION_KIND="Netinstall"; PROFILE="netinstall"; DESKTOP="0"; SERVER="0"; LTS="0" ;;
         *) exit 0 ;;
     esac
@@ -127,7 +127,7 @@ done
 if [ -f "$ROOT/etc/motd" ]; then
     _tmp="$ROOT/etc/motd.clover-new"
     awk -v name="$EDITION_NAME" -v ver="$ver" '
-        /^ Clover (GNU\/Linux|Summit|Server|Netinstall) [0-9]+\.[0-9]+$/ {
+        /^ Clover (GNU\/Linux|Summit|Servermaster|Server|Netinstall) [0-9]+\.[0-9]+$/ {
             print " " name " " ver
             next
         }
@@ -145,7 +145,7 @@ GRUB_DISTRIBUTOR="$EDITION_NAME"
 EOF
 chmod 0644 "$ROOT/etc/default/grub.d/99-clover-release.cfg"
 
-# Clover release markers (read by the Control Center, Doctor and enterprise tools).
+# Clover release markers (read by the Sucuri, Doctor and enterprise tools).
 mkdir -p "$ROOT/etc/clover" "$ROOT/usr/lib/clover"
 cat > "$ROOT/etc/clover-release" <<EOF
 # Clover release identity (managed by the release package).

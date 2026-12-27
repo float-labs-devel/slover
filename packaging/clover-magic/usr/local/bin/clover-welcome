@@ -30,8 +30,8 @@ except Exception:
     clover_ui = None
 from clover_i18n import get_language, has_language_choice, set_language, tr
 
-APP_NAME = "Welcome to Clover GNU/Linux"
-APP_VERSION = "26.12.23"
+APP_NAME = "Welcome"
+APP_VERSION = "26.12.24"
 RELEASE = "26.12"
 
 CENTRAL = "/usr/local/bin/central-clover"
@@ -62,7 +62,7 @@ def base_actions():
     acts = [
         {
             "id": "central",
-            "title": "Open Clover Control Center",
+            "title": "Open Sucuri",
             "desc": "Drivers, firmware, apps, Clover Breath themes, Clover For Everyone setups, settings and maintenance in one place.",
             "exec": [CENTRAL],
             "icon": "preferences-system",

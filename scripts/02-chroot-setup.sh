@@ -89,7 +89,7 @@ in_chroot apt-get install -y --no-install-recommends "${PACKAGES[@]}"
 
 # Extras (LibreOffice Fresh, GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio,
 # git/build-essential/cmake/gdb/python3-pip/venv): NÃO entram no ISO padrão.
-# Ficam no metapacote clover-extras do repositório APT (ou na Central Clover).
+# Ficam no metapacote clover-extras do repositório APT (ou na Sucuri).
 # Exceção: o Clover Summit leva o LibreOffice Fresh pré-instalado.
 if [ "$CLOVER_EDITION" = "summit" ]; then
     log "Clover Summit: instalando LibreOffice Fresh (Writer, Calc, Impress, Draw, GTK3, pt-BR)..."
@@ -118,7 +118,7 @@ fi
 
 # --- Pacotes locais do Clover (.deb construídos a partir de packaging/) ---
 # Nenhuma customização é copiada "na mão" para dentro do chroot: branding,
-# sysctl, zram, skel, atalhos e as ferramentas da Central Clover pertencem a
+# sysctl, zram, skel, atalhos e as ferramentas da Sucuri pertencem a
 # pacotes registrados no dpkg (clover-base-config e clover-magic).
 log "Construindo os pacotes locais do Clover (.deb) para $CLOVER_EDITION..."
 CLOVER_EDITION="$CLOVER_EDITION" CLOVER_EDITION_NAME="$CLOVER_EDITION_NAME" \

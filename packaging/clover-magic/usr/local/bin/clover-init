@@ -83,9 +83,21 @@ init_package() {
 }
 
 show_status() {
-    echo "$(t 'Clover init status' 'Estado do init do Clover')"
-    echo "  $(t 'PID 1 now:        ' 'PID 1 agora:      ')$(current_pid1)"
-    echo "  $(t 'Selected on boot: ' 'Escolhido no boot: ')$(selected_init) ($(init_binary "$(selected_init)"))"
+    _sel="$(selected_init)"
+    _pid1="$(current_pid1)"
+    echo "$(t 'initmaster status' 'Estado do init do Clover')"
+    echo "  $(t 'PID 1 now:        ' 'PID 1 agora:      ')$_pid1"
+    echo "  $(t 'Selected on boot: ' 'Escolhido no boot: ')$_sel ($(init_binary "$_sel"))"
+    if [ "$_sel" = sysvinit ] && [ "$_pid1" != "init" ] && [ "$_pid1" != "sysvinit" ] && [ "$_pid1" != "runit-init" ]; then
+        echo "  $(t 'Note:              current PID 1 is not SysVinit; reboot to apply the selected init.' 'Nota:             o PID 1 atual nao e o SysVinit; reinicie para aplicar o init escolhido.')"
+    elif [ "$_sel" = runit ] && [ "$_pid1" != "runit-init" ] && [ "$_pid1" != "runit" ]; then
+        echo "  $(t 'Note:              runit is selected; reboot to boot with runit.' 'Nota:             runit esta escolhido; reinicie para iniciar com runit.')"
+    fi
+    if [ -x "$(init_binary "$_sel")" ]; then
+        echo "  $(t 'Init binary:       present' 'Binario do init:   presente')"
+    else
+        echo "  $(t 'Init binary:       missing (run: clover-init set sysvinit)' 'Binario do init:   ausente (rode: clover-init set sysvinit)')"
+    fi
     echo "  $(t 'Init freedom:     sysvinit, runit (systemd is not installed)' 'Liberdade de init: sysvinit, runit (o systemd nao esta instalado)')"
 }
 
@@ -133,6 +145,8 @@ case "$CMD" in
             else
                 echo "$(t "write $GRUB_CFG: GRUB_CMDLINE_LINUX_DEFAULT=\"\$GRUB_CMDLINE_LINUX_DEFAULT init=$BIN\"" "gravar $GRUB_CFG: GRUB_CMDLINE_LINUX_DEFAULT=\"\$GRUB_CMDLINE_LINUX_DEFAULT init=$BIN\"")"
             fi
+            echo "test -x $BIN"
+            echo "update-initramfs -u"
             echo "update os-release: INIT=$TARGET"
             echo "update-grub"
             exit 0
@@ -152,6 +166,10 @@ case "$CMD" in
             apt-get update && apt-get install -y --no-install-recommends "$PKG" || {
                 echo "$(t "ERROR: could not install $PKG." "ERRO: nao foi possivel instalar $PKG.")" >&2; exit 1; }
         fi
+        if [ ! -x "$BIN" ]; then
+            echo "$(t "ERROR: $BIN is missing after installing $PKG." "ERRO: $BIN esta ausente depois de instalar $PKG.")" >&2
+            exit 1
+        fi
         mkdir -p /etc/default/grub.d
         printf '# Clover GNU/Linux - selected init (clover-init)\nINIT=%s\n' "$TARGET" > "$CONF"
         if [ "$TARGET" = "sysvinit" ]; then
@@ -166,8 +184,13 @@ EOF
         for osr in /etc/os-release /usr/lib/os-release; do
             [ -f "$osr" ] && sed -i "s/^INIT=.*/INIT=$TARGET/" "$osr" 2>/dev/null || true
         done
-        if [ -x /usr/sbin/update-grub ]; then
+        if command -v update-initramfs >/dev/null 2>&1; then
+            update-initramfs -u >/dev/null 2>&1 || true
+        fi
+        if command -v update-grub >/dev/null 2>&1; then
             update-grub >/dev/null 2>&1 || true
+        elif [ -x /usr/sbin/update-grub ]; then
+            /usr/sbin/update-grub >/dev/null 2>&1 || true
         fi
         echo "$(t "Clover: $TARGET selected for the next boot" "Clover: $TARGET escolhido para o proximo boot")"
         [ "$TARGET" = "sysvinit" ] || t '  (GRUB menu entry without the init= parameter always boots SysVinit)' '  (a entrada do GRUB sem o parametro init= sempre inicia o SysVinit)'

@@ -43,7 +43,7 @@ if [ "$EDITION" = "netinstall" ]; then
 fi
 
 case "$EDITION" in
-    server) EDITION_NAME="Clover Server"; EDITION_KIND="Server" ;;
+    server) EDITION_NAME="Servermaster"; EDITION_KIND="Server" ;;
     summit) EDITION_NAME="Clover Summit"; EDITION_KIND="LTS" ;;
     *) EDITION_NAME="Clover GNU/Linux"; EDITION_KIND="Desktop" ;;
 esac
@@ -89,7 +89,7 @@ rm -rf /etc/live
 rm -f /etc/apt/sources.list.d/live.list 2>/dev/null || true
 
 if [ "$EDITION" = "server" ]; then
-    # Clover Server: no desktop environment. The installer (Calamares and its
+    # Servermaster: no desktop environment. The installer (Calamares and its
     # minimal X11 stack) is removed from the installed system.
     export DEBIAN_FRONTEND=noninteractive
     apt-get purge -y calamares clover-calamares \
@@ -159,6 +159,10 @@ for s in $SERVICES; do
         update-rc.d "$s" defaults >/dev/null 2>&1 || true
     fi
 done
+# Repair SysVinit boot links and init script permissions (Serviceman).
+if [ -x /usr/local/bin/clover-services ]; then
+    /usr/local/bin/clover-services repair >/dev/null 2>&1 || true
+fi
 # live-config and live-boot do not exist on the installed system.
 update-rc.d -f live-config remove >/dev/null 2>&1 || true
 rm -f /etc/rc*.d/*live-config* /etc/rc*.d/*live-boot* 2>/dev/null || true
@@ -167,7 +171,7 @@ rm -f /etc/init.d/live-config /etc/init.d/live-boot 2>/dev/null || true
 # ifupdown is not needed (NetworkManager manages the network).
 update-rc.d -f networking remove >/dev/null 2>&1 || true
 
-# --- Marker of installed system (hides installer on desktop/Control Center) ---
+# --- Marker of installed system (hides installer on desktop/Sucuri) ---
 mkdir -p /etc/clover
 date -Is > /etc/clover/installed 2>/dev/null || echo "installed" > /etc/clover/installed
 # The installer disappears for good on the installed system: Calamares and

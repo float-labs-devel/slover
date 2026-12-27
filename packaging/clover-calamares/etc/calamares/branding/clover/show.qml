@@ -214,7 +214,7 @@ Presentation
                 width: parent.width; height: Math.max(36, r3c.implicitHeight + 16); radius: 8
                 color: presentation.cCard; border.width: 1; border.color: presentation.cBorder
                 Rectangle { width: 4; height: parent.height; radius: 2; color: presentation.cAccent }
-                Text { id: r3c; anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 12; anchors.topMargin: 8; anchors.bottomMargin: 8; wrapMode: Text.WordWrap; font.family: zillaRegular.name; font.pixelSize: Math.max(11, Math.min(14, presentation.height * 0.028)); color: presentation.cInk; text: t("KDE Discover with APT, Flatpak opt-in, AM for AppImage apps and Clover Central.", "KDE Discover com APT, Flatpak opcional, AM para apps AppImage e a Central Clover.") }
+                Text { id: r3c; anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 12; anchors.topMargin: 8; anchors.bottomMargin: 8; wrapMode: Text.WordWrap; font.family: zillaRegular.name; font.pixelSize: Math.max(11, Math.min(14, presentation.height * 0.028)); color: presentation.cInk; text: t("KDE Discover with APT, Flatpak opt-in, AM for AppImage apps and Sucuri.", "KDE Discover com APT, Flatpak opcional, AM para apps AppImage e a Sucuri.") }
             }
         }
     }
@@ -255,7 +255,7 @@ Presentation
                 width: parent.width; height: Math.max(36, r4a.implicitHeight + 16); radius: 8
                 color: presentation.cCard; border.width: 1; border.color: presentation.cBorder
                 Rectangle { width: 4; height: parent.height; radius: 2; color: presentation.cAccent }
-                Text { id: r4a; anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 12; anchors.topMargin: 8; anchors.bottomMargin: 8; wrapMode: Text.WordWrap; font.family: zillaRegular.name; font.pixelSize: Math.max(11, Math.min(14, presentation.height * 0.028)); color: presentation.cInk; text: t("Clover Central: apps, drivers, themes, updates and settings in one window.", "Central Clover: apps, drivers, temas, atualizações e ajustes em uma janela.") }
+                Text { id: r4a; anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 12; anchors.topMargin: 8; anchors.bottomMargin: 8; wrapMode: Text.WordWrap; font.family: zillaRegular.name; font.pixelSize: Math.max(11, Math.min(14, presentation.height * 0.028)); color: presentation.cInk; text: t("Sucuri: apps, drivers, themes, updates and settings in one window.", "Sucuri: apps, drivers, temas, atualizações e ajustes em uma janela.") }
             }
             Rectangle {
                 width: parent.width; height: Math.max(36, r4b.implicitHeight + 16); radius: 8
@@ -320,7 +320,7 @@ Presentation
                 width: parent.width; height: Math.max(34, r5c.implicitHeight + 14); radius: 8
                 color: presentation.cCard; border.width: 1; border.color: presentation.cBorder
                 Rectangle { width: 4; height: parent.height; radius: 2; color: presentation.cAccent }
-                Text { id: r5c; anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 12; anchors.topMargin: 7; anchors.bottomMargin: 7; wrapMode: Text.WordWrap; font.family: zillaRegular.name; font.pixelSize: Math.max(11, Math.min(14, presentation.height * 0.028)); color: presentation.cInk; text: t("Open Clover Help on the desktop or Start menu for offline guides. Use Clover Central for drivers, themes and updates.", "Abra a Ajuda do Clover na área de trabalho ou no menu Iniciar para guias offline. Use a Central Clover para drivers, temas e atualizações.") }
+                Text { id: r5c; anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 12; anchors.topMargin: 7; anchors.bottomMargin: 7; wrapMode: Text.WordWrap; font.family: zillaRegular.name; font.pixelSize: Math.max(11, Math.min(14, presentation.height * 0.028)); color: presentation.cInk; text: t("Open Clover Help on the desktop or Start menu for offline guides. Use Sucuri for drivers, themes and updates.", "Abra a Ajuda do Clover na área de trabalho ou no menu Iniciar para guias offline. Use a Sucuri para drivers, temas e atualizações.") }
             }
         }
     }

@@ -1,6 +1,6 @@
-# Clover Server release identity
+# Servermaster release identity
 EDITION="server"
-EDITION_NAME="Clover Server"
+EDITION_NAME="Servermaster"
 EDITION_KIND="Server"
 PROFILE="server"
 DISTRIB_ID="Clover"

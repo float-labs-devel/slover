@@ -20,4 +20,4 @@ O Clover GNU/Linux é mantido por uma equipe pequena e por uma comunidade aberta
 
 Testes de hardware, relatos de erros, sugestões de recursos, tradução, documentação e divulgação ajudam o projeto a evoluir. Abra uma issue ou um pull request pequeno no GitHub.
 
-Os créditos também aparecem no site oficial e na janela **Sobre o Clover** da Central Clover.
+Os créditos também aparecem no site oficial e na janela **Sobre o Clover** da Sucuri.

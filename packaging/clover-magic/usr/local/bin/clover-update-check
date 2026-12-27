@@ -75,10 +75,10 @@ mkdir -p "$STAMP_DIR" 2>/dev/null || true
 date +%s > "$STAMP" 2>/dev/null || true
 
 if lang_is_pt; then
-    MSG="Clover: $COUNT atualizacoes disponiveis. Abra a Central Clover > Atualizar sistema ou rode: sudo clover-update"
+    MSG="Clover: $COUNT atualizacoes disponiveis. Abra a Sucuri > Atualizar sistema ou rode: sudo clover-update"
     [ "$COUNT" -eq 0 ] && MSG="Clover: tudo atualizado."
 else
-    MSG="Clover: $COUNT updates available. Open Clover Control Center > Update the system or run: sudo clover-update"
+    MSG="Clover: $COUNT updates available. Open Sucuri > Update the system or run: sudo clover-update"
     [ "$COUNT" -eq 0 ] && MSG="Clover: everything is up to date."
 fi
 

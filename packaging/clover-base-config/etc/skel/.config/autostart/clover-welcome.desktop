@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Clover Welcome
-Name[pt_BR]=Boas-vindas do Clover
+Name=Welcome
+Name[pt_BR]=Welcome
 Comment=Shows the welcome window on first login.
 Exec=/usr/local/bin/clover-welcome --once
 Icon=clover-logo

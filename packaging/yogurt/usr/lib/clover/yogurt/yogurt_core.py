@@ -39,7 +39,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Optional
 
 APP_NAME = "Yogurt"
-APP_VERSION = "26.12.23"
+APP_VERSION = "26.12.24"
 SOURCES = ("apt", "flatpak", "brew", "am")
 
 # ANSI colours: used only in a terminal (or CLOVER_COLOR=1). --no-color disables.
@@ -106,6 +106,12 @@ BACKEND_INFO = {
 }
 
 # App-store categories used by the GUI sidebar.
+RECOMMENDED = (
+    "firefox-esr", "thunderbird", "libreoffice", "vlc", "gimp", "telegram-desktop",
+    "qbittorrent", "obs-studio", "krita", "kdenlive", "keepassxc", "mpv",
+    "steam", "audacity", "transmission-gtk", "okular", "ark", "htop",
+)
+
 CATEGORIES = (
     ("all", "All", "Todas", "package-x-generic"),
     ("office", "Office", "Escritório", "applications-office"),

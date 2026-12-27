@@ -27,7 +27,7 @@ A ideia não é reescrever o Linux nem inventar modas: é montar uma base **limp
 
 ## Objetivo
 
-- **Facilitar o uso diário:** Central Clover com módulos de sistema, atualizações, repositórios, rede, usuários, backups, drivers e ajustes; **Yogurt** (CLI + GUI) como gerenciador de pacotes APT, `.deb` locais, Flatpak e AppImage.
+- **Facilitar o uso diário:** Sucuri com módulos de sistema, atualizações, repositórios, rede, usuários, backups, drivers e ajustes; **Yogurt** (CLI + GUI) como gerenciador de pacotes APT, `.deb` locais, Flatpak e AppImage.
 - **Manter atualização segura:** repositório APT próprio, **assinado**, com `Acquire-By-Hash`, pin 600 e proteção contra mistura com `testing`/`sid`; ISOs públicas nas releases.
 - **Preservar a liberdade de init:** SysVinit por padrão; trocar de init nunca deixa o sistema sem boot.
 - **Ser acessível e internacional:** texto simples, atalhos de teclado, nomes acessíveis (ATK), interface em inglês neutro e português (pt-BR), padrões neutros de idioma, teclado e fuso horário.

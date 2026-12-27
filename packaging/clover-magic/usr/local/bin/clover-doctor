@@ -16,7 +16,7 @@
 #   - elogind, D-Bus, PipeWire, screen locker and power management
 #
 # Usage:
-#   clover-doctor            show in the Clover Doctor GTK 3 window (or text without GUI)
+#   clover-doctor            show in the Medictwo GTK 3 window (or text without GUI)
 #   clover-doctor --text     plain text; exit 1 if any FAILURE
 # ---------------------------------------------------------------------------
 set -u
@@ -316,20 +316,20 @@ fi
 if [ -d /dev/dri ]; then
     ok "DRM/GPU: /dev/dri present ($(ls /dev/dri 2>/dev/null | tr '\n' ' '))."
 else
-    warn "DRM/GPU: /dev/dri missing (VM without acceleration or video driver not loaded; check the video driver in Central Clover > Hardware)."
+    warn "DRM/GPU: /dev/dri missing (VM without acceleration or video driver not loaded; check the video driver in Sucuri > Hardware)."
 fi
 if command -v lspci >/dev/null 2>&1; then
     GPU_LINE="$(lspci 2>/dev/null | grep -iE 'VGA|3D|Display' | head -1)"
     if [ -n "$GPU_LINE" ]; then
         ok "GPU: $GPU_LINE"
         DRV="$(lspci -k 2>/dev/null | awk '/VGA|3D|Display/{f=1} f && /Kernel driver in use/{print $NF; exit}')"
-        [ -n "$DRV" ] && ok "Video driver in use: $DRV" || warn "No video driver in use (install the GPU driver in Central Clover > Hardware)."
+        [ -n "$DRV" ] && ok "Video driver in use: $DRV" || warn "No video driver in use (install the GPU driver in Sucuri > Hardware)."
         case "$GPU_LINE" in
             *NVIDIA*|*nVidia*)
                 if command -v dpkg-query >/dev/null 2>&1 && dpkg-query -W -f='${Status}' nvidia-driver 2>/dev/null | grep -q "install ok installed"; then
                     ok "NVIDIA GPU with nvidia-driver installed."
                 else
-                    warn "NVIDIA GPU found, but nvidia-driver is not installed (open Central Clover > Hardware > Drivers NVIDIA)."
+                    warn "NVIDIA GPU found, but nvidia-driver is not installed (open Sucuri > Hardware > Drivers NVIDIA)."
                 fi ;;
         esac
     fi
@@ -412,7 +412,7 @@ if command -v dpkg-query >/dev/null 2>&1; then
     if dpkg-query -W -f='${Status}' yogurt 2>/dev/null | grep -q "install ok installed"; then
         ok "Store: Yogurt installed ($(dpkg-query -W -f='${Version}' yogurt 2>/dev/null)) - Clover Store default (APT, .deb, Flatpak and updates)."
     else
-        warn "Store: yogurt is not installed (install yogurt or open Central Clover > Software > Clover Store)."
+        warn "Store: yogurt is not installed (install yogurt or open Sucuri > Software > Clover Store)."
     fi
     if dpkg-query -W -f='${Status}' plasma-discover 2>/dev/null | grep -q "install ok installed"; then
         ok "Store: KDE Discover present as optional legacy fallback ($(dpkg-query -W -f='${Version}' plasma-discover 2>/dev/null))."
@@ -636,12 +636,12 @@ rules = [
     (r"^Service /etc/init\.d/zramswap not found \(reinstall clover-base-config\)\.$",
      r"Servico /etc/init.d/zramswap nao encontrado (reinstale o clover-base-config)."),
     (r"^DRM/GPU: /dev/dri present \((.*)\)\.$", r"DRM/GPU: /dev/dri presente (\1)."),
-    (r"^DRM/GPU: /dev/dri missing \(VM without acceleration or video driver not loaded; check the video driver in Central Clover > Hardware\)\.$",
-     r"DRM/GPU: /dev/dri ausente (VM sem aceleracao ou driver de video nao carregado; confira o driver de video em Central Clover > Hardware)."),
+    (r"^DRM/GPU: /dev/dri missing \(VM without acceleration or video driver not loaded; check the video driver in Sucuri > Hardware\)\.$",
+     r"DRM/GPU: /dev/dri ausente (VM sem aceleracao ou driver de video nao carregado; confira o driver de video em Sucuri > Hardware)."),
     (r"^GPU: (.+)$", r"GPU: \1"),
     (r"^NVIDIA GPU with nvidia-driver installed\.$", r"GPU NVIDIA com nvidia-driver instalado."),
-    (r"^NVIDIA GPU found, but nvidia-driver is not installed \(open Central Clover > Hardware > Drivers NVIDIA\)\.$",
-     r"GPU NVIDIA encontrada, mas o nvidia-driver nao esta instalado (abra Central Clover > Hardware > Drivers NVIDIA)."),
+    (r"^NVIDIA GPU found, but nvidia-driver is not installed \(open Sucuri > Hardware > Drivers NVIDIA\)\.$",
+     r"GPU NVIDIA encontrada, mas o nvidia-driver nao esta instalado (abra Sucuri > Hardware > Drivers NVIDIA)."),
     (r"^lspci not found \(install pciutils\)\.$", r"lspci nao encontrado (instale pciutils)."),
     (r"^snapd installed \(Clover must not have snap\) \(remove snapd: sudo apt purge snapd\)\.$",
      r"snapd instalado (o Clover nao deve ter snap) (remova: sudo apt purge snapd)."),
@@ -666,8 +666,8 @@ rules = [
      r"Tema de icones Breeze ausente (/usr/share/icons/breeze/index.theme) (instale breeze-icon-theme)."),
     (r"^Store: Yogurt installed \((.+)\) - Clover Store default \(APT, \.deb, Flatpak and updates\)\.$",
      r"Loja: Yogurt instalado (\1) - Loja do Clover padrao (APT, .deb, Flatpak e atualizacoes)."),
-    (r"^Store: yogurt is not installed \(install yogurt or open Central Clover > Software > Clover Store\)\.$",
-     r"Loja: o yogurt nao esta instalado (instale yogurt ou abra Central Clover > Software > Loja do Clover)."),
+    (r"^Store: yogurt is not installed \(install yogurt or open Sucuri > Software > Clover Store\)\.$",
+     r"Loja: o yogurt nao esta instalado (instale yogurt ou abra Sucuri > Software > Loja do Clover)."),
     (r"^Store: KDE Discover present as optional legacy fallback \((.+)\)\.$",
      r"Loja: KDE Discover presente como alternativa legada opcional (\1)."),
     (r"^App catalog: AppStream data present with org\.devuan\.devuan \(app icons and Discover legacy\)\.$",
@@ -737,8 +737,8 @@ rules = [
     (r"^No swap active right now \(install zramswap or enable a swap file\)\.$",
      r"Nenhum swap ativo agora (instale o zramswap ou ative um arquivo de swap)."),
     (r"^Video driver in use: (.+)$", r"Driver de video em uso: \1"),
-    (r"^No video driver in use \(install the GPU driver in Central Clover > Hardware\)\.$",
-     r"Nenhum driver de video em uso (instale o driver da GPU em Central Clover > Hardware)."),
+    (r"^No video driver in use \(install the GPU driver in Sucuri > Hardware\)\.$",
+     r"Nenhum driver de video em uso (instale o driver da GPU em Sucuri > Hardware)."),
     (r"^Power profiles active: power-profiles-daemon under SysVinit \((.+)\)\.$",
      r"Perfis de energia ativos: power-profiles-daemon sob SysVinit (\1)."),
     (r"^Power profiles daemon is not running \(run: sudo /etc/init\.d/power-profiles-daemon start\)\.$",
@@ -777,11 +777,11 @@ PY
 )"
 fi
 if lang_is_pt; then
-    RESUMO="Clover Doctor - FALHAS: $FAILS | AVISOS: $WARNS (relatorio sanitizado)"
-    TIP="Dica: os logs da Central Clover ficam em /var/log/clover/central-clover.log"
+    RESUMO="Medictwo - FALHAS: $FAILS | AVISOS: $WARNS (relatorio sanitizado)"
+    TIP="Dica: os logs da Sucuri ficam em /var/log/clover/central-clover.log"
 else
-    RESUMO="Clover Doctor - FAILURES: $FAILS | WARNINGS: $WARNS (sanitized report)"
-    TIP="Tip: Control Center logs are in /var/log/clover/central-clover.log"
+    RESUMO="Medictwo - FAILURES: $FAILS | WARNINGS: $WARNS (sanitized report)"
+    TIP="Tip: Sucuri logs are in /var/log/clover/central-clover.log"
 fi
 FULL="$RESUMO
 ──────────────────────────────────────────────────────────────
@@ -802,7 +802,7 @@ elif command -v zenity >/dev/null 2>&1; then
     if [ -n "$REPORT_FILE" ]; then
         printf '%s\n' "$FULL" > "$REPORT_FILE"
         trap 'rm -f "$REPORT_FILE"' EXIT
-        zenity --text-info --no-markup --title="Clover Doctor" --filename="$REPORT_FILE" --width=900 --height=560 2>/dev/null || printf '%s\n' "$FULL"
+        zenity --text-info --no-markup --title="Medictwo" --filename="$REPORT_FILE" --width=900 --height=560 2>/dev/null || printf '%s\n' "$FULL"
     else
         printf '%s\n' "$FULL"
     fi

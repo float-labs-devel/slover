@@ -88,7 +88,7 @@ sudo apt install clover-vscodium && sudo apt install codium # VSCodium (editor l
 sudo apt install clover-rescue    # GParted, TestDisk, smartmontools, ddrescue, partclone, fsarchiver, memtest86+, Timeshift
 ```
 
-Aplicativos que o Debian não traz entram pelo Flathub, com um clique na Central Clover (ação **OnlyOffice and Zoom (Flatpak)**) ou no KDE Discover depois de ativar o Flatpak: `org.onlyoffice.desktopeditors` e `us.zoom.Zoom`.
+Aplicativos que o Debian não traz entram pelo Flathub, com um clique na Sucuri (ação **OnlyOffice and Zoom (Flatpak)**) ou no KDE Discover depois de ativar o Flatpak: `org.onlyoffice.desktopeditors` e `us.zoom.Zoom`.
 
 ## Adicionar um novo rebuild upstream
 

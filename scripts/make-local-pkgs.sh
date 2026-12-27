@@ -3,7 +3,7 @@
 # ---------------------------------------------------------------------------
 # Constrói os pacotes .deb locais do Clover a partir de packaging/:
 #   - clover-base-config  (branding, sysctl, zram SysVinit, skel, wallpapers...)
-#   - clover-magic        (Central Clover, doctor, ajuda, instalador...)
+#   - clover-magic        (Sucuri, doctor, ajuda, instalador...)
 #
 # Assim nenhuma customização sobrescreve arquivos de pacotes do Debian/Devuan
 # de forma silenciosa: tudo é propriedade de um pacote registrado no dpkg.

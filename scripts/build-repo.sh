@@ -220,7 +220,7 @@ sudo apt update</pre>
 <p><strong>Editores:</strong> o repositório do Clover não hospeda os .deb do VS Code/VSCodium. Instale <code>clover-vscode</code> ou <code>clover-vscodium</code>: eles adicionam a chave e a fonte APT assinada, e o APT baixa <code>code</code>/<code>codium</code> direto do repositório oficial da Microsoft/VSCodium.</p>
 <h2>Metapacotes Clover</h2>
 <ul>
-<li><code>clover-desktop</code>: identidade, Central Clover, Calamares, Yogurt (CLI + GUI), repositório e guarda.</li>
+<li><code>clover-desktop</code>: identidade, Sucuri, Calamares, Yogurt (CLI + GUI), repositório e guarda.</li>
 <li><code>yogurt</code>: gerenciador de pacotes APT simples: <code>yogurt</code> (CLI) e <code>yogurt-gui</code> (GTK 3).</li>
 <li><code>clover-devel</code>: desenvolvimento: GCC/G++ e Clang/LLD, make, cmake, ninja, gdb, Rust (rustc e cargo), Python 3, Node.js/npm, git, jq, shellcheck.</li>
 <li><code>clover-multimedia</code>: multimidia: VLC, MPV, Audacity, FFmpeg, HandBrake, yt-dlp e plugins do GStreamer.</li>
@@ -230,7 +230,7 @@ sudo apt update</pre>
 <li><code>clover-extras</code>: extras sob demanda (fora do ISO padrão): LibreOffice Fresh 26.x, design e desenvolvimento.</li>
 <li><code>clover-gaming</code>: otimização para jogos: GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine e sysctl de jogos (estilo MX Linux).</li>
 <!-- Os 13 wallpapers do Clover vêm no pacote base (clover-base-config). -->
-<li><strong>Work and documents</strong>: ação na Central Clover: LibreOffice, fontes compatíveis com Word, HomeBank, KeePassXC, PDF, OCR e scanner, para qualquer país e idioma.</li>
+<li><strong>Work and documents</strong>: ação na Sucuri: LibreOffice, fontes compatíveis com Word, HomeBank, KeePassXC, PDF, OCR e scanner, para qualquer país e idioma.</li>
 <li><code>clover-rescue</code>: recuperação: GParted, TestDisk, smartmontools, ddrescue, partclone, fsarchiver, memtest86+, Timeshift.</li>
 </ul>
 <h2>Pacotes neste repositório ($COUNT pacotes)</h2>

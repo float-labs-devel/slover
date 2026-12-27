@@ -24,7 +24,7 @@
 │   └── devuan-archive-keyring.gpg      # chave do arquivo Devuan (usada com signed-by nos scripts)
 ├── packaging/
 │   ├── clover-base-config/             # identidade, sysctl, zram SysVinit, skel, wallpapers, logos
-│   ├── clover-magic/                   # Central Clover, doctor, services, help, welcome, install
+│   ├── clover-magic/                   # Sucuri, doctor, services, help, welcome, install
 │   ├── yogurt/                   # Yogurt: gerenciador de pacotes APT (CLI + GUI GTK 3)
 │   ├── clover-archive-keyring/         # chave pública do repositório APT
 │   ├── clover-repo/                    # fonte APT assinada + pin 600
@@ -119,7 +119,7 @@ migrar um servidor para desktop com `clover-convert desktop`.
 
 ### Metapacotes
 
-- `clover-desktop`, `clover-devel`, `clover-design`, `clover-extras`, `clover-gaming`, `clover-multimedia`, `clover-rescue`: só declaram `Depends` e ficam publicados no repositório APT. `yogurt` traz o núcleo `/usr/lib/clover/yogurt/yogurt_core.py` (parser unificado de APT, Flatpak, Homebrew e AM + geração de `.deb` de releases GitHub/GitLab), o CLI `yogurt` e o GUI `yogurt-gui` (Python 3 + GTK 3, tema nativo, estilo Pamac/Shelly), com ação na Central Clover > Software e atalho `yogurt-gui.desktop`.
+- `clover-desktop`, `clover-devel`, `clover-design`, `clover-extras`, `clover-gaming`, `clover-multimedia`, `clover-rescue`: só declaram `Depends` e ficam publicados no repositório APT. `yogurt` traz o núcleo `/usr/lib/clover/yogurt/yogurt_core.py` (parser unificado de APT, Flatpak, Homebrew e AM + geração de `.deb` de releases GitHub/GitLab), o CLI `yogurt` e o GUI `yogurt-gui` (Python 3 + GTK 3, tema nativo, estilo Pamac/Shelly), com ação na Sucuri > Software e atalho `yogurt-gui.desktop`.
 - `clover-vscode` e `clover-vscodium`: trazem `/etc/apt/sources.list.d/vscode.sources` (ou `vscodium.sources`) e a chave em `/usr/share/keyrings/` (conffiles), com `postinst`/`postrm` rodando `apt-get update`. Os editores em si (`code` e `codium`) vêm dos repositórios oficiais assinados e são instalados por `apt` (ou pela ação da Central). O `clover-extras` não depende de pacotes específicos de um país.
 
 ### `clover-archive-keyring`

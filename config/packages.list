@@ -5,7 +5,7 @@
 
 # --- Base do sistema (SysVinit, sem systemd) ---
 sysvinit-core
-# Python 3 + GTK 3: Clover Control Center and tools (native GTK theme)
+# Python 3 + GTK 3: Sucuri and tools (native GTK theme)
 python3
 python3-gi
 gir1.2-gtk-3.0
@@ -78,7 +78,7 @@ firmware-iwlwifi
 firmware-realtek
 firmware-atheros
 # Broadcom: brcmfmac (Wi-Fi BCM43xx modernos no live; o driver wl proprietario
-# broadcom-sta-dkms e instalado sob demanda pela Central Clover).
+# broadcom-sta-dkms e instalado sob demanda pela Sucuri).
 firmware-brcm80211
 # Wi-Fi de notebooks atuais/modestos (MediaTek, Intel, Realtek, Atheros).
 firmware-mediatek
@@ -137,6 +137,8 @@ xdg-user-dirs
 libgl1-mesa-dri
 fonts-dejavu-core
 fonts-noto-core
+# Cursive script font (Z003) for Clonky/Conky titles.
+fonts-urw-base35
 # Emoji colorido do Noto (navegador, chat, terminal) sem baixar fonte extra.
 fonts-noto-color-emoji
 xserver-xorg
@@ -228,7 +230,7 @@ gwenview
 kio-extras
 kde-config-gtk-style
 p7zip-full
-# Conky (presets do Clover + Conky Manager 2) e xorriso para o Clover Snapshot.
+# Conky (presets do Clover + Clonky) e xorriso para o Clover Snapshot.
 conky-all
 xorriso
 # Avisos de atualizacao e utilitarios D-Bus/GLib.
@@ -238,7 +240,7 @@ libglib2.0-bin
 # traz a logo do Clover (clover-logo.txt) em azul-marinho.
 fastfetch
 # zenity (GTK 3) + python3-gi + gir1.2-gtk-3.0 power the Clover tools.
-# kinfocenter shows hardware information (Settings in the Control Center).
+# kinfocenter shows hardware information (Settings in the Sucuri).
 kinfocenter
 
 # --- Navegador ---

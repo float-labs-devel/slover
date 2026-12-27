@@ -18,7 +18,7 @@
 # ---------------------------------------------------------------------------
 set -u
 
-APP_VERSION="26.12.23"
+APP_VERSION="26.12.24"
 OVERRIDE="${CLOVER_ALLOW_DESTRUCTIVE:-0}"
 CRITICAL="/ /bin /boot /dev /etc /home /lib /lib32 /lib64 /libx32 /opt /proc /root /run /sbin /srv /sys /usr /var"
 

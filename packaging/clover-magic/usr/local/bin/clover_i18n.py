@@ -133,7 +133,7 @@ CAT_PT = {
 }
 
 UI_PT = {
-    "Clover Control Center": "Central Clover",
+    "Sucuri": "Sucuri",
     "Search actions...": "Buscar ações...",
     "Search": "Buscar",
     "Run": "Executar",
@@ -228,7 +228,7 @@ UI_PT = {
     "AM-GUI is not installed. Click 'Install or update AM-GUI' first.": "O AM-GUI não está instalado. Clique primeiro em 'Instalar ou atualizar o AM-GUI'.",
     "Could not open AM-GUI.": "Não foi possível abrir o AM-GUI.",
     "Could not open Konsole.": "Não foi possível abrir o Konsole.",
-    "Clover Doctor": "Diagnóstico do Clover",
+    "Medictwo": "Medictwo",
     "Read-only health check": "Verificação de saúde somente leitura",
     "Search the report...": "Buscar no relatório...",
     "Nothing is changed by this check.": "Esta verificação não altera nada.",
@@ -253,7 +253,7 @@ UI_PT = {
     "Profile": "Perfil",
     "Check now": "Verificar agora",
     "Copy report": "Copiar relatório",
-    "Open in Clover": "Abrir na Central",
+    "Open in Clover": "Abrir na Sucuri",
     "Open in own window instead": "Abrir em janela própria",
     "Read-only check. No change is made by this page.": "Verificação só de leitura. Esta página não altera nada.",
     "Upgradable packages": "Pacotes atualizáveis",
@@ -341,9 +341,9 @@ UI_PT.update({
     "_Run in terminal": "_Executar no terminal",
     "_Open": "_Abrir",
     "_Close": "_Fechar",
-    "Clover Control Center: {}": "Central Clover: {}",
+    "Sucuri: {}": "Sucuri: {}",
     "About Clover": "Sobre o Clover",
-    "About Clover Control Center": "Sobre a Central Clover",
+    "About Sucuri": "Sobre a Sucuri",
     "Settings opened.": "Configurações abertas.",
     "Hello! What do you want to do?": "Olá! O que você quer fazer?",
     "Recommended Clover actions. Every action is safe to repeat and shows the exact command before it runs.": "Ações recomendadas do Clover. Todas podem ser repetidas com segurança e mostram o comando exato antes de rodar.",
@@ -351,9 +351,9 @@ UI_PT.update({
     "No action found for this search.": "Nenhuma ação encontrada nesta busca.",
     "Search": "Buscar",
     "No log yet. Run an action first.": "Ainda sem log. Execute uma ação primeiro.",
-    "Control Center logs": "Logs da Central Clover",
+    "Sucuri logs": "Logs da Sucuri",
     "show system information": "mostrar informações do sistema",
-    "show Clover Control Center log": "mostrar o log da Central Clover",
+    "show Sucuri log": "mostrar o log da Sucuri",
     "GNU/Linux": "GNU/Linux",
     "Status of {s}": "Status de {s}",
     "Start {s}": "Iniciar {s}",
@@ -369,7 +369,7 @@ UI_PT.update({
     "Installed and ready to use. SysVinit with optional runit, easy for everyone.": "Instalado e pronto para usar. SysVinit com runit opcional, fácil para todos.",
     "Clover GNU/Linux {release} - KDE Plasma 6 - native GTK 3 theme - SysVinit": "Clover GNU/Linux {release} - KDE Plasma 6 - tema GTK 3 nativo - SysVinit",
     "Clover Store": "Clover Store (Loja)",
-    "Clover Control Center": "Central Clover",
+    "Sucuri": "Sucuri",
     "Clover Help": "Ajuda do Clover",
     "Recovery and diagnosis": "Recuperação e diagnóstico",
     "GParted, TestDisk, smartctl, Timeshift, memtest and system diagnosis.": "GParted, TestDisk, smartctl, Timeshift, memtest e diagnóstico do sistema.",
@@ -379,13 +379,13 @@ UI_PT.update({
     "Opens the installer (Calamares): choose the disk and go. Works on BIOS and UEFI.": "Abre o instalador (Calamares): escolha o disco e pronto. Funciona em BIOS e UEFI.",
     "Mode: Live (ISO) - the installer is available.": "Modo: Live (ISO) - o instalador está disponível.",
     "Mode: installed system - the install option is hidden.": "Modo: sistema instalado - a opção de instalar fica oculta.",
-    "Open Clover Control Center": "Abrir a Central Clover",
+    "Open Sucuri": "Abrir a Sucuri",
     "Drivers, firmware, apps, Clover Breath themes, Clover For Everyone setups, settings and maintenance in one place.": "Drivers, firmware, apps, temas Clover Breath, conjuntos Clover For Everyone, configurações e manutenção em um só lugar.",
     "App store (KDE Discover)": "Loja de aplicativos (KDE Discover)",
     "Install, remove and update apps from the Clover, Devuan and Debian repositories. Flatpak apps appear when Flatpak is enabled.": "Instale, remova e atualize apps dos repositórios do Clover, Devuan e Debian. Apps do Flatpak aparecem quando o Flatpak está ativo.",
     "Quick guide: internet, apps, updates, themes, init freedom, drivers and recovery.": "Guia rápido: internet, apps, atualizações, temas, liberdade de init, drivers e recuperação.",
     "available actions:": "ações disponíveis:",
-    "Control Center": "Central de Controle",
+    "Sucuri": "Sucuri",
     "Overview": "Visão geral",
     "Yogurt package manager": "Gerenciador de pacotes Yogurt",
     "Search, install, remove and update packages from APT, Flatpak, Homebrew and AM, and build .deb packages from GitHub/GitLab releases.": "Pesquise, instale, remova e atualize pacotes do APT, Flatpak, Homebrew e AM, e gere pacotes .deb de releases GitHub/GitLab.",
@@ -500,7 +500,7 @@ UI_PT.update({
 
 CAT_DESC_PT.setdefault("home", CAT_DESC_PT.get("home", ""))
 
-# --- Central Clover: id -> (titulo, descricao, selo) em pt-BR ---
+# --- Sucuri: id -> (titulo, descricao, selo) em pt-BR ---
 ACTION_PT = {
     "update": ("Atualizar o sistema", "apt update + upgrade + autoremove + clean. Mantém o Clover atualizado.", "Manutenção"),
     "init": ("Sistema de boot (init)", "Abre o clover-init: SysVinit por padrão, runit opcional para o próximo boot. O systemd nunca é imposto.", "Init"),
@@ -509,6 +509,8 @@ ACTION_PT = {
     "kernel": ("Kernel atual (backports)", "Instala o kernel mais novo do excalibur-backports com headers. O kernel LTS continua no GRUB.", "Backports"),
     "zram": ("zram (mais swap)", "Usa zram com lz4, 75% da RAM e prioridade 100 pelo serviço SysVinit do Clover. Rápido em CPUs antigas e notebooks com pouca RAM.", "Pouca RAM"),
     "rescue": ("Ferramentas de recuperação", "Abre o clover-rescue: GParted, TestDisk, smartctl, ddrescue/fsarchiver, Timeshift e diagnóstico.", "Resgate"),
+    "hardware-auto": ("Instalar drivers de hardware (automático)", "Detecta CPU, GPU, Wi-Fi e Bluetooth e instala os drivers, firmware e microcódigo certos: NVIDIA pelos backports, vídeo AMD/Intel e Wi-Fi Broadcom, Intel, Realtek, Atheros ou MediaTek. O instalador Calamares roda o mesmo detector no sistema novo.", "Auto"),
+    "hardware-report": ("Relatório de drivers de hardware", "Mostra a CPU, GPU, Wi-Fi e Bluetooth detectados e quais pacotes de driver, firmware ou microcódigo faltam.", "Relatório"),
     "nvidia": ("Drivers NVIDIA", "Driver proprietário NVIDIA dos backports: nvidia-driver, nvidia-settings, nvidia-vulkan-icd e firmware-nvidia-gsp.", "Backports"),
     "graphics": ("Pilha gráfica (Mesa / Vulkan)", "Mesa, drivers Vulkan, aceleração de vídeo VA-API e ferramentas Mesa para GPUs Intel, AMD e NVIDIA.", "Gráficos"),
     "firmware": ("Firmware extra", "Wi-Fi, vídeo e Bluetooth: firmware-linux, nonfree, misc, iwlwifi, realtek, atheros, mediatek e Broadcom (MacBooks).", "Hardware"),
@@ -577,7 +579,7 @@ ACTION_PT = {
     "services": ("Serviços (init)", "Gerenciador gráfico de serviços: status, iniciar, parar, reiniciar, habilitar ou desabilitar no boot.", "Serviços"),
     "help": ("Ajuda do Clover", "Guia rápido: internet, apps, atualizações, temas, liberdade de init, drivers e instalação.", "Ajuda"),
     "install": ("Instalar o Clover no disco", "Abre o instalador Calamares (ou o instalador simples) para copiar o sistema live para o disco.", "Instalador"),
-    "logs": ("Logs da Central Clover", "Mostra as últimas linhas de /var/log/clover/central-clover.log, o histórico de comandos executados.", "Histórico"),
+    "logs": ("Logs da Sucuri", "Mostra as últimas linhas de /var/log/clover/central-clover.log, o histórico de comandos executados.", "Histórico"),
     "about": ("Sobre o Clover", "Informações do sistema (versão, kernel, init, memória, disco e nome do computador), com opção de copiar.", "Sistema"),
     "updates": ("Central de atualizações (Yogurt)", "Mostra todos os pacotes com atualização disponível (nome, versão nova e atual), roda yogurt upgrade, atualiza as listas do APT e abre o Clover Store (Yogurt). O Discover é uma alternativa legada opcional.", "Atualizações"),
     "repositories": ("Repositórios (fontes APT)", "Lista todas as fontes APT (Clover, Devuan, Debian e arquivos personalizados), adiciona um novo arquivo em /etc/apt/sources.list.d, remove repositórios personalizados e atualiza as listas de pacotes.", "Fontes"),
@@ -603,12 +605,12 @@ Excalibur (Debian 13 Trixie sem systemd). Funciona com SysVinit por padrão e
 permite escolher o runit como alternativa no boot.
 
 Onde clicar:
-  - Central Clover (ícone na área de trabalho): drivers, firmware, apps,
+  - Sucuri (ícone na área de trabalho): drivers, firmware, apps,
     temas, configurações do desktop, atualizações, conserto, backup e
     ferramentas.
   - Instalar o Clover (só na ISO live): instala no disco com GRUB BIOS/UEFI.
   - Ajuda do Clover: este guia, sempre disponível offline.
-  - Recuperação do Clover: GParted, TestDisk, smartctl, Timeshift e
+  - Firewatch: GParted, TestDisk, smartctl, Timeshift e
     diagnóstico.
 
 Tudo pode ser repetido com segurança e a Central sempre mostra o comando
@@ -643,7 +645,7 @@ em /etc/fonts/conf.d/99-clover-hinting.conf, /etc/gtk-3.0/settings.ini,
 O clover-typography-sync adiciona só as chaves que faltam no perfil.
 
 Clover Breath (claro e escuro, padrão) e Breeze (claro e escuro) são os dois
-visuais. Abra Central Clover > Aparência e clique num tema, ou rode:
+visuais. Abra Sucuri > Aparência e clique num tema, ou rode:
   clover-look breath
   clover-look breath-dark
   clover-look breeze
@@ -669,7 +671,7 @@ Clover (o novo fundo aparece na próxima tela de login).
 """),
     "settings": ("Configurar tudo", """Um lugar para cada configuração
 
-Abra Central Clover > Configurações. Cada item abre a página certa:
+Abra Sucuri > Configurações. Cada item abre a página certa:
   - Idioma e região
   - Teclado
   - Mouse e touchpad
@@ -718,7 +720,7 @@ Serviços sem systemd:
   sudo /etc/init.d/SERVICO start|stop|restart
   sudo update-rc.d SERVICO defaults     (habilitar no boot)
   sudo update-rc.d SERVICO remove       (desabilitar no boot)
-Ou use Central Clover > Ferramentas > Serviços.
+Ou use Sucuri > Ferramentas > Serviços.
 """),
     "internet": ("Internet e Wi-Fi", """Internet e Wi-Fi
 
@@ -732,7 +734,7 @@ No terminal:
   nmcli connection show
   ip a
 
-Wi-Fi Broadcom: Central Clover > Hardware > Wi-Fi Broadcom. Instala
+Wi-Fi Broadcom: Sucuri > Hardware > Wi-Fi Broadcom. Instala
 firmware-brcm80211 e broadcom-sta-dkms 6.30.223.271-33 (wl, .deb do Debian 13
 com SHA256 verificado), com firmware-b43-installer como alternativa para
 placas antigas.
@@ -746,12 +748,12 @@ aplicativos > Clover Store, o ícone Clover Store na área de trabalho ou Centra
 Clover > Software > Clover Store (Yogurt). Busque, instale, remova e atualize
 programas APT, arquivos .deb locais e apps Flatpak. O Yogurt usa o APT
 (repositórios do Clover, Devuan e Debian) e mostra o comando exato antes de
-rodar. Atualizações: Yogurt > Atualizações ou Central Clover > Sistema >
+rodar. Atualizações: Yogurt > Atualizações ou Sucuri > Sistema >
 Central de atualizações (Yogurt). Apps Flatpak: ative Flatpak + Flathub
-(Central Clover > Rede > Flatpak + Flathub). O KDE Discover continua como
+(Sucuri > Rede > Flatpak + Flathub). O KDE Discover continua como
 alternativa legada opcional.
 
-Mais fácil para drivers, firmware e conjuntos de apps: a Central Clover.
+Mais fácil para drivers, firmware e conjuntos de apps: a Sucuri.
 No terminal (repositórios do sistema):
   sudo apt update
   sudo apt install NOME_DO_PACOTE
@@ -774,7 +776,7 @@ Editores para programar (repositório do Clover + repositórios oficiais):
 Os pacotes clover-vscode e clover-vscodium adicionam as fontes APT assinadas
 e as chaves (sem snap e sem scripts de instalação da internet). As
 atualizações chegam com apt update && apt upgrade.
-Na Central Clover > Software use VS Code (clover-vscode) ou VSCodium
+Na Sucuri > Software use VS Code (clover-vscode) ou VSCodium
 (clover-vscodium).
 
 Flatpak (apps universais):
@@ -783,11 +785,11 @@ Flatpak (apps universais):
   flatpak install flathub NOME_DO_APP
 
 Work, office and documents (any language/country):
-  Central Clover > Software > Work and documents
+  Sucuri > Software > Work and documents
   Instala LibreOffice, fontes compatíveis com Word, HomeBank, KeePassXC,
   PDF Arranger, qpdf, OCRmyPDF com Tesseract, Simple Scan e Poppler.
 Apps fora do Debian (OnlyOffice e Zoom, do Flathub):
-  Central Clover > Software > OnlyOffice e Zoom (Flatpak)
+  Sucuri > Software > OnlyOffice e Zoom (Flatpak)
 
 Incluídos: Firefox, Dolphin (arquivos), Konsole (terminal), Kate (texto),
 Okular (PDF), Ark (zip), calculadora, visualizador de imagens e utilitários
@@ -799,7 +801,7 @@ Funciona offline, sem nuvem e com os arquivos no seu computador. Serve para
 qualquer país e idioma: o inglês já vem no LibreOffice e o pacote de
 português está incluído.
 
-Instale pela Central Clover > Software > Trabalho e documentos, ou:
+Instale pela Sucuri > Software > Trabalho e documentos, ou:
   sudo apt install libreoffice-writer libreoffice-calc libreoffice-impress \\
     libreoffice-draw libreoffice-gtk3 libreoffice-l10n-pt-br \\
     fonts-crosextra-carlito fonts-crosextra-caladea fonts-liberation \\
@@ -819,10 +821,10 @@ Contas, senhas e documentos:
   - Simple Scan: digitalizar documentos pelo scanner ou pela câmera.
 
 Reuniões e trabalho remoto:
-  - Zoom e ONLYOFFICE: Central Clover > Software > OnlyOffice e Zoom (Flatpak).
-  - Imprimir e digitalizar: Central Clover > Rede > Impressoras.
+  - Zoom e ONLYOFFICE: Sucuri > Software > OnlyOffice e Zoom (Flatpak).
+  - Imprimir e digitalizar: Sucuri > Rede > Impressoras.
 
-Atualizações: mantenha o sistema em dia em Central Clover > Sistema >
+Atualizações: mantenha o sistema em dia em Sucuri > Sistema >
 Atualizar o sistema ou na Central de atualizações (Yogurt).
 O KDE Discover continua como alternativa legada opcional.
 """),
@@ -833,7 +835,7 @@ Segurança e correções:
   sudo apt upgrade
   sudo apt autoremove --purge
 
-Ou Central Clover > Sistema > Atualizar o sistema, ou Central de
+Ou Sucuri > Sistema > Atualizar o sistema, ou Central de
 atualizações (Yogurt), ou:
   clover-update
   yogurt updates      (lista os pacotes com atualização disponível)
@@ -872,7 +874,7 @@ O que o clover-migrate faz:
      existentes, sem sobrescrever preferências.
   8. Confere a versão e avisa se houver um kernel novo esperando reinício.
 
-Ele também aparece em Central Clover > Sistema > Atualizar e sincronizar
+Ele também aparece em Sucuri > Sistema > Atualizar e sincronizar
 (sem reinstalar) e no menu Iniciar.
 
 Se a tela de login ficar com outro fundo depois de trocar o papel de parede:
@@ -880,13 +882,13 @@ Se a tela de login ficar com outro fundo depois de trocar o papel de parede:
 """),
     "hardware": ("Drivers, firmware, jogos e zram", """Drivers, firmware, jogos e zram
 
-  - NVIDIA: Central Clover > Hardware > Drivers NVIDIA (nvidia-driver,
+  - NVIDIA: Sucuri > Hardware > Drivers NVIDIA (nvidia-driver,
     nvidia-settings, nvidia-vulkan-icd, firmware-nvidia-gsp).
   - Wi-Fi Broadcom: firmware-brcm80211 + broadcom-sta-dkms 6.30.223.271-33.
-  - Firmware extra: Central Clover > Hardware > Firmware extra.
+  - Firmware extra: Sucuri > Hardware > Firmware extra.
   - Pilha gráfica: Mesa e drivers Vulkan para Intel, AMD e NVIDIA.
   - Impressoras, Bluetooth, scanner, webcam, bateria: Hardware/Rede.
-  - Jogos: Central Clover > Software > Kit de jogos (clover-gaming) e
+  - Jogos: Sucuri > Software > Kit de jogos (clover-gaming) e
     Steam/Lutris (Flatpak). Use: gamemoderun %command% e MANGOHUD=1.
   - Pouca RAM: o zram já vem pronto (75% da RAM, lz4 com fallback zstd).
 
@@ -919,7 +921,7 @@ Perfis:
 O Clover Server (clover-server) também gerencia serviços, SSH, firewall,
 usuários, compartilhamentos Samba e apps de homelab. Todos os comandos usam
 SysVinit (update-rc.d e /etc/init.d), nunca systemctl. Use --dry-run para ver
-cada comando antes. Abra Central Clover > Empresas e servidores para as mais
+cada comando antes. Abra Sucuri > Empresas e servidores para as mais
 das mesmas ações com um clique.
 
 Proteções contra acidentes:

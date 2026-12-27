@@ -3,7 +3,7 @@
 """
 Clover GNU/Linux - clover-doctor-gui (Python 3 + GTK 3)
 =====================================================================
-Graphical viewer for the Clover Doctor report. Uses the native GTK 3 theme
+Graphical viewer for the Medictwo report. Uses the native GTK 3 theme
 (no custom CSS): status icons, search, copy report, run again and a resizable
 scrollable list so the buttons are never cut off below the screen.
 
@@ -49,8 +49,8 @@ try:
 except Exception:  # pragma: no cover - clover-ui is a hard dependency
     clover_ui = None
 
-APP_NAME = "Clover Doctor"
-APP_VERSION = "26.12.23"
+APP_NAME = "Medictwo"
+APP_VERSION = "26.12.24"
 
 
 def doctor_script():
@@ -66,7 +66,7 @@ def run_doctor():
                              capture_output=True, text=True, timeout=120)
         text = res.stdout or ""
         if not text.strip():
-            text = res.stderr or "Clover Doctor returned no output."
+            text = res.stderr or "Medictwo returned no output."
     except Exception as exc:
         text = f"Could not run clover-doctor: {exc}"
     return text

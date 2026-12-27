@@ -28,7 +28,7 @@ except Exception:
 from clover_i18n import tr, tr_help
 
 APP_NAME = "Clover Help"
-APP_VERSION = "26.12.23"
+APP_VERSION = "26.12.24"
 RELEASE = "26.12"
 
 TOPICS = [
@@ -39,13 +39,13 @@ Clover is a universal, friendly Linux distribution based on Devuan Excalibur
 you choose runit as an alternative at boot.
 
 Where to click:
-  - Clover Control Center (desktop icon): drivers, firmware, apps, themes,
+  - Sucuri (desktop icon): drivers, firmware, apps, themes,
     settings for the whole desktop, updates, repair, backup and tools.
   - Install Clover (Live ISO only): installs to the disk with GRUB BIOS/UEFI.
   - Clover Help: this guide, always available offline.
   - Clover Recovery: GParted, TestDisk, smartctl, Timeshare, diagnostics.
 
-Everything is safe to repeat and the Control Center always shows the exact
+Everything is safe to repeat and the Sucuri always shows the exact
 command before it runs. You can close any window and keep working.
 """),
     ("themes", "Themes: Clover Breath (default) and extras", """Clover Breath is the Clover default (based on Manjaro Breath)
@@ -78,7 +78,7 @@ scheme), hinting hintslight/RGB and 96 DPI in /etc/fonts/conf.d/99-clover-hintin
 clover-typography-sync adds only missing keys to an existing user profile.
 
 Clover Breath (light and dark, the default) and Breeze (light and dark) are
-the two looks. Open Clover Control Center > Appearance and click a theme, or:
+the two looks. Open Sucuri > Appearance and click a theme, or:
   clover-look breath
   clover-look breath-dark
   clover-look breeze
@@ -106,7 +106,7 @@ It copies the wallpaper to the SDDM Breeze theme and keeps the Clover logo
 """),
     ("settings", "Configure everything", """One place for every setting
 
-Open Clover Control Center > Settings. Each entry opens the right page:
+Open Sucuri > Settings. Each entry opens the right page:
   - Language and region
   - Keyboard
   - Mouse and touchpad
@@ -114,8 +114,8 @@ Open Clover Control Center > Settings. Each entry opens the right page:
   - Monitor color and gamma (kgamma)
   - Power and battery (powerdevil)
   - Software update settings (kde-config-updates)
-  - Bluetooth (bluedevil; enable Bluetooth first in the Control Center)
-  - Flatpak permissions and Firewall (after enabling Flatpak/UFW in the Control Center)
+  - Bluetooth (bluedevil; enable Bluetooth first in the Sucuri)
+  - Flatpak permissions and Firewall (after enabling Flatpak/UFW in the Sucuri)
   - Sound and microphone
   - Network settings (Wi-Fi, wired, VPN)
   - Users and accounts
@@ -156,7 +156,7 @@ Services without systemd:
   sudo /etc/init.d/SERVICE start|stop|restart
   sudo update-rc.d SERVICE defaults     (enable at boot)
   sudo update-rc.d SERVICE remove       (disable at boot)
-Or use Clover Control Center > Tools > Services.
+Or use Sucuri > Tools > Services.
 """),
     ("internet", "Internet and Wi-Fi", """Internet and Wi-Fi
 
@@ -170,7 +170,7 @@ In the terminal:
   nmcli connection show
   ip a
 
-Broadcom Wi-Fi: Clover Control Center > Hardware > Broadcom Wi-Fi. It installs
+Broadcom Wi-Fi: Sucuri > Hardware > Broadcom Wi-Fi. It installs
 firmware-brcm80211 and broadcom-sta-dkms (wl), with firmware-b43-installer as
 fallback for old cards.
 
@@ -179,16 +179,16 @@ Network service: /etc/init.d/network-manager (SysVinit).
     ("apps", "Programs and repositories", """Install programs
 
 Software store: Clover Store is Yogurt. Open the application menu > Clover
-Store, the Clover Store icon on the desktop, or Clover Control Center >
+Store, the Clover Store icon on the desktop, or Sucuri >
 Software > Clover Store (Yogurt). Search, install, remove and update APT
 packages, local .deb files and Flatpak apps. Yogurt uses APT (the Clover,
 Devuan and Debian repositories), shows the exact command before it runs and
 asks for the admin password when needed. Updates: Yogurt > Updates tab or
-Clover Control Center > System > Updates center (Yogurt). Flatpak apps: enable
-Flatpak + Flathub (Clover Control Center > Network > Flatpak + Flathub). KDE
+Sucuri > System > Updates center (Yogurt). Flatpak apps: enable
+Flatpak + Flathub (Sucuri > Network > Flatpak + Flathub). KDE
 Discover remains an optional legacy fallback.
 
-Easiest for drivers, firmware and whole sets of apps: Clover Control Center.
+Easiest for drivers, firmware and whole sets of apps: Sucuri.
 In the terminal (system repositories):
   sudo apt update
   sudo apt install PACKAGE_NAME
@@ -211,7 +211,7 @@ Editors for programmers (Clover repository + official signed repos):
 The clover-vscode and clover-vscodium packages add the signed APT sources
 and keys (no snap and no installer scripts from the web). Updates arrive with
 apt update && apt upgrade.
-In Clover Control Center > Software use VS Code (clover-vscode) or
+In Sucuri > Software use VS Code (clover-vscode) or
 VSCodium (clover-vscodium).
 
 Flatpak (universal apps):
@@ -220,11 +220,11 @@ Flatpak (universal apps):
   flatpak install flathub APP_NAME
 
 Work and documents (any country or language):
-  Clover Control Center > Software > Work and documents
+  Sucuri > Software > Work and documents
   Installs LibreOffice, Word-compatible fonts, HomeBank, KeePassXC,
   PDF Arranger, qpdf, OCRmyPDF with Tesseract, Simple Scan and Poppler.
 Apps outside Debian (OnlyOffice and Zoom, from Flathub):
-  Clover Control Center > Software > OnlyOffice and Zoom (Flatpak)
+  Sucuri > Software > OnlyOffice and Zoom (Flatpak)
 
 Included: Firefox, Dolphin (files), Konsole (terminal), Kate (text), Okular
 (PDF), Ark (zip), calculator, image viewer and KDE utilities.
@@ -235,7 +235,7 @@ Works offline, without a cloud account and with your files on your computer.
 Works in any country or language: English is built into LibreOffice and the
 Portuguese language pack is included.
 
-Install from Clover Control Center > Software > Work and documents, or:
+Install from Sucuri > Software > Work and documents, or:
   sudo apt install libreoffice-writer libreoffice-calc libreoffice-impress \\
     libreoffice-draw libreoffice-gtk3 libreoffice-l10n-pt-br \\
     fonts-crosextra-carlito fonts-crosextra-caladea fonts-liberation \\
@@ -255,10 +255,10 @@ Money, passwords and documents:
   - Simple Scan: scan documents with a scanner or camera.
 
 Meetings and remote work:
-  - Zoom and ONLYOFFICE: Clover Control Center > Software > OnlyOffice and Zoom (Flatpak).
-  - Print and scan: Clover Control Center > Network > Printers.
+  - Zoom and ONLYOFFICE: Sucuri > Software > OnlyOffice and Zoom (Flatpak).
+  - Print and scan: Sucuri > Network > Printers.
 
-Updates: keep the system current in Clover Control Center > System >
+Updates: keep the system current in Sucuri > System >
 Update the system or Updates center (Yogurt).
 """),
     ("update", "Update system and kernel", """Update the system and the kernel
@@ -268,7 +268,7 @@ Security and fixes:
   sudo apt upgrade
   sudo apt autoremove --purge
 
-Or Clover Control Center > System > Update the system, or Updates center
+Or Sucuri > System > Update the system, or Updates center
 (Yogurt), or:
   clover-update
   yogurt updates      (list packages with updates)
@@ -305,7 +305,7 @@ O que o clover-migrate faz:
      utilizadores existentes, sem sobrescrever preferencias.
   7. Confere a versao e avisa se houver um kernel novo esperando reinicio.
 
-Ele tambem aparece em Clover Control Center > System >
+Ele tambem aparece em Sucuri > System >
 Atualizar e sincronizar (sem reinstalar) e no menu Iniciar.
 
 Se a tela de login ficar com outro fundo depois de trocar o papel de parede:
@@ -313,13 +313,13 @@ Se a tela de login ficar com outro fundo depois de trocar o papel de parede:
 """),
     ("hardware", "Drivers, firmware, games and zram", """Drivers, firmware, games and zram
 
-  - NVIDIA: Control Center > Hardware > NVIDIA drivers (nvidia-driver,
+  - NVIDIA: Sucuri > Hardware > NVIDIA drivers (nvidia-driver,
     nvidia-settings, nvidia-vulkan-icd, firmware-nvidia-gsp).
   - Broadcom Wi-Fi: firmware-brcm80211 + broadcom-sta-dkms.
-  - Extra firmware: Control Center > Hardware > Extra firmware.
+  - Extra firmware: Sucuri > Hardware > Extra firmware.
   - Graphics stack: Mesa and Vulkan drivers for Intel, AMD and NVIDIA.
   - Printers, Bluetooth, scanner, webcam, laptop battery: Hardware/Network.
-  - Games: Control Center > Software > Gaming setup (clover-gaming) and
+  - Games: Sucuri > Software > Gaming setup (clover-gaming) and
     Steam/Lutris (Flatpak). Use: gamemoderun %command% and MANGOHUD=1.
   - Low RAM: zram is ready (75% of RAM, lz4 with zstd fallback).
 
@@ -352,7 +352,7 @@ Profiles:
 Clover Server (clover-server) also manages services, SSH, firewall, users,
 Samba shares and homelab apps. All commands use SysVinit (update-rc.d and
 /etc/init.d), never systemctl. Run with --dry-run to see every command first.
-Open Central Clover > Enterprise and servers for the same actions with a
+Open Sucuri > Enterprise and servers for the same actions with a
 click.
 
 Safety guards (anti-mistake):
@@ -385,7 +385,7 @@ The ISO boots on BIOS and on UEFI.
   - Bottom panel: menu on the left, pinned apps, task manager, system tray
     (network, sound, notifications, clipboard, devices) and clock.
   - Right click the desktop > Configure Desktop: change the wallpaper.
-  - In the Control Center, open an action to see the exact command before it
+  - In the Sucuri, open an action to see the exact command before it
     runs. "Copy command" copies it for you.
   - Help with a command:
       man COMMAND       or       COMMAND --help

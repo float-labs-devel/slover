@@ -23,7 +23,7 @@ import os
 import re
 from pathlib import Path
 
-VERSION = "26.12.23"
+VERSION = "26.12.24"
 UNAVAILABLE = "Unavailable"
 FLUXER_URL = "https://fluxer.gg/EFkj5lJ9"
 CREDITS = (
@@ -38,7 +38,7 @@ CREDITS = (
 # Design tokens
 # ---------------------------------------------------------------------------
 class Tokens:
-    """Shared sizes so Central Clover and Yogurt share one visual rhythm."""
+    """Shared sizes so Sucuri and Yogurt share one visual rhythm."""
 
     SIDEBAR_WIDTH = 236
     SIDEBAR_PAD = 12

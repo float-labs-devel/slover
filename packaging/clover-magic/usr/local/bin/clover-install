@@ -37,7 +37,7 @@ elif [ ! -e /run/live ] && ! grep -q 'boot=live' /proc/cmdline 2>/dev/null; then
     SISTEMA_INSTALADO=1
 fi
 if [ "$SISTEMA_INSTALADO" = "1" ] && [ "$CLOVER_FORCE" != "1" ]; then
-    MSG="$(t 'Clover GNU/Linux is already installed on this computer.\n\nUse the Clover Control Center to update and configure the system.' 'O Clover GNU/Linux ja esta instalado neste computador.\n\nUse a Central Clover para atualizar e configurar o sistema.')"
+    MSG="$(t 'Clover GNU/Linux is already installed on this computer.\n\nUse the Sucuri to update and configure the system.' 'O Clover GNU/Linux ja esta instalado neste computador.\n\nUse a Sucuri para atualizar e configurar o sistema.')"
     if command -v zenity >/dev/null 2>&1 && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
         zenity --info --title="$(t 'Install Clover' 'Instalar o Clover')" --text="$MSG" --width=440
     else

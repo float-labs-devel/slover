@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Clover GNU/Linux - Clover Control Center (Python 3 + GTK 3)
+Clover GNU/Linux - Sucuri (Python 3 + GTK 3)
 =====================================================================
 A friendly control center. It uses the native GTK 3 theme for all styling
 (no custom CSS): the user picks Raspberry, Clover or Pop (light or dark) in
@@ -63,8 +63,8 @@ try:
 except Exception:  # pragma: no cover - clover-ui is a hard dependency
     clover_ui = None
 
-APP_NAME = "Clover Control Center"
-APP_VERSION = "26.12.23"
+APP_NAME = "Sucuri"
+APP_VERSION = "26.12.24"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 DOCTOR = "/usr/local/bin/clover-doctor"
 SERVICES = "/usr/local/bin/clover-services"
@@ -273,6 +273,26 @@ ACTIONS = [
         "page": "rescue",
     },
     # ------------------------------ Hardware ------------------------------
+    {
+        "id": "hardware-auto",
+        "title": "Install hardware drivers (auto)",
+        "desc": "Detects CPU, GPU, Wi-Fi and Bluetooth and installs the correct drivers, firmware and microcode: NVIDIA via backports, AMD/Intel graphics, Broadcom, Intel, Realtek, Atheros or MediaTek Wi-Fi. The Calamares installer runs the same detector on the new system.",
+        "cat": "hardware",
+        "icon": "applications-system",
+        "badge": "Auto",
+        "pkgs": [],
+        "cmd": "/usr/local/bin/clover-hardware apply",
+    },
+    {
+        "id": "hardware-report",
+        "title": "Hardware driver report",
+        "desc": "Shows the detected CPU, GPU, Wi-Fi and Bluetooth and which driver, firmware or microcode packages are missing.",
+        "cat": "hardware",
+        "icon": "computer",
+        "badge": "Report",
+        "pkgs": [],
+        "cmd": "/usr/local/bin/clover-hardware status",
+    },
     {
         "id": "nvidia",
         "title": "NVIDIA drivers",
@@ -702,7 +722,7 @@ ACTIONS = [
         "icon": "security-high",
         "badge": "Seguranca",
         "pkgs": ["ufw", "timeshift"],
-        "cmd": "apt-get update && apt-get install -y ufw timeshift rsync && ufw default deny incoming && ufw default allow outgoing && ufw --force enable && ufw status verbose && echo \"Use a Central Clover > Backups com Timeshift ou Backup da pasta pessoal.\"",
+        "cmd": "apt-get update && apt-get install -y ufw timeshift rsync && ufw default deny incoming && ufw default allow outgoing && ufw --force enable && ufw status verbose && echo \"Use a Sucuri > Backups com Timeshift ou Backup da pasta pessoal.\"",
     },
     {
         "id": "language",
@@ -986,7 +1006,7 @@ ACTIONS = [
     },
     {
         "id": "logs",
-        "title": "Control Center logs",
+        "title": "Sucuri logs",
         "desc": "Shows the last lines of /var/log/clover/central-clover.log, the history of commands run.",
         "cat": "tools",
         "icon": "text-x-log",
@@ -1143,7 +1163,7 @@ ACTIONS = [
 
 # Dynamic action packs: JSON files add modern apps/tools without touching
 # this file. System and user packs work like small plugins; invalid entries
-# are ignored so the Control Center always opens.
+# are ignored so the Sucuri always opens.
 def load_external_actions():
     here = Path(__file__).resolve()
     candidates = []
@@ -1227,11 +1247,11 @@ def cmd_for(action):
     if action.get("tool"):
         return action["tool"]
     if action.get("page"):
-        return f"show {action['page']} page (integrated in Central Clover)"
+        return f"show {action['page']} page (integrated in Sucuri)"
     if action.get("internal") == "about":
         return "show system information"
     if action.get("internal") == "logs":
-        return "show Clover Control Center log"
+        return "show Sucuri log"
     return action.get("cmd", "")
 
 
@@ -1455,7 +1475,7 @@ def run_gui():
             if ok:
                 return True, "Opened."
             return False, f"Could not run {parts[0]}: {err}"
-        title = f"Clover Control Center: {action['id']}"
+        title = f"Sucuri: {action['id']}"
         if tool_exists(MAGIC):
             ok, err = spawn_detached([MAGIC, title, cmd])
             if ok:
@@ -1705,7 +1725,7 @@ def run_gui():
                 err = Gtk.MessageDialog(transient_for=dlg, modal=True,
                                         message_type=Gtk.MessageType.WARNING,
                                         buttons=Gtk.ButtonsType.CLOSE,
-                                        text=tr("Clover Control Center"))
+                                        text=tr("Sucuri"))
                 err.format_secondary_text(msg)
                 err.run()
                 err.destroy()
@@ -1775,7 +1795,7 @@ def run_gui():
             log = find_log()
             text = read_file(log) if log else tr("No log yet. Run an action first.")
             lines = "\n".join(text.splitlines()[-300:])
-            show_text_dialog(window, tr("Control Center logs"), lines)
+            show_text_dialog(window, tr("Sucuri logs"), lines)
             return
         if action.get("user") and action.get("cmd") and action["cmd"].startswith("systemsettings"):
             ok, msg = launch_action(action)
@@ -1866,7 +1886,7 @@ def run_gui():
             bt = Gtk.Label()
             bt.set_markup("<span size='large' weight='bold'>Clover</span>")
             bt.set_xalign(0)
-            bs = Gtk.Label(label=tr("Control Center"))
+            bs = Gtk.Label(label=tr("Sucuri"))
             bs.set_xalign(0)
             bs.get_style_context().add_class("dim-label")
             bcol.pack_start(bt, False, False, 0)
@@ -2035,7 +2055,7 @@ def run_gui():
             self.scroll.add(self.cards)
             self.grid_box.pack_start(self.scroll, True, True, 0)
 
-            # Integrated hub pages (inside Central Clover), hidden until opened.
+            # Integrated hub pages (inside Sucuri), hidden until opened.
             self.page_scroll = Gtk.ScrolledWindow()
             self.page_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
             self.page_scroll.set_no_show_all(True)
@@ -2435,7 +2455,7 @@ def run_gui():
                 title_t, tmpl = mod.ACTIONS[key]
                 cmd = tmpl.format(s=name)
                 if tool_exists(MAGIC):
-                    ok, err = spawn_detached([MAGIC, title_t.format(s=name) + " (Clover Services)", cmd])
+                    ok, err = spawn_detached([MAGIC, title_t.format(s=name) + " (Serviceman)", cmd])
                     if ok:
                         self.show_toast(tr("Command sent to the terminal."))
                     else:

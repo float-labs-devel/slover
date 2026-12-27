@@ -8,7 +8,7 @@
 #      (trusted=yes / testing / sid), backports pin 100, no snap/systemd/PIM,
 #      Clover branding (os-release ID=clover), init freedom, assets
 #   4. Themes: Clover / Raspberry / Pop (light and dark) for GTK 3, KDE and Konsole
-#   5. Tools: dry-run and text modes of the Control Center and helpers
+#   5. Tools: dry-run and text modes of the Sucuri and helpers
 #   6. ISO smoke test (when an ISO exists) and APT repository test (--repo DIR)
 #
 # Usage:
@@ -132,7 +132,7 @@ for pkgdir in packaging/*/; do
         [ -z "$missing" ] && ok "$pkg: DEBIAN/control has required fields" || fail "$pkg: missing fields in control:$missing"
         pname="$(sed -n 's/^Package:[[:space:]]*//p' "$ctl" | head -1)"
         [ "$pname" = "$pkg" ] && ok "$pkg: Package matches directory" || fail "$pkg: Package '$pname' differs from directory"
-        grep -q '^Version: 26.12.23$' "$ctl" && ok "$pkg: Version 26.12.23" || fail "$pkg: Version is not 26.12.23"
+        grep -q '^Version: 26.12.24$' "$ctl" && ok "$pkg: Version 26.12.24" || fail "$pkg: Version is not 26.12.24"
     else
         fail "$pkg: DEBIAN/control missing"
     fi
@@ -263,10 +263,10 @@ OSR="packaging/clover-base-config/etc/os-release"
 if grep -q '^ID=clover$' "$OSR" && grep -q '^INIT=sysvinit$' "$OSR" \
     && grep -q '^PRETTY_NAME="Clover GNU/Linux 26.12"$' "$OSR" \
     && grep -q '^VERSION_ID="26.12"$' "$OSR" \
-    && grep -q '^BUILD_ID="26.12.23"$' "$OSR" \
+    && grep -q '^BUILD_ID="26.12.24"$' "$OSR" \
     && ! grep -qi 'alfredo' "$OSR" \
     && grep -q '^INIT_FREEDOM="sysvinit runit"' "$OSR"; then
-    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.23) and init freedom"
+    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.24) and init freedom"
 else
     fail "branding: os-release without ID=clover/INIT_FREEDOM/PRETTY_NAME"
 fi
@@ -618,7 +618,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q '^    versionedName:       Clover GNU/Linux 26.12$' "$BE/branding.desc" \
     && grep -q '^    shortVersionedName:  Clover 26.12$' "$BE/branding.desc" \
     && ! grep -qi 'alfredo' "$BE/branding.desc" \
-    && grep -qE '^    version:[[:space:]]+26.12.23$' "$BE/branding.desc" \
+    && grep -qE '^    version:[[:space:]]+26.12.24$' "$BE/branding.desc" \
     && grep -q '^slideshow:[[:space:]]*"show.qml"$' "$BE/branding.desc" \
     && grep -q '^slideshowAPI:[[:space:]]*2$' "$BE/branding.desc" \
     && [ -s "$BE/show.qml" ] && grep -q 'clover-wordmark.png' "$BE/show.qml" \
@@ -639,7 +639,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && [ ! -e "$BE/clover-banner.jpg" ] \
     && grep -q '#f4f7fb' "$BE/stylesheet.qss" && grep -q '#16242f' "$BE/stylesheet.qss" && grep -q '#b3261e' "$BE/stylesheet.qss" \
     && grep -q '#35bfa4' "$BE/stylesheet.qss" && ! grep -q '#2f7d3a' "$BE/stylesheet.qss"; then
-    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.23, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
+    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.24, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
 else
     fail "Calamares without 26.12 branding, contrast stylesheet.qss or slideshow with logo/Zilla Slab"
 fi
@@ -841,7 +841,7 @@ if python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run >"$TMP/
     else
         ok "central-clover --dry-run without forbidden commands"
     fi
-    for a in init update nvidia broadcom graphics firmware codecs zram store am loja-catalogo work flatpak flatpak-update jogos gaming office kernel lts extras dev design multimedia vscode vscodium trim battery macbook-thermal webcam apps-extras theme-breath theme-breath-dark theme-breeze theme-breeze-dark everyone-student everyone-office everyone-musician everyone-gamer everyone-infra sddm-wallpaper migrar aptfix repo grub timeshift backup seguranca clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall firewall-status users clock power update-settings gamma accessibility default-apps look fonts tipografia hardwareinfo repositories backup-center network-center accounts updates hardening safety enterprise enterprise-audit enterprise-office enterprise-server enterprise-homelab; do
+    for a in init update hardware-auto hardware-report nvidia broadcom graphics firmware codecs zram store am loja-catalogo work flatpak flatpak-update jogos gaming office kernel lts extras dev design multimedia vscode vscodium trim battery macbook-thermal webcam apps-extras theme-breath theme-breath-dark theme-breeze theme-breeze-dark everyone-student everyone-office everyone-musician everyone-gamer everyone-infra sddm-wallpaper migrar aptfix repo grub timeshift backup seguranca clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall firewall-status users clock power update-settings gamma accessibility default-apps look fonts tipografia hardwareinfo repositories backup-center network-center accounts updates hardening safety enterprise enterprise-audit enterprise-office enterprise-server enterprise-homelab; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "dry-run action present: $a"; else fail "dry-run action missing: $a"; fi
     done
     python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run office 2>/dev/null | grep -q 'libreoffice-writer' \
@@ -878,7 +878,7 @@ for tool in ('clover-welcome','clover-help','clover-services','clover-rescue','c
     assert 'Gtk.CssProvider' not in s, tool
 PYT
 then
-    ok "all graphical tools are Python + GTK 3 with the native theme (no PyQt, no custom CSS), Control Center uses sidebar + FlowBox cards with compact 24px brand and theme actions run as user"
+    ok "all graphical tools are Python + GTK 3 with the native theme (no PyQt, no custom CSS), Sucuri uses sidebar + FlowBox cards with compact 24px brand and theme actions run as user"
 else
     fail "tool stack or theme-action checks failed"
 fi
@@ -907,13 +907,13 @@ if grep -q -- '--user' packaging/clover-magic/usr/local/bin/clover-magic-cmd \
     && grep -q 'paint' packaging/clover-magic/usr/local/bin/clover-am \
     && grep -q 'def paint' packaging/yogurt/usr/lib/clover/yogurt/yogurt_core.py \
     && grep -q 'no-color' packaging/yogurt/usr/local/bin/yogurt; then
-    ok "CLI: colourful simple output in clover-magic-cmd, Control Center, clover-am and Yogurt; clover-magic-cmd --user runs without sudo"
+    ok "CLI: colourful simple output in clover-magic-cmd, Sucuri, clover-am and Yogurt; clover-magic-cmd --user runs without sudo"
 else
     fail "CLI colours or clover-magic-cmd --user support missing"
 fi
 
 if HOME="$TMP/home" bash packaging/clover-magic/usr/local/bin/clover-doctor --text >"$TMP/doc" 2>&1; then :; fi
-if grep -q 'Clover Doctor' "$TMP/doc" && grep -qE '\[ (OK|WARN|FAIL) \]' "$TMP/doc" \
+if grep -q 'Medictwo' "$TMP/doc" && grep -qE '\[ (OK|WARN|FAIL) \]' "$TMP/doc" \
     && grep -q 'clover-migrate' "$TMP/doc" \
     && grep -q 'App catalog' "$TMP/doc" \
     && grep -qE 'Kernel: running|Newer kernel installed' "$TMP/doc"; then
@@ -978,9 +978,9 @@ out = subprocess.run(['python3', 'packaging/clover-magic/usr/local/bin/central-c
 assert out == '/usr/local/bin/clover-am', out
 PYAM
 then
-    ok "AM: vendored core in /opt/am (APP-MANAGER + 4 modules, GPL license), am wrapper with AMSYNC=1, deps (libfuse2t64...), Control Center action am and pt-BR translation"
+    ok "AM: vendored core in /opt/am (APP-MANAGER + 4 modules, GPL license), am wrapper with AMSYNC=1, deps (libfuse2t64...), Sucuri action am and pt-BR translation"
 else
-    fail "AM vendored core, wrapper, dependencies or Control Center action missing"
+    fail "AM vendored core, wrapper, dependencies or Sucuri action missing"
 fi
 YOG_CORE="packaging/yogurt/usr/lib/clover/yogurt/yogurt_core.py"
 if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
@@ -1004,7 +1004,7 @@ if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && grep -q 'search-changed' packaging/yogurt/usr/local/bin/yogurt-gui \
     && grep -q 'def category_for_package' "$YOG_CORE" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --version >"$TMP/yogver" 2>&1 \
-    && grep -q '26.12.23' "$TMP/yogver" \
+    && grep -q '26.12.24' "$TMP/yogver" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --text >"$TMP/yogtxt" 2>&1 \
     && grep -q 'yogurt install' "$TMP/yogtxt" \
     && grep -q 'yogurt build' "$TMP/yogtxt" \
@@ -1041,9 +1041,9 @@ if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && grep -q '^yogurt ' "$TMP/yogcentral" \
     && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run yogurt >"$TMP/yogcentral2" 2>&1 \
     && grep -q '^/usr/local/bin/yogurt-gui$' "$TMP/yogcentral2"; then
-    ok "Yogurt: unified CLI + GTK 3 GUI with tabs, sidebar categories, grouped backends, grid/list view, app icons and automatic categories; desktop entry, package and Control Center action"
+    ok "Yogurt: unified CLI + GTK 3 GUI with tabs, sidebar categories, grouped backends, grid/list view, app icons and automatic categories; desktop entry, package and Sucuri action"
 else
-    fail "Yogurt CLI/GUI, packaging or Control Center integration incomplete"
+    fail "Yogurt CLI/GUI, packaging or Sucuri integration incomplete"
 fi
 
 # Unified parser test with fake apt/flatpak/brew/am commands (all four sources).
@@ -1292,7 +1292,7 @@ done
 grep -q '^CLOVER_EDITION_NAME=.*Clover Summit' config/editions/summit.env \
     && grep -q 'clover-summit-amd64.iso' config/editions/summit.env \
     && grep -q '^CLOVER_KERNEL=.*lts' config/editions/summit.env \
-    && grep -q '^CLOVER_EDITION_NAME=.*Clover Server' config/editions/server.env \
+    && grep -q '^CLOVER_EDITION_NAME=.*Servermaster' config/editions/server.env \
     && grep -q 'clover-server-amd64.iso' config/editions/server.env \
     && grep -q 'config/packages-server.list' config/editions/server.env \
     && grep -q '^CLOVER_SERVER=.*1' config/editions/server.env \
@@ -1372,7 +1372,7 @@ if [ -x packaging/clover-magic/usr/local/bin/clover-profile ] \
     && python3 packaging/clover-magic/usr/local/bin/clover-profile --dry-run gamer 2>/dev/null | grep -q 'clover-gaming' \
     && grep -q '"id": "everyone-infra"' packaging/clover-magic/usr/local/bin/central-clover \
     && [ -s docs/clover-for-everyone.md ]; then
-    ok "Clover For Everyone: profiles (student, office, musician, gamer, infra), Control Center actions and docs"
+    ok "Clover For Everyone: profiles (student, office, musician, gamer, infra), Sucuri actions and docs"
 else
     fail "Clover For Everyone profiles/actions/docs incomplete"
 fi
@@ -1382,7 +1382,7 @@ for ed in desktop summit server; do
     [ -s "$rel/DEBIAN/control" ] || REL_OK=0
     [ -s "$rel/usr/lib/clover/releases/$ed" ] || REL_OK=0
     grep -q "^Package: clover-${ed}-release$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
-    grep -q "^Version: 26.12.23$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
+    grep -q "^Version: 26.12.24$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
     [ -x "$rel/DEBIAN/postinst" ] || REL_OK=0
 done
 grep -q 'Conflicts: clover-summit-release, clover-server-release' packaging/clover-desktop-release/DEBIAN/control \
@@ -1542,9 +1542,9 @@ if python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run fonts 2
     && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run tipografia 2>/dev/null | grep -qx '/usr/local/bin/clover-typography-sync' \
     && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run migrar 2>/dev/null | grep -qx '/usr/local/bin/clover-migrate' \
     && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run sddm-wallpaper 2>/dev/null | grep -qx '/usr/local/bin/clover-wallpaper-sync'; then
-    ok "Control Center: actions for fonts (kcm_fonts), typography sync, migration and SDDM wallpaper"
+    ok "Sucuri: actions for fonts (kcm_fonts), typography sync, migration and SDDM wallpaper"
 else
-    fail "Control Center fonts/typography/migration/SDDM actions missing or wrong command"
+    fail "Sucuri fonts/typography/migration/SDDM actions missing or wrong command"
 fi
 if [ -x packaging/clover-magic/usr/local/bin/clover-desktop-sync ] \
     && grep -q 'boot=live' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
@@ -1571,9 +1571,9 @@ else
 fi
 if grep -q '"id": "work"' packaging/clover-magic/usr/local/bin/central-clover \
     && ! grep -q '"id": "servicos-brasil"\|"id": "brasil"\|"id": "trabalho"\|"id": "financas"\|"id": "cidadao"' packaging/clover-magic/usr/local/bin/central-clover; then
-    ok "Control Center: generic Work and documents action replaces Brazil-only actions"
+    ok "Sucuri: generic Work and documents action replaces Brazil-only actions"
 else
-    fail "Control Center still has Brazil-only actions or misses Work and documents"
+    fail "Sucuri still has Brazil-only actions or misses Work and documents"
 fi
 if grep -q 'rustc' packaging/clover-devel/DEBIAN/control && grep -q 'cargo' packaging/clover-devel/DEBIAN/control \
     && grep -q 'clang' packaging/clover-devel/DEBIAN/control && grep -q 'lld' packaging/clover-devel/DEBIAN/control \
@@ -1592,9 +1592,9 @@ if [ -s packaging/clover-multimedia/DEBIAN/control ] \
     && grep -q 'yt-dlp' packaging/clover-multimedia/DEBIAN/control \
     && grep -q 'clover-multimedia' scripts/build-repo.sh \
     && grep -q '"id": "multimedia"' packaging/clover-magic/usr/local/bin/central-clover; then
-    ok "clover-multimedia metapackage (VLC, MPV, Audacity, FFmpeg, HandBrake, yt-dlp, GStreamer) in repository and Control Center"
+    ok "clover-multimedia metapackage (VLC, MPV, Audacity, FFmpeg, HandBrake, yt-dlp, GStreamer) in repository and Sucuri"
 else
-    fail "clover-multimedia missing from control, build-repo.sh or Control Center"
+    fail "clover-multimedia missing from control, build-repo.sh or Sucuri"
 fi
 if [ -s packaging/clover-vscode/DEBIAN/control ] \
     && grep -q '^/etc/apt/sources.list.d/vscode.sources$' packaging/clover-vscode/DEBIAN/conffiles \
@@ -1607,7 +1607,7 @@ if [ -s packaging/clover-vscode/DEBIAN/control ] \
     && grep -qF 'Editores (code/codium): somente repositorio oficial da Microsoft/VSCodium' scripts/build-repo.sh \
     && grep -q '"id": "vscode"' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q 'code' packaging/clover-magic/usr/local/bin/central-clover; then
-    ok "clover-vscode: signed Microsoft deb822 source + keyring (conffiles), apt-get update postinst, repository and Control Center action"
+    ok "clover-vscode: signed Microsoft deb822 source + keyring (conffiles), apt-get update postinst, repository and Sucuri action"
 else
     fail "clover-vscode package/repo/action incomplete"
 fi
@@ -1622,7 +1622,7 @@ if [ -s packaging/clover-vscodium/DEBIAN/control ] \
     && grep -qF 'Editores (code/codium): somente repositorio oficial da Microsoft/VSCodium' scripts/build-repo.sh \
     && grep -q '"id": "vscodium"' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q 'codium' packaging/clover-magic/usr/local/bin/central-clover; then
-    ok "clover-vscodium: signed VSCodium deb822 source + keyring (conffiles), apt-get update postinst, repository and Control Center action"
+    ok "clover-vscodium: signed VSCodium deb822 source + keyring (conffiles), apt-get update postinst, repository and Sucuri action"
 else
     fail "clover-vscodium package/repo/action incomplete"
 fi
@@ -1682,7 +1682,7 @@ if [ -x packaging/clover-magic/usr/local/bin/clover-backup ] \
     && grep -q '"id": "backup"' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q '"id": "seguranca"' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q 'ufw default deny incoming' packaging/clover-magic/usr/local/bin/central-clover; then
-    ok "clover-backup (create/list/restore) and Security/backup kit: home tar.gz backup action + UFW/Timeshift one-click action in Control Center"
+    ok "clover-backup (create/list/restore) and Security/backup kit: home tar.gz backup action + UFW/Timeshift one-click action in Sucuri"
 else
     fail "clover-backup or security/backup actions missing"
 fi
@@ -1800,7 +1800,7 @@ if grep -qx 'breeze-gtk-theme' config/packages.list \
     && grep -q '"id": "theme-breeze"' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q '"id": "theme-breeze-dark"' packaging/clover-magic/usr/local/bin/central-clover \
     && ! grep -q 'theme-flat-remix' packaging/clover-magic/usr/local/bin/central-clover; then
-    ok "GTK default: Breath/Breath-Dark in skel settings/gtkrc; Breeze comes with breeze-gtk-theme and stays as optional clover-look/Control Center theme"
+    ok "GTK default: Breath/Breath-Dark in skel settings/gtkrc; Breeze comes with breeze-gtk-theme and stays as optional clover-look/Sucuri theme"
 else
     fail "GTK default Breath or optional Breeze theme incomplete"
 fi
@@ -1855,7 +1855,7 @@ if grep -qx 'plasma-discover' config/packages.list \
     && grep -q 'yogurt-gui.desktop' packaging/clover-base-config/usr/share/plasma/look-and-feel/org.clover.breath.desktop/contents/layouts/org.kde.plasma.desktop-layout.js \
     && grep -q 'plasma-discover' packaging/clover-magic/usr/local/bin/clover-doctor \
     && ! grep -q 'plasma-discover-backend-flatpak' packaging/clover-magic/usr/local/bin/central-clover; then
-    ok "store: Clover Store is Yogurt (APT, .deb, Flatpak and updates) in desktop shortcut, kickoff/taskbar layouts, Control Center, Welcome, Help and Doctor; KDE Discover kept as optional legacy fallback"
+    ok "store: Clover Store is Yogurt (APT, .deb, Flatpak and updates) in desktop shortcut, kickoff/taskbar layouts, Sucuri, Welcome, Help and Doctor; KDE Discover kept as optional legacy fallback"
 else
     fail "Clover Store (Yogurt) missing in packages, shortcuts or tools"
 fi
@@ -1872,7 +1872,7 @@ if [ -x packaging/clover-magic/usr/local/bin/clover-store-catalog ] \
     && grep -q 'clover-store-catalog' scripts/02-chroot-setup.sh \
     && grep -q 'clover-store-catalog' packaging/clover-magic/usr/local/bin/clover-doctor \
     && grep -q 'clover-store-catalog' "$TMP/catloja"; then
-    ok "Discover fix: clover-store-catalog downloads Debian AppStream data (trixie), patches org.devuan.devuan and refreshes the cache (build, migrate, Control Center, doctor)"
+    ok "Discover fix: clover-store-catalog downloads Debian AppStream data (trixie), patches org.devuan.devuan and refreshes the cache (build, migrate, Sucuri, doctor)"
 else
     fail "Discover catalog fix (clover-store-catalog) incomplete"
 fi
@@ -1960,8 +1960,8 @@ if grep -q "Icon=clover-" packaging/clover-magic/usr/local/bin/clover-desktop-sy
     && grep -q 'Clover-emerald-coast' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'Clover-coast-of-emerald' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'backgrounds/clover/clover-coast-of-emerald.jpg' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
-    && grep -q 'Name=Central Clover' packaging/clover-base-config/etc/skel/Desktop/central-clover.desktop \
-    && grep -q 'Name=Central Clover' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'Name=Sucuri' packaging/clover-base-config/etc/skel/Desktop/central-clover.desktop \
+    && grep -q 'Name=Sucuri' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'desktop_dirs' packaging/clover-magic/usr/local/bin/clover-desktop-sync; then
     ok "clover-desktop-sync migrates old Clover desktop icons, any old Central label in all desktop folders, store icon, old Bamboo/Emerald Coast default wallpaper (to Coast of Emerald) and re-applies the Clover Breath color scheme"
 else
@@ -1971,9 +1971,9 @@ if grep -q '"id": "repo"' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q 'clover-archive-keyring clover-repo' packaging/clover-magic/usr/local/bin/central-clover \
     && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run 2>/dev/null > "$TMP/central-dryrun.txt" \
     && grep -q '^repo ' "$TMP/central-dryrun.txt"; then
-    ok "Control Center: 'Clover repository' reinstalls key/list and updates package lists"
+    ok "Sucuri: 'Clover repository' reinstalls key/list and updates package lists"
 else
-    fail "Control Center without Clover repository action"
+    fail "Sucuri without Clover repository action"
 fi
 FIX_OLD="scripts/fix-old-repo-url.sh"
 if [ -x "$FIX_OLD" ] && bash -n "$FIX_OLD" \
@@ -2027,7 +2027,7 @@ if [ -x packaging/clover-edition/usr/lib/clover/apply-edition ] \
     && grep -q 'clover-summit-release' packaging/clover-magic/usr/local/bin/clover-convert \
     && grep -q 'clover-server-release' packaging/clover-magic/usr/local/bin/clover-convert \
     && grep -qE '^CLOVER_EDITION_NAME=.*Clover Summit\}?"?$' config/editions/summit.env \
-    && grep -qE '^CLOVER_EDITION_NAME=.*Clover Server\}?"?$' config/editions/server.env \
+    && grep -qE '^CLOVER_EDITION_NAME=.*Servermaster\}?"?$' config/editions/server.env \
     && grep -qE '^CLOVER_EDITION_NAME=.*Clover Netinstall\}?"?$' config/editions/netinstall.env; then
     ok "release identity: apply-release persists Clover Summit / Clover Server / Netinstall across updates and clover-convert switches release packages"
 else
@@ -2077,7 +2077,7 @@ if grep -q 'shellprocess@clover-preserve-postinstall' "$CAL_SET" \
     && grep -q 'Session=plasmax11.desktop' "$CAL_POST" \
     && grep -q 'wayland-sessions' "$CAL_POST" \
     && grep -q 'Clover Summit' "$CAL_POST" \
-    && grep -q 'Clover Server' "$CAL_POST" \
+    && grep -q 'Servermaster' "$CAL_POST" \
     && grep -q 'plasma-desktop' "$CAL_NI" \
     && grep -q 'sddm-theme-breeze' "$CAL_NI" \
     && grep -q 'libreoffice-writer' "$CAL_NI" \
@@ -2103,10 +2103,10 @@ if [ -x packaging/clover-magic/usr/local/bin/clover-doctor-gui ] \
     && grep -q 'Gtk.ListBox' packaging/clover-magic/usr/local/bin/clover-doctor-gui \
     && grep -q 'SearchEntry' packaging/clover-magic/usr/local/bin/clover-doctor-gui \
     && python3 -c 'import ast,sys; ast.parse(open(sys.argv[1], encoding="utf-8").read())' packaging/clover-magic/usr/local/bin/clover-doctor-gui \
-    && python3 packaging/clover-magic/usr/local/bin/clover-doctor-gui --text 2>/dev/null | grep -q 'Clover Doctor'; then
-    ok "Clover Doctor GUI: GTK 3 window with list, search, copy and run again; --text still works"
+    && python3 packaging/clover-magic/usr/local/bin/clover-doctor-gui --text 2>/dev/null | grep -q 'Medictwo'; then
+    ok "Medictwo GUI: GTK 3 window with list, search, copy and run again; --text still works"
 else
-    fail "Clover Doctor GTK 3 GUI missing or broken"
+    fail "Medictwo GTK 3 GUI missing or broken"
 fi
 if grep -q 'def resolve_icon' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q 'has_icon' packaging/clover-magic/usr/local/bin/central-clover \
@@ -2115,16 +2115,16 @@ if grep -q 'def resolve_icon' packaging/clover-magic/usr/local/bin/central-clove
     && grep -q 'system-help' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q 'system-help' packaging/clover-magic/usr/local/bin/clover-welcome \
     && ! grep -q 'help-contents' packaging/clover-magic/usr/local/bin/clover-help; then
-    ok "Control Center icon detection: theme lookup with aliases and fallback; Help uses system-help"
+    ok "Sucuri icon detection: theme lookup with aliases and fallback; Help uses system-help"
 else
-    fail "Control Center icon resolver or system-help missing"
+    fail "Sucuri icon resolver or system-help missing"
 fi
 
 # --- Shared clover-ui: tokens, icon resolver, metrics guards and profile flags ---
 UI_MOD="packaging/clover-ui/usr/lib/clover/ui/clover_ui.py"
 if [ -s "$UI_MOD" ] \
     && grep -q '^Package: clover-ui$' packaging/clover-ui/DEBIAN/control \
-    && grep -q '^Version: 26.12.23$' packaging/clover-ui/DEBIAN/control \
+    && grep -q '^Version: 26.12.24$' packaging/clover-ui/DEBIAN/control \
     && grep -q 'clover-ui' packaging/clover-magic/DEBIAN/control \
     && grep -q 'clover-ui' packaging/yogurt/DEBIAN/control \
     && grep -q 'clover-ui' scripts/02-chroot-setup.sh \
@@ -2185,7 +2185,7 @@ else
     fail "clover-ui module, package, dependencies or profile checks failed"
 fi
 
-# --- Central Clover: YaST-like modules, normalized search, accessibility and service validation ---
+# --- Sucuri: YaST-like modules, normalized search, accessibility and service validation ---
 CC="packaging/clover-magic/usr/local/bin/central-clover"
 if grep -q 'def page_repositories' "$CC" \
     && grep -q 'def page_network' "$CC" \
@@ -2202,9 +2202,9 @@ if grep -q 'def page_repositories' "$CC" \
     && python3 "$CC" --dry-run backup-center 2>/dev/null | grep -q 'show backup page' \
     && grep -q 'A-Za-z0-9._-' packaging/clover-magic/usr/local/bin/clover-services \
     && grep -q 'A-Za-z0-9._-' "$CC"; then
-    ok "Central Clover modules: APT repositories (add/remove with validation), network overview, users/groups, backups, updates with Yogurt list; accent-insensitive search, F1//Ctrl+Q shortcuts and ATK accessible names"
+    ok "Sucuri modules: APT repositories (add/remove with validation), network overview, users/groups, backups, updates with Yogurt list; accent-insensitive search, F1//Ctrl+Q shortcuts and ATK accessible names"
 else
-    fail "Central Clover modules, search, accessibility or validation incomplete"
+    fail "Sucuri modules, search, accessibility or validation incomplete"
 fi
 
 # --- Hub pages: integrated utilities reuse the shared backends ---
@@ -2229,19 +2229,16 @@ if grep -q 'import clover_ui' "$CENTRAL" \
     && grep -q 'read_disk_usage' "$CENTRAL" \
     && grep -q 'detect_profile' "$CENTRAL" \
     && ! grep -q 'return "?"' "$CENTRAL" \
-    && ! grep -q 'Central de Controle do Clover' packaging/clover-base-config/etc/skel/Desktop/central-clover.desktop \
-    && ! grep -q 'Clover Control Center' packaging/clover-base-config/etc/skel/Desktop/central-clover.desktop \
-    && ! grep -q 'Clover Control Center' packaging/clover-magic/usr/share/applications/central-clover.desktop \
-    && grep -q '^Name=Central Clover$' packaging/clover-base-config/etc/skel/Desktop/central-clover.desktop \
-    && grep -q '^Name=Central Clover$' packaging/clover-magic/usr/share/applications/central-clover.desktop \
-    && grep -q '^Name\[pt_BR\]=Central Clover$' packaging/clover-base-config/etc/skel/Desktop/central-clover.desktop \
-    && grep -q '^Name\[pt_BR\]=Central Clover$' packaging/clover-magic/usr/share/applications/central-clover.desktop \
+    && grep -q '^Name=Sucuri$' packaging/clover-base-config/etc/skel/Desktop/central-clover.desktop \
+    && grep -q '^Name=Sucuri$' packaging/clover-magic/usr/share/applications/central-clover.desktop \
+    && grep -q '^Name\[pt_BR\]=Sucuri$' packaging/clover-base-config/etc/skel/Desktop/central-clover.desktop \
+    && grep -q '^Name\[pt_BR\]=Sucuri$' packaging/clover-magic/usr/share/applications/central-clover.desktop \
     && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run updates 2>/dev/null | grep -q 'updates page' \
     && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run hardening 2>/dev/null | grep -q 'hardening page' \
     && CLOVER_PROFILE=server python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run 2>/dev/null | grep -q '^server ' ; then
-    ok "Central Clover hub: integrated pages (doctor, services, rescue, updates, hardening) + own-window launch, profile flags (Summit/Server), guarded metrics, short desktop name"
+    ok "Sucuri hub: integrated pages (doctor, services, rescue, updates, hardening) + own-window launch, profile flags (Summit/Server), guarded metrics, short desktop name"
 else
-    fail "Central Clover hub pages, profile flags, metrics guards or desktop name missing"
+    fail "Sucuri hub pages, profile flags, metrics guards or desktop name missing"
 fi
 # --- Clover Enterprise and safety actions: companies, offices, servers, homelabs ---
 if [ -x packaging/clover-magic/usr/local/bin/clover-enterprise ] \
@@ -2276,12 +2273,12 @@ assert 'clover_ui' in open('packaging/clover-magic/usr/local/bin/central-clover'
 print('hub profile filter ok')
 PYHUB
 then
-    ok "Central Clover profile filter: Summit hides desktop-only server helpers in text output"
+    ok "Sucuri profile filter: Summit hides desktop-only server helpers in text output"
 else
-    fail "Central Clover profile filter failed"
+    fail "Sucuri profile filter failed"
 fi
 
-# --- Clover Rescue: human descriptions, command behind 'View command' ---
+# --- Firewatch: human descriptions, command behind 'View command' ---
 RESCUE_SCRIPT="packaging/clover-magic/usr/local/bin/clover-rescue"
 if grep -q 'def show_command' "$RESCUE_SCRIPT" \
     && grep -q 'View command' "$RESCUE_SCRIPT" \
@@ -2291,12 +2288,12 @@ if grep -q 'def show_command' "$RESCUE_SCRIPT" \
     && ! grep -q 'Gtk.Label(label=cmd)' "$RESCUE_SCRIPT" \
     && python3 "$RESCUE_SCRIPT" --text 2>/dev/null | grep -q 'Recover lost partitions' \
     && python3 "$RESCUE_SCRIPT" --dry-run 2>/dev/null | grep -q 'pkexec /usr/sbin/gparted'; then
-    ok "Clover Rescue: human descriptions, 'View command' audit button, readable missing-tool/error messages, raw commands hidden from the list"
+    ok "Firewatch: human descriptions, 'View command' audit button, readable missing-tool/error messages, raw commands hidden from the list"
 else
-    fail "Clover Rescue still exposes raw commands or lacks readable descriptions"
+    fail "Firewatch still exposes raw commands or lacks readable descriptions"
 fi
 
-# --- Clover Doctor: every warning/failure has a cause + suggested action ---
+# --- Medictwo: every warning/failure has a cause + suggested action ---
 if python3 - <<'PYDOC'
 import os, re, subprocess, sys, tempfile
 sys.path.insert(0, 'packaging/clover-ui/usr/lib/clover/ui')
@@ -2320,9 +2317,9 @@ assert 'split_suggestion' in gui and 'Suggested action' in gui, 'doctor GUI does
 print('doctor suggestions ok')
 PYDOC
 then
-    ok "Clover Doctor: every warning/failure carries cause + suggested action (CLI) and the GUI shows a 'Suggested action' line"
+    ok "Medictwo: every warning/failure carries cause + suggested action (CLI) and the GUI shows a 'Suggested action' line"
 else
-    fail "Clover Doctor warnings without cause/suggested action"
+    fail "Medictwo warnings without cause/suggested action"
 fi
 
 # --- Yogurt grid/sidebar polish: shared tokens, clamped cards, resolved icons ---
@@ -2334,6 +2331,13 @@ if grep -q 'import clover_ui' "$YOG_GUI" \
     && grep -q 'IconResolver' "$YOG_GUI" \
     && grep -q 'restyle_categories' "$YOG_GUI" \
     && grep -q 'caption' "$YOG_GUI" \
+    && grep -q 'RECOMMENDED' packaging/yogurt/usr/lib/clover/yogurt/yogurt_core.py \
+    && grep -q 'Recommended' "$YOG_GUI" \
+    && grep -q 'on_search_activate' "$YOG_GUI" \
+    && grep -q 'batch_btn' "$YOG_GUI" \
+    && grep -q 'on_batch_install' "$YOG_GUI" \
+    && grep -q 'update_all_btn' "$YOG_GUI" \
+    && grep -q 'on_select_all' "$YOG_GUI" \
     && python3 - <<'PYYOG'
 import ast
 ast.parse(open('packaging/yogurt/usr/local/bin/yogurt-gui', encoding='utf-8').read())
@@ -2346,18 +2350,18 @@ else
 fi
 
 # --- Version and branding ---
-if grep -q '^CLOVER_VERSION="26.12.23"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
-    && grep -q '^CLOVER_NEXT_VERSION="26.12.24"$' VERSION \
+if grep -q '^CLOVER_VERSION="26.12.24"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
+    && grep -q '^CLOVER_NEXT_VERSION="26.12.25"$' VERSION \
     && ! grep -qE 'CODENAME|RELEASE_NAME' VERSION; then
-    ok "VERSION: 26.12.23 current and 26.12.24 hotpatch next, numeric date scheme without codename"
+    ok "VERSION: 26.12.24 current and 26.12.25 hotpatch next, numeric date scheme without codename"
 else
-    fail "VERSION missing or not in the 26.12.23 / 26.12.24 numeric plan"
+    fail "VERSION missing or not in the 26.12.24 / 26.12.25 numeric plan"
 fi
 grep -q 'Clover GNU/Linux 26.12$' packaging/clover-base-config/etc/motd \
     && grep -q '▄▄▄▄▄' packaging/clover-base-config/etc/motd \
     && grep -q 'Clover GNU/Linux 26.12' packaging/clover-magic/usr/local/bin/central-clover \
     && ! grep -rqi 'alfredo' packaging/clover-base-config/etc/motd packaging/clover-magic/usr/local/bin/central-clover \
-    && ok "motd (new Clover ASCII art) and Control Center show version 26.12 (no codename)" || fail "26.12 version text or ASCII art missing (motd/Control Center)"
+    && ok "motd (new Clover ASCII art) and Sucuri show version 26.12 (no codename)" || fail "26.12 version text or ASCII art missing (motd/Sucuri)"
 grep -q 'GRUB_DISTRIBUTOR="Clover GNU/Linux"' packaging/clover-base-config/etc/default/grub.d/99-clover-branding.cfg \
     && ok "GRUB uses the name Clover GNU/Linux" || fail "GRUB_DISTRIBUTOR is not Clover GNU/Linux"
 if python3 - <<'PYGRUB'
@@ -2514,9 +2518,9 @@ else
 fi
 if grep -q '"id": "nvidia"' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q 'nvidia-vulkan-icd' packaging/clover-magic/usr/local/bin/central-clover; then
-    ok "Control Center: NVIDIA action with driver, nvidia-settings, Vulkan and firmware"
+    ok "Sucuri: NVIDIA action with driver, nvidia-settings, Vulkan and firmware"
 else
-    fail "Control Center without complete NVIDIA action"
+    fail "Sucuri without complete NVIDIA action"
 fi
 if grep -q '"id": "broadcom"' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q 'broadcom-sta-dkms_6.30.223.271-33_amd64.deb' packaging/clover-magic/usr/local/bin/central-clover \
@@ -2533,7 +2537,7 @@ if [ -s packaging/clover-gaming/DEBIAN/control ] \
     && grep -q 'mesa-vulkan-drivers' packaging/clover-gaming/DEBIAN/control \
     && grep -q 'vm.max_map_count' packaging/clover-base-config/etc/sysctl.d/99-clover-gaming.conf \
     && grep -q '"id": "gaming"' packaging/clover-magic/usr/local/bin/central-clover; then
-    ok "gaming: clover-gaming metapackage, vm.max_map_count sysctl and Control Center action"
+    ok "gaming: clover-gaming metapackage, vm.max_map_count sysctl and Sucuri action"
 else
     fail "gaming setup incomplete"
 fi
@@ -2708,7 +2712,7 @@ else
     if [ -n "$ROOT_IMAGES" ]; then fail "stray image file in project root: $(basename "$ROOT_IMAGES")"; fi
 fi
 
-# --- Conky Manager 2, Clover Snapshot, Liquorix and dynamic actions ---
+# --- Clonky, Clover Snapshot, Liquorix and dynamic actions ---
 NEW_OK=1
 for f in \
     packaging/clover-conky/DEBIAN/control \
@@ -2762,7 +2766,7 @@ assert any(a['id'] == 'conky' and a.get('tool') == '/usr/local/bin/clover-conky'
 assert any(a['id'] == 'liquorix' and 'clover-liquorix' in a.get('cmd', '') for a in data)
 PYACT
 then
-    ok "new packages: clover-conky (6 presets + Conky Manager 2), clover-snapshot (ISO builder), clover-liquorix (signed upstream repo + pin), dynamic actions JSON and ISO integration"
+    ok "new packages: clover-conky (6 presets + Clonky), clover-snapshot (ISO builder), clover-liquorix (signed upstream repo + pin), dynamic actions JSON and ISO integration"
 else
     NEW_OK=0; fail "new package metadata, repo files or dynamic actions are incomplete"
 fi
@@ -2814,13 +2818,13 @@ if CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/central-clover --
     && grep -q '/usr/local/bin/clover-conky' "$TMP/caconky" \
     && CLOVER_LANG=pt-BR python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run liquorix >"$TMP/caliq" 2>&1 \
     && grep -q 'clover-liquorix' "$TMP/caliq"; then
-    ok "Central Clover: dynamic JSON actions snapshot, conky and liquorix are loaded and usable in dry-run"
+    ok "Sucuri: dynamic JSON actions snapshot, conky and liquorix are loaded and usable in dry-run"
 else
-    NEW_OK=0; fail "Central Clover dynamic actions not loaded"
+    NEW_OK=0; fail "Sucuri dynamic actions not loaded"
 fi
-[ "$NEW_OK" -eq 1 ] && ok "26.12.23 features (Conky, Snapshot, Liquorix, dynamic actions) verified" || fail "26.12.23 feature checks failed"
+[ "$NEW_OK" -eq 1 ] && ok "26.12.24 features (Conky, Snapshot, Liquorix, dynamic actions) verified" || fail "26.12.24 feature checks failed"
 
-# --- Shutdown, power profiles and thermal tuning (26.12.23) ---
+# --- Shutdown, power profiles and thermal tuning (26.12.24) ---
 PWR_OK=1
 for f in \
     packaging/clover-power/DEBIAN/control \
@@ -2902,7 +2906,7 @@ if python3 packaging/clover-power/usr/local/bin/clover-thermal --dry-run apply >
     && python3 packaging/clover-power/usr/local/bin/clover-thermal --text >"$TMP/thermaltxt" 2>&1 \
     && grep -q 'Clover Thermal' "$TMP/thermaltxt" \
     && python3 packaging/clover-power/usr/local/bin/clover-power --version >"$TMP/pwrver" 2>&1 \
-    && grep -q '26.12.23' "$TMP/pwrver" \
+    && grep -q '26.12.24' "$TMP/pwrver" \
     && python3 packaging/clover-power/usr/local/bin/clover-power --dry-run set balanced >"$TMP/pwrdry" 2>&1 \
     && grep -q '^powerprofilesctl set balanced$' "$TMP/pwrdry" \
     && python3 packaging/clover-power/usr/local/bin/clover-power --text >"$TMP/pwrtxt" 2>&1 \
@@ -2917,9 +2921,9 @@ if python3 packaging/clover-power/usr/local/bin/clover-thermal --dry-run apply >
 else
     PWR_OK=0; fail "clover-power/clover-thermal command or Central action test failed"
 fi
-[ "$PWR_OK" -eq 1 ] && ok "26.12.23 features (shutdown/reboot, power profiles, MacBook/Broadcom thermal) verified" || fail "26.12.23 power/thermal checks failed"
+[ "$PWR_OK" -eq 1 ] && ok "26.12.24 features (shutdown/reboot, power profiles, MacBook/Broadcom thermal) verified" || fail "26.12.24 power/thermal checks failed"
 
-# --- 26.12.23: adaptive apps, team credits, prominent Conky presets ---
+# --- 26.12.24: adaptive apps, team credits, prominent Conky presets ---
 ADAPT_OK=1
 if grep -q '^def screen_workarea' packaging/clover-ui/usr/lib/clover/ui/clover_ui.py \
     && grep -q '^def adaptive_window_size' packaging/clover-ui/usr/lib/clover/ui/clover_ui.py \
@@ -2971,9 +2975,92 @@ if HOME="$CHOME" CLOVER_LANG=pt-BR python3 packaging/clover-conky/usr/local/bin/
     && HOME="$CHOME" CLOVER_LANG=en python3 packaging/clover-conky/usr/local/bin/clover-conky --dry-run apply all >"$TMP/conkyall" 2>&1 \
     && [ "$(grep -c 'start: conky -q -c' "$TMP/conkyall")" -eq 6 ] \
     && grep -q 'presets/storage/conky.conf.*active/storage.conf' "$TMP/conkyall"; then
-    ok "Conky Manager 2: selects and applies several presets (or all six), stacking them right-aligned with sidebar offsets"
+    ok "Clonky: selects and applies several presets (or all six), stacking them right-aligned with sidebar offsets"
 else
     ADAPT_OK=0; fail "Conky multi-select/sidebar stacking checks failed"
+fi
+# --- 26.12.24: Clonky fonts/shadow, stronger SysVinit tools, hardware manager + Calamares drivers ---
+for p in system network clock processes power storage; do
+    cf="packaging/clover-conky/usr/share/clover/conky/presets/$p/conky.conf"
+    if grep -q 'font Z003:bold:size=15' "$cf"; then :; else
+        ADAPT_OK=0; fail "Clonky preset without cursive title font: $p"
+    fi
+done
+if grep -q 'fonts-urw-base35' config/packages.list \
+    && grep -q 'CURSIVE_FONTS' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q 'Gtk.ComboBoxText' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q -- '--title-font' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q -- '--cursive' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q -- '--shadow' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q 'SHADOW_MODES' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q 'draw_shades' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q 'draw_outline' packaging/clover-conky/usr/local/bin/clover-conky; then
+    ok "Clonky: cursive font Z003 in presets, font selector, and none/soft/strong shadow modes"
+else
+    ADAPT_OK=0; fail "Clonky fonts or shadow options missing"
+fi
+CHOME2="$TMP/chome2"; mkdir -p "$CHOME2"
+if HOME="$CHOME2" python3 packaging/clover-conky/usr/local/bin/clover-conky --dry-run apply system --font 'DejaVu Serif' --cursive --shadow strong >"$TMP/conkystyle" 2>&1 \
+    && grep -q 'font=DejaVu Serif' "$TMP/conkystyle" \
+    && grep -q 'shadow=strong' "$TMP/conkystyle" \
+    && HOME="$CHOME2" python3 packaging/clover-conky/usr/local/bin/clover-conky --dry-run apply clock --shadow none >"$TMP/conkynoshadow" 2>&1 \
+    && grep -q 'shadow=none' "$TMP/conkynoshadow"; then
+    ok "Clonky: CLI font, cursive title and shadow selection persist per user"
+else
+    ADAPT_OK=0; fail "Clonky CLI font/shadow selection failed"
+fi
+if grep -q 'def repair_commands' packaging/clover-magic/usr/local/bin/clover-services \
+    && grep -q 'def boot_link' packaging/clover-magic/usr/local/bin/clover-services \
+    && grep -q 'RUNLEVELS = ("2", "3", "4", "5")' packaging/clover-magic/usr/local/bin/clover-services \
+    && grep -q 'update-rc.d -f {s} remove' packaging/clover-magic/usr/local/bin/clover-services \
+    && grep -q 'reload' packaging/clover-magic/usr/local/bin/clover-services \
+    && grep -q 'clover-services repair' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && python3 packaging/clover-magic/usr/local/bin/clover-services --dry-run >"$TMP/svcdry2" 2>&1 \
+    && grep -q '^reload' "$TMP/svcdry2" \
+    && grep -q '^repair' "$TMP/svcdry2" \
+    && CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/clover-services --text >"$TMP/svctxt" 2>/dev/null \
+    && grep -q 'PID 1' "$TMP/svctxt" \
+    && python3 packaging/clover-magic/usr/local/bin/clover-services repair --dry-run >/dev/null 2>&1 \
+    && grep -q 'update-initramfs -u' packaging/clover-magic/usr/local/bin/clover-init \
+    && CLOVER_LANG=en bash packaging/clover-magic/usr/local/bin/clover-init set runit --dry-run >"$TMP/initdry" 2>/dev/null \
+    && grep -q 'update-initramfs -u' "$TMP/initdry" \
+    && CLOVER_LANG=en bash packaging/clover-magic/usr/local/bin/clover-init status >"$TMP/initst2" 2>/dev/null \
+    && grep -q 'Init binary' "$TMP/initst2"; then
+    ok "SysVinit: Serviceman repair/reload/fixed rc*.d detection and initmaster init validation + update-initramfs"
+else
+    ADAPT_OK=0; fail "SysVinit Serviceman/initmaster improvements failed"
+fi
+if [ -x packaging/clover-magic/usr/local/bin/clover-hardware ] \
+    && grep -q 'nvidia-driver' packaging/clover-magic/usr/local/bin/clover-hardware \
+    && grep -q 'excalibur-backports' packaging/clover-magic/usr/local/bin/clover-hardware \
+    && grep -q 'intel-microcode' packaging/clover-magic/usr/local/bin/clover-hardware \
+    && grep -q 'amd64-microcode' packaging/clover-magic/usr/local/bin/clover-hardware \
+    && grep -q 'firmware-iwlwifi' packaging/clover-magic/usr/local/bin/clover-hardware \
+    && grep -q 'broadcom-sta-dkms' packaging/clover-magic/usr/local/bin/clover-hardware \
+    && [ -s packaging/clover-calamares/etc/calamares/modules/shellprocess@clover-hardware.conf ] \
+    && grep -q 'timeout: 1200' packaging/clover-calamares/etc/calamares/modules/shellprocess@clover-hardware.conf \
+    && grep -q '/usr/local/bin/clover-hardware apply --auto' packaging/clover-calamares/etc/calamares/modules/shellprocess@clover-hardware.conf \
+    && ! grep -q 'timeout 240' packaging/clover-calamares/etc/calamares/modules/shellprocess@clover-hardware.conf \
+    && grep -q '|| true; fi; exit 0' packaging/clover-calamares/etc/calamares/modules/shellprocess@clover-hardware.conf \
+    && grep -q 'timeout: 300' packaging/clover-calamares/etc/calamares/modules/shellprocess@clover-postinstall.conf \
+    && ! grep -q 'clover-hardware' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'shellprocess@clover-hardware' packaging/clover-calamares/etc/calamares/settings.conf \
+    && awk '/^  - shellprocess@clover-postinstall$/{p=NR} /^  - shellprocess@clover-hardware$/{h=NR} /^  - umount$/{u=NR} END{exit !(p && h && u && p < h && h < u)}' packaging/clover-calamares/etc/calamares/settings.conf \
+    && grep -q 'APT_OPTS' packaging/clover-magic/usr/local/bin/clover-hardware \
+    && grep -q 'def network_available' packaging/clover-magic/usr/local/bin/clover-hardware \
+    && grep -q 'network_available(4)' packaging/clover-magic/usr/local/bin/clover-hardware \
+    && ! grep -q 'timeout=300' packaging/clover-magic/usr/local/bin/clover-hardware \
+    && grep -q 'No network or APT unavailable' packaging/clover-magic/usr/local/bin/clover-hardware \
+    && grep -q '"id": "hardware-auto"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"id": "hardware-report"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'hardware-auto' packaging/clover-magic/usr/local/bin/clover_i18n.py \
+    && grep -q 'clover-hardware' packaging/clover-magic/DEBIAN/control \
+    && python3 packaging/clover-magic/usr/local/bin/clover-hardware --edition desktop --dry-run >"$TMP/hwdry" 2>&1 \
+    && python3 packaging/clover-magic/usr/local/bin/clover-hardware status >"$TMP/hwstatus" 2>&1 \
+    && grep -q 'GPU:' "$TMP/hwstatus"; then
+    ok "Hardware: clover-hardware detects CPU/GPU/Wi-Fi, Sucuri auto actions, and Calamares installs drivers in the target"
+else
+    ADAPT_OK=0; fail "Hardware manager or Calamares driver installation missing"
 fi
 if grep -q 'floatingskies' README.md \
     && grep -q 'Gugamineyt13' README.md \
@@ -3001,7 +3088,7 @@ if grep -q '^def power_source' packaging/clover-power/usr/local/bin/clover-therm
 else
     ADAPT_OK=0; fail "adaptive thermal auto checks failed"
 fi
-[ "$ADAPT_OK" -eq 1 ] && ok "26.12.23 features (responsive apps, adaptive thermal, transparent sidebar Conky, team credits) verified" || fail "26.12.23 adaptive/credits checks failed"
+[ "$ADAPT_OK" -eq 1 ] && ok "26.12.24 features (responsive apps, adaptive thermal, transparent sidebar Conky, team credits) verified" || fail "26.12.24 adaptive/credits checks failed"
 
 # ===========================================================================
 sec "6. ISO smoke test"
