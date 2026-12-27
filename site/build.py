@@ -7,7 +7,7 @@ into an output directory and copies the static assets. Used by
 .github/workflows/pages.yml (clover-devel/site) and for local previews.
 
 Usage:
-  python3 build.py --out public --version 26.12.27 --count 26
+  python3 build.py --out public --version 26.12.28 --count 26
 """
 import argparse
 import shutil
@@ -41,7 +41,7 @@ def render(template_path: Path, out_path: Path, version: str, count: str) -> Non
 def main() -> int:
     ap = argparse.ArgumentParser(description="Render the Clover website")
     ap.add_argument("--out", required=True, help="output directory (published as-is)")
-    ap.add_argument("--version", required=True, help="Clover version, e.g. 26.12.27")
+    ap.add_argument("--version", required=True, help="Clover version, e.g. 26.12.28")
     ap.add_argument("--count", required=True, help="number of packages in the APT repository")
     args = ap.parse_args()
 

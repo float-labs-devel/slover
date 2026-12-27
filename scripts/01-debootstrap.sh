@@ -192,8 +192,9 @@ install -m 0644 "$REPO_ROOT/config/sources.list"             "$CHROOT_DIR/etc/ap
 install -m 0644 "$REPO_ROOT/config/excalibur-backports.list" "$CHROOT_DIR/etc/apt/sources.list.d/excalibur-backports.list"
 install -m 0644 "$REPO_ROOT/config/apt-preferences"          "$CHROOT_DIR/etc/apt/preferences.d/99-backports"
 
-# Trinity Desktop (TDE): repositorio proprio assinado, apenas na edicao Trinity.
-if [ "${CLOVER_DESKTOP_ENV:-}" = "trinity" ]; then
+# Trinity Desktop (TDE): repositorio proprio assinado nas edicoes Trinity e na
+# ISO Netinstall (para o alvo conseguir instalar os grupos Clover Lite Trinity).
+if [ "${CLOVER_DESKTOP_ENV:-}" = "trinity" ] || [ "$CLOVER_EDITION" = "netinstall" ]; then
     log "Configurando o repositorio assinado do Trinity Desktop (TDE R14.1.x)..."
     mkdir -p "$CHROOT_DIR/usr/share/keyrings"
     install -m 0644 "$REPO_ROOT/packaging/clover-trinity/etc/apt/sources.list.d/trinity.list" \

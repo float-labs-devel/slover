@@ -9,7 +9,7 @@
 #   - constrói e instala via dpkg os pacotes locais clover-base-config e clover-magic
 #   - confirma que o init é o SysVinit (sysvinit-core) e que não há systemd
 #   - configura locales (apenas pt_BR.UTF-8 e en_US.UTF-8)
-#   - habilita serviços com update-rc.d (sddm, network-manager, zramswap, live-config)
+#   - habilita serviços com update-rc.d (SDDM no KDE, TDM no Trinity, LightDM no OpenBox, network-manager, zramswap, live-config)
 #   - limpa caches, docs, man e locales extras para reduzir a ISO
 #   - desmonta tudo ao final (inclusive em caso de erro)
 # ---------------------------------------------------------------------------
@@ -191,20 +191,64 @@ for p in $LOCAL_PKGS; do
     in_chroot dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "install ok installed" \
         || die "Pacote local $p não ficou instalado corretamente."
 done
+# --- Calamares: ajustes por edicao ---
+# O seletor de pacotes (netinstall) so existe na ISO Netinstall. Nas ISOs de
+# edicao o sistema ja vem completo; o grupo padrao "Clover Desktop" tentava
+# instalar outra release por cima e quebrava por conflito de pacotes.
+CAL_SET="$CHROOT_DIR/etc/calamares/settings.conf"
+CAL_PACKAGES="$CHROOT_DIR/etc/calamares/modules/packages.conf"
+if [ "$CLOVER_EDITION" != "netinstall" ]; then
+    if [ -f "$CAL_SET" ]; then
+        sed -i '/^  - netinstall$/d' "$CAL_SET"
+    fi
+    if [ -f "$CAL_PACKAGES" ]; then
+        sed -i 's/^update_db: true$/update_db: false/' "$CAL_PACKAGES"
+    fi
+    log "Calamares: selecao de pacotes do netinstall desativada nesta edicao."
+fi
+case "$CLOVER_EDITION" in
+    trinity|summit-trinity|openbox|summit-openbox)
+        # TDM/LightDM sao configurados pelo pos-instalacao; o modulo
+        # displaymanager so conhece SDDM (KDE) e nao roda nas edicoes Lite.
+        if [ -f "$CAL_SET" ]; then
+            sed -i '/^  - displaymanager$/d' "$CAL_SET"
+        fi
+        ;;
+esac
 # Live Netinstall: no release package, keep the live Netinstall identity.
 if [ "$CLOVER_EDITION" = "netinstall" ]; then
     mkdir -p "$CHROOT_DIR/etc/clover"
     printf 'netinstall\n' > "$CHROOT_DIR/etc/clover/edition"
     in_chroot /usr/lib/clover/apply-release >/dev/null 2>&1 || true
 fi
-# Desktop session for SDDM in the live ISO (Clover Lite variants).
-if [ "$CLOVER_DESKTOP" = "1" ] && [ -f "$CHROOT_DIR/etc/sddm.conf.d/10-clover.conf" ]; then
+# Desktop session for the display manager of each edition in the live ISO.
+# KDE uses SDDM (plasmax11), Trinity uses TDM (tdm-trinity) and OpenBox uses
+# the pre-configured LightDM; SDDM stays untouched on the KDE editions.
+if [ "$CLOVER_DESKTOP" = "1" ]; then
     case "${CLOVER_DESKTOP_ENV:-kde}" in
-        trinity) SDDM_SESSION="clover-trinity.desktop" ;;
-        openbox) SDDM_SESSION="clover-openbox.desktop" ;;
-        *) SDDM_SESSION="plasmax11.desktop" ;;
+        trinity)
+            DESKTOP_SESSION="clover-trinity.desktop"
+            TDM_CONF="$CHROOT_DIR/etc/trinity/tdm/tdmrc"
+            [ -s "$TDM_CONF" ] || die "Configuracao do TDM ausente ($TDM_CONF) no ISO Trinity."
+            [ -s "$CHROOT_DIR/usr/share/xsessions/$DESKTOP_SESSION" ] \
+                || die "Sessao $DESKTOP_SESSION ausente no ISO Trinity."
+            log "Trinity: TDM configurado ($TDM_CONF), sessao $DESKTOP_SESSION."
+            ;;
+        openbox)
+            DESKTOP_SESSION="clover-openbox.desktop"
+            LIGHTDM_CONF="$CHROOT_DIR/etc/lightdm/lightdm.conf.d/10-clover.conf"
+            [ -s "$LIGHTDM_CONF" ] || die "Configuracao do LightDM ausente ($LIGHTDM_CONF) no ISO OpenBox."
+            [ -s "$CHROOT_DIR/usr/share/xsessions/$DESKTOP_SESSION" ] \
+                || die "Sessao $DESKTOP_SESSION ausente no ISO OpenBox."
+            log "OpenBox: LightDM configurado ($LIGHTDM_CONF), sessao $DESKTOP_SESSION."
+            ;;
+        *)
+            DESKTOP_SESSION="plasmax11.desktop"
+            if [ -f "$CHROOT_DIR/etc/sddm.conf.d/10-clover.conf" ]; then
+                sed -i "s/^Session=.*/Session=$DESKTOP_SESSION/" "$CHROOT_DIR/etc/sddm.conf.d/10-clover.conf"
+            fi
+            ;;
     esac
-    sed -i "s/^Session=.*/Session=$SDDM_SESSION/" "$CHROOT_DIR/etc/sddm.conf.d/10-clover.conf"
 fi
 # Catalogo AppStream da Loja (Discover): so no Desktop/Summit.
 if [ "$CLOVER_DESKTOP" = "1" ]; then
@@ -258,9 +302,17 @@ fi
 
 # --- Serviços (SysVinit: update-rc.d, sem systemctl) ---
 if [ "$CLOVER_DESKTOP" = "1" ]; then
-    log "Habilitando serviços do desktop com update-rc.d (sddm, network-manager, zramswap, live-config)..."
+    case "${CLOVER_DESKTOP_ENV:-kde}" in
+        trinity) DM_SERVICE="tdm" ;;
+        openbox) DM_SERVICE="lightdm" ;;
+        *) DM_SERVICE="sddm" ;;
+    esac
+    log "Habilitando serviços do desktop com update-rc.d ($DM_SERVICE, network-manager, zramswap, live-config)..."
     in_chroot update-rc.d network-manager defaults || true
-    in_chroot update-rc.d sddm defaults || true
+    in_chroot update-rc.d "$DM_SERVICE" defaults || true
+    if [ "$DM_SERVICE" != "sddm" ]; then
+        in_chroot update-rc.d -f sddm remove >/dev/null 2>&1 || true
+    fi
     in_chroot update-rc.d zramswap defaults || true
     in_chroot update-rc.d clover-bootcheck defaults || true
     in_chroot update-rc.d clover-shutdown defaults || true

@@ -1,5 +1,10 @@
 #!/bin/sh
 # Clover GNU/Linux - OpenBox startup (Polybar, Picom, Conky and wallpaper).
+/usr/lib/clover/clover-audio-session &
+/usr/local/bin/clover-desktop-sync &
+if [ -x /usr/local/bin/clover-welcome ]; then
+    /usr/local/bin/clover-welcome --once &
+fi
 /usr/local/bin/clover-polybar-start &
 /usr/local/bin/clover-picom-start &
 /usr/local/bin/clover-conky-start &

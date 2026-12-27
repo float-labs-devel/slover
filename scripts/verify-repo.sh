@@ -132,7 +132,7 @@ for pkgdir in packaging/*/; do
         [ -z "$missing" ] && ok "$pkg: DEBIAN/control has required fields" || fail "$pkg: missing fields in control:$missing"
         pname="$(sed -n 's/^Package:[[:space:]]*//p' "$ctl" | head -1)"
         [ "$pname" = "$pkg" ] && ok "$pkg: Package matches directory" || fail "$pkg: Package '$pname' differs from directory"
-        grep -q '^Version: 26.12.27$' "$ctl" && ok "$pkg: Version 26.12.27" || fail "$pkg: Version is not 26.12.27"
+        grep -q '^Version: 26.12.28$' "$ctl" && ok "$pkg: Version 26.12.28" || fail "$pkg: Version is not 26.12.28"
     else
         fail "$pkg: DEBIAN/control missing"
     fi
@@ -263,10 +263,10 @@ OSR="packaging/clover-base-config/etc/os-release"
 if grep -q '^ID=clover$' "$OSR" && grep -q '^INIT=sysvinit$' "$OSR" \
     && grep -q '^PRETTY_NAME="Clover GNU/Linux 26.12"$' "$OSR" \
     && grep -q '^VERSION_ID="26.12"$' "$OSR" \
-    && grep -q '^BUILD_ID="26.12.27"$' "$OSR" \
+    && grep -q '^BUILD_ID="26.12.28"$' "$OSR" \
     && ! grep -qi 'alfredo' "$OSR" \
     && grep -q '^INIT_FREEDOM="sysvinit runit"' "$OSR"; then
-    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.27) and init freedom"
+    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.28) and init freedom"
 else
     fail "branding: os-release without ID=clover/INIT_FREEDOM/PRETTY_NAME"
 fi
@@ -607,7 +607,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q '^    versionedName:       Clover GNU/Linux 26.12$' "$BE/branding.desc" \
     && grep -q '^    shortVersionedName:  Clover 26.12$' "$BE/branding.desc" \
     && ! grep -qi 'alfredo' "$BE/branding.desc" \
-    && grep -qE '^    version:[[:space:]]+26.12.27$' "$BE/branding.desc" \
+    && grep -qE '^    version:[[:space:]]+26.12.28$' "$BE/branding.desc" \
     && grep -q '^slideshow:[[:space:]]*"show.qml"$' "$BE/branding.desc" \
     && grep -q '^slideshowAPI:[[:space:]]*2$' "$BE/branding.desc" \
     && [ -s "$BE/show.qml" ] && grep -q 'clover-wordmark.png' "$BE/show.qml" \
@@ -628,7 +628,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && [ ! -e "$BE/clover-banner.jpg" ] \
     && grep -q '#f4f7fb' "$BE/stylesheet.qss" && grep -q '#16242f' "$BE/stylesheet.qss" && grep -q '#b3261e' "$BE/stylesheet.qss" \
     && grep -q '#35bfa4' "$BE/stylesheet.qss" && ! grep -q '#2f7d3a' "$BE/stylesheet.qss"; then
-    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.27, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
+    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.28, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
 else
     fail "Calamares without 26.12 branding, contrast stylesheet.qss or slideshow with logo/Zilla Slab"
 fi
@@ -997,7 +997,7 @@ if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && grep -q 'search-changed' packaging/yogurt/usr/local/bin/yogurt-gui \
     && grep -q 'def category_for_package' "$YOG_CORE" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --version >"$TMP/yogver" 2>&1 \
-    && grep -q '26.12.27' "$TMP/yogver" \
+    && grep -q '26.12.28' "$TMP/yogver" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --text >"$TMP/yogtxt" 2>&1 \
     && grep -q 'yogurt install' "$TMP/yogtxt" \
     && grep -q 'yogurt build' "$TMP/yogtxt" \
@@ -1362,16 +1362,17 @@ fi
 LITE_OK=1
 [ -s config/packages-trinity.list ] || LITE_OK=0
 [ -s config/packages-openbox.list ] || LITE_OK=0
-for need in tdebase-trinity tdeutils-trinity tdegraphics-trinity tdemultimedia-trinity tdeartwork-trinity tde-i18n-ptbr-trinity picom conky-all; do
+for need in tdebase-trinity tdeutils-trinity tdegraphics-trinity tdemultimedia-trinity tdeartwork-trinity tde-i18n-ptbr-trinity tdm-trinity picom conky-all; do
     grep -qx "$need" config/packages-trinity.list 2>/dev/null || LITE_OK=0
 done
-for need in openbox obconf polybar rofi dunst picom conky-all pcmanfm lxterminal feh scrot lxappearance lxpolkit; do
+for need in openbox obconf polybar rofi dunst picom conky-all pcmanfm lxterminal feh scrot lxappearance lxpolkit lightdm lightdm-gtk-greeter; do
     grep -qx "$need" config/packages-openbox.list 2>/dev/null || LITE_OK=0
 done
-for bad in plasma-desktop kde-plasma-desktop plasma-workspace kwin-x11 dolphin kate; do
+for bad in plasma-desktop kde-plasma-desktop plasma-workspace kwin-x11 dolphin kate sddm sddm-theme-breeze konsole kdialog breeze-gtk-theme; do
     grep -qx "$bad" config/packages-trinity.list 2>/dev/null && LITE_OK=0
     grep -qx "$bad" config/packages-openbox.list 2>/dev/null && LITE_OK=0
 done
+grep -qx 'sddm' config/packages.list 2>/dev/null || LITE_OK=0
 for p in clover-dotfiles clover-trinity clover-openbox; do
     [ -s "packaging/$p/DEBIAN/control" ] || LITE_OK=0
 done
@@ -1394,7 +1395,11 @@ for f in packaging/clover-trinity/usr/share/xsessions/clover-trinity.desktop \
          packaging/clover-openbox/etc/skel/.config/openbox/autostart \
          packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
          packaging/clover-openbox/etc/skel/.config/rofi/config.rasi \
-         packaging/clover-openbox/etc/skel/.config/dunst/dunstrc; do
+         packaging/clover-openbox/etc/skel/.config/dunst/dunstrc \
+         packaging/clover-trinity/etc/trinity/tdm/tdmrc \
+         packaging/clover-trinity/etc/skel/.dmrc \
+         packaging/clover-openbox/etc/lightdm/lightdm.conf.d/10-clover.conf \
+         packaging/clover-openbox/etc/lightdm/lightdm-gtk-greeter.conf.d/10-clover.conf; do
     [ -s "$f" ] || LITE_OK=0
 done
 grep -q 'clover-dotfiles' scripts/02-chroot-setup.sh \
@@ -1426,10 +1431,32 @@ grep -q 'clover-dotfiles' scripts/02-chroot-setup.sh \
     && grep -q 'frame_color = "#35bfa4"' packaging/clover-openbox/etc/skel/.config/dunst/dunstrc \
     && grep -q 'W-space' packaging/clover-openbox/etc/skel/.config/openbox/rc.xml \
     && grep -q 'rofi -show drun' packaging/clover-openbox/etc/skel/.config/openbox/menu.xml \
+    && grep -q 'dm-tool lock' packaging/clover-openbox/etc/skel/.config/openbox/menu.xml \
+    && grep -q 'clover-desktop-sync' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
+    && grep -q 'clover-audio-session' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
     && grep -q 'OnlyShowIn=Trinity;TDE;openbox;OPENBOX;' packaging/clover-dotfiles/etc/xdg/autostart/clover-picom.desktop \
     && grep -q 'OnlyShowIn=Trinity;TDE;openbox;OPENBOX;' packaging/clover-dotfiles/etc/xdg/autostart/clover-conky.desktop \
+    && grep -q '^AutoLoginUser=clover$' packaging/clover-trinity/etc/trinity/tdm/tdmrc \
+    && grep -q '^AutoLoginEnable=true$' packaging/clover-trinity/etc/trinity/tdm/tdmrc \
+    && grep -q '^Session=clover-trinity$' packaging/clover-trinity/etc/skel/.dmrc \
+    && grep -q '^user-session=clover-openbox$' packaging/clover-openbox/etc/lightdm/lightdm.conf.d/10-clover.conf \
+    && grep -q '^autologin-session=clover-openbox$' packaging/clover-openbox/etc/lightdm/lightdm.conf.d/10-clover.conf \
+    && grep -q '^autologin-user=clover$' packaging/clover-openbox/etc/lightdm/lightdm.conf.d/10-clover.conf \
+    && grep -q '^background=/usr/share/backgrounds/clover/clover-coast-of-emerald.jpg$' packaging/clover-openbox/etc/lightdm/lightdm-gtk-greeter.conf.d/10-clover.conf \
+    && grep -q '/etc/trinity/tdm/tdmrc' packaging/clover-trinity/DEBIAN/preinst \
+    && grep -q '/etc/trinity/tdm/tdmrc' packaging/clover-trinity/DEBIAN/postrm \
+    && grep -q 'tdm-trinity' packaging/clover-trinity/DEBIAN/control \
+    && grep -q 'lightdm-gtk-greeter' packaging/clover-openbox/DEBIAN/control \
+    && grep -q 'tdm' scripts/02-chroot-setup.sh \
+    && grep -q 'lightdm' scripts/02-chroot-setup.sh \
+    && grep -q 'DM_SERVICE="tdm"' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'DM_SERVICE="lightdm"' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'AutoLoginEnable=false' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'user-session=clover-openbox' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'DESKTOP_ENV' packaging/clover-magic/usr/local/bin/clover-install \
+    && grep -q 'DM_SERVICE' packaging/clover-magic/usr/local/bin/clover-doctor \
     || LITE_OK=0
-[ "$LITE_OK" -eq 1 ] && ok "Clover Lite: Trinity and OpenBox + Polybar package lists, packages, sessions, release wiring, Clover Breath themes, trinity-clover-logo menus, clover-wave and Polybar/Rofi/Dunst configs" \
+[ "$LITE_OK" -eq 1 ] && ok "Clover Lite: Trinity (TDM) and OpenBox (pre-configured LightDM) use their own display managers without Plasma/SDDM; package lists, sessions, login screens, release wiring, Clover Breath themes, trinity-clover-logo menus, clover-wave and Polybar/Rofi/Dunst configs" \
     || fail "Clover Lite Trinity/OpenBox editions incomplete"
 # --- Clover Server (Server): no DE, SSH, admin helpers ---
 for bad in plasma-desktop sddm kde-plasma-desktop plasma-workspace; do
@@ -1482,7 +1509,7 @@ for ed in desktop summit server trinity summit-trinity openbox summit-openbox; d
     [ -s "$rel/DEBIAN/control" ] || REL_OK=0
     [ -s "$rel/usr/lib/clover/releases/$ed" ] || REL_OK=0
     grep -q "^Package: clover-${ed}-release$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
-    grep -q "^Version: 26.12.27$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
+    grep -q "^Version: 26.12.28$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
     [ -x "$rel/DEBIAN/postinst" ] || REL_OK=0
 done
 grep -q 'Conflicts:.*clover-trinity-release' packaging/clover-desktop-release/DEBIAN/control \
@@ -1773,6 +1800,27 @@ if [ -x packaging/clover-magic/usr/local/bin/clover-migrate ] \
     ok "clover-migrate: updates and syncs an existing install without reinstalling, backs up /etc before full-upgrade and supports --rollback (--check/--dry-run)"
 else
     fail "clover-migrate incomplete (--check/--dry-run/--rollback or listing)"
+fi
+LITE_MIG=packaging/clover-magic/usr/local/bin/clover-migrate-lite
+if [ -x "$LITE_MIG" ] \
+    && bash -n "$LITE_MIG" \
+    && bash "$LITE_MIG" --help 2>/dev/null | grep -q 'tdm-trinity' \
+    && grep -q 'tdm-trinity' "$LITE_MIG" \
+    && grep -q 'lightdm-gtk-greeter' "$LITE_MIG" \
+    && grep -q 'apt-get purge' "$LITE_MIG" \
+    && grep -q 'update-rc.d -f sddm remove' "$LITE_MIG" \
+    && grep -q 'AutoLoginEnable=false' "$LITE_MIG" \
+    && grep -q 'user-session=clover-openbox' "$LITE_MIG" \
+    && grep -q 'Session=clover-trinity' "$LITE_MIG" \
+    && grep -q 'Session=clover-openbox' "$LITE_MIG" \
+    && grep -q 'clover-migrate-lite' packaging/clover-magic/usr/local/bin/clover-migrate \
+    && grep -q 'trinity|summit-trinity' packaging/clover-magic/usr/local/bin/clover-migrate \
+    && grep -q 'openbox|summit-openbox' packaging/clover-magic/usr/local/bin/clover-migrate \
+    && grep -q 'clover-migrate-lite' packaging/clover-magic/DEBIAN/control \
+    && ! grep -q '^Depends:.*konsole' packaging/clover-magic/DEBIAN/control; then
+    ok "clover-migrate-lite: Lite editions disable/remove SDDM and install/configure TDM (Trinity) or LightDM+greeter (OpenBox) without live autologin; clover-migrate calls it; clover-magic no longer pulls Konsole into Lite"
+else
+    fail "clover-migrate-lite incomplete (SDDM removal, TDM/LightDM config, session or clover-migrate wiring)"
 fi
 UPD_TEXT="$(bash packaging/clover-magic/usr/local/bin/clover-update-check --text 2>/dev/null || true)"
 UPD_DRY="$(bash packaging/clover-magic/usr/local/bin/clover-update-check --dry-run 2>/dev/null || true)"
@@ -2200,6 +2248,60 @@ if grep -q 'shellprocess@clover-preserve-postinstall' "$CAL_SET" \
 else
     fail "Calamares netinstall/ordering/desktop fix incomplete"
 fi
+LITE_CAL=1
+for grp in "Clover Lite Trinity" "Clover Summit Lite Trinity" "Clover Lite OpenBox" "Clover Summit Lite OpenBox"; do
+    grep -q "name: \"$grp\"" "$CAL_NI" || { LITE_CAL=0; fail "Calamares netinstall: missing group $grp"; }
+done
+for pkg in clover-trinity-release clover-summit-trinity-release clover-openbox-release clover-summit-openbox-release tdm-trinity lightdm lightdm-gtk-greeter clover-magic clover-power yogurt; do
+    grep -q -- "- $pkg$" "$CAL_NI" || { LITE_CAL=0; fail "Calamares netinstall: missing Lite package $pkg"; }
+done
+if python3 - "$CAL_NI" <<'PY'
+import sys
+lines = open(sys.argv[1], encoding='utf-8').read().splitlines()
+groups = {}
+current = None
+in_pkgs = False
+for line in lines:
+    s = line.strip()
+    if s.startswith('- name: "'):
+        current = s.split('"')[1]
+        in_pkgs = False
+    elif current and s == 'packages:':
+        in_pkgs = True
+        groups.setdefault(current, [])
+    elif current and in_pkgs and s.startswith('- '):
+        groups[current].append(s[2:].strip())
+required = ('Clover Lite Trinity', 'Clover Summit Lite Trinity', 'Clover Lite OpenBox', 'Clover Summit Lite OpenBox')
+forbidden = {'sddm', 'sddm-theme-breeze', 'kde-config-sddm', 'plasma-desktop', 'plasma-workspace', 'kwin-x11', 'konsole', 'kdialog', 'breeze-gtk-theme'}
+for name in required:
+    assert name in groups, name
+    pkgs = set(groups[name])
+    bad = sorted(pkgs & forbidden)
+    assert not bad, (name, bad)
+    for need in ('clover-magic', 'clover-ui', 'xserver-xorg', 'pipewire', 'firefox-esr'):
+        assert need in pkgs, (name, need)
+assert 'tdm-trinity' in groups['Clover Lite Trinity']
+assert 'tdm-trinity' in groups['Clover Summit Lite Trinity']
+for name in ('Clover Lite OpenBox', 'Clover Summit Lite OpenBox'):
+    assert 'lightdm' in groups[name] and 'lightdm-gtk-greeter' in groups[name], name
+for name in ('Clover Summit Lite Trinity', 'Clover Summit Lite OpenBox'):
+    assert 'libreoffice-writer' in groups[name], name
+PY
+then :; else LITE_CAL=0; fail "Calamares netinstall: Lite groups with wrong packages (TDM/LightDM, no Plasma/SDDM)"; fi
+grep -Fq "sed -i '/^  - netinstall$/d'" scripts/02-chroot-setup.sh || { LITE_CAL=0; fail "Calamares: netinstall page not disabled on edition ISOs"; }
+grep -Fq "sed -i '/^  - displaymanager$/d'" scripts/02-chroot-setup.sh || { LITE_CAL=0; fail "Calamares: displaymanager not disabled on Lite ISOs"; }
+grep -q 'update_db: false' scripts/02-chroot-setup.sh || { LITE_CAL=0; fail "Calamares: apt update_db not disabled on edition ISOs"; }
+grep -q 'CLOVER_EDITION" = "netinstall"' scripts/01-debootstrap.sh || { LITE_CAL=0; fail "Netinstall: missing signed Trinity repository for Lite groups"; }
+grep -q 'CLOVER_DESKTOP_ENV:-}" = "trinity" ] ||' scripts/01-debootstrap.sh || { LITE_CAL=0; fail "Trinity repository condition missing in debootstrap"; }
+grep -q 'SDDM_PURGE' "$CAL_POST" || { LITE_CAL=0; fail "Calamares post-install does not remove SDDM on Lite"; }
+grep -q 'Session=clover-openbox' "$CAL_POST" || { LITE_CAL=0; fail "Calamares post-install does not set the OpenBox session"; }
+grep -q 'trinity-archive-keyring.gpg' "$CAL_POST" || { LITE_CAL=0; fail "Calamares post-install does not clean the Trinity repo on non-Trinity editions"; }
+grep -q 'would force plasmax11' packaging/clover-calamares/etc/calamares/modules/displaymanager.conf || { LITE_CAL=0; fail "displaymanager.conf comment about Lite missing"; }
+if [ "$LITE_CAL" -eq 1 ]; then
+    ok "Calamares Lite: netinstall has Clover Lite/Summit Lite Trinity and OpenBox groups (TDM/LightDM, no Plasma/SDDM); netinstall page only on the Netinstall ISO; update_db off on edition ISOs; displaymanager only on KDE; post-install purges SDDM and sets the Lite session; Netinstall carries the signed Trinity repo"
+else
+    fail "Calamares Lite/netinstall fix incomplete"
+fi
 if [ -x packaging/clover-base-config/usr/lib/live/config/0035-clover-user ] \
     && grep -q 'clover' packaging/clover-base-config/usr/lib/live/config/0035-clover-user \
     && grep -q 'chpasswd' packaging/clover-base-config/usr/lib/live/config/0035-clover-user \
@@ -2238,7 +2340,7 @@ fi
 UI_MOD="packaging/clover-ui/usr/lib/clover/ui/clover_ui.py"
 if [ -s "$UI_MOD" ] \
     && grep -q '^Package: clover-ui$' packaging/clover-ui/DEBIAN/control \
-    && grep -q '^Version: 26.12.27$' packaging/clover-ui/DEBIAN/control \
+    && grep -q '^Version: 26.12.28$' packaging/clover-ui/DEBIAN/control \
     && grep -q 'clover-ui' packaging/clover-magic/DEBIAN/control \
     && grep -q 'clover-ui' packaging/yogurt/DEBIAN/control \
     && grep -q 'clover-ui' scripts/02-chroot-setup.sh \
@@ -2467,12 +2569,12 @@ else
 fi
 
 # --- Version and branding ---
-if grep -q '^CLOVER_VERSION="26.12.27"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
-    && grep -q '^CLOVER_NEXT_VERSION="26.12.28"$' VERSION \
+if grep -q '^CLOVER_VERSION="26.12.28"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
+    && grep -q '^CLOVER_NEXT_VERSION="26.12.29"$' VERSION \
     && ! grep -qE 'CODENAME|RELEASE_NAME' VERSION; then
-    ok "VERSION: 26.12.27 current and 26.12.28 hotpatch next, numeric date scheme without codename"
+    ok "VERSION: 26.12.28 current and 26.12.29 hotpatch next, numeric date scheme without codename"
 else
-    fail "VERSION missing or not in the 26.12.27 / 26.12.28 numeric plan"
+    fail "VERSION missing or not in the 26.12.28 / 26.12.29 numeric plan"
 fi
 grep -q 'Clover GNU/Linux 26.12$' packaging/clover-base-config/etc/motd \
     && grep -q '▄▄▄▄▄' packaging/clover-base-config/etc/motd \
@@ -3077,7 +3179,7 @@ if python3 packaging/clover-power/usr/local/bin/clover-thermal --dry-run apply >
     && python3 packaging/clover-power/usr/local/bin/clover-thermal --text >"$TMP/thermaltxt" 2>&1 \
     && grep -q 'Clover Thermal' "$TMP/thermaltxt" \
     && python3 packaging/clover-power/usr/local/bin/clover-power --version >"$TMP/pwrver" 2>&1 \
-    && grep -q '26.12.27' "$TMP/pwrver" \
+    && grep -q '26.12.28' "$TMP/pwrver" \
     && python3 packaging/clover-power/usr/local/bin/clover-power --dry-run set balanced >"$TMP/pwrdry" 2>&1 \
     && grep -q '^powerprofilesctl set balanced$' "$TMP/pwrdry" \
     && python3 packaging/clover-power/usr/local/bin/clover-power --text >"$TMP/pwrtxt" 2>&1 \

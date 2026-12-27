@@ -5,8 +5,8 @@ Clover é um sistema feito para quem quer usar o computador no dia a dia sem bri
 ## Edições
 
 - **Clover GNU/Linux (Desktop)** e **Clover Summit (LTS)**: edições **flagship** com KDE Plasma 6, tema Clover Breath e o layout completo do Clover.
-- **Clover Lite Trinity** e **Clover Summit Lite Trinity**: Trinity Desktop (TDE R14.1.x) com tema Clover Breath, logo `trinity-clover-logo` no menu Iniciar e no Sobre do Trinity, wallpaper `clover-wave`, Picom, Conky e dotfiles prontos.
-- **Clover Lite OpenBox** e **Clover Summit Lite OpenBox**: OpenBox puro com tema Clover Breath, Polybar configurada, Rofi, Dunst, Picom, Conky e atalhos de qualidade de vida.
+- **Clover Lite Trinity** e **Clover Summit Lite Trinity**: Trinity Desktop (TDE R14.1.x) com tema Clover Breath, login pelo TDM (Trinity Display Manager), logo `trinity-clover-logo` no menu Iniciar e no Sobre do Trinity, wallpaper `clover-wave`, Picom, Conky e dotfiles prontos. Sem KDE Plasma e sem SDDM.
+- **Clover Lite OpenBox** e **Clover Summit Lite OpenBox**: OpenBox puro com tema Clover Breath, login pelo LightDM pré-configurado, Polybar configurada, Rofi, Dunst, Picom, Conky e atalhos de qualidade de vida. Sem KDE Plasma e sem SDDM.
 - **Servermaster**: servidor sem ambiente gráfico.
  (Clover For Everyone)
 
@@ -14,10 +14,10 @@ Clover é um sistema feito para quem quer usar o computador no dia a dia sem bri
 |---|---|---|
 | **Clover GNU/Linux** (Desktop) | `clover-amd64.iso` | Dia a dia no KDE Plasma 6: escritório, estudo, jogos, multimédia e desenvolvimento |
 | **Clover Summit** | `clover-summit-amd64.iso` | Máquinas de trabalho, escolas e empresas: só kernel LTS e atualizações conservadoras |
-| **Clover Lite Trinity** | `clover-lite-trinity-amd64.iso` | Trinity Desktop (TDE R14.1.x) com tema Clover Breath, logo trinity-clover-logo, clover-wave, Picom e Conky |
-| **Clover Summit Lite Trinity** | `clover-summit-lite-trinity-amd64.iso` | Trinity leve com kernel LTS e LibreOffice Fresh |
-| **Clover Lite OpenBox** | `clover-lite-openbox-amd64.iso` | OpenBox puro com tema Clover Breath, Polybar, Rofi, Dunst, Picom e Conky |
-| **Clover Summit Lite OpenBox** | `clover-summit-lite-openbox-amd64.iso` | OpenBox + Polybar leve com kernel LTS e LibreOffice Fresh |
+| **Clover Lite Trinity** | `clover-lite-trinity-amd64.iso` | Trinity Desktop (TDE R14.1.x) com TDM, tema Clover Breath, logo trinity-clover-logo, clover-wave, Picom e Conky |
+| **Clover Summit Lite Trinity** | `clover-summit-lite-trinity-amd64.iso` | Trinity com TDM, kernel LTS e LibreOffice Fresh |
+| **Clover Lite OpenBox** | `clover-lite-openbox-amd64.iso` | OpenBox puro com LightDM pré-configurado, tema Clover Breath, Polybar, Rofi, Dunst, Picom e Conky |
+| **Clover Summit Lite OpenBox** | `clover-summit-lite-openbox-amd64.iso` | OpenBox + Polybar com LightDM, kernel LTS e LibreOffice Fresh |
 | **Clover Server** | `clover-server-amd64.iso` | Homelabs e servidores em produção: sem ambiente gráfico, SSH, firewall e helpers de sysadmin, homelab e enterprise |
 
 Cada edição tem o seu build (`make build`, `make build-summit`, `make build-trinity`, `make build-summit-trinity`, `make build-openbox`, `make build-summit-openbox`, `make build-server`) e o seu workflow de CI. Veja [Clover For Everyone](docs/clover-for-everyone.md), [Clover Server](docs/servidor.md), [Clover Summit](docs/lts.md) e [Build da ISO](docs/build.md).
@@ -46,7 +46,7 @@ A ideia aqui não é inventar modas nem reescrever o Linux do zero: é entregar 
 - **Kernel Liquorix opcional:** `clover-liquorix` adiciona o repositório upstream assinado `liquorix.net`, um pin e o comando `clover-liquorix status|install|remove`; a Sucuri traz a ação **Kernel Liquorix (baixa latência)** e o kernel padrão continua no GRUB.
 - **Sucuri com ações dinâmicas:** ações novas podem ser adicionadas por arquivos JSON em `/usr/share/clover/central/actions.d/`, `/etc/clover/central-actions.d/` e `~/.config/clover/central-actions.d/`, sem editar o `central-clover`.
 
-Ferramentas incluídas (com `--text` ou `--dry-run` quando aplicável): `central-clover`, `clover-welcome`, `clover-help`, `clover-services`, `clover-init`, `clover-look`, `clover-doctor`, `clover-rescue`, `clover-install`, `clover-update`, `clover-desktop-sync`, `clover-migrate`, `clover-typography-sync`, `clover-wallpaper-sync`, `clover-conky`, `conky-manager2`, `clover-hardware`, `clover-snapshot`, `clover-liquorix`, `clover-power`, `clover-thermal`, `yogurt` e `yogurt-gui` (além de `powerprofilesctl`).
+Ferramentas incluídas (com `--text` ou `--dry-run` quando aplicável): `central-clover`, `clover-welcome`, `clover-help`, `clover-services`, `clover-init`, `clover-look`, `clover-doctor`, `clover-rescue`, `clover-install`, `clover-update`, `clover-desktop-sync`, `clover-migrate`, `clover-migrate-lite`, `clover-typography-sync`, `clover-wallpaper-sync`, `clover-conky`, `conky-manager2`, `clover-hardware`, `clover-snapshot`, `clover-liquorix`, `clover-power`, `clover-thermal`, `yogurt` e `yogurt-gui` (além de `powerprofilesctl`).
 
 ## Equipe e créditos
 
@@ -57,7 +57,7 @@ Ferramentas incluídas (com `--text` ou `--dry-run` quando aplicável): `central
 
 Veja também [Equipe e créditos](docs/creditos.md) e a seção de equipe no site.
 
-**Versão atual:** `26.12.27` (esquema `AA.MM.x`: ano/mês + hotpatch, sem codinome; próximo hotpatch: `26.12.28`). Projeto: `https://github.com/clover-devel/clover` · site (repositório separado): `https://clover-devel.github.io/site/` (`https://github.com/clover-devel/site`) · repositório APT assinado: `https://clover-devel.github.io/clover/debian` (`excalibur main`).
+**Versão atual:** `26.12.28` (esquema `AA.MM.x`: ano/mês + hotpatch, sem codinome; próximo hotpatch: `26.12.29`). Projeto: `https://github.com/clover-devel/clover` · site (repositório separado): `https://clover-devel.github.io/site/` (`https://github.com/clover-devel/site`) · repositório APT assinado: `https://clover-devel.github.io/clover/debian` (`excalibur main`).
 
 ## Baixar e gravar
 
@@ -65,10 +65,10 @@ Veja também [Equipe e créditos](docs/creditos.md) e a seção de equipe no sit
 |---|---|
 | `clover-amd64.iso` | Desktop: ISO híbrida (BIOS e UEFI), *live* e instalador, SysVinit (`runit` opcional) |
 | `clover-summit-amd64.iso` | Clover Summit: Desktop com kernel LTS e atualizações conservadoras |
-| `clover-lite-trinity-amd64.iso` | Clover Lite Trinity: TDE com tema Clover Breath, trinity-clover-logo, clover-wave, Picom e Conky |
-| `clover-summit-lite-trinity-amd64.iso` | Clover Summit Lite Trinity: TDE com kernel LTS e LibreOffice Fresh |
-| `clover-lite-openbox-amd64.iso` | Clover Lite OpenBox: OpenBox puro com tema Clover Breath, Polybar, Rofi, Dunst, Picom e Conky |
-| `clover-summit-lite-openbox-amd64.iso` | Clover Summit Lite OpenBox: OpenBox + Polybar com kernel LTS e LibreOffice Fresh |
+| `clover-lite-trinity-amd64.iso` | Clover Lite Trinity: TDE com TDM, tema Clover Breath, trinity-clover-logo, clover-wave, Picom e Conky |
+| `clover-summit-lite-trinity-amd64.iso` | Clover Summit Lite Trinity: TDE com TDM, kernel LTS e LibreOffice Fresh |
+| `clover-lite-openbox-amd64.iso` | Clover Lite OpenBox: OpenBox puro com LightDM, tema Clover Breath, Polybar, Rofi, Dunst, Picom e Conky |
+| `clover-summit-lite-openbox-amd64.iso` | Clover Summit Lite OpenBox: OpenBox + Polybar com LightDM, kernel LTS e LibreOffice Fresh |
 | `clover-server-amd64.iso` | Clover Server: sem ambiente gráfico, SSH, helpers de sysadmin/homelab/enterprise |
 
 ```bash

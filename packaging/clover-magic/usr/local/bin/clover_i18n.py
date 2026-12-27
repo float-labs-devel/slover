@@ -549,7 +549,7 @@ ACTION_PT = {
     "everyone-gamer": ("Gamer (Clover For Everyone)", "Instala o kit de jogos: clover-gaming, Wine, Winetricks, GameMode, MangoHud com ajustes do Clover, drivers Mesa Vulkan/OpenGL, ferramentas Vulkan e suporte a controles, e aplica ajustes nativos SysVinit (vm.max_map_count, limites de descritores, grupos input/video/render).", "Gamer"),
     "everyone-infra": ("Infraestrutura e redes (Clover For Everyone)", "Instala o kit de infra/redes: nmap, tcpdump, wireshark, sshfs, net-tools, dnsutils, ethtool, tmux e as ferramentas do Clover Server. O Clover Server é a edição dedicada a servidores.", "Infra"),
     "sddm-wallpaper": ("Papel de parede do Plasma no SDDM", "Copia o papel de parede atual do KDE Plasma para a tela de login (SDDM, tema Breeze), mantendo o logo do Clover. O novo fundo aparece na próxima tela de login.", "Sincronizar"),
-    "migrar": ("Atualizar e sincronizar (sem reinstalar)", "Salva /etc, garante o repositório assinado, roda apt full-upgrade, sincroniza o papel de parede do Plasma com o SDDM, aplica tipografia e perfil do Konsole aos usuários existentes e confere a versão. Seus arquivos e programas continuam.", "Sem reinstalar"),
+    "migrar": ("Atualizar e sincronizar (sem reinstalar)", "Salva /etc, garante o repositório assinado, roda apt full-upgrade, sincroniza o papel de parede do Plasma com o SDDM, aplica tipografia e perfil do Konsole aos usuários existentes e confere a versão. Nas edições Lite (Trinity/OpenBox), desativa/desinstala o SDDM e instala/configura o TDM ou o LightDM. Seus arquivos e programas continuam.", "Sem reinstalar"),
     "aptfix": ("Consertar pacotes (APT/dpkg)", "dpkg --configure -a, apt -f install, autoremove e clean: conserta instalações interrompidas.", "Conserto"),
     "repo": ("Repositório do Clover (APT assinado)", "Garante o repositório oficial do Clover (chave assinada + /etc/apt/sources.list.d/clover.list) e atualiza as listas de pacotes.", "Repositório"),
     "clean": ("Limpar caches e órfãos", "Remove pacotes órfãos, cache do APT, listas antigas e arquivos temporários. Libera espaço com segurança.", "Limpeza"),
@@ -869,6 +869,7 @@ reinstalar o sistema:
   clover-migrate --check         versão atual e estado do repositório
   clover-migrate --dry-run       mostra os comandos, sem executar
   sudo clover-migrate --rollback restaura /etc do último backup
+  sudo clover-migrate-lite       (Lite) migra do SDDM para TDM/LightDM
 
 O que o clover-migrate faz:
   1. Salva /etc em /var/backups/clover (últimos 3 backups).
@@ -879,7 +880,10 @@ O que o clover-migrate faz:
   6. Sincroniza o papel de parede do Plasma com a tela de login (SDDM).
   7. Aplica tipografia, perfil do Konsole, pastas XDG e ícones aos usuários
      existentes, sem sobrescrever preferências.
-  8. Confere a versão e avisa se houver um kernel novo esperando reinício.
+  8. Nas edições Lite (Trinity/OpenBox), chamada o clover-migrate-lite: ele
+     desativa/desinstala o SDDM, instala o TDM ou o LightDM e grava a
+     configuração da edição sem autologin live.
+  9. Confere a versão e avisa se houver um kernel novo esperando reinício.
 
 Ele também aparece em Sucuri > Sistema > Atualizar e sincronizar
 (sem reinstalar) e no menu Iniciar.

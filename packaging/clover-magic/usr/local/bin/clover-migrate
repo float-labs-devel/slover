@@ -74,6 +74,7 @@ if [ "$MODE" = "help" ]; then
 clover-migrate - atualiza uma instalacao existente do Clover sem reinstalar
   clover-migrate            garante o repo, atualiza os pacotes, sincroniza o SDDM,
                             aplica tipografia/pastas/perfil do Konsole e confere a versao
+  clover-migrate-lite       (Lite) migra do SDDM para TDM/LightDM; chamado sozinho
   clover-migrate --check    mostra a versao atual e o estado do repositorio
   clover-migrate --rollback [ARQUIVO]
                             restaura /etc a partir do backup feito antes da ultima migracao
@@ -86,6 +87,7 @@ EOF
 clover-migrate - updates an existing Clover installation without reinstalling
   clover-migrate            ensures the repo, updates packages, syncs SDDM,
                             applies typography/folders/Konsole profile and checks the version
+  clover-migrate-lite       (Lite) migrates SDDM to TDM/LightDM; called automatically
   clover-migrate --check    shows the current version and repository state
   clover-migrate --rollback [FILE]
                             restores /etc from the backup made before the last migration
@@ -138,23 +140,35 @@ TARGET_HOME="$(getent passwd "$TARGET_USER" 2>/dev/null | cut -d: -f6)"
 
 DESIRED=""
 HAS_RELEASE=0
-for _ed in desktop summit server; do
+for _ed in desktop summit server trinity summit-trinity openbox summit-openbox; do
     [ -f "/usr/lib/clover/releases/$_ed" ] && HAS_RELEASE=1
 done
 if [ "$HAS_RELEASE" = 1 ] && [ -r /etc/clover-release ]; then
     DESIRED="$(grep '^CLOVER_RELEASE=' /etc/clover-release 2>/dev/null | head -n 1 | cut -d= -f2 | tr -d '"\047 ')"
 fi
+_inst() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok'; }
 case "$DESIRED" in
-    desktop|summit|server) ;;
+    desktop|summit|server|trinity|summit-trinity|openbox|summit-openbox) ;;
     *)
         # Legacy install (or no release package yet): infer from installed packages.
         # The old /etc/clover/edition marker is not trusted here because the
         # 26.12.16 repository package could overwrite Summit/Server with desktop.
         DESIRED="desktop"
         if command -v dpkg-query >/dev/null 2>&1; then
-            _inst() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok'; }
-            if _inst clover-server && ! _inst plasma-desktop; then
+            if _inst clover-summit-openbox-release; then
+                DESIRED="summit-openbox"
+            elif _inst clover-summit-trinity-release; then
+                DESIRED="summit-trinity"
+            elif _inst clover-openbox-release; then
+                DESIRED="openbox"
+            elif _inst clover-trinity-release; then
+                DESIRED="trinity"
+            elif _inst clover-server && ! _inst plasma-desktop; then
                 DESIRED="server"
+            elif _inst clover-openbox && ! _inst plasma-desktop; then
+                if _inst libreoffice-writer; then DESIRED="summit-openbox"; else DESIRED="openbox"; fi
+            elif _inst clover-trinity && ! _inst plasma-desktop; then
+                if _inst libreoffice-writer; then DESIRED="summit-trinity"; else DESIRED="trinity"; fi
             elif _inst clover-magic && _inst libreoffice-writer; then
                 _kernels="$(ls /boot/vmlinuz-* 2>/dev/null | wc -l)"
                 [ "$_kernels" -lt 2 ] && DESIRED="summit"
@@ -163,6 +177,10 @@ case "$DESIRED" in
         ;;
 esac
 REL_PKG="clover-${DESIRED}-release"
+IS_LITE=0
+case "$DESIRED" in
+    trinity|summit-trinity|openbox|summit-openbox) IS_LITE=1 ;;
+esac
 
 if [ "$DRY" -eq 1 ]; then
     echo "$(t "# Clover: update and sync without reinstalling ($CURRENT)" "# Clover: atualizacao e sincronizacao sem reinstalar ($CURRENT)")"
@@ -187,7 +205,12 @@ if [ "$DRY" -eq 1 ]; then
     echo "if [ -x /usr/local/bin/clover-store-catalog ]; then /usr/local/bin/clover-store-catalog; elif command -v appstreamcli >/dev/null 2>&1; then appstreamcli refresh-cache --force; fi"
     echo "for home in /home/*; do u=\$(basename \"\$home\"); id \"\$u\" >/dev/null 2>&1 && runuser -u \"\$u\" -- env HOME=\"\$home\" /usr/local/bin/clover-typography-sync; done"
     echo "for home in /home/*; do u=\$(basename \"\$home\"); id \"\$u\" >/dev/null 2>&1 && runuser -u \"\$u\" -- env HOME=\"\$home\" /usr/local/bin/clover-desktop-sync; done"
-    echo "if [ -x /usr/local/bin/clover-wallpaper-sync ]; then clover-wallpaper-sync; fi"
+    if [ "$IS_LITE" = 1 ]; then
+        echo "CLOVER_LITE_SKIP_UPDATE=1 /usr/local/bin/clover-migrate-lite   # disable/uninstall sddm, install $( [ "$DESIRED" = trinity ] || [ "$DESIRED" = summit-trinity ] && printf 'TDM' || printf 'LightDM' ) and configure the login"
+        echo "# KDE-only step skipped on Lite: clover-wallpaper-sync"
+    else
+        echo "if [ -x /usr/local/bin/clover-wallpaper-sync ]; then clover-wallpaper-sync; fi"
+    fi
     echo "grep '^PRETTY_NAME=' /etc/os-release"
     echo "if newest /boot/vmlinuz-* differs from uname -r: warn to reboot"
     exit 0
@@ -278,6 +301,20 @@ elif [ -x /usr/lib/clover/apply-edition ]; then
     /usr/lib/clover/apply-edition || true
 fi
 
+# Nas edicoes Lite, migra o login do SDDM para TDM (Trinity) ou LightDM
+# (OpenBox), com a configuracao da edicao e sem autologin live.
+if [ "$IS_LITE" = 1 ]; then
+    if [ -x /usr/local/bin/clover-migrate-lite ]; then
+        echo "==> $(t 'Migrating the Lite display manager (SDDM -> TDM/LightDM)' 'Migrando o gerenciador de login Lite (SDDM -> TDM/LightDM)')"
+        if ! CLOVER_LITE_SKIP_UPDATE=1 CLOVER_TARGET_USER="$TARGET_USER" /usr/local/bin/clover-migrate-lite; then
+            echo "$(t 'ERROR: the Lite display manager migration failed. Run sudo clover-migrate-lite to see the details.' 'ERRO: a migracao do gerenciador de login Lite falhou. Rode sudo clover-migrate-lite para ver os detalhes.')" >&2
+            exit 1
+        fi
+    else
+        echo "$(t 'WARNING: clover-migrate-lite not found (reinstall clover-magic).' 'AVISO: clover-migrate-lite nao encontrado (reinstale clover-magic).')" >&2
+    fi
+fi
+
 for s in elogind dbus clover-shutdown clover-thermal power-profiles-daemon; do
     if [ -x "/etc/init.d/$s" ]; then
         update-rc.d "$s" defaults >/dev/null 2>&1 || true
@@ -334,7 +371,7 @@ fi
 
 # Deixa o fundo do SDDM com o wallpaper atual do Plasma (depois de migrar o
 # padrao antigo Bamboo para Emerald Coast nos utilizadores existentes).
-if [ -x /usr/local/bin/clover-wallpaper-sync ] && [ -n "$TARGET_USER" ] && [ "$TARGET_USER" != "root" ]; then
+if [ "$IS_LITE" -eq 0 ] && [ -x /usr/local/bin/clover-wallpaper-sync ] && [ -n "$TARGET_USER" ] && [ "$TARGET_USER" != "root" ]; then
     echo "==> $(t "Syncing the Plasma wallpaper with SDDM ($TARGET_USER)" "Sincronizando o wallpaper do Plasma com o SDDM ($TARGET_USER)")"
     CLOVER_TARGET_USER="$TARGET_USER" /usr/local/bin/clover-wallpaper-sync || true
 fi

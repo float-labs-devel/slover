@@ -6,6 +6,7 @@ set -e
 case "$1" in
     remove|purge)
         for f in \
+            /etc/trinity/tdm/tdmrc \
             /opt/trinity/share/apps/tdeui/pics/abouttde.png \
             /opt/trinity/share/icons/crystalsvg/16x16/apps/kmenu.png \
             /opt/trinity/share/icons/crystalsvg/22x22/apps/kmenu.png \

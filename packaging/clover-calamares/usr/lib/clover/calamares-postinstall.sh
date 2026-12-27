@@ -100,6 +100,13 @@ rm -f /etc/sddm.conf 2>/dev/null || true
 rm -rf /etc/live
 rm -f /etc/apt/sources.list.d/live.list 2>/dev/null || true
 
+# Netinstall carries the signed Trinity repository so the Trinity groups can
+# install; non-Trinity systems do not need it after installation.
+case "$EDITION" in
+    trinity|summit-trinity) ;;
+    *) rm -f /etc/apt/sources.list.d/trinity.list /usr/share/keyrings/trinity-archive-keyring.gpg 2>/dev/null || true ;;
+esac
+
 if [ "$EDITION" = "server" ]; then
     # Servermaster: no desktop environment. The installer (Calamares and its
     # minimal X11 stack) is removed from the installed system.
@@ -111,28 +118,78 @@ if [ "$EDITION" = "server" ]; then
     apt-get autoremove --purge -y >/dev/null 2>&1 || true
     rm -rf /etc/calamares /usr/share/calamares 2>/dev/null || true
 else
-    # --- SDDM: desktop session and no live autologin ---
-    # Default session for the flagship KDE edition: Session=plasmax11.desktop
-    SDDM_SESSION="plasmax11.desktop"
     case "$EDITION" in
-        trinity|summit-trinity) SDDM_SESSION="clover-trinity.desktop" ;;
-        openbox|summit-openbox) SDDM_SESSION="clover-openbox.desktop" ;;
+        trinity|summit-trinity|openbox|summit-openbox)
+            # Lite editions never keep SDDM: disable and remove it and its config.
+            update-rc.d -f sddm remove >/dev/null 2>&1 || true
+            SDDM_PURGE=""
+            for p in sddm sddm-theme-breeze kde-config-sddm; do
+                if pkg_installed "$p"; then SDDM_PURGE="${SDDM_PURGE:+$SDDM_PURGE }$p"; fi
+            done
+            if [ -n "$SDDM_PURGE" ]; then
+                # shellcheck disable=SC2086
+                DEBIAN_FRONTEND=noninteractive apt-get purge -y $SDDM_PURGE >/dev/null 2>&1 || true
+            fi
+            rm -f /etc/sddm.conf /etc/sddm.conf.d/10-clover.conf 2>/dev/null || true
+            ;;
     esac
-    mkdir -p /etc/sddm.conf.d
-    cat > /etc/sddm.conf.d/10-clover.conf <<EOF
+    case "$EDITION" in
+        trinity|summit-trinity)
+            # --- TDM (Trinity Display Manager): no live autologin, Clover session ---
+            TDM_CONF="/etc/trinity/tdm/tdmrc"
+            if [ -f "$TDM_CONF" ]; then
+                sed -i \
+                    -e 's/^AutoLoginEnable=.*/AutoLoginEnable=false/' \
+                    -e 's/^AutoLoginAgain=.*/AutoLoginAgain=false/' \
+                    -e 's/^AutoLoginUser=.*/AutoLoginUser=/' \
+                    "$TDM_CONF" 2>/dev/null || true
+            fi
+            # New users get the Clover Trinity session from TDM.
+            mkdir -p /etc/skel
+            printf '[Desktop]\nSession=clover-trinity\n' > /etc/skel/.dmrc
+            chmod 0644 /etc/skel/.dmrc
+            ;;
+        openbox|summit-openbox)
+            # --- LightDM: preconfigured Clover session, no live autologin ---
+            mkdir -p /etc/lightdm/lightdm.conf.d
+            cat > /etc/lightdm/lightdm.conf.d/10-clover.conf <<EOF
+[Seat:*]
+greeter-session=lightdm-gtk-greeter
+user-session=clover-openbox
+EOF
+            chmod 0644 /etc/lightdm/lightdm.conf.d/10-clover.conf
+            # Remove any live autologin left in the main LightDM config.
+            if [ -f /etc/lightdm/lightdm.conf ]; then
+                sed -i -E \
+                    -e 's/^[[:space:]]*#?[[:space:]]*autologin-user[[:space:]]*=.*/#autologin-user=/' \
+                    -e 's/^[[:space:]]*#?[[:space:]]*autologin-user-timeout[[:space:]]*=.*/#autologin-user-timeout=/' \
+                    -e 's/^[[:space:]]*#?[[:space:]]*autologin-session[[:space:]]*=.*/#autologin-session=/' \
+                    /etc/lightdm/lightdm.conf 2>/dev/null || true
+            fi
+            mkdir -p /etc/skel
+            printf '[Desktop]\nSession=clover-openbox\n' > /etc/skel/.dmrc
+            chmod 0644 /etc/skel/.dmrc
+            ;;
+        *)
+            # --- SDDM: desktop session and no live autologin ---
+            # Default session for the flagship KDE edition: Session=plasmax11.desktop
+            mkdir -p /etc/sddm.conf.d
+            cat > /etc/sddm.conf.d/10-clover.conf <<EOF
 [General]
 Numlock=on
 
 [Autologin]
-Session=$SDDM_SESSION
+Session=plasmax11.desktop
 EOF
-    chmod 0644 /etc/sddm.conf.d/10-clover.conf
-    # Only the X11 session (Plasma, Trinity or OpenBox) is offered;
-    # wayland sessions are disabled so SDDM never starts a black Wayland screen.
-    for f in /usr/share/wayland-sessions/*.desktop; do
-        [ -e "$f" ] || continue
-        mv "$f" "$f.clover-disabled" 2>/dev/null || true
-    done
+            chmod 0644 /etc/sddm.conf.d/10-clover.conf
+            # Only the X11 session (Plasma X11) is offered; wayland sessions are
+            # disabled so SDDM never starts a black Wayland screen.
+            for f in /usr/share/wayland-sessions/*.desktop; do
+                [ -e "$f" ] || continue
+                mv "$f" "$f.clover-disabled" 2>/dev/null || true
+            done
+            ;;
+    esac
 fi
 
 # Keyboard: keep the layout chosen in Calamares. Only set a neutral default
@@ -170,13 +227,22 @@ fi
 if [ "$EDITION" = "server" ]; then
     SERVICES="network-manager ssh ufw fail2ban cron rsyslog zramswap clover-bootcheck clover-shutdown elogind dbus chrony"
 else
-    SERVICES="network-manager sddm zramswap clover-bootcheck clover-shutdown power-profiles-daemon clover-thermal cron cups elogind dbus chrony"
+    DM_SERVICE="sddm"
+    case "$EDITION" in
+        trinity|summit-trinity) DM_SERVICE="tdm" ;;
+        openbox|summit-openbox) DM_SERVICE="lightdm" ;;
+    esac
+    SERVICES="network-manager $DM_SERVICE zramswap clover-bootcheck clover-shutdown power-profiles-daemon clover-thermal cron cups elogind dbus chrony"
 fi
 for s in $SERVICES; do
     if [ -x "/etc/init.d/$s" ]; then
         update-rc.d "$s" defaults >/dev/null 2>&1 || true
     fi
 done
+# Lite editions do not use SDDM; make sure it is not enabled by mistake.
+if [ "${DM_SERVICE:-sddm}" != "sddm" ]; then
+    update-rc.d -f sddm remove >/dev/null 2>&1 || true
+fi
 # Repair SysVinit boot links and init script permissions (Serviceman).
 if [ -x /usr/local/bin/clover-services ]; then
     /usr/local/bin/clover-services repair >/dev/null 2>&1 || true
@@ -214,11 +280,38 @@ EOF
     chmod 0644 /etc/default/locale
 fi
 
+# --- Clover session in ~/.dmrc for the users created by the installer ---
+USER_SESSION=""
+case "$EDITION" in
+    trinity|summit-trinity) USER_SESSION="clover-trinity" ;;
+    openbox|summit-openbox) USER_SESSION="clover-openbox" ;;
+esac
+set_dmrc_session() {
+    file="$1" session="$2"
+    mkdir -p "$(dirname "$file")" 2>/dev/null || true
+    if [ ! -f "$file" ]; then
+        printf '[Desktop]\nSession=%s\n' "$session" > "$file"
+    elif grep -q '^\[Desktop\]' "$file"; then
+        if grep -q '^Session=' "$file"; then
+            sed -i "s/^Session=.*/Session=$session/" "$file"
+        else
+            sed -i "/^\[Desktop\]/a Session=$session" "$file"
+        fi
+    else
+        printf '\n[Desktop]\nSession=%s\n' "$session" >> "$file"
+    fi
+    chmod 0644 "$file" 2>/dev/null || true
+}
+
 # --- Standard XDG folders, Konsole profile, typography and dynamic icons ---
 for home in /home/*; do
     [ -d "$home" ] || continue
     u="$(basename "$home")"
     id "$u" >/dev/null 2>&1 || continue
+    if [ -n "$USER_SESSION" ] && [ -w "$home" ]; then
+        set_dmrc_session "$home/.dmrc" "$USER_SESSION"
+        chown "$u": "$home/.dmrc" 2>/dev/null || true
+    fi
     if command -v runuser >/dev/null 2>&1; then
         runuser -u "$u" -- env HOME="$home" xdg-user-dirs-update --force >/dev/null 2>&1 || true
         if [ -x /usr/local/bin/clover-desktop-sync ]; then

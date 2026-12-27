@@ -53,6 +53,22 @@ if grep -q 'boot=live' /proc/cmdline 2>/dev/null || [ -d /run/live ]; then
     IS_LIVE=1
 fi
 
+# Edition desktop environment: kde | trinity | openbox | none
+DESKTOP_ENV="kde"
+if [ -r /etc/clover-release ]; then
+    _de="$(sed -n 's/^CLOVER_DESKTOP_ENV="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' /etc/clover-release 2>/dev/null | head -n 1)"
+    [ -n "$_de" ] && DESKTOP_ENV="$_de"
+fi
+if [ "$DESKTOP_ENV" = "kde" ] && [ -r /etc/clover/desktop-env ]; then
+    _de="$(tr -d '[:space:]' < /etc/clover/desktop-env 2>/dev/null)"
+    [ -n "$_de" ] && DESKTOP_ENV="$_de"
+fi
+case "$DESKTOP_ENV" in
+    trinity) DM_SERVICE="tdm" ;;
+    openbox) DM_SERVICE="lightdm" ;;
+    *) DM_SERVICE="sddm" ;;
+esac
+
 add() { OUT="${OUT}$1"$'\n'; }
 # Support reports must not expose machine/user identifying data:
 # mask MAC, IPv4, /home paths and e-mails before showing or copying.
@@ -178,25 +194,55 @@ elif [ -n "$RUNNING_KERNEL" ]; then
     ok "Kernel: running $RUNNING_KERNEL is the newest installed kernel."
 fi
 
-# --- 0d. Graphical session: kwin-x11 and X11 only (no Wayland in SDDM) ---
-if command -v dpkg-query >/dev/null 2>&1; then
-    if dpkg-query -W -f='${Status}' kwin-x11 2>/dev/null | grep -q "install ok installed"; then
-        ok "Window manager: kwin-x11 installed (Plasma X11)."
-    else
-        warn "kwin-x11 is not installed: Plasma X11 has no title bars (install kwin-x11)."
-    fi
-fi
-if [ -f /usr/share/xsessions/plasmax11.desktop ]; then
-    ok "SDDM: Plasma X11 session (plasmax11) available."
-else
-    warn "Plasma X11 session file missing (/usr/share/xsessions/plasmax11.desktop) (reinstall clover-base-config)."
-fi
-WAYLAND_LEFT="$(ls -1 /usr/share/wayland-sessions/*.desktop 2>/dev/null | wc -l)"
-if [ "${WAYLAND_LEFT:-0}" -eq 0 ]; then
-    ok "SDDM: Wayland sessions removed; only X11 (kwin-x11) is offered."
-else
-    warn "SDDM still lists $WAYLAND_LEFT Wayland session(s) (reinstall clover-base-config)."
-fi
+# --- 0d. Graphical session and display manager for this edition ---
+case "$DESKTOP_ENV" in
+    trinity)
+        if [ -f /usr/share/xsessions/clover-trinity.desktop ]; then
+            ok "Trinity: session clover-trinity.desktop available."
+        else
+            warn "Trinity session file missing (/usr/share/xsessions/clover-trinity.desktop) (reinstall clover-trinity)."
+        fi
+        if [ -s /etc/trinity/tdm/tdmrc ]; then
+            ok "TDM: configuration /etc/trinity/tdm/tdmrc present."
+        else
+            warn "TDM configuration missing (/etc/trinity/tdm/tdmrc) (reinstall clover-trinity)."
+        fi
+        ;;
+    openbox)
+        if [ -f /usr/share/xsessions/clover-openbox.desktop ]; then
+            ok "OpenBox: session clover-openbox.desktop available."
+        else
+            warn "OpenBox session file missing (/usr/share/xsessions/clover-openbox.desktop) (reinstall clover-openbox)."
+        fi
+        if [ -s /etc/lightdm/lightdm.conf.d/10-clover.conf ]; then
+            ok "LightDM: pre-configured for Clover Lite OpenBox."
+        else
+            warn "LightDM configuration missing (/etc/lightdm/lightdm.conf.d/10-clover.conf) (reinstall clover-openbox)."
+        fi
+        ;;
+    none)
+        ;;
+    *)
+        if command -v dpkg-query >/dev/null 2>&1; then
+            if dpkg-query -W -f='${Status}' kwin-x11 2>/dev/null | grep -q "install ok installed"; then
+                ok "Window manager: kwin-x11 installed (Plasma X11)."
+            else
+                warn "kwin-x11 is not installed: Plasma X11 has no title bars (install kwin-x11)."
+            fi
+        fi
+        if [ -f /usr/share/xsessions/plasmax11.desktop ]; then
+            ok "SDDM: Plasma X11 session (plasmax11) available."
+        else
+            warn "Plasma X11 session file missing (/usr/share/xsessions/plasmax11.desktop) (reinstall clover-base-config)."
+        fi
+        WAYLAND_LEFT="$(ls -1 /usr/share/wayland-sessions/*.desktop 2>/dev/null | wc -l)"
+        if [ "${WAYLAND_LEFT:-0}" -eq 0 ]; then
+            ok "SDDM: Wayland sessions removed; only X11 (kwin-x11) is offered."
+        else
+            warn "SDDM still lists $WAYLAND_LEFT Wayland session(s) (reinstall clover-base-config)."
+        fi
+        ;;
+esac
 
 # --- 1. Init ---
 INIT_NAME="$(cat /proc/1/comm 2>/dev/null || echo unknown)"
@@ -357,10 +403,18 @@ if { [ -f /etc/xdg/baloofilerc ] && grep -qiE 'Indexing-Enabled=false' /etc/xdg/
 else
     warn "Baloo may be indexing files (disable indexing in System Settings > Search or use ~/.config/baloofilerc)."
 fi
-if [ -f /usr/share/themes/Breeze/gtk-3.0/gtk.css ] || [ -f /usr/share/themes/Breeze-Dark/gtk-3.0/gtk.css ]; then
-    ok "GTK 3 Breeze theme available as optional look (clover-look breeze)."
+if [ "$DESKTOP_ENV" = "kde" ]; then
+    if [ -f /usr/share/themes/Breeze/gtk-3.0/gtk.css ] || [ -f /usr/share/themes/Breeze-Dark/gtk-3.0/gtk.css ]; then
+        ok "GTK 3 Breeze theme available as optional look (clover-look breeze)."
+    else
+        warn "GTK 3 theme Breeze not found (install breeze-gtk-theme)."
+    fi
 else
-    warn "GTK 3 theme Breeze not found (install breeze-gtk-theme)."
+    if [ -f /usr/share/themes/Breath/gtk-3.0/gtk.css ]; then
+        ok "GTK 3 theme Clover Breath available for the Lite edition."
+    else
+        warn "GTK 3 theme Clover Breath not found (/usr/share/themes/Breath/gtk-3.0/gtk.css; reinstall clover-base-config)."
+    fi
 fi
 # Active theme metadata: checks what fastfetch and GTK read from the profile.
 ACTIVE_DEFAULTS_KDE="$ACTIVE_HOME/.config/kdedefaults/kdeglobals"
@@ -428,7 +482,7 @@ else
 fi
 
 # --- 7. Essential services ---
-for svc in network-manager sddm zramswap elogind; do
+for svc in network-manager "$DM_SERVICE" zramswap elogind; do
     if ls /etc/rc2.d/S*"$svc" >/dev/null 2>&1; then
         ok "Service $svc enabled at boot."
     elif [ -f "/etc/init.d/$svc" ]; then
@@ -438,17 +492,32 @@ for svc in network-manager sddm zramswap elogind; do
     fi
 done
 
-# --- 7b. Wallpaper and SDDM background ---
-SDDM_CONF="/usr/share/sddm/themes/breeze/theme.conf.user"
-if [ -f "$SDDM_CONF" ]; then
-    SDDM_BG="$(sed -n 's/^background=//p' "$SDDM_CONF" 2>/dev/null | head -1)"
-    if [ -n "$SDDM_BG" ] && [ -r "$SDDM_BG" ]; then
-        ok "SDDM (Breeze) with readable background: $SDDM_BG."
+# --- 7b. Wallpaper and login screen background ---
+if [ "$DESKTOP_ENV" = "kde" ]; then
+    SDDM_CONF="/usr/share/sddm/themes/breeze/theme.conf.user"
+    if [ -f "$SDDM_CONF" ]; then
+        SDDM_BG="$(sed -n 's/^background=//p' "$SDDM_CONF" 2>/dev/null | head -1)"
+        if [ -n "$SDDM_BG" ] && [ -r "$SDDM_BG" ]; then
+            ok "SDDM (Breeze) with readable background: $SDDM_BG."
+        else
+            warn "SDDM background missing or unreadable ($SDDM_BG) (run: sudo clover-wallpaper-sync)"
+        fi
     else
-        warn "SDDM background missing or unreadable ($SDDM_BG) (run: sudo clover-wallpaper-sync)"
+        warn "SDDM Breeze theme has no configuration in $SDDM_CONF (run: sudo clover-wallpaper-sync)."
     fi
-else
-    warn "SDDM Breeze theme has no configuration in $SDDM_CONF (run: sudo clover-wallpaper-sync)."
+elif [ "$DESKTOP_ENV" = "trinity" ]; then
+    if [ -r /usr/share/backgrounds/clover-breath/clover-wave.jpg ]; then
+        ok "TDM (Clover Breath) with readable background: /usr/share/backgrounds/clover-breath/clover-wave.jpg."
+    else
+        warn "TDM background missing or unreadable (/usr/share/backgrounds/clover-breath/clover-wave.jpg) (reinstall clover-trinity)."
+    fi
+elif [ "$DESKTOP_ENV" = "openbox" ]; then
+    LIGHTDM_BG="$(sed -n 's/^background=//p' /etc/lightdm/lightdm-gtk-greeter.conf.d/10-clover.conf 2>/dev/null | head -1)"
+    if [ -n "$LIGHTDM_BG" ] && [ -r "$LIGHTDM_BG" ]; then
+        ok "LightDM (Clover Breath) with readable background: $LIGHTDM_BG."
+    else
+        warn "LightDM background missing or unreadable ($LIGHTDM_BG) (reinstall clover-openbox)."
+    fi
 fi
 WP_COUNT="$(find /usr/share/backgrounds/clover -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' \) 2>/dev/null | wc -l)"
 if [ "$WP_COUNT" -ge 45 ] && [ -d /usr/share/wallpapers/Clover ] && [ -d /usr/share/wallpapers/Clover-coast-of-emerald ]; then
@@ -506,12 +575,26 @@ if grep -Rqs 'pam_elogind' /etc/pam.d 2>/dev/null; then
 else
     warn "pam_elogind not found in /etc/pam.d (install libpam-elogind)."
 fi
-if command -v dpkg-query >/dev/null 2>&1; then
-    if dpkg-query -W -f='${Status}' kde-config-screenlocker 2>/dev/null | grep -q "install ok installed" \
-        && dpkg-query -W -f='${Status}' powerdevil 2>/dev/null | grep -q "install ok installed"; then
-        ok "Screen lock and power installed (kde-config-screenlocker and powerdevil via elogind)."
+if [ "$DESKTOP_ENV" = "kde" ]; then
+    if command -v dpkg-query >/dev/null 2>&1; then
+        if dpkg-query -W -f='${Status}' kde-config-screenlocker 2>/dev/null | grep -q "install ok installed" \
+            && dpkg-query -W -f='${Status}' powerdevil 2>/dev/null | grep -q "install ok installed"; then
+            ok "Screen lock and power installed (kde-config-screenlocker and powerdevil via elogind)."
+        else
+            warn "kde-config-screenlocker or powerdevil missing (lock/power/OSD; install kde-config-screenlocker powerdevil)."
+        fi
+    fi
+elif [ "$DESKTOP_ENV" = "openbox" ]; then
+    if command -v dm-tool >/dev/null 2>&1; then
+        ok "Screen lock available (dm-tool from LightDM)."
     else
-        warn "kde-config-screenlocker or powerdevil missing (lock/power/OSD; install kde-config-screenlocker powerdevil)."
+        warn "dm-tool not found (install lightdm for the OpenBox lock screen)."
+    fi
+elif [ "$DESKTOP_ENV" = "trinity" ]; then
+    if [ -x /opt/trinity/bin/tdm ]; then
+        ok "Screen lock available (TDM and the Trinity built-in locker)."
+    else
+        warn "tdm not found (install tdm-trinity for the Trinity login and lock screen)."
     fi
 fi
 
@@ -595,6 +678,27 @@ rules = [
      r"SDDM: sessoes Wayland removidas; so o X11 (kwin-x11) aparece."),
     (r"^SDDM still lists (\d+) Wayland session\(s\) \(reinstall clover-base-config\)\.$",
      r"O SDDM ainda lista \1 sessao(oes) Wayland (reinstale o clover-base-config)."),
+    (r"^Trinity: session clover-trinity\.desktop available\.$", r"Trinity: sessao clover-trinity.desktop disponivel."),
+    (r"^Trinity session file missing \(/usr/share/xsessions/clover-trinity\.desktop\) \(reinstall clover-trinity\)\.$",
+     r"Arquivo de sessao do Trinity ausente (/usr/share/xsessions/clover-trinity.desktop) (reinstale o clover-trinity)."),
+    (r"^TDM: configuration /etc/trinity/tdm/tdmrc present\.$", r"TDM: configuracao /etc/trinity/tdm/tdmrc presente."),
+    (r"^TDM configuration missing \(/etc/trinity/tdm/tdmrc\) \(reinstall clover-trinity\)\.$",
+     r"Configuracao do TDM ausente (/etc/trinity/tdm/tdmrc) (reinstale o clover-trinity)."),
+    (r"^OpenBox: session clover-openbox\.desktop available\.$", r"OpenBox: sessao clover-openbox.desktop disponivel."),
+    (r"^OpenBox session file missing \(/usr/share/xsessions/clover-openbox\.desktop\) \(reinstall clover-openbox\)\.$",
+     r"Arquivo de sessao do OpenBox ausente (/usr/share/xsessions/clover-openbox.desktop) (reinstale o clover-openbox)."),
+    (r"^LightDM: pre-configured for Clover Lite OpenBox\.$", r"LightDM: pre-configurado para o Clover Lite OpenBox."),
+    (r"^LightDM configuration missing \(/etc/lightdm/lightdm\.conf\.d/10-clover\.conf\) \(reinstall clover-openbox\)\.$",
+     r"Configuracao do LightDM ausente (/etc/lightdm/lightdm.conf.d/10-clover.conf) (reinstale o clover-openbox)."),
+    (r"^GTK 3 theme Clover Breath available for the Lite edition\.$", r"Tema GTK 3 Clover Breath disponivel para a edicao Lite."),
+    (r"^GTK 3 theme Clover Breath not found \(/usr/share/themes/Breath/gtk-3\.0/gtk\.css; reinstall clover-base-config\)\.$",
+     r"Tema GTK 3 Clover Breath nao encontrado (/usr/share/themes/Breath/gtk-3.0/gtk.css; reinstale o clover-base-config)."),
+    (r"^TDM \(Clover Breath\) with readable background: (.+)\.$", r"TDM (Clover Breath) com fundo legivel: \1."),
+    (r"^TDM background missing or unreadable \((.+)\) \(reinstall clover-trinity\)\.$",
+     r"Fundo do TDM ausente ou ilegivel (\1) (reinstale o clover-trinity)."),
+    (r"^LightDM \(Clover Breath\) with readable background: (.+)\.$", r"LightDM (Clover Breath) com fundo legivel: \1."),
+    (r"^LightDM background missing or unreadable \((.*)\) \(reinstall clover-openbox\)\.$",
+     r"Fundo do LightDM ausente ou ilegivel (\1) (reinstale o clover-openbox)."),
     (r"^Free init package installed: (.+)$", r"Pacote de init livre instalado: \1"),
     (r"^Free space in Live overlay: (.+) \(recommended: 1 GiB or more; run sudo apt clean\)\.$",
      r"Espaco livre no overlay Live: \1 (recomendado: 1 GiB ou mais; rode sudo apt clean)."),
@@ -724,6 +828,13 @@ rules = [
      r"Bloqueio de tela e energia instalados (kde-config-screenlocker e powerdevil via elogind)."),
     (r"^kde-config-screenlocker or powerdevil missing \(lock/power/OSD; install kde-config-screenlocker powerdevil\)\.$",
      r"kde-config-screenlocker ou powerdevil ausente (bloqueio/energia/OSD; instale kde-config-screenlocker powerdevil)."),
+    (r"^Screen lock available \(dm-tool from LightDM\)\.$", r"Bloqueio de tela disponivel (dm-tool do LightDM)."),
+    (r"^dm-tool not found \(install lightdm for the OpenBox lock screen\)\.$",
+     r"dm-tool nao encontrado (instale lightdm para o bloqueio de tela do OpenBox)."),
+    (r"^Screen lock available \(TDM and the Trinity built-in locker\)\.$",
+     r"Bloqueio de tela disponivel (TDM e o bloqueador interno do Trinity)."),
+    (r"^tdm not found \(install tdm-trinity for the Trinity login and lock screen\)\.$",
+     r"tdm nao encontrado (instale tdm-trinity para o login e bloqueio do Trinity)."),
     (r"^Init: SysVinit \(PID 1 = (.+)\)$", r"Init: SysVinit (PID 1 = \1)"),
     (r"^Init: runit \(PID 1 = (.+)\)$", r"Init: runit (PID 1 = \1)"),
     (r"^PID 1 is systemd! Clover uses SysVinit \(runit optional\) and never requires systemd \(install sysvinit-core and remove systemd\)\.$",
