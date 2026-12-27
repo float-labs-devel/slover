@@ -252,7 +252,8 @@ if [ "$DRY" -eq 1 ]; then
     echo "apt-get install -y --no-install-recommends ${LITE_PKGS[*]}"
     echo "apt-get autoremove --purge -y"
     if [ "$LITE_ENV" = "trinity" ]; then
-        echo "# write /etc/trinity/tdm/tdmrc (Session=/etc/trinity/tdm/Xsession, AutoLoginEnable=false, AutoLoginAgain=false, AutoLoginUser=)"
+        echo "# write /etc/trinity/tdm/tdmrc (Session=/etc/trinity/tdm/Xsession, UserList=false, AutoLoginEnable=false, AutoLoginAgain=false, AutoLoginUser=)"
+        echo "# write /etc/trinity/tdm/backgroundrc (Wallpaper=/usr/share/backgrounds/clover-breath/clover-wave.jpg)"
         echo "# write /etc/skel/.dmrc and ~/.dmrc (Session=clover-trinity)"
     else
         echo "# write /etc/lightdm/lightdm.conf.d/10-clover.conf (greeter-session=lightdm-gtk-greeter, user-session=clover-openbox, no autologin)"
@@ -402,11 +403,25 @@ AutoLoginDelay=0
 AutoLoginUser=
 
 [X-*-Greeter]
+UseBackground=true
+BackgroundCfg=/etc/trinity/tdm/backgroundrc
 ColorScheme=CloverBreath
 GUIStyle=Plastik
 UseSAK=false
+UserList=false
+UserCompletion=false
 EOF
     chmod 0644 /etc/trinity/tdm/tdmrc
+    cat > /etc/trinity/tdm/backgroundrc <<'EOF'
+# Clover GNU/Linux - papel de parede da tela de login do TDM (clover-wave).
+[Background Common]
+CommonDesktop=true
+
+[Desktop0]
+Wallpaper=/usr/share/backgrounds/clover-breath/clover-wave.jpg
+WallpaperMode=Scaled
+EOF
+    chmod 0644 /etc/trinity/tdm/backgroundrc
     mkdir -p /etc/skel
     printf '[Desktop]\nSession=clover-trinity\n' > /etc/skel/.dmrc
     chmod 0644 /etc/skel/.dmrc

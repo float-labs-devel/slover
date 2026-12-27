@@ -35,6 +35,10 @@ AutoLoginDelay=0
 AutoLoginUser=
 
 [X-*-Greeter]
+UseBackground=true
+BackgroundCfg=/etc/trinity/tdm/backgroundrc
 ColorScheme=CloverBreath
 GUIStyle=Plastik
 UseSAK=false
+UserList=false
+UserCompletion=false

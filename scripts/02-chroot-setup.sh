@@ -234,6 +234,8 @@ if [ "$CLOVER_DESKTOP" = "1" ]; then
                 || die "Sessao $DESKTOP_SESSION ausente no ISO Trinity."
             grep -q '^Session=/etc/trinity/tdm/Xsession$' "$TDM_CONF" \
                 || die "TDM sem Session=/etc/trinity/tdm/Xsession no ISO Trinity."
+            [ -s "$CHROOT_DIR/etc/trinity/tdm/backgroundrc" ] \
+                || die "Background do TDM ausente no ISO Trinity."
             # Autologin somente no live; o pacote clover-trinity fica sem autologin
             # para nao sobrescrever o sistema instalado em atualizacoes.
             sed -i \
