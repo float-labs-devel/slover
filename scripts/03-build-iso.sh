@@ -146,7 +146,12 @@ log "SquashFS: $(du -h "$ISO_DIR/live/filesystem.squashfs" | cut -f1)"
 cp "$VMLINUZ" "$ISO_DIR/live/vmlinuz"
 cp "$INITRD"  "$ISO_DIR/live/initrd.img"
 if [ "$CLOVER_DESKTOP" = "1" ]; then
-    printf '%s 26.12 - Devuan Excalibur (Debian 13) - SysVinit - KDE Plasma 6\n' "$CLOVER_EDITION_NAME" > "$ISO_DIR/.disk/info"
+    case "${CLOVER_DESKTOP_ENV:-kde}" in
+        xfce) DE_LABEL="XFCE" ;;
+        lxqt) DE_LABEL="LXQt + OpenBox" ;;
+        *) DE_LABEL="KDE Plasma 6" ;;
+    esac
+    printf '%s 26.12 - Devuan Excalibur (Debian 13) - SysVinit - %s\n' "$CLOVER_EDITION_NAME" "$DE_LABEL" > "$ISO_DIR/.disk/info"
 else
     printf '%s 26.12 - Devuan Excalibur (Debian 13) - SysVinit - Calamares console/text\n' "$CLOVER_EDITION_NAME" > "$ISO_DIR/.disk/info"
 fi

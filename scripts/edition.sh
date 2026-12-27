@@ -3,9 +3,10 @@
 # ---------------------------------------------------------------------------
 # Loads config/editions/<edition>.env (desktop, summit, server) and exports
 # the edition variables used by the build scripts:
-#   CLOVER_EDITION        desktop | summit | server
-#   CLOVER_EDITION_NAME   display name (Clover GNU/Linux, Clover Summit, Clover Server)
-#   CLOVER_EDITION_KIND   Desktop | LTS | Server
+#   CLOVER_EDITION        desktop | summit | server | netinstall | xfce | summit-xfce | lxqt | summit-lxqt
+#   CLOVER_EDITION_NAME   display name (Clover GNU/Linux, Clover Summit, Clover Lite XFCE, Clover Lite LXQt...)
+#   CLOVER_EDITION_KIND   Desktop | Lite | LTS | Server
+#   CLOVER_DESKTOP_ENV    kde | xfce | lxqt | none
 #   CLOVER_ISO_NAME       ISO file name
 #   CLOVER_PACKAGES_LIST  absolute path to the package list
 #   CLOVER_KERNEL         backports | lts
@@ -21,8 +22,8 @@ clover_load_edition() {
     local ed="${CLOVER_EDITION:-desktop}"
     local env_file
     case "$ed" in
-        desktop|summit|server|netinstall) ;;
-        *) echo "ERRO: edição desconhecida: $ed (use desktop, summit, server ou netinstall)." >&2; return 1 ;;
+        desktop|summit|server|netinstall|xfce|summit-xfce|lxqt|summit-lxqt) ;;
+        *) echo "ERRO: edição desconhecida: $ed (use desktop, summit, server, netinstall, xfce, summit-xfce, lxqt ou summit-lxqt)." >&2; return 1 ;;
     esac
     env_file="$root/config/editions/$ed.env"
     if [ ! -f "$env_file" ]; then
@@ -33,7 +34,16 @@ clover_load_edition() {
     set -a
     . "$env_file"
     set +a
+    if [ -z "${CLOVER_DESKTOP_ENV:-}" ]; then
+        case "$CLOVER_EDITION" in
+            desktop|summit) CLOVER_DESKTOP_ENV="kde" ;;
+            xfce|summit-xfce) CLOVER_DESKTOP_ENV="xfce" ;;
+            lxqt|summit-lxqt) CLOVER_DESKTOP_ENV="lxqt" ;;
+            *) CLOVER_DESKTOP_ENV="none" ;;
+        esac
+    fi
     export CLOVER_EDITION CLOVER_EDITION_NAME CLOVER_EDITION_KIND CLOVER_ISO_NAME
+    export CLOVER_DESKTOP_ENV
     export CLOVER_KERNEL CLOVER_DESKTOP CLOVER_SERVER CLOVER_LTS CLOVER_MAX_ISO_MB
     case "$CLOVER_PACKAGES_LIST" in
         /*) ;;

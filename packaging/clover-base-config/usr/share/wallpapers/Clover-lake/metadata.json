@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Clover GNU/Linux"
+            }
+        ],
+        "Description": "Lake - Clover wallpaper",
+        "Id": "Clover-lake",
+        "License": "Clover Project",
+        "Name": "Lake"
+    },
+    "X-KDE-PluginInfo-Name": "Clover-lake"
+}

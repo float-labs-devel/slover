@@ -2,15 +2,25 @@
 
 Clover é um sistema feito para quem quer usar o computador no dia a dia sem brigar com o sistema. A base é o **Devuan Excalibur estável** (Debian 13 sem `systemd`), com **KDE Plasma 6** no Desktop e **SysVinit** em todas as edições, mantendo o `apt`, os repositórios do Devuan e as ferramentas do Debian a funcionar como esperado.
 
-## Edições (Clover For Everyone)
+## Edições
+
+- **Clover GNU/Linux (Desktop)** e **Clover Summit (LTS)**: edições **flagship** com KDE Plasma 6, tema Clover Breath e o layout completo do Clover.
+- **Clover Lite XFCE** e **Clover Summit Lite XFCE**: XFCE com o layout do xfce-for-clover, tema Clover Breath, Picom, Conky, Plank e dotfiles prontos.
+- **Clover Lite LXQt** e **Clover Summit Lite LXQt**: LXQt + OpenBox com tema Clover Breath, Picom, Conky, Plank e atalhos de uso diário.
+- **Servermaster**: servidor sem ambiente gráfico.
+ (Clover For Everyone)
 
 | Edição | ISO | Para quem |
 |---|---|---|
 | **Clover GNU/Linux** (Desktop) | `clover-amd64.iso` | Dia a dia no KDE Plasma 6: escritório, estudo, jogos, multimédia e desenvolvimento |
 | **Clover Summit** | `clover-summit-amd64.iso` | Máquinas de trabalho, escolas e empresas: só kernel LTS e atualizações conservadoras |
+| **Clover Lite XFCE** | `clover-lite-xfce-amd64.iso` | XFCE leve com layout do xfce-for-clover, Picom, Conky e Plank |
+| **Clover Summit Lite XFCE** | `clover-summit-lite-xfce-amd64.iso` | XFCE leve com kernel LTS e LibreOffice Fresh |
+| **Clover Lite LXQt** | `clover-lite-lxqt-amd64.iso` | LXQt + OpenBox leve com Picom, Conky e Plank |
+| **Clover Summit Lite LXQt** | `clover-summit-lite-lxqt-amd64.iso` | LXQt + OpenBox leve com kernel LTS e LibreOffice Fresh |
 | **Clover Server** | `clover-server-amd64.iso` | Homelabs e servidores em produção: sem ambiente gráfico, SSH, firewall e helpers de sysadmin, homelab e enterprise |
 
-Cada edição tem o seu build (`make build`, `make build-summit`, `make build-server`) e o seu workflow de CI. Veja [Clover For Everyone](docs/clover-for-everyone.md), [Clover Server](docs/servidor.md) e [Clover Summit](docs/lts.md).
+Cada edição tem o seu build (`make build`, `make build-summit`, `make build-xfce`, `make build-summit-xfce`, `make build-lxqt`, `make build-summit-lxqt`, `make build-server`) e o seu workflow de CI. Veja [Clover For Everyone](docs/clover-for-everyone.md), [Clover Server](docs/servidor.md), [Clover Summit](docs/lts.md) e [Build da ISO](docs/build.md).
 
 A ideia aqui não é inventar modas nem reescrever o Linux do zero: é entregar uma base limpa, previsível e auditável, com as ferramentas práticas que costumam faltar na primeira hora. O Clover é uma distro profissional e divertida, feita para a comunidade de hardware livre e software livre: roda bem em PCs antigos e atuais, usa padrões abertos e mantém o controle nas suas mãos.
 
@@ -47,7 +57,7 @@ Ferramentas incluídas (com `--text` ou `--dry-run` quando aplicável): `central
 
 Veja também [Equipe e créditos](docs/creditos.md) e a seção de equipe no site.
 
-**Versão atual:** `26.12.26` (esquema `AA.MM.x`: ano/mês + hotpatch, sem codinome; próximo hotpatch: `26.12.27`). Projeto: `https://github.com/clover-devel/clover` · site (repositório separado): `https://clover-devel.github.io/site/` (`https://github.com/clover-devel/site`) · repositório APT assinado: `https://clover-devel.github.io/clover/debian` (`excalibur main`).
+**Versão atual:** `26.12.27` (esquema `AA.MM.x`: ano/mês + hotpatch, sem codinome; próximo hotpatch: `26.12.28`). Projeto: `https://github.com/clover-devel/clover` · site (repositório separado): `https://clover-devel.github.io/site/` (`https://github.com/clover-devel/site`) · repositório APT assinado: `https://clover-devel.github.io/clover/debian` (`excalibur main`).
 
 ## Baixar e gravar
 
@@ -55,6 +65,10 @@ Veja também [Equipe e créditos](docs/creditos.md) e a seção de equipe no sit
 |---|---|
 | `clover-amd64.iso` | Desktop: ISO híbrida (BIOS e UEFI), *live* e instalador, SysVinit (`runit` opcional) |
 | `clover-summit-amd64.iso` | Clover Summit: Desktop com kernel LTS e atualizações conservadoras |
+| `clover-lite-xfce-amd64.iso` | Clover Lite XFCE: XFCE com layout Clover, Picom, Conky e Plank |
+| `clover-summit-lite-xfce-amd64.iso` | Clover Summit Lite XFCE: XFCE com kernel LTS e LibreOffice Fresh |
+| `clover-lite-lxqt-amd64.iso` | Clover Lite LXQt: LXQt + OpenBox com Picom, Conky e Plank |
+| `clover-summit-lite-lxqt-amd64.iso` | Clover Summit Lite LXQt: LXQt + OpenBox com kernel LTS e LibreOffice Fresh |
 | `clover-server-amd64.iso` | Clover Server: sem ambiente gráfico, SSH, helpers de sysadmin/homelab/enterprise |
 
 ```bash

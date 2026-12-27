@@ -64,7 +64,7 @@ except Exception:  # pragma: no cover - clover-ui is a hard dependency
     clover_ui = None
 
 APP_NAME = "Sucuri"
-APP_VERSION = "26.12.26"
+APP_VERSION = "26.12.27"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 DOCTOR = "/usr/local/bin/clover-doctor"
 SERVICES = "/usr/local/bin/clover-services"

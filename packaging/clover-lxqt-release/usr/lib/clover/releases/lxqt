@@ -1,0 +1,10 @@
+# Clover Lite LXQt + OpenBox release identity
+EDITION="lxqt"
+EDITION_NAME="Clover Lite LXQt"
+EDITION_KIND="Lite"
+PROFILE="lite-lxqt"
+DISTRIB_ID="Clover"
+DESKTOP="1"
+SERVER="0"
+LTS="0"
+DESKTOP_ENV="lxqt"

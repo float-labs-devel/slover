@@ -95,7 +95,7 @@ else
 fi
 
 # --- Workflow YAML ---
-for WF in .github/workflows/build-iso.yml .github/workflows/build-iso-summit.yml .github/workflows/build-iso-server.yml; do
+for WF in .github/workflows/*.yml; do
     if [ -f "$WF" ]; then
         if python3 -c "import yaml" >/dev/null 2>&1; then
             if python3 - "$WF" <<'PY' >/dev/null 2>"$TMP/yerr"
@@ -132,7 +132,7 @@ for pkgdir in packaging/*/; do
         [ -z "$missing" ] && ok "$pkg: DEBIAN/control has required fields" || fail "$pkg: missing fields in control:$missing"
         pname="$(sed -n 's/^Package:[[:space:]]*//p' "$ctl" | head -1)"
         [ "$pname" = "$pkg" ] && ok "$pkg: Package matches directory" || fail "$pkg: Package '$pname' differs from directory"
-        grep -q '^Version: 26.12.26$' "$ctl" && ok "$pkg: Version 26.12.26" || fail "$pkg: Version is not 26.12.26"
+        grep -q '^Version: 26.12.27$' "$ctl" && ok "$pkg: Version 26.12.27" || fail "$pkg: Version is not 26.12.27"
     else
         fail "$pkg: DEBIAN/control missing"
     fi
@@ -263,10 +263,10 @@ OSR="packaging/clover-base-config/etc/os-release"
 if grep -q '^ID=clover$' "$OSR" && grep -q '^INIT=sysvinit$' "$OSR" \
     && grep -q '^PRETTY_NAME="Clover GNU/Linux 26.12"$' "$OSR" \
     && grep -q '^VERSION_ID="26.12"$' "$OSR" \
-    && grep -q '^BUILD_ID="26.12.26"$' "$OSR" \
+    && grep -q '^BUILD_ID="26.12.27"$' "$OSR" \
     && ! grep -qi 'alfredo' "$OSR" \
     && grep -q '^INIT_FREEDOM="sysvinit runit"' "$OSR"; then
-    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.26) and init freedom"
+    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.27) and init freedom"
 else
     fail "branding: os-release without ID=clover/INIT_FREEDOM/PRETTY_NAME"
 fi
@@ -322,20 +322,17 @@ assert len(clover_imgs) == 45, clover_imgs
 assert breath_imgs == ['Bamboo-at-Night.jpg', 'Bamboo.jpg', 'Foreland-dark.jpg', 'Foreland.jpg', 'North-dark.jpg', 'North.jpg'], breath_imgs
 clover_pkgs = [d for d in wp.iterdir() if d.is_dir() and d.name.startswith('Clover')]
 breath_pkgs = [d for d in wp.iterdir() if d.is_dir() and d.name in ('Bamboo', 'Bamboo_at_Night', 'North', 'Foreland')]
-assert len(clover_pkgs) == 39, len(clover_pkgs)
+assert len(clover_pkgs) == 45, len(clover_pkgs)
 assert len(breath_pkgs) == 4, len(breath_pkgs)
 special = {'Clover-bliss', 'Clover-coast-of-emerald', 'Clover-emerald-coast', 'Clover-lake',
            'Clover-yosemite-valley-daytime', 'Clover-yosemite-valley-nighttime'}
-assert not any(d.name in special for d in clover_pkgs), sorted(d.name for d in clover_pkgs if d.name in special)
-packs = {}
+assert special <= {d.name for d in clover_pkgs}, sorted(special - {d.name for d in clover_pkgs})
+# All 45 wallpapers live in the common KDE picker; the CloverBreath themes
+# point to the common packages instead of duplicating them.
 for theme_name in ('CloverBreath', 'CloverBreathDark', 'CloverBreathLight'):
     pdir = root/'usr/share/plasma/desktoptheme'/theme_name/'wallpapers'
-    assert pdir.is_dir(), pdir
-    packs[theme_name] = [d for d in pdir.iterdir() if d.is_dir()]
-    assert sorted(d.name for d in packs[theme_name]) == sorted(special), (theme_name, sorted(d.name for d in packs[theme_name]))
-# Validate the global packages, the Breath packages and the Clover Breath pack
-# (the three CloverBreath themes carry the same six wallpaper packages).
-clover_pkgs = clover_pkgs + packs['CloverBreath']
+    assert not pdir.exists(), pdir
+# Validate the global packages and the Breath packages.
 ids = set(); linked = set()
 for d in clover_pkgs + breath_pkgs:
     m = d/'metadata.json'
@@ -369,22 +366,20 @@ for d in clover_pkgs + breath_pkgs:
                 assert tgt.startswith('/usr/share/backgrounds/breath/'), tgt
                 assert (breath_bg/Path(tgt).name).is_file(), tgt
 assert linked == set(clover_imgs), sorted(set(clover_imgs) - linked)
-for theme_name in ('CloverBreathDark', 'CloverBreathLight'):
-    for d in packs[theme_name]:
-        m = d/'metadata.json'
-        assert m.is_file(), d
-        kp = json.loads(m.read_text(encoding='utf-8'))['KPlugin']
-        assert kp.get('Id') == d.name and kp.get('Name') and kp.get('License') and kp.get('Authors'), d
-        assert not list((d/'contents').glob('screenshot.*')), d
-        files = list((d/'contents/images').iterdir())
-        assert files, d
-        for f in files:
-            assert f.is_symlink(), f
-            tgt = os.readlink(f)
-            assert tgt.startswith('/usr/share/backgrounds/clover/'), tgt
-            assert (clover_bg/Path(tgt).name).is_file(), tgt
+# XFCE scans top-level backgrounds/ only; the nine root wallpapers are linked there.
+root_wallpapers = ['clover-bliss.jpg', 'clover-coast-of-emerald.jpg', 'clover-emerald-coast.jpg',
+                   'clover-lake.jpg', 'clover-noronha.jpg', 'clover-snowfall.jpg',
+                   'clover-sugarloaf.jpg', 'clover-yosemite-valley-daytime.jpg',
+                   'clover-yosemite-valley-nighttime.jpg']
+for name in root_wallpapers:
+    l = root/'usr/share/backgrounds'/name
+    assert l.is_symlink() and os.readlink(l) == f'clover/{name}', l
+# LXQt lists the Clover wallpapers from /usr/share/lxqt/wallpapers.
+lxqt_wp = Path('packaging/clover-lxqt/usr/share/lxqt/wallpapers')
+lxqt_links = {p.name: os.readlink(p) for p in lxqt_wp.iterdir() if p.is_symlink()}
+assert lxqt_links == {n: f'/usr/share/backgrounds/clover/{n}' for n in clover_imgs}, sorted(lxqt_links)
 PYW
-then ok "45 Clover images: 39 common KDE packages + 6 in the Clover Breath wallpaper pack (CloverBreath, Dark, Light; Coast of Emerald default) + 4 Breath packages with metadata.json + contents/images (no duplicate screenshot symlinks)"; else fail "invalid KDE wallpaper packages in clover-base-config"; fi
+then ok "45 Clover images: 45 common KDE packages + 4 Breath packages (CloverBreath themes reuse the common default; no duplicate screenshot symlinks); XFCE top-level symlinks and LXQt wallpaper symlinks present"; else fail "invalid KDE wallpaper packages or XFCE/LXQt wallpaper links in clover-base-config"; fi
 
 # Clover Breath default: no custom Plasma layout/lock; skel kwinrc with Breeze.
 for f in \
@@ -453,8 +448,8 @@ if [ -s "packaging/clover-base-config$DEFWP_PATH" ] \
     && ! grep -q '__aurorae__' "$LNFD" \
     && grep -q '^defaultWallpaperTheme=Clover-coast-of-emerald$' packaging/clover-base-config/usr/share/plasma/desktoptheme/CloverBreath/plasmarc \
     && ! grep -rq '^defaultWallpaperTheme=Bamboo$' packaging/clover-base-config/usr/share/plasma/desktoptheme \
-    && [ -s packaging/clover-base-config/usr/share/plasma/desktoptheme/CloverBreath/wallpapers/Clover-coast-of-emerald/metadata.json ] \
-    && [ "$(readlink packaging/clover-base-config/usr/share/plasma/desktoptheme/CloverBreath/wallpapers/Clover-coast-of-emerald/contents/images/1920x1080.jpeg)" = "/usr/share/backgrounds/clover/clover-coast-of-emerald.jpg" ] \
+    && [ -s packaging/clover-base-config/usr/share/wallpapers/Clover-coast-of-emerald/metadata.json ] \
+    && [ "$(readlink packaging/clover-base-config/usr/share/wallpapers/Clover-coast-of-emerald/contents/images/1920x1080.jpeg)" = "/usr/share/backgrounds/clover/clover-coast-of-emerald.jpg" ] \
     && grep -q 'backgrounds/clover/clover-coast-of-emerald.jpg' packaging/clover-magic/usr/local/bin/clover-wallpaper-sync \
     && grep -q 'Bamboo' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'Clover-emerald-coast' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
@@ -463,7 +458,7 @@ if [ -s "packaging/clover-base-config$DEFWP_PATH" ] \
     && grep -q 'defaults.upstream' packaging/clover-base-config/DEBIAN/preinst \
     && grep -q 'org.kde.breeze.desktop/contents/defaults' packaging/clover-base-config/DEBIAN/preinst \
     && grep -q 'org.kde.breeze.desktop/contents/defaults' packaging/clover-base-config/DEBIAN/postrm; then
-    ok "default wallpaper + look: Coast of Emerald in GRUB, Plasma, SDDM and splash; its KDE package lives in the Clover Breath pack; old Bamboo/Emerald Coast default migrated; original Breath colours in CloverBreath + Breeze icons + Breeze decoration"
+    ok "default wallpaper + look: Coast of Emerald in GRUB, Plasma, SDDM and splash; its KDE package is in the common picker; old Bamboo/Emerald Coast default migrated; original Breath colours in CloverBreath + Breeze icons + Breeze decoration"
 else
     fail "default wallpaper for SDDM/Plasma missing or incomplete"
 fi
@@ -618,7 +613,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q '^    versionedName:       Clover GNU/Linux 26.12$' "$BE/branding.desc" \
     && grep -q '^    shortVersionedName:  Clover 26.12$' "$BE/branding.desc" \
     && ! grep -qi 'alfredo' "$BE/branding.desc" \
-    && grep -qE '^    version:[[:space:]]+26.12.26$' "$BE/branding.desc" \
+    && grep -qE '^    version:[[:space:]]+26.12.27$' "$BE/branding.desc" \
     && grep -q '^slideshow:[[:space:]]*"show.qml"$' "$BE/branding.desc" \
     && grep -q '^slideshowAPI:[[:space:]]*2$' "$BE/branding.desc" \
     && [ -s "$BE/show.qml" ] && grep -q 'clover-wordmark.png' "$BE/show.qml" \
@@ -639,7 +634,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && [ ! -e "$BE/clover-banner.jpg" ] \
     && grep -q '#f4f7fb' "$BE/stylesheet.qss" && grep -q '#16242f' "$BE/stylesheet.qss" && grep -q '#b3261e' "$BE/stylesheet.qss" \
     && grep -q '#35bfa4' "$BE/stylesheet.qss" && ! grep -q '#2f7d3a' "$BE/stylesheet.qss"; then
-    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.26, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
+    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.27, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
 else
     fail "Calamares without 26.12 branding, contrast stylesheet.qss or slideshow with logo/Zilla Slab"
 fi
@@ -1008,7 +1003,7 @@ if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && grep -q 'search-changed' packaging/yogurt/usr/local/bin/yogurt-gui \
     && grep -q 'def category_for_package' "$YOG_CORE" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --version >"$TMP/yogver" 2>&1 \
-    && grep -q '26.12.26' "$TMP/yogver" \
+    && grep -q '26.12.27' "$TMP/yogver" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --text >"$TMP/yogtxt" 2>&1 \
     && grep -q 'yogurt install' "$TMP/yogtxt" \
     && grep -q 'yogurt build' "$TMP/yogtxt" \
@@ -1284,13 +1279,13 @@ fi
 
 # --- Editions: Desktop, Summit (LTS) and Server, each with its own ISO ---
 if grep -q 'INIT=sysvinit' scripts/02-chroot-setup.sh \
-    && ! grep -rqi 'openrc' scripts/build.sh scripts/edition.sh scripts/02-chroot-setup.sh scripts/03-build-iso.sh scripts/smoke-iso.sh Makefile .github/workflows/build-iso.yml .github/workflows/build-iso-summit.yml .github/workflows/build-iso-server.yml; then
+    && ! grep -rqi 'openrc' scripts/build.sh scripts/edition.sh scripts/02-chroot-setup.sh scripts/03-build-iso.sh scripts/smoke-iso.sh Makefile .github/workflows; then
     ok "build: SysVinit only (no OpenRC), based on Devuan stable in every edition"
 else
     fail "build scripts still mix OpenRC or miss INIT=sysvinit"
 fi
 EDITION_OK=1
-for ed in desktop summit server; do
+for ed in desktop summit server xfce summit-xfce lxqt summit-lxqt; do
     f="config/editions/$ed.env"
     [ -s "$f" ] || { EDITION_OK=0; fail "edition file missing: $f"; }
 done
@@ -1303,8 +1298,26 @@ grep -q '^CLOVER_EDITION_NAME=.*Clover Summit' config/editions/summit.env \
     && grep -q '^CLOVER_SERVER=.*1' config/editions/server.env \
     && grep -q '^CLOVER_DESKTOP=.*0' config/editions/server.env \
     && grep -q 'clover-amd64.iso' config/editions/desktop.env \
-    || { EDITION_OK=0; fail "edition names/ISOs/kernels wrong (Summit LTS, Server, Desktop)"; }
-[ "$EDITION_OK" -eq 1 ] && ok "editions: Clover GNU/Linux (Desktop), Clover Summit and Clover Server with separate ISO names"
+    && grep -q '^CLOVER_EDITION_NAME=.*Clover Lite XFCE' config/editions/xfce.env \
+    && grep -q 'clover-lite-xfce-amd64.iso' config/editions/xfce.env \
+    && grep -q 'config/packages-xfce.list' config/editions/xfce.env \
+    && grep -q '^CLOVER_DESKTOP_ENV=.*xfce' config/editions/xfce.env \
+    && grep -q '^CLOVER_EDITION_NAME=.*Clover Summit Lite XFCE' config/editions/summit-xfce.env \
+    && grep -q 'clover-summit-lite-xfce-amd64.iso' config/editions/summit-xfce.env \
+    && grep -q 'config/packages-xfce.list' config/editions/summit-xfce.env \
+    && grep -q '^CLOVER_KERNEL=.*lts' config/editions/summit-xfce.env \
+    && grep -q '^CLOVER_DESKTOP_ENV=.*xfce' config/editions/summit-xfce.env \
+    && grep -q '^CLOVER_EDITION_NAME=.*Clover Lite LXQt' config/editions/lxqt.env \
+    && grep -q 'clover-lite-lxqt-amd64.iso' config/editions/lxqt.env \
+    && grep -q 'config/packages-lxqt.list' config/editions/lxqt.env \
+    && grep -q '^CLOVER_DESKTOP_ENV=.*lxqt' config/editions/lxqt.env \
+    && grep -q '^CLOVER_EDITION_NAME=.*Clover Summit Lite LXQt' config/editions/summit-lxqt.env \
+    && grep -q 'clover-summit-lite-lxqt-amd64.iso' config/editions/summit-lxqt.env \
+    && grep -q 'config/packages-lxqt.list' config/editions/summit-lxqt.env \
+    && grep -q '^CLOVER_KERNEL=.*lts' config/editions/summit-lxqt.env \
+    && grep -q '^CLOVER_DESKTOP_ENV=.*lxqt' config/editions/summit-lxqt.env \
+    || { EDITION_OK=0; fail "edition names/ISOs/kernels wrong (Desktop, Summit, Server, Clover Lite XFCE/LXQt)"; }
+[ "$EDITION_OK" -eq 1 ] && ok "editions: Clover GNU/Linux (Desktop), Clover Summit, Clover Server and Clover Lite XFCE/LXQt (backports and Summit LTS) with separate ISO names"
 if grep -q 'clover_load_edition' scripts/build.sh \
     && grep -q 'clover_load_edition' scripts/01-debootstrap.sh \
     && grep -q 'clover_load_edition' scripts/02-chroot-setup.sh \
@@ -1322,9 +1335,13 @@ else
     fail "smoke-iso.sh not aligned with SysVinit"
 fi
 if grep -q '^build:' Makefile && grep -q '^build-summit:' Makefile && grep -q '^build-server:' Makefile \
+    && grep -q '^build-xfce:' Makefile && grep -q '^build-summit-xfce:' Makefile \
+    && grep -q '^build-lxqt:' Makefile && grep -q '^build-summit-lxqt:' Makefile \
     && grep -q 'clover-summit-amd64.iso' Makefile && grep -q 'clover-server-amd64.iso' Makefile \
-    && grep -q 'clover-amd64.iso' Makefile; then
-    ok "Makefile: separate build targets build (Desktop), build-summit (LTS) and build-server (Server)"
+    && grep -q 'clover-amd64.iso' Makefile && grep -q 'clover-lite-xfce-amd64.iso' Makefile \
+    && grep -q 'clover-summit-lite-xfce-amd64.iso' Makefile && grep -q 'clover-lite-lxqt-amd64.iso' Makefile \
+    && grep -q 'clover-summit-lite-lxqt-amd64.iso' Makefile; then
+    ok "Makefile: separate build targets for Desktop, Summit, Server, Clover Lite XFCE/LXQt and Summit Lite XFCE/LXQt"
 else
     fail "Makefile misses separate edition build targets"
 fi
@@ -1334,11 +1351,57 @@ if grep -q 'scripts/build.sh' .github/workflows/build-iso.yml \
     && grep -q 'clover-summit-amd64.iso' .github/workflows/build-iso-summit.yml \
     && grep -q 'CLOVER_EDITION: server' .github/workflows/build-iso-server.yml \
     && grep -q 'clover-server-amd64.iso' .github/workflows/build-iso-server.yml \
+    && grep -q 'CLOVER_EDITION: xfce' .github/workflows/build-iso-xfce.yml \
+    && grep -q 'clover-lite-xfce-amd64.iso' .github/workflows/build-iso-xfce.yml \
+    && grep -q 'CLOVER_EDITION: summit-xfce' .github/workflows/build-iso-summit-xfce.yml \
+    && grep -q 'clover-summit-lite-xfce-amd64.iso' .github/workflows/build-iso-summit-xfce.yml \
+    && grep -q 'CLOVER_EDITION: lxqt' .github/workflows/build-iso-lxqt.yml \
+    && grep -q 'clover-lite-lxqt-amd64.iso' .github/workflows/build-iso-lxqt.yml \
+    && grep -q 'CLOVER_EDITION: summit-lxqt' .github/workflows/build-iso-summit-lxqt.yml \
+    && grep -q 'clover-summit-lite-lxqt-amd64.iso' .github/workflows/build-iso-summit-lxqt.yml \
     && ! grep -qE 'openrc|for init in' .github/workflows/build-iso.yml; then
-    ok "CI: separate build-iso workflows for Desktop, Summit (LTS) and Server"
+    ok "CI: separate build-iso workflows for Desktop, Summit (LTS), Server, Clover Lite XFCE/LXQt and Summit Lite XFCE/LXQt"
 else
     fail "CI workflows not aligned with the edition ISOs"
 fi
+# --- Clover Lite: XFCE and LXQt + OpenBox editions ---
+LITE_OK=1
+[ -s config/packages-xfce.list ] || LITE_OK=0
+[ -s config/packages-lxqt.list ] || LITE_OK=0
+for need in xfce4-session xfdesktop4 xfwm4 xfce4-panel xfce4-whiskermenu-plugin thunar; do
+    grep -qx "$need" config/packages-xfce.list 2>/dev/null || LITE_OK=0
+done
+for need in lxqt-session lxqt-panel lxqt-config pcmanfm-qt openbox qterminal; do
+    grep -qx "$need" config/packages-lxqt.list 2>/dev/null || LITE_OK=0
+done
+for bad in plasma-desktop kde-plasma-desktop plasma-workspace kwin-x11 dolphin kate; do
+    grep -qx "$bad" config/packages-xfce.list 2>/dev/null && LITE_OK=0
+    grep -qx "$bad" config/packages-lxqt.list 2>/dev/null && LITE_OK=0
+done
+for p in clover-dotfiles clover-xfce clover-lxqt; do
+    [ -s "packaging/$p/DEBIAN/control" ] || LITE_OK=0
+done
+for f in packaging/clover-xfce/usr/share/xsessions/clover-xfce.desktop \
+         packaging/clover-lxqt/usr/share/xsessions/clover-lxqt.desktop \
+         packaging/clover-xfce/usr/local/bin/clover-xfce-wallpaper \
+         packaging/clover-lxqt/usr/local/bin/clover-lxqt-session; do
+    [ -s "$f" ] || LITE_OK=0
+done
+grep -q 'clover-dotfiles' scripts/02-chroot-setup.sh \
+    && grep -q 'clover-xfce' scripts/02-chroot-setup.sh \
+    && grep -q 'clover-lxqt' scripts/02-chroot-setup.sh \
+    && grep -q 'xfce|summit-xfce' packaging/clover-edition/usr/lib/clover/apply-release \
+    && grep -q 'lxqt|summit-lxqt' packaging/clover-edition/usr/lib/clover/apply-release \
+    && grep -q 'clover-xfce.desktop' scripts/02-chroot-setup.sh \
+    && grep -q 'clover-lxqt.desktop' scripts/02-chroot-setup.sh \
+    && grep -q 'clover-logo.png' packaging/clover-xfce/etc/xdg/xfce4/whiskermenu/defaults.rc \
+    && grep -q 'ownIcon=true' packaging/clover-lxqt/etc/skel/.config/lxqt/panel.conf \
+    && grep -q 'clover-logo.png' packaging/clover-lxqt/etc/skel/.config/lxqt/panel.conf \
+    && grep -q 'clover-coast-of-emerald.jpg' packaging/clover-xfce/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml \
+    && grep -q 'clover-coast-of-emerald.jpg' packaging/clover-lxqt/etc/skel/.config/pcmanfm-qt/lxqt/settings.conf \
+    || LITE_OK=0
+[ "$LITE_OK" -eq 1 ] && ok "Clover Lite: XFCE and LXQt + OpenBox package lists, packages, sessions, release wiring, Clover logo menus and Coast of Emerald default wallpaper" \
+    || fail "Clover Lite XFCE/LXQt editions incomplete"
 # --- Clover Server (Server): no DE, SSH, admin helpers ---
 for bad in plasma-desktop sddm kde-plasma-desktop plasma-workspace; do
     if grep -qx "$bad" config/packages-server.list; then fail "server package list contains desktop package: $bad"; fi
@@ -1382,19 +1445,29 @@ else
     fail "Clover For Everyone profiles/actions/docs incomplete"
 fi
 REL_OK=1
-for ed in desktop summit server; do
+for ed in desktop summit server xfce summit-xfce lxqt summit-lxqt; do
     rel="packaging/clover-${ed}-release"
     [ -s "$rel/DEBIAN/control" ] || REL_OK=0
     [ -s "$rel/usr/lib/clover/releases/$ed" ] || REL_OK=0
     grep -q "^Package: clover-${ed}-release$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
-    grep -q "^Version: 26.12.26$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
+    grep -q "^Version: 26.12.27$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
     [ -x "$rel/DEBIAN/postinst" ] || REL_OK=0
 done
 grep -q 'Conflicts: clover-summit-release, clover-server-release' packaging/clover-desktop-release/DEBIAN/control \
     && grep -q 'Conflicts: clover-desktop-release, clover-server-release' packaging/clover-summit-release/DEBIAN/control \
     && grep -q 'Conflicts: clover-desktop-release, clover-summit-release' packaging/clover-server-release/DEBIAN/control \
+    && grep -q 'Conflicts:.*clover-lxqt-release' packaging/clover-xfce-release/DEBIAN/control \
+    && grep -q 'Conflicts:.*clover-xfce-release' packaging/clover-summit-xfce-release/DEBIAN/control \
+    && grep -q 'Conflicts:.*clover-summit-lxqt-release' packaging/clover-lxqt-release/DEBIAN/control \
+    && grep -q 'Conflicts:.*clover-summit-xfce-release' packaging/clover-summit-lxqt-release/DEBIAN/control \
+    && grep -q 'Provides: clover-release' packaging/clover-xfce-release/DEBIAN/control \
+    && grep -q 'Provides: clover-release' packaging/clover-summit-xfce-release/DEBIAN/control \
+    && grep -q 'Provides: clover-release' packaging/clover-lxqt-release/DEBIAN/control \
+    && grep -q 'Provides: clover-release' packaging/clover-summit-lxqt-release/DEBIAN/control \
     && grep -q 'clover-desktop' packaging/clover-desktop-release/DEBIAN/control \
     && grep -q 'libreoffice-writer' packaging/clover-summit-release/DEBIAN/control \
+    && grep -q 'libreoffice-writer' packaging/clover-summit-xfce-release/DEBIAN/control \
+    && grep -q 'libreoffice-writer' packaging/clover-summit-lxqt-release/DEBIAN/control \
     && grep -q 'clover-server' packaging/clover-server-release/DEBIAN/control \
     || REL_OK=0
 if [ -x packaging/clover-edition/usr/lib/clover/apply-release ] \
@@ -1409,7 +1482,7 @@ else
     REL_OK=0
 fi
 if [ "$REL_OK" -eq 1 ]; then
-    ok "release packages: clover-desktop-release, clover-summit-release and clover-server-release conflict with each other, own their edition packages and identity"
+    ok "release packages: Desktop, Summit, Server, Clover Lite XFCE/LXQt and Summit Lite XFCE/LXQt conflict with each other, own their edition packages and identity"
 else
     fail "release packages incomplete (controls, conflicts, deps, apply-release or netinstall/ISO wiring)"
 fi
@@ -1899,8 +1972,8 @@ fi
 # twice (package + raw background filename). Packages keep only images/.
 if [ "$(find packaging/clover-base-config/usr/share/wallpapers -name 'screenshot*' | wc -l)" -eq 0 ] \
     && [ "$(find packaging/clover-base-config/usr/share/wallpapers -maxdepth 1 -type f | wc -l)" -eq 0 ] \
-    && [ "$(find packaging/clover-base-config/usr/share/wallpapers -mindepth 2 -maxdepth 2 -name metadata.json | wc -l)" -eq 43 ]; then
-    ok "wallpaper picker: 43 packages without duplicate screenshot symlinks or loose images (39 Clover common + 4 Breath; 6 Clover Breath pack wallpapers live in CloverBreath*)"
+    && [ "$(find packaging/clover-base-config/usr/share/wallpapers -mindepth 2 -maxdepth 2 -name metadata.json | wc -l)" -eq 49 ]; then
+    ok "wallpaper picker: 49 packages without duplicate screenshot symlinks or loose images (45 Clover common + 4 Breath)"
 else
     fail "wallpaper picker duplicates: screenshot symlinks or loose images under /usr/share/wallpapers"
 fi
@@ -2129,7 +2202,7 @@ fi
 UI_MOD="packaging/clover-ui/usr/lib/clover/ui/clover_ui.py"
 if [ -s "$UI_MOD" ] \
     && grep -q '^Package: clover-ui$' packaging/clover-ui/DEBIAN/control \
-    && grep -q '^Version: 26.12.26$' packaging/clover-ui/DEBIAN/control \
+    && grep -q '^Version: 26.12.27$' packaging/clover-ui/DEBIAN/control \
     && grep -q 'clover-ui' packaging/clover-magic/DEBIAN/control \
     && grep -q 'clover-ui' packaging/yogurt/DEBIAN/control \
     && grep -q 'clover-ui' scripts/02-chroot-setup.sh \
@@ -2358,12 +2431,12 @@ else
 fi
 
 # --- Version and branding ---
-if grep -q '^CLOVER_VERSION="26.12.26"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
-    && grep -q '^CLOVER_NEXT_VERSION="26.12.27"$' VERSION \
+if grep -q '^CLOVER_VERSION="26.12.27"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
+    && grep -q '^CLOVER_NEXT_VERSION="26.12.28"$' VERSION \
     && ! grep -qE 'CODENAME|RELEASE_NAME' VERSION; then
-    ok "VERSION: 26.12.26 current and 26.12.27 hotpatch next, numeric date scheme without codename"
+    ok "VERSION: 26.12.27 current and 26.12.28 hotpatch next, numeric date scheme without codename"
 else
-    fail "VERSION missing or not in the 26.12.26 / 26.12.27 numeric plan"
+    fail "VERSION missing or not in the 26.12.27 / 26.12.28 numeric plan"
 fi
 grep -q 'Clover GNU/Linux 26.12$' packaging/clover-base-config/etc/motd \
     && grep -q '▄▄▄▄▄' packaging/clover-base-config/etc/motd \
@@ -2711,9 +2784,9 @@ else
     fail "clover-devel URLs, migration helpers or org profile incomplete"
 fi
 
-ROOT_IMAGES="$(find "$REPO_ROOT" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) ! -name 'clover-logo.png' ! -name 'clover-logo.svg' -print -quit 2>/dev/null || true)"
+ROOT_IMAGES="$(find "$REPO_ROOT" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) ! -name 'clover-logo.png' ! -name 'clover-logo.svg' ! -name 'Bliss.jpeg' ! -name 'Coast of Emerald.jpeg' ! -name 'Emerald Coast.jpeg' ! -name 'Lake.jpeg' ! -name 'Noronha.jpeg' ! -name 'Snowfall.jpeg' ! -name 'Sugarloaf.jpeg' ! -name 'Yosemite Valley Daytime.jpeg' ! -name 'Yosemite Valley Nighttime.jpeg' -print -quit 2>/dev/null || true)"
 if [ -s "$REPO_ROOT/clover-logo.png" ] && [ -s "$REPO_ROOT/clover-logo.svg" ] && [ -z "$ROOT_IMAGES" ]; then
-    ok "project root clean: clover-logo.png and clover-logo.svg are the logo sources and clover-logo.txt the ASCII art; no other stray png/svg/jpg files"
+    ok "project root clean: clover-logo.png and clover-logo.svg are the logo sources, clover-logo.txt the ASCII art and the nine original wallpaper JPEGs are kept outside packaging; no other stray png/svg/jpg files"
 else
     if [ ! -s "$REPO_ROOT/clover-logo.png" ]; then fail "missing logo source in project root: clover-logo.png"; fi
     if [ ! -s "$REPO_ROOT/clover-logo.svg" ]; then fail "missing logo source in project root: clover-logo.svg"; fi
@@ -2830,9 +2903,9 @@ if CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/central-clover --
 else
     NEW_OK=0; fail "Sucuri dynamic actions not loaded"
 fi
-[ "$NEW_OK" -eq 1 ] && ok "26.12.26 features (Conky, Snapshot, Liquorix, dynamic actions) verified" || fail "26.12.26 feature checks failed"
+[ "$NEW_OK" -eq 1 ] && ok "26.12.27 features (Conky, Snapshot, Liquorix, dynamic actions) verified" || fail "26.12.27 feature checks failed"
 
-# --- Shutdown, power profiles and thermal tuning (26.12.26) ---
+# --- Shutdown, power profiles and thermal tuning (26.12.27) ---
 PWR_OK=1
 for f in \
     packaging/clover-power/DEBIAN/control \
@@ -2914,7 +2987,7 @@ if python3 packaging/clover-power/usr/local/bin/clover-thermal --dry-run apply >
     && python3 packaging/clover-power/usr/local/bin/clover-thermal --text >"$TMP/thermaltxt" 2>&1 \
     && grep -q 'Clover Thermal' "$TMP/thermaltxt" \
     && python3 packaging/clover-power/usr/local/bin/clover-power --version >"$TMP/pwrver" 2>&1 \
-    && grep -q '26.12.26' "$TMP/pwrver" \
+    && grep -q '26.12.27' "$TMP/pwrver" \
     && python3 packaging/clover-power/usr/local/bin/clover-power --dry-run set balanced >"$TMP/pwrdry" 2>&1 \
     && grep -q '^powerprofilesctl set balanced$' "$TMP/pwrdry" \
     && python3 packaging/clover-power/usr/local/bin/clover-power --text >"$TMP/pwrtxt" 2>&1 \
@@ -2929,9 +3002,9 @@ if python3 packaging/clover-power/usr/local/bin/clover-thermal --dry-run apply >
 else
     PWR_OK=0; fail "clover-power/clover-thermal command or Central action test failed"
 fi
-[ "$PWR_OK" -eq 1 ] && ok "26.12.26 features (shutdown/reboot, power profiles, MacBook/Broadcom thermal) verified" || fail "26.12.26 power/thermal checks failed"
+[ "$PWR_OK" -eq 1 ] && ok "26.12.27 features (shutdown/reboot, power profiles, MacBook/Broadcom thermal) verified" || fail "26.12.27 power/thermal checks failed"
 
-# --- 26.12.26: adaptive apps, team credits, prominent Conky presets ---
+# --- 26.12.27: adaptive apps, team credits, prominent Conky presets ---
 ADAPT_OK=1
 if grep -q '^def screen_workarea' packaging/clover-ui/usr/lib/clover/ui/clover_ui.py \
     && grep -q '^def adaptive_window_size' packaging/clover-ui/usr/lib/clover/ui/clover_ui.py \
@@ -2987,7 +3060,7 @@ if HOME="$CHOME" CLOVER_LANG=pt-BR python3 packaging/clover-conky/usr/local/bin/
 else
     ADAPT_OK=0; fail "Conky multi-select/sidebar stacking checks failed"
 fi
-# --- 26.12.26: Clonky fonts/shadow, stronger SysVinit tools, hardware manager + Calamares drivers ---
+# --- 26.12.27: Clonky fonts/shadow, stronger SysVinit tools, hardware manager + Calamares drivers ---
 for p in system network clock processes power storage; do
     cf="packaging/clover-conky/usr/share/clover/conky/presets/$p/conky.conf"
     if grep -q 'font Z003:bold:size=15' "$cf"; then :; else
@@ -3097,7 +3170,7 @@ if grep -q '^def power_source' packaging/clover-power/usr/local/bin/clover-therm
 else
     ADAPT_OK=0; fail "adaptive thermal auto checks failed"
 fi
-[ "$ADAPT_OK" -eq 1 ] && ok "26.12.26 features (responsive apps, adaptive thermal, transparent sidebar Conky, team credits) verified" || fail "26.12.26 adaptive/credits checks failed"
+[ "$ADAPT_OK" -eq 1 ] && ok "26.12.27 features (responsive apps, adaptive thermal, transparent sidebar Conky, team credits) verified" || fail "26.12.27 adaptive/credits checks failed"
 
 # ===========================================================================
 sec "6. ISO smoke test"
@@ -3198,7 +3271,7 @@ PYDATE
         fail "repository: Release Date is in the future (APT would say 'not valid yet')"
     fi
     if [ -s "$RPACK" ]; then
-        for need in clover-ui clover-base-config clover-magic clover-calamares clover-desktop clover-desktop-release clover-summit-release clover-server-release clover-edition clover-server clover-devel clover-design clover-extras clover-gaming clover-multimedia clover-vscode clover-vscodium clover-rescue clover-archive-keyring clover-repo clover-apt-guard clover-conky clover-snapshot clover-liquorix; do
+        for need in clover-ui clover-base-config clover-magic clover-calamares clover-desktop clover-desktop-release clover-summit-release clover-server-release clover-xfce-release clover-summit-xfce-release clover-lxqt-release clover-summit-lxqt-release clover-dotfiles clover-xfce clover-lxqt clover-edition clover-server clover-devel clover-design clover-extras clover-gaming clover-multimedia clover-vscode clover-vscodium clover-rescue clover-archive-keyring clover-repo clover-apt-guard clover-conky clover-snapshot clover-liquorix; do
             grep -qx "Package: $need" "$RPACK" && ok "repository has $need" || fail "repository without $need"
         done
         if grep -qE '^Version: .*\+clover[0-9]+' "$RPACK"; then

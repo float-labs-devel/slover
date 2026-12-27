@@ -1,0 +1,10 @@
+# Clover Summit Lite XFCE release identity
+EDITION="summit-xfce"
+EDITION_NAME="Clover Summit Lite XFCE"
+EDITION_KIND="LTS"
+PROFILE="summit-lite-xfce"
+DISTRIB_ID="Clover"
+DESKTOP="1"
+SERVER="0"
+LTS="1"
+DESKTOP_ENV="xfce"

@@ -2,7 +2,7 @@
 
 - [Propósito e filosofia](proposito.md)
 - [Recursos](features.md)
-- [Versões (26.12.26, esquema AA.MM.x)](versoes.md)
+- [Versões (26.12.27, esquema AA.MM.x)](versoes.md)
 - [Equipe e créditos](creditos.md)
 - [Arquitetura e pacotes](arquitetura.md)
 - [Build da ISO e testes](build.md)

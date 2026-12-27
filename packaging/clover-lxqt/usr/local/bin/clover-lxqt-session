@@ -1,0 +1,33 @@
+#!/bin/sh
+# Clover GNU/Linux - LXQt + OpenBox session launcher.
+# Ensures the OpenBox window manager and Clover Lite defaults are present in
+# new or existing user profiles, then starts the LXQt session.
+export XDG_CURRENT_DESKTOP=LXQt
+export DESKTOP_SESSION=clover-lxqt
+export XDG_SESSION_DESKTOP=clover-lxqt
+
+if [ -w "$HOME" ]; then
+    mkdir -p "$HOME/.config/lxqt" 2>/dev/null || true
+    if [ ! -f "$HOME/.config/lxqt/session.conf" ] && [ -f /etc/skel/.config/lxqt/session.conf ]; then
+        cp /etc/skel/.config/lxqt/session.conf "$HOME/.config/lxqt/session.conf" 2>/dev/null || true
+    fi
+    if [ ! -f "$HOME/.config/lxqt/panel.conf" ] && [ -f /etc/skel/.config/lxqt/panel.conf ]; then
+        cp /etc/skel/.config/lxqt/panel.conf "$HOME/.config/lxqt/panel.conf" 2>/dev/null || true
+    fi
+    if [ ! -f "$HOME/.config/lxqt/lxqt.conf" ] && [ -f /etc/skel/.config/lxqt/lxqt.conf ]; then
+        cp /etc/skel/.config/lxqt/lxqt.conf "$HOME/.config/lxqt/lxqt.conf" 2>/dev/null || true
+    fi
+    if [ ! -f "$HOME/.config/pcmanfm-qt/lxqt/settings.conf" ] && [ -f /etc/skel/.config/pcmanfm-qt/lxqt/settings.conf ]; then
+        mkdir -p "$HOME/.config/pcmanfm-qt/lxqt" 2>/dev/null || true
+        cp /etc/skel/.config/pcmanfm-qt/lxqt/settings.conf "$HOME/.config/pcmanfm-qt/lxqt/settings.conf" 2>/dev/null || true
+    fi
+    if [ ! -f "$HOME/.config/pcmanfm-qt/lxqt/desktop-items-0.conf" ] && [ -f /etc/skel/.config/pcmanfm-qt/lxqt/desktop-items-0.conf ]; then
+        mkdir -p "$HOME/.config/pcmanfm-qt/lxqt" 2>/dev/null || true
+        cp /etc/skel/.config/pcmanfm-qt/lxqt/desktop-items-0.conf "$HOME/.config/pcmanfm-qt/lxqt/desktop-items-0.conf" 2>/dev/null || true
+    fi
+    if [ ! -d "$HOME/.config/openbox" ] && [ -d /etc/skel/.config/openbox ]; then
+        cp -a /etc/skel/.config/openbox "$HOME/.config/openbox" 2>/dev/null || true
+    fi
+fi
+
+exec startlxqt

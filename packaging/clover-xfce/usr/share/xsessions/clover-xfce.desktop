@@ -1,0 +1,8 @@
+[Desktop Entry]
+Version=1.0
+Name=Clover Lite XFCE
+Comment=Clover Lite desktop with XFCE, Clover Breath theme, Picom and Conky
+Exec=startxfce4
+TryExec=startxfce4
+Type=Application
+DesktopNames=XFCE

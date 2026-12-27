@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = "Clover Thermal"
-APP_VERSION = "26.12.26"
+APP_VERSION = "26.12.27"
 CONF = Path("/etc/default/clover-thermal")
 STATE = Path("/var/lib/clover/thermal-mode")
 DEFAULTS = {

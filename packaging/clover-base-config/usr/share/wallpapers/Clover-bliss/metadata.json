@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Clover GNU/Linux"
+            }
+        ],
+        "Description": "Bliss - Clover wallpaper",
+        "Id": "Clover-bliss",
+        "License": "Clover Project",
+        "Name": "Bliss"
+    },
+    "X-KDE-PluginInfo-Name": "Clover-bliss"
+}

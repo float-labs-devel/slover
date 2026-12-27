@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+  <menu id="root-menu" label="Clover">
+    <item label="Firefox">
+      <action name="Execute"><command>firefox-esr</command></action>
+    </item>
+    <item label="File manager">
+      <action name="Execute"><command>pcmanfm-qt</command></action>
+    </item>
+    <item label="Terminal">
+      <action name="Execute"><command>qterminal</command></action>
+    </item>
+    <item label="Text editor">
+      <action name="Execute"><command>featherpad</command></action>
+    </item>
+    <item label="Image viewer">
+      <action name="Execute"><command>lximage-qt</command></action>
+    </item>
+    <item label="Screenshot">
+      <action name="Execute"><command>screengrab</command></action>
+    </item>
+    <separator/>
+    <menu id="clover-menu" label="Clover">
+      <item label="Sucuri">
+        <action name="Execute"><command>central-clover</command></action>
+      </item>
+      <item label="Yogurt">
+        <action name="Execute"><command>yogurt-gui</command></action>
+      </item>
+      <item label="Clonky">
+        <action name="Execute"><command>clover-conky</command></action>
+      </item>
+      <item label="Help">
+        <action name="Execute"><command>clover-help</command></action>
+      </item>
+      <item label="Firewatch">
+        <action name="Execute"><command>clover-rescue</command></action>
+      </item>
+      <separator/>
+      <item label="Settings">
+        <action name="Execute"><command>lxqt-config</command></action>
+      </item>
+      <item label="OpenBox settings">
+        <action name="Execute"><command>obconf-qt</command></action>
+      </item>
+    </menu>
+    <separator/>
+    <menu id="desktop-menu" label="Desktop">
+      <item label="Show desktop">
+        <action name="ToggleShowDesktop"/>
+      </item>
+      <item label="Reconfigure OpenBox">
+        <action name="Reconfigure"/>
+      </item>
+      <item label="Lock screen">
+        <action name="Execute"><command>lxqt-leave --lockscreen</command></action>
+      </item>
+    </menu>
+    <separator/>
+    <item label="Log out">
+      <action name="Execute"><command>lxqt-leave --logout</command></action>
+    </item>
+    <item label="Reboot">
+      <action name="Execute"><command>lxqt-leave --reboot</command></action>
+    </item>
+    <item label="Shut down">
+      <action name="Execute"><command>lxqt-leave --shutdown</command></action>
+    </item>
+  </menu>
+</openbox_menu>

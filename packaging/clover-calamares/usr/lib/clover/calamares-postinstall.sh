@@ -14,7 +14,15 @@ pkg_installed() {
 # --- Edition ---
 # The release package is the tag that identifies the installed system.
 EDITION=""
-if pkg_installed clover-summit-release; then
+if pkg_installed clover-summit-lxqt-release; then
+    EDITION=summit-lxqt
+elif pkg_installed clover-lxqt-release; then
+    EDITION=lxqt
+elif pkg_installed clover-summit-xfce-release; then
+    EDITION=summit-xfce
+elif pkg_installed clover-xfce-release; then
+    EDITION=xfce
+elif pkg_installed clover-summit-release; then
     EDITION=summit
 elif pkg_installed clover-desktop-release; then
     EDITION=desktop
@@ -45,6 +53,10 @@ fi
 case "$EDITION" in
     server) EDITION_NAME="Servermaster"; EDITION_KIND="Server" ;;
     summit) EDITION_NAME="Clover Summit"; EDITION_KIND="LTS" ;;
+    summit-xfce) EDITION_NAME="Clover Summit Lite XFCE"; EDITION_KIND="LTS" ;;
+    summit-lxqt) EDITION_NAME="Clover Summit Lite LXQt"; EDITION_KIND="LTS" ;;
+    xfce) EDITION_NAME="Clover Lite XFCE"; EDITION_KIND="Lite" ;;
+    lxqt) EDITION_NAME="Clover Lite LXQt"; EDITION_KIND="Lite" ;;
     *) EDITION_NAME="Clover GNU/Linux"; EDITION_KIND="Desktop" ;;
 esac
 
@@ -99,18 +111,24 @@ if [ "$EDITION" = "server" ]; then
     apt-get autoremove --purge -y >/dev/null 2>&1 || true
     rm -rf /etc/calamares /usr/share/calamares 2>/dev/null || true
 else
-    # --- SDDM: X11 Plasma session and no live autologin ---
+    # --- SDDM: desktop session and no live autologin ---
+    # Default session for the flagship KDE edition: Session=plasmax11.desktop
+    SDDM_SESSION="plasmax11.desktop"
+    case "$EDITION" in
+        xfce|summit-xfce) SDDM_SESSION="clover-xfce.desktop" ;;
+        lxqt|summit-lxqt) SDDM_SESSION="clover-lxqt.desktop" ;;
+    esac
     mkdir -p /etc/sddm.conf.d
-    cat > /etc/sddm.conf.d/10-clover.conf <<'EOF'
+    cat > /etc/sddm.conf.d/10-clover.conf <<EOF
 [General]
 Numlock=on
 
 [Autologin]
-Session=plasmax11.desktop
+Session=$SDDM_SESSION
 EOF
     chmod 0644 /etc/sddm.conf.d/10-clover.conf
-    # Only the Plasma X11 session (kwin-x11) is offered; wayland sessions are
-    # disabled so SDDM never starts a black Wayland screen.
+    # Only the X11 session (Plasma, XFCE or LXQt + OpenBox) is offered;
+    # wayland sessions are disabled so SDDM never starts a black Wayland screen.
     for f in /usr/share/wayland-sessions/*.desktop; do
         [ -e "$f" ] || continue
         mv "$f" "$f.clover-disabled" 2>/dev/null || true

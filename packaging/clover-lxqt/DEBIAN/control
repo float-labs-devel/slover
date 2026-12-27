@@ -1,0 +1,13 @@
+Package: clover-lxqt
+Version: 26.12.27
+Architecture: all
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 1
+Depends: clover-base-config, clover-dotfiles, clover-conky, lxqt, lxqt-core, lxqt-session, lxqt-panel, lxqt-runner, lxqt-config, lxqt-globalkeys, lxqt-notificationd, lxqt-policykit, lxqt-powermanagement, lxqt-about, lxqt-archiver, lxqt-themes, pcmanfm-qt, qterminal, qps, featherpad, screengrab, lximage-qt, openbox, obconf-qt, picom, conky-all, plank, nm-tray, network-manager-gnome, blueman, pavucontrol-qt, brightnessctl, breeze-icon-theme, breeze-cursor-theme
+Section: metapackages
+Priority: optional
+Description: Clover Lite LXQt + OpenBox desktop layout and dotfiles
+ LXQt desktop with OpenBox as window manager, Clover Breath theme (GTK and
+ OpenBox decorations), Breath and KDE edition wallpapers, top panel layout
+ inspired by xfce-for-clover, Picom compositor, Conky sidebar, Plank dock and
+ daily quality of life shortcuts.

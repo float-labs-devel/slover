@@ -634,9 +634,10 @@ instalados (Clover Breath, Clover Breath Light e Clover Breath Dark), sem
 entradas Breath duplicadas no KDE. O papel de parede padrão é o Coast of
 Emerald, no GRUB 2, no Plasma, no SDDM e no splash do KDE, com 45 imagens do
 Clover e os papéis do Manjaro Breath (Bamboo, Bamboo at Night, North e
-Foreland). O pack de papéis do Clover Breath (nos temas CloverBreath) tem
-Coast of Emerald, Emerald Coast, Bliss, Lake e Yosemite Valley Daytime/Nighttime,
-além dos outros papéis do Clover na grade comum.
+Foreland). Todos os 45 papéis do Clover ficam na grade comum do KDE (inclusive
+Coast of Emerald, Emerald Coast, Bliss, Lake, Yosemite Valley
+Daytime/Nighttime, Noronha, Snowfall e Sugarloaf), no seletor do XFCE e no do
+LXQt. Os temas CloverBreath usam o Coast of Emerald como padrão.
 
 A tipografia é alinhada de propósito: Noto Sans 10 no Qt e no GTK, DejaVu
 Sans Mono 10 no perfil Clover do Konsole, hinting hintslight/RGB e 96 DPI
@@ -658,11 +659,12 @@ Breeze, o estilo Plasma e o tema GTK. Sem logout e sem reiniciar.
 
 Papéis de parede: 45 papéis de parede do Clover vêm no pacote base (fotos do Unsplash, imagens MIUI 12.5 Stock, imagens do projeto, Coast of Emerald, Noronha, Snowfall, Sugarloaf e Bliss atualizado). O padrão
 é o Coast of Emerald, no GRUB 2, no desktop do Plasma, na tela de login do SDDM
-(tema Breeze) e no splash do KDE. O pack do Clover Breath (temas CloverBreath)
-traz Coast of Emerald, Emerald Coast, Bliss, Lake, Yosemite Valley Daytime e
-Yosemite Valley Nighttime. Clique com o botão direito no desktop > Configurar
-Desktop > Papel de parede e escolha qualquer imagem do Clover (Clover, Coast
-of Emerald, Emerald Coast, Bliss, Lake, Yosemite Valley e outras).
+(tema Breeze) e no splash do KDE. Todos os 45 papéis aparecem no seletor
+comum do KDE (inclusive Coast of Emerald, Emerald Coast, Bliss, Lake, Yosemite
+Valley Daytime e Nighttime), no XFCE e no LXQt. Clique com o botão direito no
+desktop > Configurar Desktop > Papel de parede e escolha qualquer imagem do
+Clover (Clover, Coast of Emerald, Emerald Coast, Bliss, Lake, Yosemite Valley e
+outras).
 
 Usar o papel de parede atual do Plasma na tela de login:
   clover-wallpaper-sync

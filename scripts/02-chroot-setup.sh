@@ -91,13 +91,13 @@ in_chroot apt-get install -y --no-install-recommends "${PACKAGES[@]}"
 # git/build-essential/cmake/gdb/python3-pip/venv): NÃO entram no ISO padrão.
 # Ficam no metapacote clover-extras do repositório APT (ou na Sucuri).
 # Exceção: o Clover Summit leva o LibreOffice Fresh pré-instalado.
-if [ "$CLOVER_EDITION" = "summit" ]; then
-    log "Clover Summit: instalando LibreOffice Fresh (Writer, Calc, Impress, Draw, GTK3, pt-BR)..."
+if [ "$CLOVER_EDITION" = "summit" ] || [ "$CLOVER_LTS" = "1" ]; then
+    log "$CLOVER_EDITION_NAME: instalando LibreOffice Fresh (Writer, Calc, Impress, Draw, GTK3, pt-BR)..."
     LIBREOFFICE_PKGS="libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-gtk3 libreoffice-l10n-pt-br fonts-crosextra-carlito fonts-crosextra-caladea fonts-liberation"
     read -r -a LIBREOFFICE_ARR <<< "$LIBREOFFICE_PKGS"
     in_chroot apt-get install -y --no-install-recommends -t excalibur-backports "${LIBREOFFICE_ARR[@]}" \
         || in_chroot apt-get install -y --no-install-recommends "${LIBREOFFICE_ARR[@]}" \
-        || die "Falha ao instalar o LibreOffice Fresh no Clover Summit."
+        || die "Falha ao instalar o LibreOffice Fresh no $CLOVER_EDITION_NAME."
 fi
 
 # --- Kernel: Desktop recebe o atual dos backports + LTS da base; Summit (LTS)
@@ -136,8 +136,22 @@ if [ "$CLOVER_DESKTOP" = "1" ]; then
     cp "$WORK_DIR"/pkgs/yogurt_*.deb "$CHROOT_DIR/tmp/"
     LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-magic_*.deb /tmp/yogurt_*.deb /tmp/clover-conky_*.deb /tmp/clover-snapshot_*.deb /tmp/clover-power_*.deb"
     LOCAL_PKGS="$LOCAL_PKGS clover-magic yogurt clover-conky clover-snapshot clover-power"
-    LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-ui_*.deb /tmp/clover-apt-guard_*.deb /tmp/clover-desktop_*.deb"
-    LOCAL_PKGS="$LOCAL_PKGS clover-ui clover-apt-guard clover-desktop"
+    LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-ui_*.deb /tmp/clover-apt-guard_*.deb"
+    LOCAL_PKGS="$LOCAL_PKGS clover-ui clover-apt-guard"
+    case "${CLOVER_DESKTOP_ENV:-kde}" in
+        xfce)
+            LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-dotfiles_*.deb /tmp/clover-xfce_*.deb"
+            LOCAL_PKGS="$LOCAL_PKGS clover-dotfiles clover-xfce"
+            ;;
+        lxqt)
+            LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-dotfiles_*.deb /tmp/clover-lxqt_*.deb"
+            LOCAL_PKGS="$LOCAL_PKGS clover-dotfiles clover-lxqt"
+            ;;
+        *)
+            LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-desktop_*.deb"
+            LOCAL_PKGS="$LOCAL_PKGS clover-desktop"
+            ;;
+    esac
 fi
 if [ "$CLOVER_SERVER" = "1" ]; then
     LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-server_*.deb"
@@ -147,10 +161,16 @@ fi
 case "$CLOVER_EDITION" in
     desktop|summit|server)
         REL_PKG="clover-${CLOVER_EDITION}-release"
-        LOCAL_DEBS="$LOCAL_DEBS /tmp/${REL_PKG}_*.deb"
-        LOCAL_PKGS="$LOCAL_PKGS $REL_PKG"
         ;;
+    xfce) REL_PKG="clover-xfce-release" ;;
+    summit-xfce) REL_PKG="clover-summit-xfce-release" ;;
+    lxqt) REL_PKG="clover-lxqt-release" ;;
+    summit-lxqt) REL_PKG="clover-summit-lxqt-release" ;;
 esac
+if [ -n "${REL_PKG:-}" ]; then
+    LOCAL_DEBS="$LOCAL_DEBS /tmp/${REL_PKG}_*.deb"
+    LOCAL_PKGS="$LOCAL_PKGS $REL_PKG"
+fi
 
 log "Instalando pacotes locais do Clover ($LOCAL_PKGS) via dpkg -i..."
 # --force-confnew: /etc/issue, /etc/issue.net, /etc/motd e /etc/lsb-release
@@ -176,6 +196,15 @@ if [ "$CLOVER_EDITION" = "netinstall" ]; then
     mkdir -p "$CHROOT_DIR/etc/clover"
     printf 'netinstall\n' > "$CHROOT_DIR/etc/clover/edition"
     in_chroot /usr/lib/clover/apply-release >/dev/null 2>&1 || true
+fi
+# Desktop session for SDDM in the live ISO (Clover Lite variants).
+if [ "$CLOVER_DESKTOP" = "1" ] && [ -f "$CHROOT_DIR/etc/sddm.conf.d/10-clover.conf" ]; then
+    case "${CLOVER_DESKTOP_ENV:-kde}" in
+        xfce) SDDM_SESSION="clover-xfce.desktop" ;;
+        lxqt) SDDM_SESSION="clover-lxqt.desktop" ;;
+        *) SDDM_SESSION="plasmax11.desktop" ;;
+    esac
+    sed -i "s/^Session=.*/Session=$SDDM_SESSION/" "$CHROOT_DIR/etc/sddm.conf.d/10-clover.conf"
 fi
 # Catalogo AppStream da Loja (Discover): so no Desktop/Summit.
 if [ "$CLOVER_DESKTOP" = "1" ]; then

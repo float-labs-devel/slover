@@ -1,9 +1,9 @@
 Package: clover-desktop
-Version: 26.12.26
+Version: 26.12.27
 Architecture: all
 Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
-Depends: clover-base-config, clover-edition (>= 26.12.26), clover-ui, clover-magic, clover-conky, clover-snapshot, clover-power, yogurt, clover-repo, clover-archive-keyring, clover-apt-guard, plasma-desktop, plasma-workspace, kwin-x11, sddm, sddm-theme-breeze, systemsettings, breeze-icon-theme, breeze-gtk-theme, xserver-xorg, xserver-xorg-input-libinput, xserver-xorg-video-intel, xserver-xorg-video-amdgpu, xserver-xorg-video-nouveau, xserver-xorg-video-radeon, xserver-xorg-video-vesa, xserver-xorg-video-fbdev, dolphin, konsole, kate, kde-config-sddm, plasma-discover, packagekit-tools, kde-config-updates, apt-config-icons-large, apt-config-icons-hidpi, apt-config-icons-large-hidpi
+Depends: clover-base-config, clover-edition (>= 26.12.27), clover-ui, clover-magic, clover-conky, clover-snapshot, clover-power, yogurt, clover-repo, clover-archive-keyring, clover-apt-guard, plasma-desktop, plasma-workspace, kwin-x11, sddm, sddm-theme-breeze, systemsettings, breeze-icon-theme, breeze-gtk-theme, xserver-xorg, xserver-xorg-input-libinput, xserver-xorg-video-intel, xserver-xorg-video-amdgpu, xserver-xorg-video-nouveau, xserver-xorg-video-radeon, xserver-xorg-video-vesa, xserver-xorg-video-fbdev, dolphin, konsole, kate, kde-config-sddm, plasma-discover, packagekit-tools, kde-config-updates, apt-config-icons-large, apt-config-icons-hidpi, apt-config-icons-large-hidpi
 Section: metapackages
 Priority: optional
 Description: Clover desktop package set (meta package)

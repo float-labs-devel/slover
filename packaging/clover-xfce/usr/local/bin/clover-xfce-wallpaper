@@ -1,0 +1,29 @@
+#!/bin/sh
+# Clover GNU/Linux - set the Coast of Emerald wallpaper on first XFCE login.
+# Runs once per user and never overwrites a wallpaper chosen later.
+MARK="$HOME/.config/clover/xfce-wallpaper-set"
+[ -f "$MARK" ] && exit 0
+IMG="/usr/share/backgrounds/clover/clover-coast-of-emerald.jpg"
+[ -r "$IMG" ] || exit 0
+command -v xfconf-query >/dev/null 2>&1 || exit 0
+mkdir -p "$(dirname "$MARK")" 2>/dev/null || true
+
+set_wallpaper() {
+    prop="$1"
+    xfconf-query -c xfce4-desktop -p "$prop" -n -t string -s "$IMG" >/dev/null 2>&1 || \
+        xfconf-query -c xfce4-desktop -p "$prop" -s "$IMG" >/dev/null 2>&1 || true
+}
+
+if command -v xrandr >/dev/null 2>&1; then
+    for mon in $(xrandr --query 2>/dev/null | awk '/ connected/{print $1}'); do
+        for ws in 0 1 2 3; do
+            set_wallpaper "/backdrop/screen0/monitor${mon}/workspace${ws}/last-image"
+        done
+    done
+fi
+for ws in 0 1 2 3; do
+    set_wallpaper "/backdrop/screen0/monitor0/workspace${ws}/last-image"
+done
+
+touch "$MARK" 2>/dev/null || true
+exit 0

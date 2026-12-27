@@ -451,8 +451,8 @@ else
     warn "SDDM Breeze theme has no configuration in $SDDM_CONF (run: sudo clover-wallpaper-sync)."
 fi
 WP_COUNT="$(find /usr/share/backgrounds/clover -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' \) 2>/dev/null | wc -l)"
-if [ "$WP_COUNT" -ge 45 ] && [ -d /usr/share/wallpapers/Clover ] && [ -d /usr/share/plasma/desktoptheme/CloverBreath/wallpapers/Clover-coast-of-emerald ]; then
-    ok "Wallpapers installed: $WP_COUNT Clover images + Coast of Emerald (default) in the Clover Breath pack."
+if [ "$WP_COUNT" -ge 45 ] && [ -d /usr/share/wallpapers/Clover ] && [ -d /usr/share/wallpapers/Clover-coast-of-emerald ]; then
+    ok "Wallpapers installed: $WP_COUNT Clover images + Coast of Emerald (default) in the common KDE picker."
 else
     warn "Clover wallpapers incomplete ($WP_COUNT found; reinstall clover-base-config)."
 fi
@@ -684,8 +684,8 @@ rules = [
      r"Fundo do SDDM ausente ou ilegivel (\1) (rode: sudo clover-wallpaper-sync)"),
     (r"^SDDM Breeze theme has no configuration in (.+) \(run: sudo clover-wallpaper-sync\)\.$",
      r"O tema Breeze do SDDM nao tem configuracao em \1 (rode: sudo clover-wallpaper-sync)."),
-    (r"^Wallpapers installed: (\d+) Clover images \+ Coast of Emerald \(default\) in the Clover Breath pack\.$",
-     r"Wallpapers instalados: \1 imagens do Clover + Coast of Emerald (padrao) no pack Clover Breath."),
+    (r"^Wallpapers installed: (\d+) Clover images \+ Coast of Emerald \(default\) in the common KDE picker\.$",
+     r"Wallpapers instalados: \1 imagens do Clover + Coast of Emerald (padrao) no seletor comum do KDE."),
     (r"^Clover wallpapers incomplete \((\d+) found; reinstall clover-base-config\)\.$",
      r"Wallpapers do Clover incompletos (\1 encontrados; reinstale o clover-base-config)."),
     (r"^APT safety guard active: systemd/snap installs and base removal are blocked \(clover-apt-guard\)\.$",
