@@ -47,7 +47,7 @@ Ferramentas incluídas (com `--text` ou `--dry-run` quando aplicável): `central
 
 Veja também [Equipe e créditos](docs/creditos.md) e a seção de equipe no site.
 
-**Versão atual:** `26.12.24` (esquema `AA.MM.x`: ano/mês + hotpatch, sem codinome; próximo hotpatch: `26.12.25`). Projeto: `https://github.com/clover-devel/clover` · site (repositório separado): `https://clover-devel.github.io/site/` (`https://github.com/clover-devel/site`) · repositório APT assinado: `https://clover-devel.github.io/clover/debian` (`excalibur main`).
+**Versão atual:** `26.12.26` (esquema `AA.MM.x`: ano/mês + hotpatch, sem codinome; próximo hotpatch: `26.12.27`). Projeto: `https://github.com/clover-devel/clover` · site (repositório separado): `https://clover-devel.github.io/site/` (`https://github.com/clover-devel/site`) · repositório APT assinado: `https://clover-devel.github.io/clover/debian` (`excalibur main`).
 
 ## Baixar e gravar
 
