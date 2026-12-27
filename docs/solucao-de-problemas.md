@@ -10,6 +10,7 @@
 | Aborta com "systemd foi instalado" | Algum pacote puxou o systemd | Tire esse pacote de `config/packages.list` |
 | `grub-mkrescue: unknown mode '-rock'` | A opção `-rock` foi passada ao xorriso | Já corrigido no `03-build-iso.sh` (o `grub-mkrescue` já usa Rock Ridge) |
 | A ISO não dá boot em UEFI | Falta `grub-efi-amd64-bin` ou `mtools` no host | Instale os pacotes e rode de novo |
+| GRUB mostra `error: ... sparse file not allowed` ao iniciar em btrfs | `GRUB_DEFAULT=saved` com `GRUB_SAVEDEFAULT=true` tenta gravar o estado em `grubenv`, e o GRUB não escreve em btrfs, ZFS ou LVM | Já corrigido no `clover-base-config`: `GRUB_DEFAULT=0` e `GRUB_SAVEDEFAULT=false` em `/etc/default/grub.d/99-clover-branding.cfg`. Atualize o pacote ou edite o arquivo e rode `sudo update-grub`. Se o aviso continuar, confira `grep -rn 'save_env\|load_env' /etc/grub.d/`, comente as linhas de `save_env` em scripts personalizados e rode `sudo update-grub` de novo |
 | ISO maior que 2050 MB | Docs ou locales que não foram limpos, ou pacote grande novo | Veja o log da etapa 03 e rode `make clean` |
 | Erro "target is busy" no umount | Algum processo está usando um arquivo do chroot | O trap usa `umount -l`. Rode `make clean` e tente de novo |
 | Build travado com um mount preso | Uma execução foi interrompida | `make clean` desmonta `/proc`, `/sys`, `/dev`, `/dev/pts` e `/run`, e limpa `/tmp/clover-build` |

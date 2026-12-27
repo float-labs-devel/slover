@@ -2368,7 +2368,8 @@ cfg = (root / 'etc/default/grub.d/99-clover-branding.cfg').read_text()
 t = root / 'boot/grub/themes/clover'
 theme = (t / 'theme.txt').read_text()
 assert 'GRUB_THEME="/boot/grub/themes/clover/theme.txt"' in cfg
-assert 'GRUB_DEFAULT=saved' in cfg and 'GRUB_SAVEDEFAULT=true' in cfg
+assert 'GRUB_DEFAULT=0' in cfg and 'GRUB_SAVEDEFAULT=false' in cfg
+assert 'GRUB_DEFAULT=saved' not in cfg and 'GRUB_SAVEDEFAULT=true' not in cfg
 assert 'GRUB_DISABLE_OS_PROBER=false' in cfg
 assert 'desktop-image: "background.jpg"' in theme
 assert 'desktop-color: "#0a1822"' in theme
