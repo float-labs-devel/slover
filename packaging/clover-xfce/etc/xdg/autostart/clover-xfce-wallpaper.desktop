@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Clover Breath wallpaper
-Comment=Set the Clover Breath wallpaper on first XFCE login
-Exec=/usr/local/bin/clover-xfce-wallpaper
-TryExec=/usr/local/bin/clover-xfce-wallpaper
-NoDisplay=true
-OnlyShowIn=XFCE;
-X-GNOME-Autostart-enabled=true

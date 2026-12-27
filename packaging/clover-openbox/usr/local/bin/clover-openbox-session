@@ -1,0 +1,42 @@
+#!/bin/sh
+# Clover GNU/Linux - pure OpenBox + Polybar session launcher.
+# Seeds the Clover configuration for new or existing user profiles.
+export XDG_CURRENT_DESKTOP=openbox
+export DESKTOP_SESSION=clover-openbox
+export XDG_SESSION_DESKTOP=clover-openbox
+
+seed_from() {
+    src="$1"
+    dst="$2"
+    [ -f "$src" ] || return 0
+    [ -e "$dst" ] && return 0
+    mkdir -p "$(dirname "$dst")" 2>/dev/null || return 0
+    cp "$src" "$dst" 2>/dev/null || true
+}
+
+if [ -w "$HOME" ]; then
+    mkdir -p "$HOME/.config" 2>/dev/null || true
+    for f in \
+        openbox/rc.xml \
+        openbox/menu.xml \
+        openbox/autostart \
+        polybar/config.ini \
+        rofi/config.rasi \
+        rofi/clover-breath.rasi \
+        dunst/dunstrc \
+        picom/picom.conf
+    do
+        seed_from "/etc/skel/.config/$f" "$HOME/.config/$f"
+    done
+    if [ -f "$HOME/.config/openbox/autostart" ]; then
+        chmod 0755 "$HOME/.config/openbox/autostart" 2>/dev/null || true
+    fi
+fi
+
+if command -v openbox >/dev/null 2>&1; then
+    if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v dbus-launch >/dev/null 2>&1; then
+        exec dbus-launch --exit-with-session openbox-session
+    fi
+    exec openbox-session
+fi
+exec xterm

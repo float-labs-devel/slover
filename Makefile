@@ -14,7 +14,7 @@ MAX_ISO_MB  ?= 2050
 ISO_NAME    ?= clover-amd64.iso
 ISO_FILE    := $(DIST_DIR)/$(ISO_NAME)
 
-.PHONY: all build build-summit build-server build-netinstall build-xfce build-summit-xfce build-lxqt build-summit-lxqt build-all _build-edition \
+.PHONY: all build build-summit build-server build-netinstall build-trinity build-summit-trinity build-openbox build-summit-openbox build-all _build-edition \
         clean check-size verify shellcheck smoke-iso repo upstream-rebuild help
 
 all: build
@@ -39,28 +39,28 @@ build-netinstall: verify
 	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=netinstall \
 		ISO_NAME=clover-netinstall-amd64.iso MAX_ISO_MB=1200
 
-## build-xfce: valida o repositório, constrói a ISO Clover Lite XFCE
-build-xfce: verify
-	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=xfce \
-		ISO_NAME=clover-lite-xfce-amd64.iso MAX_ISO_MB=2050
+## build-trinity: valida o repositório, constrói a ISO Clover Lite Trinity
+build-trinity: verify
+	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=trinity \
+		ISO_NAME=clover-lite-trinity-amd64.iso MAX_ISO_MB=2050
 
-## build-summit-xfce: valida o repositório, constrói a ISO Clover Summit Lite XFCE
-build-summit-xfce: verify
-	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=summit-xfce \
-		ISO_NAME=clover-summit-lite-xfce-amd64.iso MAX_ISO_MB=2050
+## build-summit-trinity: valida o repositório, constrói a ISO Clover Summit Lite Trinity
+build-summit-trinity: verify
+	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=summit-trinity \
+		ISO_NAME=clover-summit-lite-trinity-amd64.iso MAX_ISO_MB=2050
 
-## build-lxqt: valida o repositório, constrói a ISO Clover Lite LXQt + OpenBox
-build-lxqt: verify
-	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=lxqt \
-		ISO_NAME=clover-lite-lxqt-amd64.iso MAX_ISO_MB=2050
+## build-openbox: valida o repositório, constrói a ISO Clover Lite OpenBox
+build-openbox: verify
+	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=openbox \
+		ISO_NAME=clover-lite-openbox-amd64.iso MAX_ISO_MB=2050
 
-## build-summit-lxqt: valida o repositório, constrói a ISO Clover Summit Lite LXQt + OpenBox
-build-summit-lxqt: verify
-	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=summit-lxqt \
-		ISO_NAME=clover-summit-lite-lxqt-amd64.iso MAX_ISO_MB=2050
+## build-summit-openbox: valida o repositório, constrói a ISO Clover Summit Lite OpenBox
+build-summit-openbox: verify
+	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=summit-openbox \
+		ISO_NAME=clover-summit-lite-openbox-amd64.iso MAX_ISO_MB=2050
 
-## build-all: constrói as ISOs Desktop, Summit, Lite XFCE, Summit Lite XFCE, Lite LXQt, Summit Lite LXQt, Server e Netinstall
-build-all: build-summit build-summit-xfce build-summit-lxqt build-server build-netinstall build-xfce build-lxqt build
+## build-all: constrói as ISOs Desktop, Summit, Lite Trinity, Summit Lite Trinity, Lite OpenBox, Summit Lite OpenBox, Server e Netinstall
+build-all: build-summit build-summit-trinity build-summit-openbox build-server build-netinstall build-trinity build-openbox build
 	@echo "[clover] Todas as ISOs foram construídas em $(DIST_DIR)."
 
 _build-edition:

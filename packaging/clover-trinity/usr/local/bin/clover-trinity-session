@@ -1,0 +1,37 @@
+#!/bin/sh
+# Clover GNU/Linux - Trinity Desktop session launcher.
+# Seeds the Clover Breath defaults for new or existing user profiles and starts TDE.
+export XDG_CURRENT_DESKTOP=Trinity
+export DESKTOP_SESSION=clover-trinity
+export XDG_SESSION_DESKTOP=clover-trinity
+export TDEHOME="${TDEHOME:-$HOME/.trinity}"
+export TDEDIR=/opt/trinity
+export PATH="/opt/trinity/bin:$PATH"
+
+seed_from() {
+    src="$1"
+    dst="$2"
+    [ -f "$src" ] || return 0
+    [ -e "$dst" ] && return 0
+    mkdir -p "$(dirname "$dst")" 2>/dev/null || return 0
+    cp "$src" "$dst" 2>/dev/null || true
+}
+
+if [ -w "$HOME" ]; then
+    mkdir -p "$TDEHOME/share/config" "$TDEHOME/Autostart" "$HOME/.config/clover" 2>/dev/null || true
+    for f in kdeglobals kickerrc kdesktoprc twinrc; do
+        seed_from "/etc/trinity/$f" "$TDEHOME/share/config/$f"
+    done
+    for a in clover-picom.desktop clover-conky.desktop; do
+        seed_from "/etc/skel/.trinity/Autostart/$a" "$TDEHOME/Autostart/$a"
+    done
+fi
+
+if command -v tdebuildsycoca >/dev/null 2>&1; then
+    tdebuildsycoca >/dev/null 2>&1 || true
+fi
+
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v dbus-launch >/dev/null 2>&1; then
+    exec dbus-launch --exit-with-session /opt/trinity/bin/starttde
+fi
+exec /opt/trinity/bin/starttde

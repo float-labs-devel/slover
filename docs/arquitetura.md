@@ -8,10 +8,10 @@
 │   ├── build-iso.yml                   # verify, build da ISO Desktop, smoke em QEMU, release
 │   ├── build-iso-summit.yml            # verify, build da ISO Clover Summit, release
 │   ├── build-iso-server.yml            # verify, build da ISO Clover Server, release
-│   ├── build-iso-xfce.yml              # verify, build da ISO Clover Lite XFCE, release
-│   ├── build-iso-summit-xfce.yml       # verify, build da ISO Clover Summit Lite XFCE, release
-│   ├── build-iso-lxqt.yml              # verify, build da ISO Clover Lite LXQt + OpenBox, release
-│   ├── build-iso-summit-lxqt.yml       # verify, build da ISO Clover Summit Lite LXQt + OpenBox, release
+│   ├── build-iso-trinity.yml           # verify, build da ISO Clover Lite Trinity, release
+│   ├── build-iso-summit-trinity.yml    # verify, build da ISO Clover Summit Lite Trinity, release
+│   ├── build-iso-openbox.yml           # verify, build da ISO Clover Lite OpenBox, release
+│   ├── build-iso-summit-openbox.yml    # verify, build da ISO Clover Summit Lite OpenBox, release
 │   ├── build-iso-netinstall.yml        # verify, build da ISO Clover Netinstall, release
 │   └── build-repo.yml                  # verify, rebuild upstream, publica APT assinado no Pages (clover-devel/clover)
 ├── org-profile/
@@ -22,10 +22,10 @@
 │   ├── build.py                        # gera public/ com placeholders preenchidos
 │   └── .github/workflows/pages.yml     # workflow do site no repositório clover-devel/site
 ├── config/
-│   ├── editions/{desktop,summit,server,xfce,summit-xfce,lxqt,summit-lxqt}.env  # edições: nome, ISO, kernel, lista de pacotes
+│   ├── editions/{desktop,summit,server,trinity,summit-trinity,openbox,summit-openbox}.env  # edições: nome, ISO, kernel, lista de pacotes
 │   ├── packages.list                   # lista enxuta de pacotes APT do Desktop/Summit (sem systemd, snap ou PIM)
-│   ├── packages-xfce.list              # lista do Clover Lite XFCE / Summit Lite XFCE
-│   ├── packages-lxqt.list              # lista do Clover Lite LXQt / Summit Lite LXQt
+│   ├── packages-trinity.list           # lista do Clover Lite Trinity / Summit Lite Trinity
+│   ├── packages-openbox.list           # lista do Clover Lite OpenBox / Summit Lite OpenBox
 │   ├── packages-server.list            # lista do Clover Server (sem DE, SSH, firewall, Calamares)
 │   ├── sources.list                    # Devuan Excalibur + updates + security + non-free-firmware
 │   ├── excalibur-backports.list        # backports (equivalente Devuan do trixie-backports)
@@ -124,7 +124,7 @@ migrar um servidor para desktop com `clover-convert desktop`.
 
 ### Papéis de parede
 
-- Os 45 papéis de parede do Clover vêm em `clover-base-config`, em `/usr/share/backgrounds/clover/`. Todos têm entrada no seletor comum do KDE em `/usr/share/wallpapers/Clover*` (incluindo Coast of Emerald, Emerald Coast, Bliss, Lake, Yosemite Valley Daytime/Nighttime, Noronha, Snowfall e Sugarloaf); os temas `CloverBreath`, `CloverBreathDark` e `CloverBreathLight` não duplicam os pacotes e usam `defaultWallpaperTheme=Clover-coast-of-emerald`. No XFCE, os nove wallpapers da raiz do projeto aparecem no seletor por symlinks em `/usr/share/backgrounds/`; no LXQt, todos os 45 ficam em `/usr/share/lxqt/wallpapers/` por symlinks. Os wallpapers do Manjaro Breath (Bamboo, Bamboo at Night, North e Foreland, com variantes escuras) ficam em `/usr/share/backgrounds/breath/` e em `/usr/share/wallpapers/{Bamboo,Bamboo_at_Night,North,Foreland}`; o **Coast of Emerald** é o padrão da distro, do GRUB 2, do SDDM, do Plasma e da splash. O `metadata.json` traz `Id` igual ao nome da pasta, `Name`, `License` e `Authors` (Unsplash License para as fotos do Unsplash, MIUI Stock para as imagens MIUI 12.5 Stock e Clover Project para as imagens do projeto). As imagens antigas em PNG viraram JPG em `clover-*.jpg`; os nove wallpapers da raiz do projeto (Bliss, Coast of Emerald, Emerald Coast, Lake, Noronha, Snowfall, Sugarloaf e Yosemite Valley Daytime/Nighttime) têm 5376x3024. Não existe pacote extra de wallpapers.
+- Os 45 papéis de parede do Clover vêm em `clover-base-config`, em `/usr/share/backgrounds/clover/`. Todos têm entrada no seletor comum do KDE em `/usr/share/wallpapers/Clover*` (incluindo Coast of Emerald, Emerald Coast, Bliss, Lake, Yosemite Valley Daytime/Nighttime, Noronha, Snowfall e Sugarloaf); os temas `CloverBreath`, `CloverBreathDark` e `CloverBreathLight` não duplicam os pacotes e usam `defaultWallpaperTheme=Clover-coast-of-emerald`. No Trinity, o papel de parede padrão é o `clover-wave` (em `/usr/share/backgrounds/clover-breath/clover-wave.jpg` e ligado em `/opt/trinity/share/wallpapers/clover-wave.jpg`); no OpenBox, o `feh` usa `clover-coast-of-emerald.jpg` e o menu permite trocar entre os 45 wallpapers do Clover. Os wallpapers do Manjaro Breath (Bamboo, Bamboo at Night, North e Foreland, com variantes escuras) ficam em `/usr/share/backgrounds/breath/` e em `/usr/share/wallpapers/{Bamboo,Bamboo_at_Night,North,Foreland}`; o **Coast of Emerald** é o padrão da distro, do GRUB 2, do SDDM, do Plasma e da splash. O `metadata.json` traz `Id` igual ao nome da pasta, `Name`, `License` e `Authors` (Unsplash License para as fotos do Unsplash, MIUI Stock para as imagens MIUI 12.5 Stock e Clover Project para as imagens do projeto). As imagens antigas em PNG viraram JPG em `clover-*.jpg`; os nove wallpapers da raiz do projeto (Bliss, Coast of Emerald, Emerald Coast, Lake, Noronha, Snowfall, Sugarloaf e Yosemite Valley Daytime/Nighttime) têm 5376x3024. Não existe pacote extra de wallpapers.
 
 ### Metapacotes
 
@@ -188,6 +188,6 @@ Antes do `mksquashfs` (etapas 02 e 03):
 - Tux com trevo: ícone `clover-tux` do hicolor (boas-vindas). O Calamares usa o wordmark `clover-wordmark.png`.
 - Assinatura Clover: `clover-wordmark.png`.
 - Papel de parede padrão: **Coast of Emerald**, em `/usr/share/backgrounds/clover/clover-coast-of-emerald.jpg` e no pacote KDE comum `/usr/share/wallpapers/Clover-coast-of-emerald`. O `clover-base-config` define o fundo do tema Breeze do SDDM (`theme.conf.user`, `/usr/share/sddm/themes/breeze/Coast-of-Emerald.jpg`), o fundo do GRUB 2, a splash do KDE e o papel de parede padrão do Plasma (`org.kde.breeze.desktop/contents/defaults`, com `dpkg-divert`). O `clover-desktop-sync` migra o padrão antigo (Bamboo e Emerald Coast) para o Coast of Emerald em instalações existentes, sem tocar em escolhas personalizadas; o `clover-migrate` sincroniza o SDDM depois dessa migração.
-- Wallpapers do Clover: os 45 arquivos JPG/JPEG de `/usr/share/backgrounds/clover/` ficam em 45 pacotes comuns em `/usr/share/wallpapers/Clover*`, com o crédito no nome do arquivo e no `metadata.json`; os temas CloverBreath usam `defaultWallpaperTheme=Clover-coast-of-emerald`. No XFCE e no LXQt, os seletores recebem os wallpapers por symlinks em `/usr/share/backgrounds/` (os nove da raiz) e `/usr/share/lxqt/wallpapers/` (todos os 45). Os wallpapers Breath (Bamboo, Bamboo at Night, North, Foreland) estão em `/usr/share/backgrounds/breath/` e `/usr/share/wallpapers/`, com créditos em `BREATH-NOTICE`.
+- Wallpapers do Clover: os 45 arquivos JPG/JPEG de `/usr/share/backgrounds/clover/` ficam em 45 pacotes comuns em `/usr/share/wallpapers/Clover*`, com o crédito no nome do arquivo e no `metadata.json`; os temas CloverBreath usam `defaultWallpaperTheme=Clover-coast-of-emerald`. No Trinity, o padrão é o `clover-wave` em `/usr/share/backgrounds/clover-breath/` e `/opt/trinity/share/wallpapers/clover-wave.jpg`; no OpenBox, o `feh` usa o Coast of Emerald em `/usr/share/backgrounds/clover/`. Os wallpapers Breath (Bamboo, Bamboo at Night, North, Foreland) estão em `/usr/share/backgrounds/breath/` e `/usr/share/wallpapers/`, com créditos em `BREATH-NOTICE`.
 - Proteções: `clover-apt-guard` instala o hook APT (`/etc/apt/apt.conf.d/99clover-guard` + `/usr/lib/clover/apt-guard`), o wrapper `/usr/local/bin/rm`, o `clover-safety` e as funções interativas `/etc/profile.d/clover-safety.sh`. O `clover-enterprise` (em `clover-magic`) reúne painel, auditoria e perfis office/server/homelab sobre `clover-server`, `clover-profile` e o APT, sempre com SysVinit.
 - SVGs: `clover-logo.svg` e `distributor-logo.svg` contêm `clover-logo.png`; `clover-tux.svg` (hicolor) contém `clover-tux.png`. O PNG fica em base64 dentro de `<image>`. Os arquivos `*-symbolic.svg` são dinâmicos (`currentColor`).

@@ -4,8 +4,8 @@ Architecture: all
 Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
 Depends: clover-base-config, clover-edition (>= 26.12.27), clover-desktop
-Conflicts: clover-summit-release, clover-server-release
-Replaces: clover-summit-release, clover-server-release
+Conflicts: clover-summit-release, clover-server-release, clover-trinity-release, clover-summit-trinity-release, clover-openbox-release, clover-summit-openbox-release
+Replaces: clover-summit-release, clover-server-release, clover-trinity-release, clover-summit-trinity-release, clover-openbox-release, clover-summit-openbox-release
 Provides: clover-release
 Section: admin
 Priority: optional

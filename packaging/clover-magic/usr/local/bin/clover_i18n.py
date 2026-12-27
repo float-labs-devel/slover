@@ -640,8 +640,9 @@ Emerald, no GRUB 2, no Plasma, no SDDM e no splash do KDE, com 45 imagens do
 Clover e os papéis do Manjaro Breath (Bamboo, Bamboo at Night, North e
 Foreland). Todos os 45 papéis do Clover ficam na grade comum do KDE (inclusive
 Coast of Emerald, Emerald Coast, Bliss, Lake, Yosemite Valley
-Daytime/Nighttime, Noronha, Snowfall e Sugarloaf), no seletor do XFCE e no do
-LXQt. Os temas CloverBreath usam o Coast of Emerald como padrão.
+Daytime/Nighttime, Noronha, Snowfall e Sugarloaf), no seletor do Trinity e no
+do OpenBox (e o clover-wave é o padrão do Trinity). Os temas CloverBreath
+usam o Coast of Emerald como padrão.
 
 A tipografia é alinhada de propósito: Noto Sans 10 no Qt e no GTK, DejaVu
 Sans Mono 10 no perfil Clover do Konsole, hinting hintslight/RGB e 96 DPI
@@ -665,7 +666,7 @@ Papéis de parede: 45 papéis de parede do Clover vêm no pacote base (fotos do 
 é o Coast of Emerald, no GRUB 2, no desktop do Plasma, na tela de login do SDDM
 (tema Breeze) e no splash do KDE. Todos os 45 papéis aparecem no seletor
 comum do KDE (inclusive Coast of Emerald, Emerald Coast, Bliss, Lake, Yosemite
-Valley Daytime e Nighttime), no XFCE e no LXQt. Clique com o botão direito no
+Valley Daytime e Nighttime), no Trinity e no OpenBox. Clique com o botão direito no
 desktop > Configurar Desktop > Papel de parede e escolha qualquer imagem do
 Clover (Clover, Coast of Emerald, Emerald Coast, Bliss, Lake, Yosemite Valley e
 outras).

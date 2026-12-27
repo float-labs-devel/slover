@@ -1,0 +1,8 @@
+[Desktop Entry]
+Version=1.0
+Name=Clover Lite OpenBox
+Comment=Clover Lite desktop with pure OpenBox, Polybar and Clover Breath theme
+Exec=/usr/local/bin/clover-openbox-session
+TryExec=/usr/local/bin/clover-openbox-session
+Type=Application
+DesktopNames=OpenBox;

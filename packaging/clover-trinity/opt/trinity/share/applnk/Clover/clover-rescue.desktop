@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Firewatch
+Comment=Clover rescue and recovery tools
+Exec=clover-rescue
+Icon=/usr/share/pixmaps/clover-rescue.png
+Terminal=0
+Categories=TDE;Settings;

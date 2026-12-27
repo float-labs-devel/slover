@@ -1,0 +1,6 @@
+# Clover GNU/Linux - painel TDE (Kicker) com o logo trinity-clover-logo no menu.
+[menus]
+CustomIcon=true
+CustomKMenuIcon=/usr/share/pixmaps/trinity-clover-logo.png
+ShowMenuTitles=false
+MenuEntryHeight=22

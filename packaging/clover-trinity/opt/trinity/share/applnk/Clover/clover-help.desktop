@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Help
+Name[pt_BR]=Ajuda
+Comment=Clover offline help
+Exec=clover-help
+Icon=/usr/share/pixmaps/clover-help.png
+Terminal=0
+Categories=TDE;Settings;

@@ -7,12 +7,12 @@ Cada edição tem o seu workflow de build, todos com o mesmo job de verificaçã
 | `.github/workflows/build-iso.yml` | Desktop (KDE Plasma 6) | `clover-amd64.iso` | 2050 MB |
 | `.github/workflows/build-iso-summit.yml` | Clover Summit (LTS) | `clover-summit-amd64.iso` | 2050 MB |
 | `.github/workflows/build-iso-server.yml` | Clover Server | `clover-server-amd64.iso` | 1200 MB |
-| `.github/workflows/build-iso-xfce.yml` | Clover Lite XFCE | `clover-lite-xfce-amd64.iso` | 2050 MB |
-| `.github/workflows/build-iso-summit-xfce.yml` | Clover Summit Lite XFCE | `clover-summit-lite-xfce-amd64.iso` | 2050 MB |
-| `.github/workflows/build-iso-lxqt.yml` | Clover Lite LXQt + OpenBox | `clover-lite-lxqt-amd64.iso` | 2050 MB |
-| `.github/workflows/build-iso-summit-lxqt.yml` | Clover Summit Lite LXQt + OpenBox | `clover-summit-lite-lxqt-amd64.iso` | 2050 MB |
+| `.github/workflows/build-iso-trinity.yml` | Clover Lite Trinity | `clover-lite-trinity-amd64.iso` | 2050 MB |
+| `.github/workflows/build-iso-summit-trinity.yml` | Clover Summit Lite Trinity | `clover-summit-lite-trinity-amd64.iso` | 2050 MB |
+| `.github/workflows/build-iso-openbox.yml` | Clover Lite OpenBox | `clover-lite-openbox-amd64.iso` | 2050 MB |
+| `.github/workflows/build-iso-summit-openbox.yml` | Clover Summit Lite OpenBox | `clover-summit-lite-openbox-amd64.iso` | 2050 MB |
 
-Todos os workflows de edição aceitam `workflow_dispatch` (`squash_comp`, `zstd_level`), rodam em `push` (tags `v*` e `main`) e em `pull_request` quando o workflow muda. Publicam a ISO, `SHA256SUMS`, `packages.manifest` e `backports.policy` como artefatos e em Releases `v*`. Os quatro workflows Lite seguem o mesmo modelo do de Summit: job `verify`, cache de debootstrap por edição, build via `scripts/build.sh`, `make check-size`, `verify-repo.sh --iso`, logs e artefatos com sufixo da edição (`-xfce`, `-summit-xfce`, `-lxqt`, `-summit-lxqt`).
+Todos os workflows de edição aceitam `workflow_dispatch` (`squash_comp`, `zstd_level`), rodam em `push` (tags `v*` e `main`) e em `pull_request` quando o workflow muda. Publicam a ISO, `SHA256SUMS`, `packages.manifest` e `backports.policy` como artefatos e em Releases `v*`. Os quatro workflows Lite seguem o mesmo modelo do de Summit: job `verify`, cache de debootstrap por edição, build via `scripts/build.sh`, `make check-size`, `verify-repo.sh --iso`, logs e artefatos com sufixo da edição (`-trinity`, `-summit-trinity`, `-openbox`, `-summit-openbox`).
 
 ## `.github/workflows/build-iso.yml`
 
@@ -87,10 +87,10 @@ O `fix-old-repo-url.sh` também está disponível separadamente para atualizar i
 
 ```bash
 gh workflow run build-iso.yml  -f squash_comp=zstd -f zstd_level=19 --repo clover-devel/clover
-gh workflow run build-iso-xfce.yml -f squash_comp=zstd -f zstd_level=19 --repo clover-devel/clover
-gh workflow run build-iso-summit-xfce.yml -f squash_comp=zstd -f zstd_level=19 --repo clover-devel/clover
-gh workflow run build-iso-lxqt.yml -f squash_comp=zstd -f zstd_level=19 --repo clover-devel/clover
-gh workflow run build-iso-summit-lxqt.yml -f squash_comp=zstd -f zstd_level=19 --repo clover-devel/clover
+gh workflow run build-iso-trinity.yml -f squash_comp=zstd -f zstd_level=19 --repo clover-devel/clover
+gh workflow run build-iso-summit-trinity.yml -f squash_comp=zstd -f zstd_level=19 --repo clover-devel/clover
+gh workflow run build-iso-openbox.yml -f squash_comp=zstd -f zstd_level=19 --repo clover-devel/clover
+gh workflow run build-iso-summit-openbox.yml -f squash_comp=zstd -f zstd_level=19 --repo clover-devel/clover
 gh workflow run build-repo.yml --repo clover-devel/clover
 gh run list --repo clover-devel/clover
 gh run watch <run-id> --repo clover-devel/clover

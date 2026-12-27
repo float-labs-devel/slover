@@ -3,10 +3,10 @@
 # ---------------------------------------------------------------------------
 # Loads config/editions/<edition>.env (desktop, summit, server) and exports
 # the edition variables used by the build scripts:
-#   CLOVER_EDITION        desktop | summit | server | netinstall | xfce | summit-xfce | lxqt | summit-lxqt
-#   CLOVER_EDITION_NAME   display name (Clover GNU/Linux, Clover Summit, Clover Lite XFCE, Clover Lite LXQt...)
+#   CLOVER_EDITION        desktop | summit | server | netinstall | trinity | summit-trinity | openbox | summit-openbox
+#   CLOVER_EDITION_NAME   display name (Clover GNU/Linux, Clover Summit, Clover Lite Trinity, Clover Lite OpenBox...)
 #   CLOVER_EDITION_KIND   Desktop | Lite | LTS | Server
-#   CLOVER_DESKTOP_ENV    kde | xfce | lxqt | none
+#   CLOVER_DESKTOP_ENV    kde | trinity | openbox | none
 #   CLOVER_ISO_NAME       ISO file name
 #   CLOVER_PACKAGES_LIST  absolute path to the package list
 #   CLOVER_KERNEL         backports | lts
@@ -22,8 +22,8 @@ clover_load_edition() {
     local ed="${CLOVER_EDITION:-desktop}"
     local env_file
     case "$ed" in
-        desktop|summit|server|netinstall|xfce|summit-xfce|lxqt|summit-lxqt) ;;
-        *) echo "ERRO: edição desconhecida: $ed (use desktop, summit, server, netinstall, xfce, summit-xfce, lxqt ou summit-lxqt)." >&2; return 1 ;;
+        desktop|summit|server|netinstall|trinity|summit-trinity|openbox|summit-openbox) ;;
+        *) echo "ERRO: edição desconhecida: $ed (use desktop, summit, server, netinstall, trinity, summit-trinity, openbox ou summit-openbox)." >&2; return 1 ;;
     esac
     env_file="$root/config/editions/$ed.env"
     if [ ! -f "$env_file" ]; then
@@ -37,8 +37,8 @@ clover_load_edition() {
     if [ -z "${CLOVER_DESKTOP_ENV:-}" ]; then
         case "$CLOVER_EDITION" in
             desktop|summit) CLOVER_DESKTOP_ENV="kde" ;;
-            xfce|summit-xfce) CLOVER_DESKTOP_ENV="xfce" ;;
-            lxqt|summit-lxqt) CLOVER_DESKTOP_ENV="lxqt" ;;
+            trinity|summit-trinity) CLOVER_DESKTOP_ENV="trinity" ;;
+            openbox|summit-openbox) CLOVER_DESKTOP_ENV="openbox" ;;
             *) CLOVER_DESKTOP_ENV="none" ;;
         esac
     fi

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Clover GNU/Linux - apply the installed release identity to the system files.
 # A release package (clover-desktop-release, clover-summit-release,
-# clover-server-release or the Clover Lite XFCE/LXQt release packages)
+# clover-server-release or the Clover Lite Trinity/OpenBox release packages)
 # installs /usr/lib/clover/releases/<edition>. This
 # script reads it and updates os-release, lsb-release, issue, motd, GRUB and
 # the Clover release markers. It is idempotent and runs after each update.
@@ -32,7 +32,7 @@ load_release() {
 }
 
 # Exactly one release package is installed (they conflict with each other).
-for _ed in summit-lxqt summit-xfce lxqt xfce summit desktop server; do
+for _ed in summit-openbox summit-trinity openbox trinity summit desktop server; do
     if [ -f "$REL_DIR/$_ed" ]; then
         load_release "$REL_DIR/$_ed"
         break
@@ -54,10 +54,10 @@ if [ -z "$EDITION" ]; then
     case "$EDITION" in
         summit) EDITION_NAME="Clover Summit"; EDITION_KIND="LTS"; PROFILE="summit"; DESKTOP="1"; SERVER="0"; LTS="1"; DESKTOP_ENV="kde" ;;
         desktop) EDITION_NAME="Clover GNU/Linux"; EDITION_KIND="Desktop"; PROFILE="desktop"; DESKTOP="1"; SERVER="0"; LTS="0"; DESKTOP_ENV="kde" ;;
-        xfce) EDITION_NAME="Clover Lite XFCE"; EDITION_KIND="Lite"; PROFILE="lite-xfce"; DESKTOP="1"; SERVER="0"; LTS="0"; DESKTOP_ENV="xfce" ;;
-        summit-xfce) EDITION_NAME="Clover Summit Lite XFCE"; EDITION_KIND="LTS"; PROFILE="summit-lite-xfce"; DESKTOP="1"; SERVER="0"; LTS="1"; DESKTOP_ENV="xfce" ;;
-        lxqt) EDITION_NAME="Clover Lite LXQt"; EDITION_KIND="Lite"; PROFILE="lite-lxqt"; DESKTOP="1"; SERVER="0"; LTS="0"; DESKTOP_ENV="lxqt" ;;
-        summit-lxqt) EDITION_NAME="Clover Summit Lite LXQt"; EDITION_KIND="LTS"; PROFILE="summit-lite-lxqt"; DESKTOP="1"; SERVER="0"; LTS="1"; DESKTOP_ENV="lxqt" ;;
+        trinity) EDITION_NAME="Clover Lite Trinity"; EDITION_KIND="Lite"; PROFILE="lite-trinity"; DESKTOP="1"; SERVER="0"; LTS="0"; DESKTOP_ENV="trinity" ;;
+        summit-trinity) EDITION_NAME="Clover Summit Lite Trinity"; EDITION_KIND="LTS"; PROFILE="summit-lite-trinity"; DESKTOP="1"; SERVER="0"; LTS="1"; DESKTOP_ENV="trinity" ;;
+        openbox) EDITION_NAME="Clover Lite OpenBox"; EDITION_KIND="Lite"; PROFILE="lite-openbox"; DESKTOP="1"; SERVER="0"; LTS="0"; DESKTOP_ENV="openbox" ;;
+        summit-openbox) EDITION_NAME="Clover Summit Lite OpenBox"; EDITION_KIND="LTS"; PROFILE="summit-lite-openbox"; DESKTOP="1"; SERVER="0"; LTS="1"; DESKTOP_ENV="openbox" ;;
         server) EDITION_NAME="Servermaster"; EDITION_KIND="Server"; PROFILE="server"; DESKTOP="0"; SERVER="1"; LTS="0"; DESKTOP_ENV="none" ;;
         netinstall) EDITION_NAME="Clover Netinstall"; EDITION_KIND="Netinstall"; PROFILE="netinstall"; DESKTOP="0"; SERVER="0"; LTS="0"; DESKTOP_ENV="none" ;;
         *) exit 0 ;;
@@ -68,8 +68,8 @@ fi
 [ -n "$EDITION_KIND" ] || EDITION_KIND="Desktop"
 [ -n "$PROFILE" ] || PROFILE="$EDITION"
 case "$EDITION" in
-    xfce|summit-xfce) [ -n "$DESKTOP_ENV" ] || DESKTOP_ENV="xfce" ;;
-    lxqt|summit-lxqt) [ -n "$DESKTOP_ENV" ] || DESKTOP_ENV="lxqt" ;;
+    trinity|summit-trinity) [ -n "$DESKTOP_ENV" ] || DESKTOP_ENV="trinity" ;;
+    openbox|summit-openbox) [ -n "$DESKTOP_ENV" ] || DESKTOP_ENV="openbox" ;;
     desktop|summit) [ -n "$DESKTOP_ENV" ] || DESKTOP_ENV="kde" ;;
     *) [ -n "$DESKTOP_ENV" ] || DESKTOP_ENV="none" ;;
 esac

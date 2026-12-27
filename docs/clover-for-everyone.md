@@ -29,10 +29,10 @@ O perfil filtra os pacotes que não existem no repositório atual e avisa. Nada 
 |---|---|---|
 | **Clover GNU/Linux** (Desktop) | `clover-amd64.iso` | Dia a dia no KDE Plasma 6: escritório, estudo, jogos, multimédia e desenvolvimento |
 | **Clover Summit** | `clover-summit-amd64.iso` | Máquinas de trabalho, escolas e ambientes corporativos que querem só o kernel LTS e atualizações conservadoras |
-| **Clover Lite XFCE** | `clover-lite-xfce-amd64.iso` | PCs antigos e atuais: XFCE leve com layout Clover, Picom, Conky e Plank |
-| **Clover Summit Lite XFCE** | `clover-summit-lite-xfce-amd64.iso` | XFCE leve com kernel LTS e LibreOffice Fresh |
-| **Clover Lite LXQt** | `clover-lite-lxqt-amd64.iso` | LXQt + OpenBox leve com Picom, Conky e Plank |
-| **Clover Summit Lite LXQt** | `clover-summit-lite-lxqt-amd64.iso` | LXQt + OpenBox leve com kernel LTS e LibreOffice Fresh |
+| **Clover Lite Trinity** | `clover-lite-trinity-amd64.iso` | PCs antigos e atuais: Trinity Desktop com tema Clover Breath, trinity-clover-logo, clover-wave, Picom e Conky |
+| **Clover Summit Lite Trinity** | `clover-summit-lite-trinity-amd64.iso` | Trinity leve com kernel LTS e LibreOffice Fresh |
+| **Clover Lite OpenBox** | `clover-lite-openbox-amd64.iso` | OpenBox puro com tema Clover Breath, Polybar, Rofi, Dunst, Picom e Conky |
+| **Clover Summit Lite OpenBox** | `clover-summit-lite-openbox-amd64.iso` | OpenBox + Polybar leve com kernel LTS e LibreOffice Fresh |
 | **Clover Server** | `clover-server-amd64.iso` | Homelabs, servidores em produção, infra/redes: sem ambiente gráfico, com SSH, firewall e helpers de administração |
 
 ## O que todas as edições têm em comum

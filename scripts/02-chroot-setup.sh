@@ -139,13 +139,13 @@ if [ "$CLOVER_DESKTOP" = "1" ]; then
     LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-ui_*.deb /tmp/clover-apt-guard_*.deb"
     LOCAL_PKGS="$LOCAL_PKGS clover-ui clover-apt-guard"
     case "${CLOVER_DESKTOP_ENV:-kde}" in
-        xfce)
-            LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-dotfiles_*.deb /tmp/clover-xfce_*.deb"
-            LOCAL_PKGS="$LOCAL_PKGS clover-dotfiles clover-xfce"
+        trinity)
+            LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-dotfiles_*.deb /tmp/clover-trinity_*.deb"
+            LOCAL_PKGS="$LOCAL_PKGS clover-dotfiles clover-trinity"
             ;;
-        lxqt)
-            LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-dotfiles_*.deb /tmp/clover-lxqt_*.deb"
-            LOCAL_PKGS="$LOCAL_PKGS clover-dotfiles clover-lxqt"
+        openbox)
+            LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-dotfiles_*.deb /tmp/clover-openbox_*.deb"
+            LOCAL_PKGS="$LOCAL_PKGS clover-dotfiles clover-openbox"
             ;;
         *)
             LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-desktop_*.deb"
@@ -162,10 +162,10 @@ case "$CLOVER_EDITION" in
     desktop|summit|server)
         REL_PKG="clover-${CLOVER_EDITION}-release"
         ;;
-    xfce) REL_PKG="clover-xfce-release" ;;
-    summit-xfce) REL_PKG="clover-summit-xfce-release" ;;
-    lxqt) REL_PKG="clover-lxqt-release" ;;
-    summit-lxqt) REL_PKG="clover-summit-lxqt-release" ;;
+    trinity) REL_PKG="clover-trinity-release" ;;
+    summit-trinity) REL_PKG="clover-summit-trinity-release" ;;
+    openbox) REL_PKG="clover-openbox-release" ;;
+    summit-openbox) REL_PKG="clover-summit-openbox-release" ;;
 esac
 if [ -n "${REL_PKG:-}" ]; then
     LOCAL_DEBS="$LOCAL_DEBS /tmp/${REL_PKG}_*.deb"
@@ -200,8 +200,8 @@ fi
 # Desktop session for SDDM in the live ISO (Clover Lite variants).
 if [ "$CLOVER_DESKTOP" = "1" ] && [ -f "$CHROOT_DIR/etc/sddm.conf.d/10-clover.conf" ]; then
     case "${CLOVER_DESKTOP_ENV:-kde}" in
-        xfce) SDDM_SESSION="clover-xfce.desktop" ;;
-        lxqt) SDDM_SESSION="clover-lxqt.desktop" ;;
+        trinity) SDDM_SESSION="clover-trinity.desktop" ;;
+        openbox) SDDM_SESSION="clover-openbox.desktop" ;;
         *) SDDM_SESSION="plasmax11.desktop" ;;
     esac
     sed -i "s/^Session=.*/Session=$SDDM_SESSION/" "$CHROOT_DIR/etc/sddm.conf.d/10-clover.conf"

@@ -147,8 +147,8 @@ cp "$VMLINUZ" "$ISO_DIR/live/vmlinuz"
 cp "$INITRD"  "$ISO_DIR/live/initrd.img"
 if [ "$CLOVER_DESKTOP" = "1" ]; then
     case "${CLOVER_DESKTOP_ENV:-kde}" in
-        xfce) DE_LABEL="XFCE" ;;
-        lxqt) DE_LABEL="LXQt + OpenBox" ;;
+        trinity) DE_LABEL="Trinity Desktop" ;;
+        openbox) DE_LABEL="OpenBox + Polybar" ;;
         *) DE_LABEL="KDE Plasma 6" ;;
     esac
     printf '%s 26.12 - Devuan Excalibur (Debian 13) - SysVinit - %s\n' "$CLOVER_EDITION_NAME" "$DE_LABEL" > "$ISO_DIR/.disk/info"

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Yogurt
+Comment=Unified package store (APT, Flatpak, Homebrew and AM)
+Exec=yogurt-gui
+Icon=/usr/share/icons/hicolor/48x48/apps/yogurt.png
+Terminal=0
+Categories=TDE;Settings;

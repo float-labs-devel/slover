@@ -1,0 +1,12 @@
+#!/bin/sh
+# Clover GNU/Linux - OpenBox startup (Polybar, Picom, Conky and wallpaper).
+/usr/local/bin/clover-polybar-start &
+/usr/local/bin/clover-picom-start &
+/usr/local/bin/clover-conky-start &
+feh --bg-fill /usr/share/backgrounds/clover/clover-coast-of-emerald.jpg &
+if command -v nm-applet >/dev/null 2>&1; then
+    nm-applet --indicator &
+fi
+if command -v blueman-applet >/dev/null 2>&1; then
+    blueman-applet &
+fi

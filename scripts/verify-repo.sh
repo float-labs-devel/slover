@@ -366,20 +366,14 @@ for d in clover_pkgs + breath_pkgs:
                 assert tgt.startswith('/usr/share/backgrounds/breath/'), tgt
                 assert (breath_bg/Path(tgt).name).is_file(), tgt
 assert linked == set(clover_imgs), sorted(set(clover_imgs) - linked)
-# XFCE scans top-level backgrounds/ only; the nine root wallpapers are linked there.
-root_wallpapers = ['clover-bliss.jpg', 'clover-coast-of-emerald.jpg', 'clover-emerald-coast.jpg',
-                   'clover-lake.jpg', 'clover-noronha.jpg', 'clover-snowfall.jpg',
-                   'clover-sugarloaf.jpg', 'clover-yosemite-valley-daytime.jpg',
-                   'clover-yosemite-valley-nighttime.jpg']
-for name in root_wallpapers:
-    l = root/'usr/share/backgrounds'/name
-    assert l.is_symlink() and os.readlink(l) == f'clover/{name}', l
-# LXQt lists the Clover wallpapers from /usr/share/lxqt/wallpapers.
-lxqt_wp = Path('packaging/clover-lxqt/usr/share/lxqt/wallpapers')
-lxqt_links = {p.name: os.readlink(p) for p in lxqt_wp.iterdir() if p.is_symlink()}
-assert lxqt_links == {n: f'/usr/share/backgrounds/clover/{n}' for n in clover_imgs}, sorted(lxqt_links)
+# Clover Lite uses the base wallpapers: Trinity gets clover-wave in clover-trinity,
+# OpenBox uses feh with /usr/share/backgrounds/clover/clover-coast-of-emerald.jpg.
+wave = Path('packaging/clover-trinity/usr/share/backgrounds/clover-breath/clover-wave.jpg')
+assert wave.is_file() and wave.stat().st_size > 0, wave
+link = Path('packaging/clover-trinity/opt/trinity/share/wallpapers/clover-wave.jpg')
+assert link.is_symlink() and os.readlink(link) == '/usr/share/backgrounds/clover-breath/clover-wave.jpg', link
 PYW
-then ok "45 Clover images: 45 common KDE packages + 4 Breath packages (CloverBreath themes reuse the common default; no duplicate screenshot symlinks); XFCE top-level symlinks and LXQt wallpaper symlinks present"; else fail "invalid KDE wallpaper packages or XFCE/LXQt wallpaper links in clover-base-config"; fi
+then ok "45 Clover images: 45 common KDE packages + 4 Breath packages (CloverBreath themes reuse the common default; no duplicate screenshot symlinks); Trinity clover-wave wallpaper present"; else fail "invalid KDE wallpaper packages or Trinity clover-wave wallpaper in clover-base-config/clover-trinity"; fi
 
 # Clover Breath default: no custom Plasma layout/lock; skel kwinrc with Breeze.
 for f in \
@@ -1285,7 +1279,7 @@ else
     fail "build scripts still mix OpenRC or miss INIT=sysvinit"
 fi
 EDITION_OK=1
-for ed in desktop summit server xfce summit-xfce lxqt summit-lxqt; do
+for ed in desktop summit server trinity summit-trinity openbox summit-openbox; do
     f="config/editions/$ed.env"
     [ -s "$f" ] || { EDITION_OK=0; fail "edition file missing: $f"; }
 done
@@ -1298,26 +1292,26 @@ grep -q '^CLOVER_EDITION_NAME=.*Clover Summit' config/editions/summit.env \
     && grep -q '^CLOVER_SERVER=.*1' config/editions/server.env \
     && grep -q '^CLOVER_DESKTOP=.*0' config/editions/server.env \
     && grep -q 'clover-amd64.iso' config/editions/desktop.env \
-    && grep -q '^CLOVER_EDITION_NAME=.*Clover Lite XFCE' config/editions/xfce.env \
-    && grep -q 'clover-lite-xfce-amd64.iso' config/editions/xfce.env \
-    && grep -q 'config/packages-xfce.list' config/editions/xfce.env \
-    && grep -q '^CLOVER_DESKTOP_ENV=.*xfce' config/editions/xfce.env \
-    && grep -q '^CLOVER_EDITION_NAME=.*Clover Summit Lite XFCE' config/editions/summit-xfce.env \
-    && grep -q 'clover-summit-lite-xfce-amd64.iso' config/editions/summit-xfce.env \
-    && grep -q 'config/packages-xfce.list' config/editions/summit-xfce.env \
-    && grep -q '^CLOVER_KERNEL=.*lts' config/editions/summit-xfce.env \
-    && grep -q '^CLOVER_DESKTOP_ENV=.*xfce' config/editions/summit-xfce.env \
-    && grep -q '^CLOVER_EDITION_NAME=.*Clover Lite LXQt' config/editions/lxqt.env \
-    && grep -q 'clover-lite-lxqt-amd64.iso' config/editions/lxqt.env \
-    && grep -q 'config/packages-lxqt.list' config/editions/lxqt.env \
-    && grep -q '^CLOVER_DESKTOP_ENV=.*lxqt' config/editions/lxqt.env \
-    && grep -q '^CLOVER_EDITION_NAME=.*Clover Summit Lite LXQt' config/editions/summit-lxqt.env \
-    && grep -q 'clover-summit-lite-lxqt-amd64.iso' config/editions/summit-lxqt.env \
-    && grep -q 'config/packages-lxqt.list' config/editions/summit-lxqt.env \
-    && grep -q '^CLOVER_KERNEL=.*lts' config/editions/summit-lxqt.env \
-    && grep -q '^CLOVER_DESKTOP_ENV=.*lxqt' config/editions/summit-lxqt.env \
-    || { EDITION_OK=0; fail "edition names/ISOs/kernels wrong (Desktop, Summit, Server, Clover Lite XFCE/LXQt)"; }
-[ "$EDITION_OK" -eq 1 ] && ok "editions: Clover GNU/Linux (Desktop), Clover Summit, Clover Server and Clover Lite XFCE/LXQt (backports and Summit LTS) with separate ISO names"
+    && grep -q '^CLOVER_EDITION_NAME=.*Clover Lite Trinity' config/editions/trinity.env \
+    && grep -q 'clover-lite-trinity-amd64.iso' config/editions/trinity.env \
+    && grep -q 'config/packages-trinity.list' config/editions/trinity.env \
+    && grep -q '^CLOVER_DESKTOP_ENV=.*trinity' config/editions/trinity.env \
+    && grep -q '^CLOVER_EDITION_NAME=.*Clover Summit Lite Trinity' config/editions/summit-trinity.env \
+    && grep -q 'clover-summit-lite-trinity-amd64.iso' config/editions/summit-trinity.env \
+    && grep -q 'config/packages-trinity.list' config/editions/summit-trinity.env \
+    && grep -q '^CLOVER_KERNEL=.*lts' config/editions/summit-trinity.env \
+    && grep -q '^CLOVER_DESKTOP_ENV=.*trinity' config/editions/summit-trinity.env \
+    && grep -q '^CLOVER_EDITION_NAME=.*Clover Lite OpenBox' config/editions/openbox.env \
+    && grep -q 'clover-lite-openbox-amd64.iso' config/editions/openbox.env \
+    && grep -q 'config/packages-openbox.list' config/editions/openbox.env \
+    && grep -q '^CLOVER_DESKTOP_ENV=.*openbox' config/editions/openbox.env \
+    && grep -q '^CLOVER_EDITION_NAME=.*Clover Summit Lite OpenBox' config/editions/summit-openbox.env \
+    && grep -q 'clover-summit-lite-openbox-amd64.iso' config/editions/summit-openbox.env \
+    && grep -q 'config/packages-openbox.list' config/editions/summit-openbox.env \
+    && grep -q '^CLOVER_KERNEL=.*lts' config/editions/summit-openbox.env \
+    && grep -q '^CLOVER_DESKTOP_ENV=.*openbox' config/editions/summit-openbox.env \
+    || { EDITION_OK=0; fail "edition names/ISOs/kernels wrong (Desktop, Summit, Server, Clover Lite Trinity/OpenBox)"; }
+[ "$EDITION_OK" -eq 1 ] && ok "editions: Clover GNU/Linux (Desktop), Clover Summit, Clover Server and Clover Lite Trinity/OpenBox (backports and Summit LTS) with separate ISO names"
 if grep -q 'clover_load_edition' scripts/build.sh \
     && grep -q 'clover_load_edition' scripts/01-debootstrap.sh \
     && grep -q 'clover_load_edition' scripts/02-chroot-setup.sh \
@@ -1335,13 +1329,13 @@ else
     fail "smoke-iso.sh not aligned with SysVinit"
 fi
 if grep -q '^build:' Makefile && grep -q '^build-summit:' Makefile && grep -q '^build-server:' Makefile \
-    && grep -q '^build-xfce:' Makefile && grep -q '^build-summit-xfce:' Makefile \
-    && grep -q '^build-lxqt:' Makefile && grep -q '^build-summit-lxqt:' Makefile \
+    && grep -q '^build-trinity:' Makefile && grep -q '^build-summit-trinity:' Makefile \
+    && grep -q '^build-openbox:' Makefile && grep -q '^build-summit-openbox:' Makefile \
     && grep -q 'clover-summit-amd64.iso' Makefile && grep -q 'clover-server-amd64.iso' Makefile \
-    && grep -q 'clover-amd64.iso' Makefile && grep -q 'clover-lite-xfce-amd64.iso' Makefile \
-    && grep -q 'clover-summit-lite-xfce-amd64.iso' Makefile && grep -q 'clover-lite-lxqt-amd64.iso' Makefile \
-    && grep -q 'clover-summit-lite-lxqt-amd64.iso' Makefile; then
-    ok "Makefile: separate build targets for Desktop, Summit, Server, Clover Lite XFCE/LXQt and Summit Lite XFCE/LXQt"
+    && grep -q 'clover-amd64.iso' Makefile && grep -q 'clover-lite-trinity-amd64.iso' Makefile \
+    && grep -q 'clover-summit-lite-trinity-amd64.iso' Makefile && grep -q 'clover-lite-openbox-amd64.iso' Makefile \
+    && grep -q 'clover-summit-lite-openbox-amd64.iso' Makefile; then
+    ok "Makefile: separate build targets for Desktop, Summit, Server, Clover Lite Trinity/OpenBox and Summit Lite Trinity/OpenBox"
 else
     fail "Makefile misses separate edition build targets"
 fi
@@ -1351,57 +1345,92 @@ if grep -q 'scripts/build.sh' .github/workflows/build-iso.yml \
     && grep -q 'clover-summit-amd64.iso' .github/workflows/build-iso-summit.yml \
     && grep -q 'CLOVER_EDITION: server' .github/workflows/build-iso-server.yml \
     && grep -q 'clover-server-amd64.iso' .github/workflows/build-iso-server.yml \
-    && grep -q 'CLOVER_EDITION: xfce' .github/workflows/build-iso-xfce.yml \
-    && grep -q 'clover-lite-xfce-amd64.iso' .github/workflows/build-iso-xfce.yml \
-    && grep -q 'CLOVER_EDITION: summit-xfce' .github/workflows/build-iso-summit-xfce.yml \
-    && grep -q 'clover-summit-lite-xfce-amd64.iso' .github/workflows/build-iso-summit-xfce.yml \
-    && grep -q 'CLOVER_EDITION: lxqt' .github/workflows/build-iso-lxqt.yml \
-    && grep -q 'clover-lite-lxqt-amd64.iso' .github/workflows/build-iso-lxqt.yml \
-    && grep -q 'CLOVER_EDITION: summit-lxqt' .github/workflows/build-iso-summit-lxqt.yml \
-    && grep -q 'clover-summit-lite-lxqt-amd64.iso' .github/workflows/build-iso-summit-lxqt.yml \
+    && grep -q 'CLOVER_EDITION: trinity' .github/workflows/build-iso-trinity.yml \
+    && grep -q 'clover-lite-trinity-amd64.iso' .github/workflows/build-iso-trinity.yml \
+    && grep -q 'CLOVER_EDITION: summit-trinity' .github/workflows/build-iso-summit-trinity.yml \
+    && grep -q 'clover-summit-lite-trinity-amd64.iso' .github/workflows/build-iso-summit-trinity.yml \
+    && grep -q 'CLOVER_EDITION: openbox' .github/workflows/build-iso-openbox.yml \
+    && grep -q 'clover-lite-openbox-amd64.iso' .github/workflows/build-iso-openbox.yml \
+    && grep -q 'CLOVER_EDITION: summit-openbox' .github/workflows/build-iso-summit-openbox.yml \
+    && grep -q 'clover-summit-lite-openbox-amd64.iso' .github/workflows/build-iso-summit-openbox.yml \
     && ! grep -qE 'openrc|for init in' .github/workflows/build-iso.yml; then
-    ok "CI: separate build-iso workflows for Desktop, Summit (LTS), Server, Clover Lite XFCE/LXQt and Summit Lite XFCE/LXQt"
+    ok "CI: separate build-iso workflows for Desktop, Summit (LTS), Server, Clover Lite Trinity/OpenBox and Summit Lite Trinity/OpenBox"
 else
     fail "CI workflows not aligned with the edition ISOs"
 fi
-# --- Clover Lite: XFCE and LXQt + OpenBox editions ---
+# --- Clover Lite: Trinity Desktop and OpenBox + Polybar editions ---
 LITE_OK=1
-[ -s config/packages-xfce.list ] || LITE_OK=0
-[ -s config/packages-lxqt.list ] || LITE_OK=0
-for need in xfce4-session xfdesktop4 xfwm4 xfce4-panel xfce4-whiskermenu-plugin thunar; do
-    grep -qx "$need" config/packages-xfce.list 2>/dev/null || LITE_OK=0
+[ -s config/packages-trinity.list ] || LITE_OK=0
+[ -s config/packages-openbox.list ] || LITE_OK=0
+for need in tdebase-trinity tdeutils-trinity tdegraphics-trinity tdemultimedia-trinity tdeartwork-trinity tde-i18n-ptbr-trinity picom conky-all; do
+    grep -qx "$need" config/packages-trinity.list 2>/dev/null || LITE_OK=0
 done
-for need in lxqt-session lxqt-panel lxqt-config pcmanfm-qt openbox qterminal; do
-    grep -qx "$need" config/packages-lxqt.list 2>/dev/null || LITE_OK=0
+for need in openbox obconf polybar rofi dunst picom conky-all pcmanfm lxterminal feh scrot lxappearance lxpolkit; do
+    grep -qx "$need" config/packages-openbox.list 2>/dev/null || LITE_OK=0
 done
 for bad in plasma-desktop kde-plasma-desktop plasma-workspace kwin-x11 dolphin kate; do
-    grep -qx "$bad" config/packages-xfce.list 2>/dev/null && LITE_OK=0
-    grep -qx "$bad" config/packages-lxqt.list 2>/dev/null && LITE_OK=0
+    grep -qx "$bad" config/packages-trinity.list 2>/dev/null && LITE_OK=0
+    grep -qx "$bad" config/packages-openbox.list 2>/dev/null && LITE_OK=0
 done
-for p in clover-dotfiles clover-xfce clover-lxqt; do
+for p in clover-dotfiles clover-trinity clover-openbox; do
     [ -s "packaging/$p/DEBIAN/control" ] || LITE_OK=0
 done
-for f in packaging/clover-xfce/usr/share/xsessions/clover-xfce.desktop \
-         packaging/clover-lxqt/usr/share/xsessions/clover-lxqt.desktop \
-         packaging/clover-xfce/usr/local/bin/clover-xfce-wallpaper \
-         packaging/clover-lxqt/usr/local/bin/clover-lxqt-session; do
+for f in packaging/clover-trinity/usr/share/xsessions/clover-trinity.desktop \
+         packaging/clover-openbox/usr/share/xsessions/clover-openbox.desktop \
+         packaging/clover-trinity/usr/local/bin/clover-trinity-session \
+         packaging/clover-openbox/usr/local/bin/clover-openbox-session \
+         packaging/clover-openbox/usr/local/bin/clover-polybar-start \
+         packaging/clover-openbox/usr/local/bin/clover-polybar-net \
+         packaging/clover-openbox/usr/local/bin/clover-polybar-battery \
+         packaging/clover-trinity/usr/share/pixmaps/trinity-clover-logo.png \
+         packaging/clover-trinity/usr/share/backgrounds/clover-breath/clover-wave.jpg \
+         packaging/clover-trinity/usr/share/keyrings/trinity-archive-keyring.gpg \
+         packaging/clover-trinity/opt/trinity/share/apps/tdedisplay/color-schemes/CloverBreath.kcsrc \
+         packaging/clover-trinity/opt/trinity/share/apps/tdedisplay/color-schemes/CloverBreathDark.kcsrc \
+         packaging/clover-trinity/opt/trinity/share/apps/tdeui/pics/abouttde.png \
+         packaging/clover-openbox/usr/share/themes/CloverBreath/openbox-3/themerc \
+         packaging/clover-openbox/etc/skel/.config/openbox/rc.xml \
+         packaging/clover-openbox/etc/skel/.config/openbox/menu.xml \
+         packaging/clover-openbox/etc/skel/.config/openbox/autostart \
+         packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
+         packaging/clover-openbox/etc/skel/.config/rofi/config.rasi \
+         packaging/clover-openbox/etc/skel/.config/dunst/dunstrc; do
     [ -s "$f" ] || LITE_OK=0
 done
 grep -q 'clover-dotfiles' scripts/02-chroot-setup.sh \
-    && grep -q 'clover-xfce' scripts/02-chroot-setup.sh \
-    && grep -q 'clover-lxqt' scripts/02-chroot-setup.sh \
-    && grep -q 'xfce|summit-xfce' packaging/clover-edition/usr/lib/clover/apply-release \
-    && grep -q 'lxqt|summit-lxqt' packaging/clover-edition/usr/lib/clover/apply-release \
-    && grep -q 'clover-xfce.desktop' scripts/02-chroot-setup.sh \
-    && grep -q 'clover-lxqt.desktop' scripts/02-chroot-setup.sh \
-    && grep -q 'clover-logo.png' packaging/clover-xfce/etc/xdg/xfce4/whiskermenu/defaults.rc \
-    && grep -q 'ownIcon=true' packaging/clover-lxqt/etc/skel/.config/lxqt/panel.conf \
-    && grep -q 'clover-logo.png' packaging/clover-lxqt/etc/skel/.config/lxqt/panel.conf \
-    && grep -q 'clover-coast-of-emerald.jpg' packaging/clover-xfce/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml \
-    && grep -q 'clover-coast-of-emerald.jpg' packaging/clover-lxqt/etc/skel/.config/pcmanfm-qt/lxqt/settings.conf \
+    && grep -q 'clover-trinity' scripts/02-chroot-setup.sh \
+    && grep -q 'clover-openbox' scripts/02-chroot-setup.sh \
+    && grep -q 'trinity|summit-trinity' packaging/clover-edition/usr/lib/clover/apply-release \
+    && grep -q 'openbox|summit-openbox' packaging/clover-edition/usr/lib/clover/apply-release \
+    && grep -q 'clover-trinity.desktop' scripts/02-chroot-setup.sh \
+    && grep -q 'clover-openbox.desktop' scripts/02-chroot-setup.sh \
+    && grep -q 'trinity.list' scripts/01-debootstrap.sh \
+    && grep -q 'trinity-archive-keyring.gpg' scripts/01-debootstrap.sh \
+    && grep -q 'CustomKMenuIcon=/usr/share/pixmaps/trinity-clover-logo.png' packaging/clover-trinity/etc/skel/.trinity/share/config/kickerrc \
+    && grep -q 'Wallpaper=/usr/share/backgrounds/clover-breath/clover-wave.jpg' packaging/clover-trinity/etc/skel/.trinity/share/config/kdesktoprc \
+    && grep -q 'ColorScheme=CloverBreath' packaging/clover-trinity/etc/skel/.trinity/share/config/kdeglobals \
+    && grep -q '^selectBackground=53,191,164$' packaging/clover-trinity/opt/trinity/share/apps/tdedisplay/color-schemes/CloverBreath.kcsrc \
+    && grep -q '^selectBackground=0,110,98$' packaging/clover-trinity/opt/trinity/share/apps/tdedisplay/color-schemes/CloverBreathDark.kcsrc \
+    && grep -q '16x16/apps/kmenu.png' packaging/clover-trinity/DEBIAN/preinst \
+    && grep -q 'abouttde.png' packaging/clover-trinity/DEBIAN/preinst \
+    && grep -q 'CloverBreath' packaging/clover-trinity/etc/skel/.trinity/share/config/kdeglobals \
+    && grep -q 'name>CloverBreath<' packaging/clover-openbox/etc/skel/.config/openbox/rc.xml \
+    && grep -q 'clover-polybar-start' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
+    && grep -q 'clover-picom-start' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
+    && grep -q 'clover-conky-start' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
+    && grep -q 'clover-coast-of-emerald.jpg' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
+    && grep -q '35bfa4' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
+    && grep -q 'modules-right = pulseaudio network cpu memory battery date' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
+    && grep -q 'theme: "~/.config/rofi/clover-breath.rasi"' packaging/clover-openbox/etc/skel/.config/rofi/config.rasi \
+    && grep -q 'modi: "drun,run,window"' packaging/clover-openbox/etc/skel/.config/rofi/config.rasi \
+    && grep -q 'frame_color = "#35bfa4"' packaging/clover-openbox/etc/skel/.config/dunst/dunstrc \
+    && grep -q 'W-space' packaging/clover-openbox/etc/skel/.config/openbox/rc.xml \
+    && grep -q 'rofi -show drun' packaging/clover-openbox/etc/skel/.config/openbox/menu.xml \
+    && grep -q 'OnlyShowIn=Trinity;TDE;openbox;OPENBOX;' packaging/clover-dotfiles/etc/xdg/autostart/clover-picom.desktop \
+    && grep -q 'OnlyShowIn=Trinity;TDE;openbox;OPENBOX;' packaging/clover-dotfiles/etc/xdg/autostart/clover-conky.desktop \
     || LITE_OK=0
-[ "$LITE_OK" -eq 1 ] && ok "Clover Lite: XFCE and LXQt + OpenBox package lists, packages, sessions, release wiring, Clover logo menus and Coast of Emerald default wallpaper" \
-    || fail "Clover Lite XFCE/LXQt editions incomplete"
+[ "$LITE_OK" -eq 1 ] && ok "Clover Lite: Trinity and OpenBox + Polybar package lists, packages, sessions, release wiring, Clover Breath themes, trinity-clover-logo menus, clover-wave and Polybar/Rofi/Dunst configs" \
+    || fail "Clover Lite Trinity/OpenBox editions incomplete"
 # --- Clover Server (Server): no DE, SSH, admin helpers ---
 for bad in plasma-desktop sddm kde-plasma-desktop plasma-workspace; do
     if grep -qx "$bad" config/packages-server.list; then fail "server package list contains desktop package: $bad"; fi
@@ -1448,7 +1477,7 @@ else
     fail "Clover For Everyone profiles/actions/docs incomplete"
 fi
 REL_OK=1
-for ed in desktop summit server xfce summit-xfce lxqt summit-lxqt; do
+for ed in desktop summit server trinity summit-trinity openbox summit-openbox; do
     rel="packaging/clover-${ed}-release"
     [ -s "$rel/DEBIAN/control" ] || REL_OK=0
     [ -s "$rel/usr/lib/clover/releases/$ed" ] || REL_OK=0
@@ -1456,21 +1485,25 @@ for ed in desktop summit server xfce summit-xfce lxqt summit-lxqt; do
     grep -q "^Version: 26.12.27$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
     [ -x "$rel/DEBIAN/postinst" ] || REL_OK=0
 done
-grep -q 'Conflicts: clover-summit-release, clover-server-release' packaging/clover-desktop-release/DEBIAN/control \
-    && grep -q 'Conflicts: clover-desktop-release, clover-server-release' packaging/clover-summit-release/DEBIAN/control \
-    && grep -q 'Conflicts: clover-desktop-release, clover-summit-release' packaging/clover-server-release/DEBIAN/control \
-    && grep -q 'Conflicts:.*clover-lxqt-release' packaging/clover-xfce-release/DEBIAN/control \
-    && grep -q 'Conflicts:.*clover-xfce-release' packaging/clover-summit-xfce-release/DEBIAN/control \
-    && grep -q 'Conflicts:.*clover-summit-lxqt-release' packaging/clover-lxqt-release/DEBIAN/control \
-    && grep -q 'Conflicts:.*clover-summit-xfce-release' packaging/clover-summit-lxqt-release/DEBIAN/control \
-    && grep -q 'Provides: clover-release' packaging/clover-xfce-release/DEBIAN/control \
-    && grep -q 'Provides: clover-release' packaging/clover-summit-xfce-release/DEBIAN/control \
-    && grep -q 'Provides: clover-release' packaging/clover-lxqt-release/DEBIAN/control \
-    && grep -q 'Provides: clover-release' packaging/clover-summit-lxqt-release/DEBIAN/control \
+grep -q 'Conflicts:.*clover-trinity-release' packaging/clover-desktop-release/DEBIAN/control \
+    && grep -q 'Conflicts:.*clover-openbox-release' packaging/clover-desktop-release/DEBIAN/control \
+    && grep -q 'Conflicts:.*clover-summit-openbox-release' packaging/clover-summit-release/DEBIAN/control \
+    && grep -q 'Conflicts:.*clover-summit-trinity-release' packaging/clover-server-release/DEBIAN/control \
+    && grep -q 'Conflicts:.*clover-openbox-release' packaging/clover-trinity-release/DEBIAN/control \
+    && grep -q 'Conflicts:.*clover-trinity-release' packaging/clover-summit-trinity-release/DEBIAN/control \
+    && grep -q 'Conflicts:.*clover-summit-openbox-release' packaging/clover-openbox-release/DEBIAN/control \
+    && grep -q 'Conflicts:.*clover-summit-trinity-release' packaging/clover-summit-openbox-release/DEBIAN/control \
+    && grep -q 'Conflicts:.*clover-openbox-release' packaging/clover-summit-openbox-release/DEBIAN/control \
+    && grep -q 'Provides: clover-release' packaging/clover-trinity-release/DEBIAN/control \
+    && grep -q 'Provides: clover-release' packaging/clover-summit-trinity-release/DEBIAN/control \
+    && grep -q 'Provides: clover-release' packaging/clover-openbox-release/DEBIAN/control \
+    && grep -q 'Provides: clover-release' packaging/clover-summit-openbox-release/DEBIAN/control \
     && grep -q 'clover-desktop' packaging/clover-desktop-release/DEBIAN/control \
     && grep -q 'libreoffice-writer' packaging/clover-summit-release/DEBIAN/control \
-    && grep -q 'libreoffice-writer' packaging/clover-summit-xfce-release/DEBIAN/control \
-    && grep -q 'libreoffice-writer' packaging/clover-summit-lxqt-release/DEBIAN/control \
+    && grep -q 'libreoffice-writer' packaging/clover-summit-trinity-release/DEBIAN/control \
+    && grep -q 'libreoffice-writer' packaging/clover-summit-openbox-release/DEBIAN/control \
+    && grep -q 'clover-trinity' packaging/clover-trinity-release/DEBIAN/control \
+    && grep -q 'clover-openbox' packaging/clover-openbox-release/DEBIAN/control \
     && grep -q 'clover-server' packaging/clover-server-release/DEBIAN/control \
     || REL_OK=0
 if [ -x packaging/clover-edition/usr/lib/clover/apply-release ] \
@@ -1485,7 +1518,7 @@ else
     REL_OK=0
 fi
 if [ "$REL_OK" -eq 1 ]; then
-    ok "release packages: Desktop, Summit, Server, Clover Lite XFCE/LXQt and Summit Lite XFCE/LXQt conflict with each other, own their edition packages and identity"
+    ok "release packages: Desktop, Summit, Server, Clover Lite Trinity/OpenBox and Summit Lite Trinity/OpenBox conflict with each other, own their edition packages and identity"
 else
     fail "release packages incomplete (controls, conflicts, deps, apply-release or netinstall/ISO wiring)"
 fi
@@ -2841,9 +2874,9 @@ else
     fail "clover-devel URLs, migration helpers or org profile incomplete"
 fi
 
-ROOT_IMAGES="$(find "$REPO_ROOT" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) ! -name 'clover-logo.png' ! -name 'clover-logo.svg' ! -name 'Bliss.jpeg' ! -name 'Coast of Emerald.jpeg' ! -name 'Emerald Coast.jpeg' ! -name 'Lake.jpeg' ! -name 'Noronha.jpeg' ! -name 'Snowfall.jpeg' ! -name 'Sugarloaf.jpeg' ! -name 'Yosemite Valley Daytime.jpeg' ! -name 'Yosemite Valley Nighttime.jpeg' -print -quit 2>/dev/null || true)"
+ROOT_IMAGES="$(find "$REPO_ROOT" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) ! -name 'clover-logo.png' ! -name 'clover-logo.svg' ! -name 'Bliss.jpeg' ! -name 'Coast of Emerald.jpeg' ! -name 'Emerald Coast.jpeg' ! -name 'Lake.jpeg' ! -name 'Noronha.jpeg' ! -name 'Snowfall.jpeg' ! -name 'Sugarloaf.jpeg' ! -name 'Yosemite Valley Daytime.jpeg' ! -name 'Yosemite Valley Nighttime.jpeg' ! -name 'clover-wave.jpg' ! -name 'trinity-clover-logo.png' -print -quit 2>/dev/null || true)"
 if [ -s "$REPO_ROOT/clover-logo.png" ] && [ -s "$REPO_ROOT/clover-logo.svg" ] && [ -z "$ROOT_IMAGES" ]; then
-    ok "project root clean: clover-logo.png and clover-logo.svg are the logo sources, clover-logo.txt the ASCII art and the nine original wallpaper JPEGs are kept outside packaging; no other stray png/svg/jpg files"
+    ok "project root clean: clover-logo.png and clover-logo.svg are the logo sources, trinity-clover-logo.png and clover-wave.jpg are the Trinity sources, clover-logo.txt the ASCII art and the nine original wallpaper JPEGs are kept outside packaging; no other stray png/svg/jpg files"
 else
     if [ ! -s "$REPO_ROOT/clover-logo.png" ]; then fail "missing logo source in project root: clover-logo.png"; fi
     if [ ! -s "$REPO_ROOT/clover-logo.svg" ]; then fail "missing logo source in project root: clover-logo.svg"; fi
@@ -3328,7 +3361,7 @@ PYDATE
         fail "repository: Release Date is in the future (APT would say 'not valid yet')"
     fi
     if [ -s "$RPACK" ]; then
-        for need in clover-ui clover-base-config clover-magic clover-calamares clover-desktop clover-desktop-release clover-summit-release clover-server-release clover-xfce-release clover-summit-xfce-release clover-lxqt-release clover-summit-lxqt-release clover-dotfiles clover-xfce clover-lxqt clover-edition clover-server clover-devel clover-design clover-extras clover-gaming clover-multimedia clover-vscode clover-vscodium clover-rescue clover-archive-keyring clover-repo clover-apt-guard clover-conky clover-snapshot clover-liquorix; do
+        for need in clover-ui clover-base-config clover-magic clover-calamares clover-desktop clover-desktop-release clover-summit-release clover-server-release clover-trinity-release clover-summit-trinity-release clover-openbox-release clover-summit-openbox-release clover-dotfiles clover-trinity clover-openbox clover-edition clover-server clover-devel clover-design clover-extras clover-gaming clover-multimedia clover-vscode clover-vscodium clover-rescue clover-archive-keyring clover-repo clover-apt-guard clover-conky clover-snapshot clover-liquorix; do
             grep -qx "Package: $need" "$RPACK" && ok "repository has $need" || fail "repository without $need"
         done
         if grep -qE '^Version: .*\+clover[0-9]+' "$RPACK"; then

@@ -1,0 +1,3 @@
+# Clover GNU/Linux - decoracao de janelas do Trinity (Plastik + cores Clover Breath).
+[Style]
+PluginLib=kwin3_plastik

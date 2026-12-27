@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Plank dock
-Comment=Clover Lite dock for LXQt + OpenBox
-Exec=/usr/bin/sh -c "pgrep -x plank >/dev/null || exec plank"
-TryExec=plank
-NoDisplay=true
-OnlyShowIn=LXQt;
-X-GNOME-Autostart-enabled=true

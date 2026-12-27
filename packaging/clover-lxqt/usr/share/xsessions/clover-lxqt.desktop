@@ -1,8 +1,0 @@
-[Desktop Entry]
-Version=1.0
-Name=Clover Lite LXQt + OpenBox
-Comment=Clover Lite desktop with LXQt, OpenBox, Clover Breath theme, Picom and Conky
-Exec=/usr/local/bin/clover-lxqt-session
-TryExec=/usr/local/bin/clover-lxqt-session
-Type=Application
-DesktopNames=LXQt
