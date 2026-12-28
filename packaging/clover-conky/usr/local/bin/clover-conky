@@ -30,7 +30,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = "Clonky"
-APP_VERSION = "27.01.0~alfa"
+APP_VERSION = "26.12.32"
 SYSTEM_PRESETS = Path("/usr/share/clover/conky/presets")
 USER_HOME = Path.home()
 USER_PRESETS = USER_HOME / ".config" / "clover" / "conky" / "presets"

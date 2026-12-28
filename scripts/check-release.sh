@@ -34,7 +34,7 @@ nxt() { sed -n 's/^CLOVER_NEXT_VERSION="\(.*\)"$/\1/p' VERSION | head -n 1; }
 
 CUR="$(ver)"; SERIES="$(ser)"; NEXT="$(nxt)"
 [ -n "$CUR" ] && ok "VERSION current: $CUR" || fail "VERSION current missing"
-[[ "$CUR" =~ ^[0-9]{2}\.[0-9]{2}\.[0-9]+(~alfa)?$ ]] && ok "VERSION format: AA.MM.x (or ~alfa)" || fail "VERSION format invalid: $CUR"
+[[ "$CUR" =~ ^[0-9]{2}\.[0-9]{2}\.[0-9]+$ ]] && ok "VERSION format: AA.MM.x" || fail "VERSION format invalid: $CUR"
 [ "$SERIES" = "${CUR%.*}" ] && ok "VERSION series: $SERIES" || fail "CLOVER_SERIES ($SERIES) is not the series of $CUR"
 [ -n "$NEXT" ] && ok "VERSION next series: $NEXT" || fail "CLOVER_NEXT_VERSION missing"
 

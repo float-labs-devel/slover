@@ -64,7 +64,7 @@ except Exception:  # pragma: no cover - clover-ui is a hard dependency
     clover_ui = None
 
 APP_NAME = "Sucuri"
-APP_VERSION = "27.01.0~alfa"
+APP_VERSION = "26.12.32"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 DOCTOR = "/usr/local/bin/clover-doctor"
 SERVICES = "/usr/local/bin/clover-services"
@@ -208,16 +208,6 @@ ACTIONS = [
         "badge": "Maintenance",
         "pkgs": [],
         "cmd": "apt-get update && apt-get upgrade -y && apt-get autoremove --purge -y && apt-get clean",
-    },
-    {
-        "id": "upgrade-27.01",
-        "title": "Upgrade to 27.01 alfa (Desktop/Lite)",
-        "desc": "Opens clover-upgrade-27.01: upgrades Clover Desktop and Lite installations to 27.01 alfa. Clover Summit LTS stays on 26.12.32 and is not moved.",
-        "cat": "system",
-        "icon": "system-software-update",
-        "badge": "27.01 alfa",
-        "pkgs": ["clover-magic"],
-        "tool": "/usr/local/bin/clover-upgrade-27.01",
     },
     {
         "id": "init",
@@ -1938,7 +1928,7 @@ def run_gui():
             header = Gtk.HeaderBar()
             header.set_show_close_button(True)
             header.set_title(tr(APP_NAME))
-            header.set_subtitle(f"{clover_ui.profile_label(PROFILE)} · Clover GNU/Linux 27.01 · kernel {kernel_version()} · {init_state()}")
+            header.set_subtitle(f"{clover_ui.profile_label(PROFILE)} · Clover GNU/Linux 26.12 · kernel {kernel_version()} · {init_state()}")
             self.set_titlebar(header)
 
             self.refresh_btn = Gtk.Button()

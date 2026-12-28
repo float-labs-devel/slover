@@ -2,11 +2,6 @@
 
 ## Checklist de preparação para 27.01.0
 
-A tag **`27.01-alfa`** publica a linha Desktop/Lite em `27.01.0~alfa`. O script
-`clover-upgrade-27.01` atualiza Desktop, Lite Trinity e Lite OpenBox para essa
-série; o **Clover Summit LTS** não é movido e permanece em **26.12.32**
-(tag `v26.12.32`).
-
 O terreno já está preparado: a Sucuri não tem ações nem traduções duplicadas, o
 `clover-doctor` reconhece `elogind-daemon`, `power-profiles-daemon` e
 `/usr/sbin/aa-status`, o `clover-apparmor` encontra `aa-status`/`aa-enforce` no
