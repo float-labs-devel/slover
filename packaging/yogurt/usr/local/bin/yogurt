@@ -31,6 +31,7 @@ Usage:
   yogurt repos <github/gitlab URL|gh:owner/repo|gl:group/repo>
   yogurt doctor
   yogurt integrate-appimages
+  yogurt integrate-am
   yogurt --dry-run <action>       show exact commands, do not run them
   yogurt --text                   show help and commands
   yogurt --version
@@ -299,8 +300,10 @@ def cmd_action(action, args, opts):
     if not commands:
         print(paint(tr("No package source is available for this action.", "Nenhuma fonte de pacotes disponível para esta ação."), YELLOW))
         return 1
-    return core.run_commands(commands, dry_run=opts["dry_run"])
-
+    rc = core.run_commands(commands, dry_run=opts["dry_run"])
+    if action in ("install", "remove", "purge", "upgrade", "update"):
+        core.invalidate_search_cache()
+    return rc
 
 def cmd_build(url, opts):
     if not looks_like_repo(url):
@@ -397,6 +400,13 @@ def main(argv=None):
             created = core.integrate_appimages_menu()
             print(tr(f"Integrated {len(created)} AppImage(s) into the menu.",
                      f"Integrados {len(created)} AppImage(s) no menu."))
+            for c in created:
+                print("  " + c)
+            return 0
+        if action == "integrate-am":
+            created = core.integrate_am_menu()
+            print(tr(f"Integrated {len(created)} AM/AppImage(s) into the menu.",
+                     f"Integrados {len(created)} AM/AppImage(s) no menu."))
             for c in created:
                 print("  " + c)
             return 0

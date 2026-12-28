@@ -1169,52 +1169,160 @@ class AppImageBackend(Backend):
 
 
 
+_ICON_ROOTS = (
+    Path.home() / ".local" / "share" / "icons",
+    Path("/usr/share/icons"),
+    Path("/usr/local/share/icons"),
+)
+
+
+def _find_icon(name: str, exec_path: str = "") -> str:
+    """Resolve an icon from a companion file, an executable, or installed themes."""
+    if exec_path:
+        pth = Path(exec_path)
+        for ext in (".png", ".svg", ".xpm", ".ico"):
+            cand = pth.with_suffix(ext)
+            if cand.is_file():
+                return str(cand)
+    stems = []
+    if exec_path:
+        stems.append(Path(exec_path).stem)
+    if name and name not in stems:
+        stems.append(name)
+    if not stems:
+        stems.append(name)
+    for stem in stems:
+        for root in _ICON_ROOTS:
+            if not root.exists():
+                continue
+            try:
+                for cand in root.rglob(stem + ".*"):
+                    if cand.suffix.lower() in (".png", ".svg", ".xpm"):
+                        return str(cand)
+            except Exception:
+                continue
+    return ""
+
+
+def _appimage_icon(path: Path) -> str:
+    """Best-effort icon lookup for an AppImage."""
+    return _find_icon(path.stem, str(path)) or "application-x-appimage"
+
+
 def integrate_appimages_menu() -> list:
     """Create .desktop entries for AppImages found in the scan dirs."""
-    import stat
     out = []
     apps_dir = Path.home() / ".local" / "share" / "applications"
     apps_dir.mkdir(parents=True, exist_ok=True)
-    existing = {p.stem.lower() for p in apps_dir.glob("*.desktop")}
-    dirs = (
-        Path(os.path.expanduser("~/.local/bin")),
-        Path(os.path.expanduser("~/Applications")),
+    scan_dirs = (
+        Path.home() / "Applications",
+        Path.home() / ".local" / "bin",
         Path("/opt"),
-        Path("/usr/local/bin"),
     )
-    for d in dirs:
-        if not d.exists():
+    existing = {p.stem.lower() for p in apps_dir.glob("*.desktop")}
+    for scan_dir in scan_dirs:
+        if not scan_dir.exists():
             continue
         try:
-            for f in d.iterdir():
-                if not f.is_file() or not f.name.lower().endswith(".appimage"):
+            files = list(scan_dir.rglob("*.AppImage")) + list(scan_dir.rglob("*.appimage"))
+        except Exception:
+            continue
+        for f in files:
+            try:
+                if not f.is_file():
                     continue
                 name = f.stem
                 if name.lower() in existing:
                     continue
                 desktop = apps_dir / (name + ".desktop")
+                icon = _appimage_icon(f)
                 try:
                     desktop.write_text(
                         "[Desktop Entry]\n"
                         "Type=Application\n"
                         f"Name={name}\n"
                         f"Exec={f}\n"
-                        "Icon=application-x-appimage\n"
+                        f"Icon={icon}\n"
                         "Terminal=false\n"
-                        "Categories=Utility;\n",
+                        "Categories=Utility;\n"
+                        "StartupNotify=true\n",
                         encoding="utf-8",
                     )
                     out.append(str(desktop))
                     existing.add(name.lower())
                 except Exception:
                     continue
-        except Exception:
-            continue
+            except Exception:
+                continue
     try:
         subprocess.run(["update-desktop-database", str(apps_dir)], capture_output=True)
     except Exception:
         pass
     return out
+
+
+def integrate_am_menu() -> list:
+    """Inspect AM-created launchers, fill missing icons, refresh desktop databases."""
+    modified = integrate_appimages_menu()
+    app_dirs = (
+        Path.home() / ".local" / "share" / "applications",
+        Path("/usr/local/share/applications"),
+        Path("/usr/share/applications"),
+    )
+    generic_icons = {"", "application-x-appimage", "package-x-generic",
+                     "application-default-icon"}
+    for app_dir in app_dirs:
+        if not app_dir.exists():
+            continue
+        try:
+            desktops = list(app_dir.glob("*.desktop"))
+        except Exception:
+            continue
+        for desktop in desktops:
+            try:
+                text = desktop.read_text(encoding="utf-8", errors="replace")
+            except Exception:
+                continue
+            lines = text.splitlines()
+            exec_path = ""
+            icon = ""
+            for line in lines:
+                if line.startswith("Exec="):
+                    exec_path = line[5:].strip().split()[0] if line[5:].strip() else ""
+                elif line.startswith("Icon="):
+                    icon = line[5:].strip()
+            if icon not in generic_icons:
+                continue
+            new_icon = _find_icon(desktop.stem, exec_path) or "application-x-appimage"
+            if new_icon == icon:
+                continue
+            new_lines = []
+            inserted = False
+            for line in lines:
+                if line.startswith("Icon="):
+                    new_lines.append("Icon=" + new_icon)
+                    inserted = True
+                else:
+                    new_lines.append(line)
+            if not inserted:
+                for i, line in enumerate(new_lines):
+                    if line.startswith("Name="):
+                        new_lines.insert(i + 1, "Icon=" + new_icon)
+                        inserted = True
+                        break
+                if not inserted:
+                    new_lines.append("Icon=" + new_icon)
+            try:
+                desktop.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+                if str(desktop) not in modified:
+                    modified.append(str(desktop))
+            except Exception:
+                continue
+        try:
+            subprocess.run(["update-desktop-database", str(app_dir)], capture_output=True)
+        except Exception:
+            pass
+    return modified
 
 
 BACKENDS = {
@@ -1301,8 +1409,21 @@ def resolve_package(ref: str, allow_default_apt: bool = True) -> tuple:
     raise YogurtError(tr("Package not found: ", "Pacote não encontrado: ") + ref)
 
 
+_search_cache = {}
+_SEARCH_CACHE_TTL = 5.0
+
+
+def invalidate_search_cache() -> None:
+    """Clear cached search results after packages change."""
+    _search_cache.clear()
+
 def search_packages(terms: list, sources: Optional[Iterable[str]] = None) -> list:
     terms = validate_terms(terms)
+    key = (tuple(terms), tuple(sorted(sources or SOURCES)))
+    now = time.time()
+    cached = _search_cache.get(key)
+    if cached is not None and now - cached[0] < _SEARCH_CACHE_TTL:
+        return list(cached[1])
     backends = available_backends(sources)
     if not backends:
         return []
@@ -1335,6 +1456,7 @@ def search_packages(terms: list, sources: Optional[Iterable[str]] = None) -> lis
                 continue
             seen.add(row.ref)
             result.append(row)
+    _search_cache[key] = (time.time(), result)
     return result
 
 
