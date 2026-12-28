@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Clover GNU/Linux"
+            }
+        ],
+        "Description": "Summit - Clover wallpaper",
+        "Id": "Clover-summit",
+        "License": "Clover Project",
+        "Name": "Summit"
+    },
+    "X-KDE-PluginInfo-Name": "Clover-summit"
+}
