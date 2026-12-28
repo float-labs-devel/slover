@@ -42,5 +42,5 @@ The profile filters packages that do not exist in the current repository and war
 - **Stable Devuan** base (Excalibur, Debian 13 without `systemd`) with **SysVinit** (optional runit on Desktop through `clover-init`).
 - Signed Clover APT repository with pin 600, and opt-in backports (priority 100) only on Desktop.
 - Calamares installer (BIOS and UEFI). After installation, Calamares and `clover-install` remove themselves from the installed system.
-- Clover Breath theme (based on Manjaro Breath) and colour Breeze icons on Desktop.
+- Clover Fluent theme (default) and Clover Breath (based on Manjaro Breath) available; CloverFluent and colour Breeze icons on Desktop.
 - No telemetry, no snap and no preinstalled Flatpak.

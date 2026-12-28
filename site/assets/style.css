@@ -740,3 +740,236 @@ pre code { background: none; padding: 0; font-size: inherit; }
   html { scroll-behavior: auto; }
   .btn { transition: none; }
 }
+
+/* ==========================================================================
+   Clover Fluent: tema claro com vidro (blur) e cantos arredondados.
+   Paleta e formas inspiradas no tema GTK/Plasma Clover Fluent (#35bfa4).
+   ========================================================================== */
+:root {
+  --primary: #35bfa4;
+  --primary-dark: #16a085;
+  --primary-content: #ffffff;
+  --accent: #35bfa4;
+  --accent-soft: rgba(53, 191, 164, 0.16);
+  --ink: #292f34;
+  --base-100: rgba(255, 255, 255, 0.72);
+  --base-200: rgba(236, 236, 236, 0.66);
+  --base-300: rgba(187, 189, 190, 0.55);
+  --base-content: #292f34;
+  --muted: #5c6a73;
+  --bgdark: #1f2b31;
+  --bgbright: #eef4f5;
+  --radius-box: 16px;
+  --radius-field: 10px;
+  --fluent-border: rgba(255, 255, 255, 0.72);
+  --fluent-shadow: 0 22px 48px -26px rgba(22, 53, 64, 0.42), 0 2px 8px rgba(22, 53, 64, 0.06);
+}
+
+html { background: #eef4f5; }
+
+body {
+  color: var(--base-content);
+  background:
+    radial-gradient(1100px 620px at 8% -5%, rgba(53, 191, 164, 0.22), transparent 62%),
+    radial-gradient(900px 520px at 96% 12%, rgba(22, 160, 133, 0.14), transparent 60%),
+    radial-gradient(900px 640px at 50% 105%, rgba(53, 191, 164, 0.12), transparent 62%),
+    linear-gradient(180deg, #f6fbfb 0%, #eef4f5 46%, #f7fafa 100%);
+  background-attachment: fixed;
+}
+
+code {
+  background: rgba(53, 191, 164, 0.12);
+  border: 1px solid rgba(53, 191, 164, 0.18);
+  color: #145c50;
+}
+
+a { color: #12826f; }
+a:hover { color: var(--primary); }
+
+/* Barra de navegacao estilo Fluent: vidro, borda suave e blur */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgba(252, 252, 252, 0.72);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 10px 30px -22px rgba(22, 53, 64, 0.35);
+}
+.navbar-inner { padding: 0.8rem 1rem; }
+.navbar-brand span { color: var(--ink); }
+.navbar-menu ul a { color: #33454f; border-radius: 8px; padding: 0.35rem 0.55rem; transition: background 0.16s ease, color 0.16s ease; }
+.navbar-menu ul a:hover { color: #0f7c6a; background: rgba(53, 191, 164, 0.12); }
+.navbar-menu ul a.active { color: #0f7c6a; }
+.navbar-menu ul a.active::after { display: none; }
+.navbar-menu ul a.active { background: rgba(53, 191, 164, 0.16); box-shadow: inset 0 0 0 1px rgba(53, 191, 164, 0.28); }
+
+/* Hero com gradiente Fluent, brilho e cartao de vidro */
+.hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(600px 320px at 82% 18%, rgba(255, 255, 255, 0.24), transparent 65%),
+    linear-gradient(135deg, #12836f 0%, #1aa58c 42%, #35bfa4 100%);
+  padding: 4rem 0 4.25rem;
+  isolation: isolate;
+}
+.hero::before,
+.hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.hero::before { width: 28rem; height: 28rem; left: -8rem; top: -9rem; background: rgba(255, 255, 255, 0.35); }
+.hero::after { width: 34rem; height: 24rem; right: -9rem; bottom: -10rem; background: rgba(9, 86, 76, 0.55); }
+.hero h1 { text-shadow: 0 8px 30px rgba(7, 66, 58, 0.25); }
+.hero-media img {
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 32px 70px -26px rgba(4, 44, 40, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* Botoes Fluent */
+.btn {
+  border-radius: var(--radius-field);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ink);
+  box-shadow: 0 6px 18px -12px rgba(22, 53, 64, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+.btn:hover { background: rgba(255, 255, 255, 0.92); color: var(--ink); }
+.btn-primary {
+  background: linear-gradient(135deg, #35bfa4 0%, #16a085 100%);
+  border-color: rgba(15, 124, 106, 0.55);
+  color: #ffffff;
+  box-shadow: 0 12px 24px -14px rgba(16, 130, 111, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.btn-primary:hover { background: linear-gradient(135deg, #2cae95 0%, #128a73 100%); color: #ffffff; }
+.btn-soft {
+  background: rgba(53, 191, 164, 0.14);
+  border-color: rgba(53, 191, 164, 0.32);
+  color: #0f6f5f;
+}
+.btn-soft:hover { background: rgba(53, 191, 164, 0.24); color: #0b5549; }
+.btn-hero-outline {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.6);
+  color: #ffffff;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.btn-hero-outline:hover { background: rgba(255, 255, 255, 0.24); color: #ffffff; }
+
+/* Superficies de vidro com blur (cards, capturas, passos, equipe) */
+.card,
+.wp-card,
+.steps li,
+.team-card,
+.code-panel {
+  background: rgba(255, 255, 255, 0.68);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--fluent-border);
+  box-shadow: var(--fluent-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+.card,
+.wp-card { transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; }
+.card:hover,
+.wp-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(53, 191, 164, 0.42);
+  box-shadow: 0 30px 58px -28px rgba(15, 92, 83, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+.card-body { padding: 1.6rem; }
+.card p { color: var(--muted); }
+.section-head h2,
+.feature-text h2 { color: var(--ink); letter-spacing: -0.015em; }
+.section-head p { color: var(--muted); }
+.feature-text p { color: #3b4d57; }
+
+.badge {
+  border: 1px solid rgba(53, 191, 164, 0.26);
+  background: rgba(255, 255, 255, 0.72);
+  color: #31626c;
+}
+.badge-primary {
+  background: rgba(53, 191, 164, 0.18);
+  border-color: rgba(53, 191, 164, 0.42);
+  color: #0c5c50;
+}
+.badge-accent {
+  background: linear-gradient(135deg, #35bfa4, #16a085);
+  border-color: rgba(15, 124, 106, 0.5);
+  color: #ffffff;
+}
+.badge-dark { background: rgba(31, 43, 49, 0.9); border-color: rgba(31, 43, 49, 0.9); color: #ffffff; }
+
+.feature-media img {
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 26px 56px -28px rgba(22, 53, 64, 0.5), 0 0 0 1px rgba(22, 53, 64, 0.05);
+}
+.wp-card img { aspect-ratio: 16 / 9; }
+.wp-card figcaption { background: rgba(255, 255, 255, 0.4); border-top: 1px solid rgba(255, 255, 255, 0.55); }
+
+.code-panel {
+  background: rgba(22, 36, 43, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e6f1ef;
+}
+.code-panel pre { background: rgba(8, 23, 29, 0.72); border-color: rgba(255, 255, 255, 0.1); }
+.code-note { color: #b7d2cd; }
+.code-note code { background: rgba(255, 255, 255, 0.1); color: #e6f7f3; }
+
+.steps li::before {
+  background: linear-gradient(135deg, #35bfa4, #16a085);
+  box-shadow: 0 6px 14px -6px rgba(16, 130, 111, 0.75);
+}
+.ticks li::before { background: var(--primary); box-shadow: 0 0 0 3px rgba(53, 191, 164, 0.16); }
+.team-card img { border-color: rgba(53, 191, 164, 0.75); }
+
+.section-novidades { padding-top: 4.5rem; }
+.section-novidades .feature-row:first-of-type { margin-top: 2.5rem; }
+.novidades-grid { margin-top: 3.5rem; }
+.novidades-grid .card p { margin-bottom: 0; }
+
+.footer {
+  background:
+    radial-gradient(700px 300px at 15% 0%, rgba(53, 191, 164, 0.18), transparent 65%),
+    rgba(25, 38, 44, 0.94);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.footer-brand img { border-radius: 8px; }
+
+.nav-toggle {
+  background: rgba(255, 255, 255, 0.68);
+  border-color: rgba(255, 255, 255, 0.75);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+@media (max-width: 860px) {
+  .navbar-menu {
+    background: rgba(252, 252, 252, 0.88);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    backdrop-filter: blur(22px) saturate(160%);
+    border-color: rgba(255, 255, 255, 0.75);
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .navbar, .card, .wp-card, .steps li, .team-card, .code-panel, .navbar-menu { background: #ffffff; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .navbar, .card, .wp-card, .steps li, .team-card, .navbar-menu { background: #ffffff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .code-panel { background: #1f2b31; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card, .wp-card { transition: none; }
+  .card:hover, .wp-card:hover { transform: none; }
+}

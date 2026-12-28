@@ -56,7 +56,7 @@ Para testar um binário sem instalar, rode com `PYTHONDONTWRITEBYTECODE=1`, `--d
 ## Regras das linhas do repositório
 
 - `main` é a linha **Summit LTS 26.12.33** e o componente APT `main`.
-- `alfa-27.01` é a linha **Desktop/Lite 27.01.1~alfa** e o componente APT `alfa`.
+- `alfa-27.01` é a linha **Desktop/Lite 27.01.2~alfa** e o componente APT `alfa`.
 - Mudanças da linha LTS vão para `main`; mudanças da linha alfa vão para `alfa-27.01` (e depois são integradas em `main` quando a 27.01 ficar estável).
 - Nunca coloque versão alfa em `main`. Rode `check-release.sh` e as verificações do APT antes de enviar.
 
@@ -65,7 +65,7 @@ Para testar um binário sem instalar, rode com `PYTHONDONTWRITEBYTECODE=1`, `--d
 - Escreva commits claros em português ou inglês, um assunto por commit.
 - Use a identidade do projeto: `git -c user.name='Clover GNU/Linux' -c user.email='clover@localhost' commit ...`.
 - Não adicione trailers de coautoria neste projeto.
-- Fluxo de release: suba versões, atualize docs e site, rode `check-release.sh` e `verify-repo.sh`, gere pacotes/ISOs, faça o commit, crie a tag (`v26.12.x` em `main`, `27.01.1-alfa` em `alfa-27.01`) e envie a branch e a tag.
+- Fluxo de release: suba versões, atualize docs e site, rode `check-release.sh` e `verify-repo.sh`, gere pacotes/ISOs, faça o commit, crie a tag (`v26.12.x` em `main`, `27.01.2-alfa` em `alfa-27.01`) e envie a branch e a tag.
 - Nunca faça commit de chave privada. A chave de assinatura fica no secret `CLOVER_GPG_PRIVATE_KEY` do GitHub Actions.
 
 ## Documentação e tradução

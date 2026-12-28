@@ -4,7 +4,7 @@
 
 ![Clover Fluent preview](../images/clover-fluent-preview.png)
 
-**Clover Fluent** is the look for the future **KDE Plasma Desktop / Summit** flagship. It uses the Fluent themes by Vince Liuice with the **Clover Breath** colours: Plasma and Kvantum styles from **Fluent-kde**, icons from **Fluent-icon-theme** and GTK themes from **Fluent-gtk-theme**. The accent is the Breath teal (`#35bfa4`), with the light and dark Breath surfaces.
+**Clover Fluent** is the default look of the **KDE Plasma Desktop / Summit** flagship. It uses the Fluent themes by Vince Liuice with the **Clover Breath** colours: Plasma and Kvantum styles from **Fluent-kde**, icons from **Fluent-icon-theme** and GTK themes from **Fluent-gtk-theme**. The accent is the Breath teal (`#35bfa4`), with the light and dark Breath surfaces.
 
 The Fluent files are original upstream assets under the **GPL-3.0** licence. Clover only renames the themes to `CloverFluent`, changes the colours to the Breath palette, selects the light and dark variants and removes parts that Clover does not use. Credits, project links and the GPL-3.0 text are in `/usr/share/doc/clover-base-config/CLOVER-FLUENT-NOTICE` and `FLUENT-GPL-3.0.txt`.
 
@@ -19,7 +19,7 @@ clover-themes apply-theme fluent
 clover-themes apply-theme fluent-dark
 ```
 
-The themes also appear in the KDE global theme picker as **Clover Fluent** and **Clover Fluent Dark**. To return to the default, run `clover-look light` or `clover-look dark`.
+The themes also appear in the KDE global theme picker as **Clover Fluent** and **Clover Fluent Dark**. Clover Fluent is already the default (`/etc/skel/.config/kdeglobals`, `kwinrc`, GTK 2/3/4 and Kvantum, `/etc/xdg/kdeglobals` and `ksplashrc`). To return to the default, run `clover-look fluent` or `clover-look fluent-dark`; Clover Light/Dark remains available with `clover-look light` or `clover-look dark`.
 
 ## What the theme includes
 
@@ -28,7 +28,7 @@ The themes also appear in the KDE global theme picker as **Clover Fluent** and *
 - **Kvantum:** `CloverFluent` and `CloverFluentDark` styles (`widgetStyle=kvantum`), with the `#35bfa4` highlight, Breath surfaces and Fluent rounded corners.
 - **Icons:** `CloverFluent` and `CloverFluent-dark` themes built from Fluent-icon-theme and optimized: only `scalable` and `symbolic`, SVGs without editor metadata, embedded PNGs recompressed losslessly, zero broken links and about 9.6 MB of real data (4,201 + 2,339 SVGs, with symlink aliases). Folders and places use the `#35bfa4` teal; light symbolic icons use Breath text `#292f34` and dark ones `#ececec`, and the old Breeze blues become `#35bfa4`. The dark theme inherits the light scalable icons and replaces only the symbolic ones.
 - **GTK 2/3/4:** `CloverFluent` and `CloverFluent-dark` themes compiled from Fluent-gtk-theme (teal variant) with the Breath palette, for Sucuri, Yogurt and every GTK app.
-- **Wallpaper:** **Clover Fluent** (`clover-fluent.jpg`), from the Fluent-kde teal background, in the common KDE picker.
+- **Default wallpaper:** **Coast of Emerald** (`clover-coast-of-emerald.jpg`) in Plasma, GRUB 2 and SDDM. **Clover Fluent** (`clover-fluent.jpg`), from the Fluent-kde teal background, stays in the common KDE picker.
 - **Window decoration (Aurorae):** `CloverFluent` and `CloverFluentDark` in `/usr/share/aurorae/themes`, from Fluent-kde, with the Breath surfaces (`#fcfcfc`/`#f7f7f7` light, `#2a2e32`/`#232629` dark), `#292f34`/`#ececec` text, close button in the Breath colours (`#e74c3c`/`#e06c75`) and the `#35bfa4` accent on tabs. `clover-look fluent|fluent-dark` switches the decoration to Aurorae; Clover Light/Dark and Breeze keep Breeze.
 
 Kvantum apps that were open before the switch may need to be reopened to show the new style. `clover-look` applies the scheme, Plasma style, Aurorae decoration, icons, Kvantum and GTK live; `clover_theme.py` updates GTK 2/3/4, XSETTINGS, Trinity, OpenBox, Polybar, Rofi, Dunst and Conky.

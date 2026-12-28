@@ -2,7 +2,7 @@
 
 [Português](../roadmap-27.01.md) | **English**
 
-The **27.01 alfa** line lives on branch `alfa-27.01` (tag `27.01.1-alfa`) and APT component `alfa`; branch `main` and component `main` stay on Summit LTS **26.12.33**. `clover-upgrade-27.01` switches the Desktop/Lite source to `excalibur main alfa`. To promote 27.01.0, merge the alpha branch into `main` and the alpha component is no longer needed.
+The **27.01 alfa** line lives on branch `alfa-27.01` (tag `27.01.2-alfa`) and APT component `alfa`; branch `main` and component `main` stay on Summit LTS **26.12.33**. `clover-upgrade-27.01` switches the Desktop/Lite source to `excalibur main alfa`. To promote 27.01.0, merge the alpha branch into `main` and the alpha component is no longer needed.
 
 ## Checklist for 27.01.0
 

@@ -56,7 +56,7 @@ To test a single binary without installing, run it with `PYTHONDONTWRITEBYTECODE
 ## Repository line rules
 
 - `main` is the **Summit LTS 26.12.33** line and APT component `main`.
-- `alfa-27.01` is the **Desktop/Lite 27.01.1~alfa** line and APT component `alfa`.
+- `alfa-27.01` is the **Desktop/Lite 27.01.2~alfa** line and APT component `alfa`.
 - Changes for the LTS line go to `main`; changes for the alpha line go to `alfa-27.01` (and later merge to `main` when 27.01 becomes stable).
 - Never put alpha versions in `main`. Verify `check-release.sh` and the APT checks before pushing.
 
@@ -65,7 +65,7 @@ To test a single binary without installing, run it with `PYTHONDONTWRITEBYTECODE
 - Write clear commits in Portuguese or English, one topic per commit.
 - Use project identity: `git -c user.name='Clover GNU/Linux' -c user.email='clover@localhost' commit ...`.
 - Do not add co-authorship trailers for this project.
-- Release flow: bump versions, update docs and site, run `check-release.sh` and `verify-repo.sh`, build packages/ISOs, commit, tag (`v26.12.x` on `main`, `27.01.1-alfa` on `alfa-27.01`) and push the branch and tag.
+- Release flow: bump versions, update docs and site, run `check-release.sh` and `verify-repo.sh`, build packages/ISOs, commit, tag (`v26.12.x` on `main`, `27.01.2-alfa` on `alfa-27.01`) and push the branch and tag.
 - Never commit private signing keys. The repository key lives in the `CLOVER_GPG_PRIVATE_KEY` GitHub secret.
 
 ## Documentation and translation

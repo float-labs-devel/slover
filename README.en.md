@@ -17,6 +17,7 @@ See [Clover For Everyone](docs/en/clover-for-everyone.md), [Clover Server](docs/
 
 - **Base and init under your control:** Devuan Excalibur without systemd, SysVinit default, optional runit with `clover-init set runit`, LTS kernel on Summit, opt-in backports (priority 100), zram with lz4 at 75% of RAM, `zswap.enabled=0 nowatchdog`, AppArmor and hardened UFW firewall.
 - **Ready KDE Plasma 6 on X11:** Dolphin, Konsole, Kate, Spectacle, Gwenview, Okular, Ark, KCalc, printing and scanning, Bluetooth, SMART, Thunderbolt, firewall, cron, tablet, display colour and network settings, without PIM, snap or telemetry.
+- **Clover Fluent theme by default:** Desktop and Summit use **Clover Fluent** (Fluent KDE, Kvantum, Aurorae, Fluent icons and GTK 3/4 recoloured with the Clover Breath teal `#35bfa4`), with the **Coast of Emerald** wallpaper in Plasma. **Clover Light/Dark** (Clover Breath base) and **Breeze/Breeze Dark** stay available through `clover-look` and Clover Themes, which also brings the BigLinux layouts. GRUB 2, SDDM and Plasma use Coast of Emerald as default wallpaper. `clover-look` switches Clover Fluent/Fluent Dark (default), Clover Light/Dark and Breeze/Breeze Dark live across Plasma, Trinity, OpenBox, GTK 2/3/4 and login screens.
 - **Yogurt package manager:** APT, Flatpak, Homebrew and AM in one GTK 3 window and CLI, with profiles for student, office, developer, musician, gamer and infrastructure (`clover-profile`).
 - **Sucuri with transparency:** diagnostics, services, recovery, updates, drivers, kernel, zram, TRIM, power and cleanup. Every action shows the command before running and logs to `/var/log/clover/`. Medictwo explains problems; Firewatch brings GParted, TestDisk, ddrescue and Timeshift.
 - **Snapshot, backup and migration:** `clover-snapshot` builds a bootable BIOS/UEFI live ISO of the current system; `clover-backup` saves your home; `clover-migrate` updates without reinstalling or deleting files.
@@ -37,7 +38,7 @@ See [Clover For Everyone](docs/en/clover-for-everyone.md), [Clover Server](docs/
 
 See [Team and credits](docs/en/creditos.md).
 
-**Current version:** `26.12.33` (Summit LTS, branch `main`, APT component `main`). Desktop/Lite alpha: `27.01.1~alfa` (tag `27.01.1-alfa`, branch `alfa-27.01`, APT component `alfa`). Project: `https://github.com/clover-devel/clover` · site: `https://clover-devel.github.io/site/` · signed APT repository: `https://clover-devel.github.io/clover/debian`.
+**Current version:** `26.12.33` (Summit LTS, branch `main`, APT component `main`). Desktop/Lite alpha: `27.01.2~alfa` (tag `27.01.2-alfa`, branch `alfa-27.01`, APT component `alfa`). Project: `https://github.com/clover-devel/clover` · site: `https://clover-devel.github.io/site/` · signed APT repository: `https://clover-devel.github.io/clover/debian`.
 
 ## Documentation
 
