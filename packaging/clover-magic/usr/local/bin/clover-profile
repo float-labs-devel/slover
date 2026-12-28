@@ -31,6 +31,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
     from clover_i18n import BOLD, CYAN, DIM, GREEN, RED, YELLOW, get_language, paint, tr
 except Exception:  # pragma: no cover - clover_i18n is always shipped with this tool
+    def get_language():
+        return "en"
     def paint(text, *codes, **kwargs):
         return str(text)
     BOLD = CYAN = DIM = GREEN = RED = YELLOW = ""
@@ -149,7 +151,7 @@ def print_help():
     for key in ORDER:
         print(f"  {key:<10} {title_of(key)}: {desc_of(key)}")
     print()
-    print(tr("The installer shows the exact apt command before running it.",
+    print(t("The installer shows the exact apt command before running it.",
               "O instalador mostra o comando apt exato antes de executar."))
 
 
@@ -204,7 +206,7 @@ def apply_profile(key):
         print(paint(t(f"Unknown profile: {key}", f"Perfil desconhecido: {key}"), RED), file=sys.stderr)
         return 2
     if os.geteuid() != 0:
-        print(paint(tr("Root is required to install packages. Run: sudo clover-profile apply " + key,
+        print(paint(t("Root is required to install packages. Run: sudo clover-profile apply " + key,
                       "E preciso ser root para instalar pacotes. Rode: sudo clover-profile apply " + key), RED), file=sys.stderr)
         return 1
     available, missing = available_packages(PROFILES[key]["pkgs"])
@@ -213,12 +215,12 @@ def apply_profile(key):
         print(paint("$ " + shlex.join(cmd), YELLOW))
         rc = subprocess.run(cmd).returncode
         if rc != 0 and cmd[0] == "apt-get" and "install" in cmd:
-            print(paint(tr("apt-get failed. Check the network and the repositories, then try again.",
+            print(paint(t("apt-get failed. Check the network and the repositories, then try again.",
                           "O apt-get falhou. Verifique a rede e os repositorios e tente de novo."), RED), file=sys.stderr)
             return rc
     if missing:
         print(paint(t("Skipped (not in the repositories): ", "Ignorados (fora dos repositorios): ") + " ".join(missing), DIM))
-    print(paint(tr("Done. Log out and back in so new group memberships apply.",
+    print(paint(t("Done. Log out and back in so new group memberships apply.",
                   "Concluido. Saia e entre de novo para aplicar os novos grupos."), GREEN))
     return 0
 
