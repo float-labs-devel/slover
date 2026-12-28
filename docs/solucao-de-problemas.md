@@ -1,5 +1,7 @@
 # Solução de problemas
 
+**Português** | [English](en/solucao-de-problemas.md)
+
 ## Build da ISO
 
 | Sintoma | Causa provável | Solução |

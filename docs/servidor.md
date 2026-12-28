@@ -1,5 +1,7 @@
 # Clover Server
 
+**Português** | [English](en/servidor.md)
+
 O **Clover Server** é a edição para servidores, homelabs e ambientes corporativos. A base é o **Devuan Excalibur estável** (Debian 13 sem `systemd`), com SysVinit, kernel LTS e **sem ambiente gráfico**.
 
 ISO: `clover-server-amd64.iso` (híbrida BIOS + UEFI, live e instalador).

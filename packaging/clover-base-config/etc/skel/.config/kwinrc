@@ -1,7 +1,7 @@
-# Clover GNU/Linux - decoracao de janelas Breeze (usada pelo tema Clover Breath).
+# Clover GNU/Linux - decoracao de janelas Clover Fluent (Aurorae).
 [org.kde.kdecoration2]
-library=org.kde.breeze
-theme=Breeze
+library=org.kde.kwin.aurorae
+theme=__aurorae__svg__CloverFluent
 # Minimizar, maximizar e fechar sempre visiveis, na ordem classica do KDE.
 ButtonsOnLeft=
 ButtonsOnRight=IAX

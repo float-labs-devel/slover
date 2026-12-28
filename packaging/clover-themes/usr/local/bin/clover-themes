@@ -8,13 +8,18 @@ ideas of BigLinux Themes GUI (https://github.com/biglinux/biglinux-themes-gui,
 GPL-3.0), rewritten as a native GTK 3 + Clover-UI application with no BigLinux
 components (no BigLinux theme helper commands, services or files).
 
-It works with Clover Light, Clover Dark, Breeze and Breeze Dark on:
+It works with Clover Light, Clover Dark, Clover Fluent, Clover Fluent Dark,
+Breeze and Breeze Dark on:
   - KDE Plasma 6 (colour scheme, Plasma style, icons, GTK 2/3/4, XSETTINGS)
   - Trinity Desktop (TDE colour scheme, icons, GTK apps, kicker/kdesktop)
   - OpenBox editions and GTK 3 tools such as Sucuri and Yogurt
-It also applies Clover wallpapers and desktop layout presets (panel height,
-visibility, floating style) to Plasma 6 and TDE. Theme application uses
-clover-look, so all applicants stay consistent.
+It also applies Clover wallpapers and BigLinux-style desktop layouts (Classic,
+Modern, Next-G, Vanilla, K-Unity) to Plasma 6 and TDE. The Plasma layouts are
+built only with standard Plasma 6 applets, without BigLinux extensions or
+third-party plugins. Layouts rebuild only the desktop panels; they do not touch
+the user's theme or wallpaper. Theme application uses clover-look, so all
+applicants stay consistent. Nothing is re-applied automatically after the user
+changes settings by hand.
 
 No systemd is used: it only updates user configuration and calls Plasma/TDE
 user tools. It works on SysVinit, runit and any other init.
@@ -25,8 +30,8 @@ Usage:
   clover-themes list-themes
   clover-themes list-layouts
   clover-themes wallpapers
-  clover-themes apply-theme <light|dark|breeze|breeze-dark>
-  clover-themes apply-layout <classic|modern|compact|work|focus|media>
+  clover-themes apply-theme <light|dark|fluent|fluent-dark|breeze|breeze-dark>
+  clover-themes apply-layout <classic|modern|next-g|vanilla|k-unity>
   clover-themes wallpaper set <name>
   clover-themes --dry-run <command>  show what would change
   clover-themes --version
@@ -45,7 +50,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 
 APP_NAME = "Clover Themes"
-APP_VERSION = "27.01.0~alfa"
+APP_VERSION = "27.01.2~alfa"
 
 
 def _load_ui():
@@ -77,6 +82,10 @@ THEME_FALLBACK = {
                "scheme": "Breeze", "gtk": "Breeze", "icons": "breeze", "plasma": "breeze"},
     "breeze-dark": {"key": "breeze-dark", "name": "Breeze Dark", "desc": "KDE Breeze dark look",
                     "scheme": "BreezeDark", "gtk": "Breeze-Dark", "icons": "breeze-dark", "plasma": "breeze-dark"},
+    "fluent": {"key": "fluent", "name": "Clover Fluent", "desc": "Clover Fluent look with Clover Breath colours (light)",
+              "scheme": "CloverFluent", "gtk": "CloverFluent", "icons": "CloverFluent", "plasma": "CloverFluent"},
+    "fluent-dark": {"key": "fluent-dark", "name": "Clover Fluent Dark", "desc": "Clover Fluent look with Clover Breath colours (dark)",
+                   "scheme": "CloverFluentDark", "gtk": "CloverFluent-dark", "icons": "CloverFluent-dark", "plasma": "CloverFluentDark"},
 }
 PALETTE_FALLBACK = {
     "light": {"bg": "#ececec", "bg_alt": "#d7d7d7", "base": "#ffffff", "fg": "#292f34",
@@ -87,15 +96,21 @@ PALETTE_FALLBACK = {
                "accent": "#3daee9", "accent_alt": "#2980b9", "border": "#bdc3c7"},
     "breeze-dark": {"bg": "#232629", "bg_alt": "#1b1e20", "base": "#2a2e32", "fg": "#eff0f1",
                     "accent": "#3daee9", "accent_alt": "#2980b9", "border": "#4d4f53"},
+    "fluent": {"bg": "#ececec", "bg_alt": "#d7d7d7", "base": "#ffffff", "fg": "#292f34",
+              "accent": "#35bfa4", "accent_alt": "#16a085", "border": "#bbbdbe"},
+    "fluent-dark": {"bg": "#292f34", "bg_alt": "#21262b", "base": "#252b2f", "fg": "#ececec",
+                   "accent": "#35bfa4", "accent_alt": "#16a085", "border": "#5f6367"},
 }
 
 
 def load_theme_module():
-    candidates = [Path("/usr/lib/clover/clover_theme.py")]
+    candidates = []
     here = Path(__file__).resolve()
     for parent in here.parents:
         candidates.append(parent / "usr" / "lib" / "clover" / "clover_theme.py")
         candidates.append(parent / "clover-magic" / "usr" / "lib" / "clover" / "clover_theme.py")
+        candidates.append(parent / "packaging" / "clover-magic" / "usr" / "lib" / "clover" / "clover_theme.py")
+    candidates.append(Path("/usr/lib/clover/clover_theme.py"))
     for cand in candidates:
         if cand.is_file():
             try:
@@ -113,52 +128,284 @@ THEME_MOD = load_theme_module()
 THEMES = dict(getattr(THEME_MOD, "THEMES", THEME_FALLBACK))
 PALETTES = dict(getattr(THEME_MOD, "PALETTES", PALETTE_FALLBACK))
 
+LAYOUT_ALIASES = {
+    "nextg": "next-g", "next_g": "next-g", "next-g": "next-g",
+    "kunity": "k-unity", "k_unity": "k-unity", "k-unity": "k-unity",
+}
+
+CLOVER_FAVORITES = [
+    "preferred://browser",
+    "org.kde.dolphin.desktop",
+    "org.kde.konsole.desktop",
+    "org.kde.kate.desktop",
+    "yogurt-gui.desktop",
+    "systemsettings.desktop",
+]
+CLOVER_LAUNCHERS = [
+    "preferred://filemanager",
+    "preferred://browser",
+    "applications:org.kde.konsole.desktop",
+    "applications:org.kde.kate.desktop",
+    "applications:yogurt-gui.desktop",
+    "applications:systemsettings.desktop",
+]
+
+
+def _w(plugin, **groups):
+    """Standard Plasma applet with optional config groups (General, Appearance, Shortcuts)."""
+    return {"plugin": "org.kde.plasma." + plugin, "config": groups}
+
+
+def _spacer(length=None):
+    if length is None:
+        return _w("panelspacer", General={"expanding": True})
+    return _w("panelspacer", General={"expanding": False, "length": int(length)})
+
+
+def _kickoff(plugin="kickoff"):
+    return _w(plugin,
+              General={"icon": "clover-logo",
+                       "favorites": list(CLOVER_FAVORITES),
+                       "showRecentApps": False, "showRecentDocs": False},
+              Shortcuts={"global": "Alt+F1"})
+
+
+def _tasks(plugin="icontasks"):
+    return _w(plugin,
+              General={"launchers": list(CLOVER_LAUNCHERS),
+                       "showOnlyCurrentScreen": True,
+                       "middleClickAction": "None",
+                       "wheelEnabled": False,
+                       "interactiveMute": False})
+
+
+def _clock():
+    return _w("digitalclock", Appearance={"showWeekNumbers": True})
+
+
 LAYOUTS = {
     "classic": {
         "en": "Classic", "pt": "Classico",
-        "desc_en": "Clover Light, Coast of Emerald wallpaper, opaque bottom panel, no auto-hide.",
-        "desc_pt": "Clover Light, papel de parede Coast of Emerald, painel inferior opaco, sem ocultar.",
-        "theme": "light", "wallpaper": "clover-coast-of-emerald",
-        "height": 44, "hiding": "none", "floating": False, "opacity": "opaque", "tde_size": 44,
+        "desc_en": "Opaque 40 px bottom panel with Kicker, minimize all, task list, show desktop, tray and clock. Keeps your theme and wallpaper.",
+        "desc_pt": "Painel inferior opaco de 40 px com Kicker, minimizar tudo, lista de tarefas, mostrar desktop, bandeja e relogio. Mantem tema e papel de parede.",
+        "tde_size": 40,
+        "panels": [{
+            "location": "bottom", "height": 40, "hiding": "none",
+            "floating": False, "opacity": "opaque", "alignment": "center",
+            "length_mode": "fill", "min_length": 0, "max_length": 0,
+            "widgets": [
+                _kickoff("kicker"),
+                _w("minimizeall"),
+                _tasks("taskmanager"),
+                _w("showdesktop"),
+                _w("systemtray"),
+                _clock(),
+            ],
+        }],
     },
     "modern": {
         "en": "Modern", "pt": "Moderno",
-        "desc_en": "Clover Light, Bliss wallpaper, slightly floating panel with adaptive opacity.",
-        "desc_pt": "Clover Light, papel de parede Bliss, painel levemente flutuante com opacidade adaptativa.",
-        "theme": "light", "wallpaper": "clover-bliss",
-        "height": 42, "hiding": "none", "floating": True, "opacity": "adaptive", "tde_size": 42,
+        "desc_en": "Floating centered 40 px bottom bar with Kickoff, icontasks, tray, clock and show desktop. Keeps your theme and wallpaper.",
+        "desc_pt": "Barra inferior flutuante e centralizada de 40 px com Kickoff, icontasks, bandeja, relogio e mostrar desktop. Mantem tema e papel de parede.",
+        "tde_size": 40,
+        "panels": [{
+            "location": "bottom", "height": 40, "hiding": "none",
+            "floating": True, "opacity": "adaptive", "alignment": "center",
+            "length_mode": "fit", "min_length": 144, "max_length": 1280,
+            "widgets": [
+                _kickoff("kickoff"),
+                _tasks("icontasks"),
+                _w("systemtray"),
+                _clock(),
+                _w("showdesktop"),
+            ],
+        }],
     },
-    "compact": {
-        "en": "Compact", "pt": "Compacto",
-        "desc_en": "Clover Light, Lake wallpaper, thin panel that stays visible.",
-        "desc_pt": "Clover Light, papel de parede Lake, painel fino sempre visivel.",
-        "theme": "light", "wallpaper": "clover-lake",
-        "height": 34, "hiding": "none", "floating": False, "opacity": "opaque", "tde_size": 34,
+    "next-g": {
+        "en": "Next-G", "pt": "Next-G",
+        "desc_en": "27 px top bar and floating 56 px bottom dock that dodges windows, with Kickoff, icontasks, lock/logout, appmenu, tray and clock. Keeps your theme and wallpaper.",
+        "desc_pt": "Barra superior de 27 px e dock inferior flutuante de 56 px que esquiva janelas, com Kickoff, icontasks, travar/sair, appmenu, bandeja e relogio. Mantem tema e papel de parede.",
+        "tde_size": 56,
+        "panels": [
+            {
+                "location": "top", "height": 27, "hiding": "none",
+                "floating": False, "opacity": "opaque", "alignment": "center",
+                "length_mode": "fill", "min_length": 0, "max_length": 0,
+                "widgets": [
+                    _w("showdesktop"),
+                    _w("appmenu"),
+                    _spacer(),
+                    _w("systemtray"),
+                    _clock(),
+                ],
+            },
+            {
+                "location": "bottom", "height": 56, "hiding": "dodgewindows",
+                "floating": True, "opacity": "translucent", "alignment": "center",
+                "length_mode": "fit", "min_length": 144, "max_length": 7680,
+                "widgets": [
+                    _kickoff("kickoff"),
+                    _spacer(20),
+                    _w("showdesktop"),
+                    _tasks("icontasks"),
+                    _spacer(7),
+                    _w("lock_logout", General={"show_lockScreen": False}),
+                ],
+            },
+        ],
     },
-    "work": {
-        "en": "Work", "pt": "Trabalho",
-        "desc_en": "Breeze light, daytime Yosemite wallpaper, taller opaque panel for many windows.",
-        "desc_pt": "Breeze claro, papel de parede Yosemite diurno, painel mais alto e opaco para muitas janelas.",
-        "theme": "breeze", "wallpaper": "clover-yosemite-valley-daytime",
-        "height": 48, "hiding": "none", "floating": False, "opacity": "opaque", "tde_size": 48,
+    "vanilla": {
+        "en": "Vanilla", "pt": "Vanilla",
+        "desc_en": "Full-width floating 44 px bottom panel with Kickoff, icontasks, spacer, tray, clock and show desktop. Keeps your theme and wallpaper.",
+        "desc_pt": "Painel inferior flutuante de 44 px e largura total com Kickoff, icontasks, espacador, bandeja, relogio e mostrar desktop. Mantem tema e papel de parede.",
+        "tde_size": 44,
+        "panels": [{
+            "location": "bottom", "height": 44, "hiding": "none",
+            "floating": True, "opacity": "adaptive", "alignment": "center",
+            "length_mode": "fill", "min_length": 0, "max_length": 0,
+            "widgets": [
+                _kickoff("kickoff"),
+                _tasks("icontasks"),
+                _w("marginsseparator"),
+                _w("systemtray"),
+                _clock(),
+                _w("showdesktop"),
+            ],
+        }],
     },
-    "focus": {
-        "en": "Focus", "pt": "Foco",
-        "desc_en": "Clover Dark, nighttime Yosemite wallpaper, floating panel that stays visible.",
-        "desc_pt": "Clover Dark, papel de parede Yosemite noturno, painel flutuante sempre visivel.",
-        "theme": "dark", "wallpaper": "clover-yosemite-valley-nighttime",
-        "height": 40, "hiding": "none", "floating": True, "opacity": "adaptive", "tde_size": 40,
-    },
-    "media": {
-        "en": "Media", "pt": "Midia",
-        "desc_en": "Clover Dark, Snowfall wallpaper, large adaptive floating panel for cinema and music.",
-        "desc_pt": "Clover Dark, papel de parede Snowfall, painel grande adaptativo para cinema e musica.",
-        "theme": "dark", "wallpaper": "clover-snowfall",
-        "height": 52, "hiding": "none", "floating": True, "opacity": "adaptive", "tde_size": 52,
+    "k-unity": {
+        "en": "K-Unity", "pt": "K-Unity",
+        "desc_en": "32 px top panel with appmenu and tray, plus a 40 px left panel with Kickoff, icontasks, trash and spacer. Keeps your theme and wallpaper.",
+        "desc_pt": "Painel superior de 32 px com appmenu e bandeja, mais painel esquerdo de 40 px com Kickoff, icontasks, lixeira e espacador. Mantem tema e papel de parede.",
+        "tde_size": 40,
+        "panels": [
+            {
+                "location": "top", "height": 32, "hiding": "none",
+                "floating": False, "opacity": "opaque", "alignment": "center",
+                "length_mode": "fill", "min_length": 0, "max_length": 0,
+                "widgets": [
+                    _spacer(40),
+                    _w("appmenu"),
+                    _spacer(),
+                    _w("systemtray"),
+                    _clock(),
+                    _w("showdesktop"),
+                ],
+            },
+            {
+                "location": "left", "height": 40, "hiding": "none",
+                "floating": False, "opacity": "opaque", "alignment": "center",
+                "length_mode": "fill", "min_length": 0, "max_length": 0,
+                "widgets": [
+                    _kickoff("kickoff"),
+                    _tasks("icontasks"),
+                    _spacer(),
+                    _w("trash"),
+                    _spacer(10),
+                ],
+            },
+        ],
     },
 }
 
+
+def normalize_layout(name):
+    key = (name or "").strip().lower()
+    return LAYOUT_ALIASES.get(key, key)
+
+
+def layout_panel_plugins(panel):
+    return [w["plugin"].split("org.kde.plasma.", 1)[-1] for w in panel["widgets"]]
+
+
+def layout_summary(layout):
+    parts = []
+    for panel in layout["panels"]:
+        flags = [panel["location"], str(panel["height"]) + "px"]
+        if panel["floating"]:
+            flags.append("floating")
+        if panel["length_mode"] == "fit":
+            flags.append("centered")
+        parts.append(" ".join(flags) + ": " + ", ".join(layout_panel_plugins(panel)))
+    return "; ".join(parts)
+
+
+def build_plasma_layout_script(layout):
+    """Build Plasma 6 evaluateScript JS with only standard org.kde.plasma applets."""
+    specs = []
+    for panel in layout["panels"]:
+        specs.append({
+            "location": panel["location"],
+            "height": int(panel["height"]),
+            "hiding": panel["hiding"],
+            "floating": bool(panel["floating"]),
+            "opacity": panel["opacity"],
+            "alignment": panel["alignment"],
+            "length_mode": panel["length_mode"],
+            "min_length": int(panel["min_length"]),
+            "max_length": int(panel["max_length"]),
+            "widgets": [{"plugin": w["plugin"], "config": w.get("config", {})}
+                        for w in panel["widgets"]],
+        })
+    specs_js = json.dumps(specs, ensure_ascii=False)
+    return (
+        "var _cloverApplyLayout = function () {\n"
+        "  var current = panels();\n"
+        "  for (var i = 0; i < current.length; i++) {\n"
+        "    try { current[i].remove(); } catch (e) {}\n"
+        "  }\n"
+        "  var screens = (typeof screenCount !== 'undefined' && screenCount > 0) ? screenCount : 1;\n"
+        "  var known = (typeof knownWidgetTypes !== 'undefined' && knownWidgetTypes) ? knownWidgetTypes : [];\n"
+        "  var specs = " + specs_js + ";\n"
+        "  var setOpacity = function (p, want) {\n"
+        "    // Plasma 6.3.x: adaptive is enum 0 and may blank the X11 panel window.\n"
+        "    try {\n"
+        "      var probe = (p.opacity === 'opaque') ? 'translucent' : 'opaque';\n"
+        "      p.opacity = probe;\n"
+        "      if (p.opacity === probe) { p.opacity = want; } else { p.opacity = 'opaque'; }\n"
+        "    } catch (e) {}\n"
+        "  };\n"
+        "  for (var s = 0; s < screens; s++) {\n"
+        "    for (var n = 0; n < specs.length; n++) {\n"
+        "      var spec = specs[n];\n"
+        "      var p = new Panel;\n"
+        "      var onScreen = (s === 0);\n"
+        "      try { p.screen = s; onScreen = (p.screen === s); } catch (e) {}\n"
+        "      if (!onScreen) { try { p.remove(); } catch (e) {} continue; }\n"
+        "      try { p.location = spec.location; } catch (e) {}\n"
+        "      try { p.height = spec.height; } catch (e) {}\n"
+        "      try { p.alignment = spec.alignment; } catch (e) {}\n"
+        "      try { p.hiding = spec.hiding; } catch (e) {}\n"
+        "      try { p.floating = spec.floating; } catch (e) {}\n"
+        "      setOpacity(p, spec.opacity);\n"
+        "      for (var k = 0; k < spec.widgets.length; k++) {\n"
+        "        var wspec = spec.widgets[k];\n"
+        "        if (known.length && known.indexOf(wspec.plugin) === -1) { continue; }\n"
+        "        var w = null;\n"
+        "        try { w = p.addWidget(wspec.plugin); } catch (e) { w = null; }\n"
+        "        if (!w) { continue; }\n"
+        "        for (var group in wspec.config) {\n"
+        "          try {\n"
+        "            w.currentConfigGroup = [group];\n"
+        "            var values = wspec.config[group];\n"
+        "            for (var key in values) { w.writeConfig(key, values[key]); }\n"
+        "            w.reloadConfig();\n"
+        "          } catch (e) {}\n"
+        "        }\n"
+        "      }\n"
+        "      try { p.lengthMode = spec.length_mode; } catch (e) {}\n"
+        "      if (spec.min_length > 0) { try { p.minimumLength = spec.min_length; } catch (e) {} }\n"
+        "      if (spec.max_length > 0) { try { p.maximumLength = spec.max_length; } catch (e) {} }\n"
+        "      try { p.floating = spec.floating; } catch (e) {}\n"
+        "    }\n"
+        "  }\n"
+        "};\n"
+        "_cloverApplyLayout();\n"
+    )
+
 WALLPAPER_LABELS = {
+    "clover-foxy": "Clover Foxy",
+    "clover-fluent": "Clover Fluent",
     "clover-coast-of-emerald": "Clover Coast of Emerald",
     "clover-bliss": "Clover Bliss",
     "clover-lake": "Clover Lake",
@@ -465,6 +712,20 @@ def load_wallpaper_thumb(GdkPixbuf, path, width=220, height=124):
     return pix
 
 
+def openbox_running():
+    if os.environ.get("CLOVER_FORCE_OPENBOX") == "1":
+        return True
+    desktop = " ".join(os.environ.get(k, "") for k in
+                       ("XDG_CURRENT_DESKTOP", "DESKTOP_SESSION", "XDG_SESSION_DESKTOP")).lower()
+    if "openbox" in desktop:
+        return True
+    pgrep = shutil.which("pgrep")
+    if pgrep:
+        rc, _, _ = run_cmd([pgrep, "-x", "openbox"], timeout=3)
+        return rc == 0
+    return False
+
+
 def resolve_wallpaper(name):
     walls = scan_wallpapers()
     if not name:
@@ -497,10 +758,11 @@ def apply_theme(mode, dry=False):
     mode = mode.lower()
     aliases = {"clover-light": "light", "breath": "light", "clover": "light",
                "clover-dark": "dark", "breath-dark": "dark",
+               "clover-fluent": "fluent", "clover-fluent-dark": "fluent-dark",
                "breeze-light": "breeze"}
     mode = aliases.get(mode, mode)
     if mode not in THEMES:
-        return f"Unknown theme: {mode} (use light, dark, breeze or breeze-dark)", 2
+        return f"Unknown theme: {mode} (use light, dark, fluent, fluent-dark, breeze or breeze-dark)", 2
     if dry:
         print(f"{CLOVER_LOOK or 'clover-look'} {mode}")
         return "", 0
@@ -523,8 +785,9 @@ def apply_wallpaper(name, dry=False):
         print(f"Plasma 6: qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript (wallpaper={path})")
         print(f"Plasma 6 fallback: plasma-apply-wallpaperimage {path}")
         print(f"TDE: {tde_config_dir() / 'kdesktoprc'}: [Desktop0] Wallpaper={path} (+ dcop kdesktop KBackgroundIface setWallpaper {path} 6)")
+        print(f"OpenBox: feh --bg-fill {path}")
     messages = []
-    if plasma_running():
+    if plasma_running() and not dry:
         q = qdbus_bin()
         script = (
             "var image = " + json.dumps("file://" + path) + ";\n"
@@ -566,56 +829,40 @@ def apply_wallpaper(name, dry=False):
                                          "setWallpaper", path, "6"], timeout=8)
                 if rc_live != 0:
                     run_cmd([dcop, "kdesktop", "KDesktopIface", "refresh"], timeout=5)
+    if openbox_running() or dry:
+        if dry:
+            pass
+        else:
+            feh = shutil.which("feh")
+            if feh:
+                rc_f, _, err_f = run_cmd([feh, "--bg-fill", path], timeout=8)
+                if rc_f != 0:
+                    messages.append("OpenBox wallpaper: " + (err_f.strip() or "feh failed"))
+            else:
+                messages.append("OpenBox wallpaper not set (feh not found).")
     if not dry:
         st = read_json(state_path(), {})
         st["wallpaper"] = Path(path).stem.lower()
         write_json(state_path(), st)
+        write_text(config_home() / "clover" / "wallpaper", path + "\n")
     return "\n".join(messages), 0 if not messages else 1
 
 
 def apply_panel(layout, dry=False):
-    height = layout["height"]
-    hiding = layout["hiding"]
-    floating = bool(layout["floating"])
-    opacity = layout["opacity"]
     if dry:
         print(f"Plasma 6: qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "
-              f"(height={height}, hiding={hiding}, floating={str(floating).lower()}, opacity={opacity})")
+              f"(panels={len(layout['panels'])}, {layout_summary(layout)})")
         print(f"TDE: {tde_config_dir() / 'kickerrc'}: [General] PanelSize={layout['tde_size']} (+ dcop kicker Panel setPanelSize {layout['tde_size']})")
     messages = []
-    if plasma_running():
+    if plasma_running() and not dry:
         q = qdbus_bin()
-        js_bool = "true" if floating else "false"
-        script = (
-            "var ps = panels();\n"
-            "for (var i = 0; i < ps.length; i++) {\n"
-            "  var p = ps[i];\n"
-            f"  try {{ p.height = {int(height)}; }} catch (e) {{}}\n"
-            f"  try {{ p.hiding = {json.dumps(hiding)}; }} catch (e) {{}}\n"
-            f"  try {{ p.floating = {js_bool}; }} catch (e) {{}}\n"
-            # Plasma 6.3.x has a bug: the opacity setter calls
-            # QWindow::setOpacity with the opacity-mode enum value. Adaptive
-            # is enum 0, so "adaptive" makes the whole panel window fully
-            # transparent on X11. Probe the setter: if it changes the mode,
-            # apply the layout opacity; otherwise set opaque (1.0) only so
-            # the panel window stays visible and adaptive background mode
-            # still comes from the panel config.
-            f"  var wantOpacity = {json.dumps(opacity)};\n"
-            "  try {\n"
-            "    var probe = (p.opacity === 'opaque') ? 'translucent' : 'opaque';\n"
-            "    p.opacity = probe;\n"
-            "    if (p.opacity === probe) {\n"
-            "      p.opacity = wantOpacity;\n"
-            "    } else {\n"
-            "      p.opacity = 'opaque';\n"
-            "    }\n"
-            "  } catch (e) {}\n"
-            "}\n"
-        )
+        script = build_plasma_layout_script(layout)
         rc, out, err = run_cmd([q, "org.kde.plasmashell", "/PlasmaShell",
                                 "org.kde.PlasmaShell.evaluateScript", script])
         if rc != 0:
             messages.append("Plasma panel layout: " + (err.strip() or "could not talk to Plasma Shell"))
+        elif out.strip() and "error" in out.strip().lower():
+            messages.append("Plasma panel layout: " + out.strip())
     if tde_present() or dry:
         if not dry:
             kickerrc = tde_config_dir() / "kickerrc"
@@ -639,17 +886,14 @@ def apply_panel(layout, dry=False):
 
 
 def apply_layout(name, dry=False):
-    name = name.lower()
+    name = normalize_layout(name)
     if name not in LAYOUTS:
         return f"Unknown layout: {name} (use {', '.join(LAYOUTS)})", 2
     layout = LAYOUTS[name]
     problems = []
-    msg, rc = apply_theme(layout["theme"], dry=dry)
-    if rc:
-        problems.append(msg)
-    msg, rc = apply_wallpaper(layout["wallpaper"], dry=dry)
-    if rc and msg:
-        problems.append(msg)
+    # A layout rebuilds only the desktop panels. Theme and wallpaper stay
+    # exactly as the user set them, including manual changes made after a
+    # previous layout.
     msg, rc = apply_panel(layout, dry=dry)
     if rc and msg:
         problems.append(msg)
@@ -692,7 +936,7 @@ def status_text():
         "",
         tr("Themes:", "Temas:"),
     ]
-    for key in ("light", "dark", "breeze", "breeze-dark"):
+    for key in ("light", "dark", "fluent", "fluent-dark", "breeze", "breeze-dark"):
         info = THEMES[key]
         mark = "*" if key == current else " "
         desc = info.get("desc", "")
@@ -700,6 +944,10 @@ def status_text():
             desc = "visual claro Clover Breath"
         elif lang_is_pt() and key == "dark":
             desc = "visual escuro Clover Breath"
+        elif lang_is_pt() and key == "fluent":
+            desc = "visual claro Clover Fluent"
+        elif lang_is_pt() and key == "fluent-dark":
+            desc = "visual escuro Clover Fluent"
         elif lang_is_pt() and key == "breeze":
             desc = "visual claro Breeze do KDE"
         elif lang_is_pt() and key == "breeze-dark":
@@ -841,20 +1089,52 @@ def run_gui():
         pal = palette_for(theme_key)
         layout = LAYOUTS[key]
         w, h = PREVIEW_W, PREVIEW_H
-        ph = max(8.0, min(h * 0.28, layout["height"] * 0.30))
-        margin = 8.0 if layout["floating"] else 0.0
-        py = h - ph - margin
-        panel_color = pal["bg_alt"] if layout["opacity"] != "opaque" else pal["border"]
-        return (
-            f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}">'
-            f'<rect width="{w}" height="{h}" fill="{pal["bg"]}"/>'
-            f'<rect width="{w}" height="{h * 0.62:.1f}" fill="{pal["accent_alt"]}"/>'
+        margin = 8.0
+        out = [
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}">',
+            f'<rect width="{w}" height="{h}" fill="{pal["bg"]}"/>',
+            f'<rect width="{w}" height="{h * 0.62:.1f}" fill="{pal["accent_alt"]}"/>',
             f'<rect x="{w * 0.18:.1f}" y="{h * 0.14:.1f}" width="{w * 0.42:.1f}" '
-            f'height="{h * 0.46:.1f}" fill="{pal["base"]}" stroke="{pal["border"]}" stroke-width="1"/>'
-            f'<rect x="{margin:.1f}" y="{py:.1f}" width="{w - margin * 2:.1f}" height="{ph:.1f}" fill="{panel_color}"/>'
-            f'<circle cx="{margin + 12:.1f}" cy="{py + ph / 2:.1f}" r="5" fill="{pal["accent"]}"/>'
-            '</svg>'
-        )
+            f'height="{h * 0.46:.1f}" fill="{pal["base"]}" stroke="{pal["border"]}" stroke-width="1"/>',
+        ]
+        for panel in layout["panels"]:
+            loc = panel["location"]
+            floating = bool(panel["floating"])
+            color = pal["border"] if panel["opacity"] == "opaque" else pal["bg_alt"]
+            count = min(len(panel["widgets"]), 6)
+            if loc in ("top", "bottom"):
+                ph = max(7.0, min(h * 0.24, panel["height"] * 0.24))
+                if panel["length_mode"] == "fit":
+                    pw = w * 0.62
+                    px = (w - pw) / 2.0
+                else:
+                    pw = w - (margin * 2 if floating else 0.0)
+                    px = margin if floating else 0.0
+                if loc == "top":
+                    py = margin if floating else 0.0
+                else:
+                    py = h - ph - (margin if floating else 0.0)
+                out.append(f'<rect x="{px:.1f}" y="{py:.1f}" width="{pw:.1f}" height="{ph:.1f}" '
+                           f'fill="{color}" stroke="{pal["border"]}" stroke-width="0.8"/>')
+                for j in range(count):
+                    cx = px + 9.0 + j * 9.0
+                    if cx < px + pw - 3:
+                        out.append(f'<circle cx="{cx:.1f}" cy="{py + ph / 2:.1f}" r="2.6" '
+                                   f'fill="{pal["accent"] if j == 0 else pal["fg"]}"/>')
+            elif loc in ("left", "right"):
+                pw = max(8.0, min(w * 0.16, panel["height"] * 0.26))
+                px = margin if (loc == "left" and floating) else (w - pw - margin if floating else (0.0 if loc == "left" else w - pw))
+                py = margin if floating else 0.0
+                ph = h - (margin * 2 if floating else 0.0)
+                out.append(f'<rect x="{px:.1f}" y="{py:.1f}" width="{pw:.1f}" height="{ph:.1f}" '
+                           f'fill="{color}" stroke="{pal["border"]}" stroke-width="0.8"/>')
+                for j in range(count):
+                    cy = py + 12.0 + j * 12.0
+                    if cy < py + ph - 4:
+                        out.append(f'<circle cx="{px + pw / 2:.1f}" cy="{cy:.1f}" r="2.6" '
+                                   f'fill="{pal["accent"] if j == 0 else pal["fg"]}"/>')
+        out.append('</svg>')
+        return "".join(out)
 
     state = {"refreshing": False, "wallpapers": {}, "wall_buttons": {},
              "pending_wall": None, "wall_busy": False}
@@ -956,8 +1236,8 @@ def run_gui():
     l_title.set_markup(f"<span size='x-large' weight='bold'>{GLib.markup_escape_text(tr('Desktop layouts', 'Layouts de desktop'))}</span>")
     l_title.set_xalign(0)
     layouts_box.pack_start(l_title, False, False, 0)
-    l_sub = Gtk.Label(label=tr("Layouts combine a theme, a wallpaper and a panel style. Plasma 6 uses PlasmaShell scripting; TDE updates kicker and kdesktop. Nothing leaves your account.",
-                               "Layouts combinam tema, papel de parede e estilo do painel. O Plasma 6 usa scripts do PlasmaShell; o TDE atualiza kicker e kdesktop. Nada sai da sua conta."))
+    l_sub = Gtk.Label(label=tr("BigLinux-style layouts (Classic, Modern, Next-G, Vanilla, K-Unity) rebuilt with standard Plasma 6 applets. They never change your theme or wallpaper. Plasma 6 uses PlasmaShell scripting; TDE updates kicker. No BigLinux extensions or plugins are needed. Nothing leaves your account.",
+                               "Layouts no estilo BigLinux (Classic, Modern, Next-G, Vanilla, K-Unity) refeitos com applets padrao do Plasma 6. Nunca trocam seu tema nem seu papel de parede. O Plasma 6 usa scripts do PlasmaShell; o TDE atualiza o kicker. Nenhuma extensao ou plugin do BigLinux e necessario. Nada sai da sua conta."))
     l_sub.set_xalign(0)
     l_sub.set_line_wrap(True)
     l_sub.get_style_context().add_class("dim-label")
@@ -1013,7 +1293,7 @@ def run_gui():
     def render_themes():
         clear(themes_flow)
         current = current_theme_key()
-        for key in ("light", "dark", "breeze", "breeze-dark"):
+        for key in ("light", "dark", "fluent", "fluent-dark", "breeze", "breeze-dark"):
             info = THEMES[key]
             frame = Gtk.Frame()
             frame.set_shadow_type(Gtk.ShadowType.IN)
@@ -1034,6 +1314,7 @@ def run_gui():
             desc_text = info.get("desc", "")
             if lang_is_pt():
                 desc_text = {"light": "visual claro Clover Breath", "dark": "visual escuro Clover Breath",
+                             "fluent": "visual claro Clover Fluent", "fluent-dark": "visual escuro Clover Fluent",
                              "breeze": "visual claro Breeze do KDE", "breeze-dark": "visual escuro Breeze do KDE"}.get(key, desc_text)
             desc = Gtk.Label(label=f"{desc_text}. {tr('Scheme', 'Esquema')}: {info.get('scheme', '')}, {tr('GTK', 'GTK')}: {info.get('gtk', '')}.")
             desc.set_xalign(0)
@@ -1062,12 +1343,13 @@ def run_gui():
         clear(layouts_flow)
         state_data = read_json(state_path(), {})
         current = state_data.get("layout", "")
+        theme_key = current_theme_key()
         for key, info in LAYOUTS.items():
             frame = Gtk.Frame()
             frame.set_shadow_type(Gtk.ShadowType.IN)
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
             box.set_border_width(12)
-            preview = preview_image(layout_preview_svg(key, info["theme"]), "preferences-desktop")
+            preview = preview_image(layout_preview_svg(key, theme_key), "preferences-desktop")
             box.pack_start(preview, False, False, 0)
             head = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
             title = Gtk.Label()
@@ -1092,8 +1374,8 @@ def run_gui():
             btn.connect("clicked", lambda _b, k=key: run_async(
                 tr("Applying layout...", "Aplicando layout..."),
                 lambda k=k: apply_layout(k, dry=False),
-                tr("Layout applied: theme, wallpaper and panel updated where available.",
-                   "Layout aplicado: tema, papel de parede e painel atualizados quando disponiveis.")))
+                tr("Layout applied: panels rebuilt. Theme and wallpaper were not changed.",
+                   "Layout aplicado: paineis recriados. Tema e papel de parede nao foram alterados.")))
             box.pack_end(btn, False, False, 0)
             frame.add(box)
             fc = Gtk.FlowBoxChild()
@@ -1239,7 +1521,7 @@ def main(argv=None):
         return 0
     if cmd == "list-themes":
         cur = current_theme_key()
-        for key in ("light", "dark", "breeze", "breeze-dark"):
+        for key in ("light", "dark", "fluent", "fluent-dark", "breeze", "breeze-dark"):
             mark = "*" if key == cur else " "
             print(f"{mark} {key:<11} {THEMES[key]['name']}")
         return 0
@@ -1269,7 +1551,7 @@ def main(argv=None):
         return 2
     if cmd in ("apply-theme", "theme"):
         if not rest:
-            print("Usage: clover-themes apply-theme <light|dark|breeze|breeze-dark>", file=sys.stderr)
+            print("Usage: clover-themes apply-theme <light|dark|fluent|fluent-dark|breeze|breeze-dark>", file=sys.stderr)
             return 2
         msg, rc = apply_theme(rest[0], dry=dry)
         if msg:
@@ -1279,7 +1561,7 @@ def main(argv=None):
         return rc
     if cmd in ("apply-layout", "layout"):
         if not rest:
-            print("Usage: clover-themes apply-layout <classic|modern|compact|work|focus|media>", file=sys.stderr)
+            print("Usage: clover-themes apply-layout <classic|modern|next-g|vanilla|k-unity>", file=sys.stderr)
             return 2
         msg, rc = apply_layout(rest[0], dry=dry)
         if msg:

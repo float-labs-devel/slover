@@ -8,7 +8,10 @@ fi
 /usr/local/bin/clover-polybar-start &
 /usr/local/bin/clover-picom-start &
 /usr/local/bin/clover-conky-start &
-feh --bg-fill /usr/share/backgrounds/clover/clover-coast-of-emerald.jpg &
+_WP_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/clover/wallpaper"
+_WP="$(cat "$_WP_FILE" 2>/dev/null || true)"
+[ -f "$_WP" ] || _WP=/usr/share/backgrounds/clover/clover-coast-of-emerald.jpg
+feh --bg-fill "$_WP" &
 if command -v nm-applet >/dev/null 2>&1; then
     nm-applet --indicator &
 fi

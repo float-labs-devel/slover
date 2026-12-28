@@ -1,5 +1,7 @@
 # Clover For Everyone
 
+**Português** | [English](en/clover-for-everyone.md)
+
 Clover tem uma edição e um conjunto de pacotes para cada tipo de uso. A ideia é simples: em vez de instalar tudo e apagar depois, você escolhe o seu perfil e o Clover instala o conjunto certo.
 
 ## Perfis
@@ -40,5 +42,5 @@ O perfil filtra os pacotes que não existem no repositório atual e avisa. Nada 
 - Base **Devuan estável** (Excalibur, Debian 13 sem `systemd`) com **SysVinit** (runit opcional no Desktop pelo `clover-init`).
 - Repositório APT do Clover assinado, com pin 600, e backports opt-in (prioridade 100) só no Desktop.
 - Instalador Calamares (BIOS e UEFI). Ao terminar a instalação, o Calamares e o `clover-install` são removidos do sistema instalado.
-- Tema Clover Breath (base Manjaro Breath) e ícones Breeze coloridos no Desktop.
+- Tema Clover Fluent (padrão) e Clover Breath (base Manjaro Breath) disponíveis; ícones CloverFluent e Breeze coloridos no Desktop.
 - Sem telemetria, sem snap e sem Flatpak pré-instalado.

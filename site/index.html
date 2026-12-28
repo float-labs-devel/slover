@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Clover GNU/Linux | Seu computador, simples e livre</title>
   <meta name="description" content="Clover GNU/Linux é uma distribuição Linux leve e fácil de usar, baseada no Devuan Excalibur, com KDE Plasma 6 em X11, Trinity Desktop, OpenBox, SysVinit e ferramentas próprias para o dia a dia.">
-  <meta name="theme-color" content="#1f9d55">
+  <meta name="theme-color" content="#35bfa4">
   <meta property="og:title" content="Clover GNU/Linux">
   <meta property="og:description" content="Distribuição leve e fácil de usar, com Devuan Excalibur, KDE Plasma 6, Trinity Desktop, OpenBox, SysVinit e ferramentas próprias.">
   <meta property="og:image" content="https://clover-devel.github.io/site/assets/screenshot-central.png">
@@ -30,9 +30,10 @@
       <nav class="navbar-menu" id="menu-principal" aria-label="Menu principal">
         <ul>
           <li><a class="active" href="#inicio">Início</a></li>
+          <li><a href="#novidades">Novidades</a></li>
           <li><a href="#recursos">Recursos</a></li>
           <li><a href="#edicoes">Edições</a></li>
-          <li><a href="#tema">Papéis de parede</a></li>
+          <li><a href="#capturas">Capturas</a></li>
           <li><a href="#baixar">Baixar</a></li>
           <li><a href="#equipe">Equipe</a></li>
           <li><a href="#repositorio">Repositório</a></li>
@@ -49,7 +50,7 @@
         <div class="hero-copy">
           <p class="hero-meta">Versão {{CLOVER_VERSION}} &middot; Devuan Excalibur &middot; SysVinit</p>
           <h1>Seu computador,<br>simples e livre.</h1>
-          <p class="hero-text">O Clover GNU/Linux é uma distribuição leve e fácil de usar. Vem com a base Devuan Excalibur sem systemd, KDE Plasma 6 em X11, Trinity Desktop, OpenBox e ferramentas próprias que mostram o comando antes de executar.</p>
+          <p class="hero-text">O Clover GNU/Linux é uma distribuição leve e fácil de usar, agora com o visual <strong>Clover Fluent</strong> como padrão. Vem com a base Devuan Excalibur sem systemd, SysVinit com runit opcional, KDE Plasma 6 em X11, Trinity Desktop e OpenBox, além de ferramentas próprias para pacotes, áudio com redução de ruído, diagnóstico, recuperação, snapshot do sistema, energia e trabalho offline. Cada ação mostra o comando antes de executar.</p>
           <div class="hero-actions">
             <a class="btn btn-lg" href="#baixar">
               <span>Baixar</span>
@@ -67,6 +68,46 @@
       </div>
     </section>
 
+        <section class="section section-novidades" id="novidades">
+      <div class="container">
+        <div class="section-head">
+          <span class="badge badge-accent">Novidades {{CLOVER_VERSION}}</span>
+          <h2>O que chegou no Clover</h2>
+          <p>Visual Clover Fluent como padrão, redução de ruído no Clover Sound, boas-vindas em páginas e novos painéis em GTK 3.</p>
+        </div>
+        <div class="feature-row">
+          <div class="feature-text">
+            <h2>Clover Fluent: o novo tema padrão</h2>
+            <p>O Desktop e o Summit agora abrem com o <strong>Clover Fluent</strong>, em vez do Clover Breath baseado no Breeze. O visual usa Plasma, Kvantum, Aurorae, ícones Fluent e GTK 3/4 com a paleta verde-água do Clover, nos modos claro e escuro.</p>
+            <p>O <strong>Clover Themes</strong> traz cinco layouts no estilo BigLinux (<em>Classic</em>, <em>Modern</em>, <em>Next-G</em>, <em>Vanilla</em> e <em>K-Unity</em>) e o seletor de papéis de parede. O papel de parede padrão no Plasma, no GRUB 2 e no SDDM é o <strong>Coast of Emerald</strong>. O Clover Breath e o Breeze continuam disponíveis em um clique.</p>
+            <a class="btn btn-primary" href="#tema">Ver temas e papéis de parede</a>
+          </div>
+          <div class="feature-media">
+            <img src="assets/wallpaper-coast-of-emerald.jpg" alt="Papel de parede Coast of Emerald, o padrão do Clover Fluent no Plasma, no GRUB e no SDDM" width="1280" height="720" loading="lazy">
+          </div>
+        </div>
+        <div class="feature-row media-left">
+          <div class="feature-text">
+            <h2>Clover Sound com redução de ruído</h2>
+            <p>Os modelos nativos <strong>DeepFilterNet3</strong> (DFN3) e <strong>DPDFNet</strong> limpam o microfone e a saída de som pelo PipeWire, com portão de voz e controle de intensidade na aba <strong>Ruído</strong>.</p>
+            <p>O pacote <code>clover-sound-models</code> instala os modelos em amd64. O app continua cuidando de saídas, microfones, programas, equalizador e perfis, com SysVinit, runit ou qualquer init.</p>
+            <a class="btn btn-primary" href="#recursos">Ver recursos</a>
+          </div>
+          <div class="feature-media">
+            <img src="assets/screenshot-sound-noise.png" alt="Clover Sound na aba Ruído com os modelos DFN3 e DPDFNet" width="1280" height="720" loading="lazy">
+          </div>
+        </div>
+        <div class="grid-3 novidades-grid">
+          <article class="card"><div class="card-body"><span class="badge badge-primary">Boas-vindas</span><h3 class="card-title">Wizard em páginas</h3><p>Escolha o idioma e o navegador, conheça as ferramentas e use a opção <em>Não quero que abra de novo</em>. Reabra as boas-vindas pelo menu ou pela Sucuri.</p></div></article>
+          <article class="card"><div class="card-body"><span class="badge badge-primary">Ajustes</span><h3 class="card-title">Clover Settings</h3><p>Painel GTK 3 no estilo big-settings com sistema, dispositivos, zram e swappiness, aparência, busca, terminal, firewall e AppArmor.</p></div></article>
+          <article class="card"><div class="card-body"><span class="badge badge-primary">Memória</span><h3 class="card-title">Clover zram</h3><p>Veja RAM e zram ao vivo, escolha lz4 ou zstd, porcentagem da RAM e prioridade, e controle o serviço SysVinit pelo app ou pela linha de comando.</p></div></article>
+          <article class="card"><div class="card-body"><span class="badge badge-primary">Sucuri</span><h3 class="card-title">Categoria Programas</h3><p>A Sucuri agora tem uma biblioteca de aplicativos instalados e a busca encontra apps e atalhos, como Boas-vindas, Clover Settings e Clover zram.</p></div></article>
+          <article class="card"><div class="card-body"><span class="badge badge-accent">Recuperação</span><h3 class="card-title">Firewatch e auditoria</h3><p>Firewatch reúne GParted, TestDisk, ddrescue, smartctl e Timeshift. A auditoria somente leitura confere APT Guard, firewall, AppArmor, SSH e hardening.</p></div></article>
+          <article class="card"><div class="card-body"><span class="badge badge-dark">GTK 3</span><h3 class="card-title">Tema nativo Clover-UI</h3><p>Todos os apps do Clover usam GTK 3 e Clover-UI com o tema nativo, incluindo os novos Boas-vindas, Clover Settings e Clover zram, sem componentes do BigLinux.</p></div></article>
+        </div>
+      </div>
+    </section>
+
     <section class="section" id="recursos">
       <div class="container">
         <div class="section-head">
@@ -76,22 +117,59 @@
 
         <div class="feature-row">
           <div class="feature-text">
+            <h2>A base é sua: init, memória e segurança sob controle</h2>
+            <p>Base <strong>Devuan Excalibur</strong> sem systemd, com <strong>SysVinit</strong> em todas as edições. Se quiser testar outro init, <code>clover-init set runit</code> prepara o runit e mantém a entrada normal do GRUB no SysVinit.</p>
+            <p>Em PCs de 10 a 15 anos, o Clover ativa <code>zram</code> com lz4 em 75% da RAM, desliga o <code>zswap</code> e o watchdog, usa kernel LTS no Summit e já traz AppArmor e firewall UFW prontos. Nada de snap, telemetria ou repositório sem assinatura.</p>
+            <a class="btn btn-primary" href="#edicoes">Conhecer as edições</a>
+          </div>
+          <div class="feature-media">
+            <img src="assets/screenshot-geral.png" alt="Visão geral do sistema Clover GNU/Linux com informações de hardware e desktop" width="1280" height="720" loading="lazy">
+          </div>
+        </div>
+
+        <div class="feature-row media-left">
+          <div class="feature-text">
             <h2>Todos os seus pacotes em um só lugar</h2>
-            <p>O <strong>Yogurt</strong> reúne APT, Flatpak, Homebrew e AM na mesma janela GTK 3, com busca, categorias, grade ou lista e painel de detalhes.</p>
-            <p>O catálogo APT já carrega quando você abre a aba Explorar. A mesma ferramenta está disponível na linha de comando, com <code>--dry-run</code> para conferir antes de executar.</p>
-            <a class="btn btn-primary" href="#edicoes">Ver edições</a>
+            <p>O <strong>Yogurt</strong> reúne APT, Flatpak, Homebrew e AM na mesma janela GTK 3, com busca, categorias, grade ou lista e painel de detalhes. O catálogo APT carrega ao abrir a aba Explorar.</p>
+            <p>A mesma ferramenta está na linha de comando, com <code>--dry-run</code> para conferir antes de executar. Perfis prontos como estudante, escritório, desenvolvedor, músico, jogador e infraestrutura instalam o conjunto certo sem encher o disco.</p>
+            <a class="btn btn-primary" href="#baixar">Baixar o Clover</a>
           </div>
           <div class="feature-media">
             <img src="assets/screenshot-yogurt.png" alt="Janela do Yogurt com o catálogo de pacotes APT e a barra lateral de categorias" width="1280" height="720" loading="lazy">
           </div>
         </div>
 
+        <div class="feature-row">
+          <div class="feature-text">
+            <h2>Sucuri: diagnóstico, recuperação e manutenção em um lugar</h2>
+            <p>O <strong>Sucuri</strong> mostra o estado real do sistema e reúne ações de drivers, kernel, zram, TRIM, energia, firewall, AppArmor, atualizações e limpeza. Cada ação mostra o comando antes de rodar e registra o histórico em <code>/var/log/clover/</code>.</p>
+            <p>A categoria <strong>Programas</strong> reúne os aplicativos instalados e a busca também encontra atalhos, inclusive Boas-vindas, Clover Settings e Clover zram.</p>
+            <p>O <strong>Medictwo</strong> explica avisos e falhas com sugestões práticas. O <strong>Firewatch</strong> reúne GParted, TestDisk, ddrescue e Timeshift. O <code>clover-doctor</code> faz uma verificação só de leitura e aponta o que corrigir.</p>
+            <a class="btn btn-primary" href="#recursos">Ver recursos</a>
+          </div>
+          <div class="feature-media">
+            <img src="assets/screenshot-central.png" alt="Sucuri aberta no desktop do Clover com o diagnóstico e as ações do sistema" width="1280" height="720" loading="lazy">
+          </div>
+        </div>
+
         <div class="feature-row media-left">
           <div class="feature-text">
-            <h2>Trabalho e documentos sem internet</h2>
+            <h2>Seu sistema vira uma ISO: snapshot, backup e migração</h2>
+            <p>O <code>clover-snapshot</code> cria uma ISO live inicializável BIOS/UEFI do sistema atual, como o MX Snapshot, com nome, versão, compressão zstd ou xz e opção de incluir ou não <code>/home</code>. O <code>clover-backup</code> salva a pasta pessoal.</p>
+            <p>O <code>clover-migrate</code> atualiza pacotes, garante o repositório assinado e sincroniza o desktop sem reinstalar nem apagar seus arquivos. O <code>clover-hardware</code> detecta CPU, GPU, Wi-Fi e Bluetooth e instala os drivers e firmwares certos. O <code>clover-thermal</code> e o <code>clover-power</code> cuidam de ventoinha, Wi-Fi e bateria em notebooks e MacBooks.</p>
+            <a class="btn btn-primary" href="#baixar">Experimentar o Clover</a>
+          </div>
+          <div class="feature-media">
+            <img src="assets/screenshot-dev.png" alt="Ferramentas de desenvolvimento e terminal no Clover GNU/Linux" width="1280" height="720" loading="lazy">
+          </div>
+        </div>
+
+        <div class="feature-row">
+          <div class="feature-text">
+            <h2>Trabalho, estudo e multimídia sem internet</h2>
             <p>O <strong>LibreOffice</strong> já vem instalado no Clover Summit, com fontes compatíveis com o Word e o pacote de português. HomeBank, KeePassXC, OCR e scanner entram com um clique pela Sucuri.</p>
-            <p>O Firefox ESR já traz a pasta de favoritos <em>Work &amp; Study</em>. Depois de instalado, tudo funciona sem internet.</p>
-            <a class="btn btn-primary" href="#baixar">Baixar o Clover</a>
+            <p>O Firefox ESR já traz a pasta de favoritos <em>Work &amp; Study</em>. Para desenvolvimento e multimídia, os metapacotes <code>clover-devel</code>, <code>clover-multimedia</code> e <code>clover-gaming</code> instalam GCC, Rust, Python, Node.js, VLC, FFmpeg, OBS, Vulkan e Wine pelo APT assinado.</p>
+            <a class="btn btn-primary" href="#download">Baixar o Clover</a>
           </div>
           <div class="feature-media">
             <img src="assets/screenshot-writer.png" alt="LibreOffice Writer em português aberto no Clover GNU/Linux" width="1280" height="720" loading="lazy">
@@ -104,16 +182,32 @@
       <div class="container">
         <div class="section-head">
           <h2>Capturas de tela</h2>
-          <p>O Clover 27.01.0~alfa em uso: área de trabalho, Sucuri, terminal e arquivos, escritório, desenvolvimento e multimídia.</p>
+          <p>O Clover 27.01.2~alfa em uso: visual Clover Fluent, Sucuri com os novos painéis, Clover Sound com redução de ruído, boas-vindas, escritório, desenvolvimento e multimídia.</p>
         </div>
         <div class="gallery">
           <figure class="wp-card">
-            <img src="assets/screenshot-tela-inicial.png" alt="Área de trabalho do Clover com o papel de parede Coast of Emerald" loading="lazy">
-            <figcaption><strong>Área de trabalho</strong><span>Coast of Emerald</span></figcaption>
+            <img src="assets/screenshot-tela-inicial.png" alt="Área de trabalho do Clover com o tema Clover Fluent e o papel de parede Coast of Emerald" loading="lazy">
+            <figcaption><strong>Área de trabalho</strong><span>Clover Fluent</span></figcaption>
           </figure>
           <figure class="wp-card">
-            <img src="assets/screenshot-central.png" alt="Sucuri aberta na visão geral do sistema" loading="lazy">
-            <figcaption><strong>Sucuri</strong><span>Visão geral</span></figcaption>
+            <img src="assets/screenshot-central.png" alt="Sucuri com a visão geral e as ações Boas-vindas, Clover Settings e Gerenciador de zram" loading="lazy">
+            <figcaption><strong>Sucuri</strong><span>Visão geral e Programas</span></figcaption>
+          </figure>
+          <figure class="wp-card">
+            <img src="assets/screenshot-sound-noise.png" alt="Clover Sound na aba Ruído com redução de ruído DFN3 e DPDFNet" loading="lazy">
+            <figcaption><strong>Clover Sound</strong><span>Redução de ruído</span></figcaption>
+          </figure>
+          <figure class="wp-card">
+            <img src="assets/screenshot-firewatch.png" alt="Firewatch com GParted, TestDisk, ddrescue, smartctl e Timeshift" loading="lazy">
+            <figcaption><strong>Firewatch</strong><span>Recuperação e backup</span></figcaption>
+          </figure>
+          <figure class="wp-card">
+            <img src="assets/screenshot-auditoria.png" alt="Sucuri na auditoria somente leitura de segurança do sistema" loading="lazy">
+            <figcaption><strong>Sucuri</strong><span>Auditoria somente leitura</span></figcaption>
+          </figure>
+          <figure class="wp-card">
+            <img src="assets/screenshot-clonky.png" alt="Clonky com a seleção de painéis e fontes do Conky" loading="lazy">
+            <figcaption><strong>Clonky</strong><span>Painéis do Conky</span></figcaption>
           </figure>
           <figure class="wp-card">
             <img src="assets/screenshot-geral.png" alt="Terminal com fastfetch e o gerenciador de arquivos Dolphin no Clover" loading="lazy">
@@ -130,6 +224,10 @@
           <figure class="wp-card">
             <img src="assets/screenshot-dev.png" alt="Visual Studio Code aberto no Clover GNU/Linux" loading="lazy">
             <figcaption><strong>Visual Studio Code</strong><span>Desenvolvimento</span></figcaption>
+          </figure>
+          <figure class="wp-card">
+            <img src="assets/screenshot-gimp.png" alt="GIMP com editor de imagens aberto no Clover GNU/Linux" loading="lazy">
+            <figcaption><strong>GIMP</strong><span>Imagens</span></figcaption>
           </figure>
           <figure class="wp-card">
             <img src="assets/screenshot-multimedia.png" alt="VLC media player no Clover GNU/Linux" loading="lazy">
@@ -157,7 +255,7 @@
             <div class="card-body">
               <span class="badge badge-primary">Desktop</span>
               <h3 class="card-title">KDE Plasma 6 em X11</h3>
-              <p>Sessão <code>plasmax11</code>, SDDM com o papel de parede Coast of Emerald, tema Clover Breath claro e escuro e ícones Breeze com o trevo do Clover.</p>
+              <p>Sessão <code>plasmax11</code>, SDDM com o papel de parede Coast of Emerald, tema Clover Fluent como padrão (claro e escuro), com Plasma, Kvantum, Aurorae, ícones CloverFluent e o trevo do Clover nos menus. Clover Breath e Breeze continuam disponíveis.</p>
             </div>
           </article>
           <article class="card">
@@ -196,7 +294,7 @@
       <div class="container">
         <div class="section-head">
           <h2>Uma edição para cada tipo de máquina</h2>
-          <p>Todas usam a mesma base Devuan Excalibur com SysVinit, o mesmo tema Clover Breath e o mesmo repositório APT assinado. Escolha a edição conforme o seu uso.</p>
+          <p>Todas usam a mesma base Devuan Excalibur com SysVinit, o mesmo repositório APT assinado e a identidade visual Clover: Clover Fluent no Desktop e Clover Breath nas edições Lite. Escolha a edição conforme o seu uso.</p>
         </div>
         <div class="grid-3">
           <article class="card">
@@ -237,7 +335,7 @@
               <ul class="ticks">
                 <li>ISO <code>clover-lite-trinity-amd64.iso</code></li>
                 <li>ISO <code>clover-summit-lite-trinity-amd64.iso</code></li>
-                <li>Trinity Desktop (TDE R14.1.x), Clover Breath, clover-wave e 45 wallpapers</li>
+                <li>Trinity Desktop (TDE R14.1.x), Clover Breath, clover-wave e 47 wallpapers (incluindo Foxy)</li>
               </ul>
               <div class="card-actions">
                 <a class="btn btn-primary" href="https://github.com/clover-devel/clover/releases/latest/download/clover-lite-trinity-amd64.iso">Baixar ISO</a>
@@ -253,7 +351,7 @@
               <ul class="ticks">
                 <li>ISO <code>clover-lite-openbox-amd64.iso</code></li>
                 <li>ISO <code>clover-summit-lite-openbox-amd64.iso</code></li>
-                <li>OpenBox puro, Polybar, Clover Breath e 45 wallpapers</li>
+                <li>OpenBox puro, Polybar, Clover Breath e 47 wallpapers (incluindo Foxy)</li>
               </ul>
               <div class="card-actions">
                 <a class="btn btn-primary" href="https://github.com/clover-devel/clover/releases/latest/download/clover-lite-openbox-amd64.iso">Baixar ISO</a>
@@ -285,12 +383,12 @@
       <div class="container">
         <div class="section-head">
           <h2>Papéis de parede</h2>
-          <p>São 45 papéis de parede do Clover no pacote base, além dos papéis do Manjaro Breath. O padrão é o <strong>Coast of Emerald</strong>, usado no GRUB 2, no Plasma, na tela de login do SDDM e na splash do KDE. Todos ficam no seletor comum do KDE, do Trinity e do OpenBox. No Trinity, o padrão é o <strong>clover-wave</strong>; também há Coast of Emerald, Emerald Coast, Bliss, Lake, Yosemite Valley (dia e noite), Noronha, Snowfall e Sugarloaf.</p>
+          <p>São 47 papéis de parede do Clover no pacote base, além dos papéis do Manjaro Breath. Com o tema <strong>Clover Fluent</strong>, o padrão no Plasma, no GRUB 2 e na tela de login do SDDM é o <strong>Coast of Emerald</strong>. Todos ficam no seletor comum do KDE, do Trinity e do OpenBox. No Trinity, o padrão é o <strong>clover-wave</strong>; também há Foxy, Emerald Coast, Bliss, Lake, Yosemite Valley (dia e noite), Noronha, Snowfall, Sugarloaf e o papel de parede do tema Clover Fluent.</p>
         </div>
         <div class="gallery">
           <figure class="wp-card">
-            <img src="assets/wallpaper-coast-of-emerald.jpg" alt="Papel de parede Coast of Emerald, o padrão do Clover" loading="lazy">
-            <figcaption><strong>Coast of Emerald</strong><span class="badge badge-primary">Padrão</span></figcaption>
+            <img src="assets/wallpaper-coast-of-emerald.jpg" alt="Papel de parede Coast of Emerald, o padrão do Plasma, do GRUB e do SDDM" loading="lazy">
+            <figcaption><strong>Coast of Emerald</strong><span class="badge badge-primary">Padrão no Plasma, GRUB e SDDM</span></figcaption>
           </figure>
           <figure class="wp-card">
             <img src="assets/wallpaper-emerald-coast.jpg" alt="Papel de parede Emerald Coast do Clover" loading="lazy">
@@ -468,7 +566,7 @@ sudo apt update</code></pre>
           <ul>
             <li><a href="#recursos">Recursos</a></li>
             <li><a href="#edicoes">Edições</a></li>
-            <li><a href="#tema">Papéis de parede</a></li>
+            <li><a href="#capturas">Capturas</a></li>
             <li><a href="#baixar">Baixar</a></li>
           </ul>
         </div>

@@ -6,7 +6,7 @@
 set -u
 
 APP_NAME="Clover Gaming"
-APP_VERSION="27.01.0~alfa"
+APP_VERSION="27.01.2~alfa"
 QUIET=0
 DRY=0
 ACTION=""

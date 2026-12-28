@@ -1,29 +1,48 @@
-# Documentação do Clover GNU/Linux
+# Documentação do Clover GNU/Linux / Clover GNU/Linux documentation
 
-- [Propósito e filosofia](proposito.md)
-- [Recursos](features.md)
-- [Versões (27.01.0~alfa, esquema AA.MM.x)](versoes.md)
-- [Plano 27.01, série 26.12 ativa e próximo LTS 27.06](roadmap-27.01.md)
-- [Equipe e créditos](creditos.md)
-- [Arquitetura e pacotes](arquitetura.md)
-- [Build da ISO e testes](build.md)
-- [Repositório APT e rebuilds upstream](repositorio-apt.md)
-- [CI/CD (GitHub Actions)](ci-cd.md)
-- [Perfil da organização clover-devel](../org-profile/profile/README.md)
-- Site oficial (repositório separado): https://clover-devel.github.io/site/
-- [Solução de problemas](solucao-de-problemas.md)
+**Português** | [English](en/README.md)
 
-Comandos rápidos:
+Versão atual: **27.01.2~alfa** (Desktop/Lite alfa, branch `alfa-27.01`, componente APT `alfa`; tag `27.01.2-alfa`). Summit LTS: **26.12.33** (branch `main`, componente APT `main`). Esquema `AA.MM.x`.
+
+Current release line: **27.01.2~alfa** (Desktop/Lite alpha, branch `alfa-27.01`, APT component `alfa`; tag `27.01.2-alfa`). Summit LTS: **26.12.33** (branch `main`, APT component `main`). Version scheme: `YY.MM.x`.
+
+## Guias / Guides
+
+| Assunto / Topic | Português | English |
+|---|---|---|
+| Propósito e filosofia / Purpose and philosophy | [proposito.md](proposito.md) | [en/proposito.md](en/proposito.md) |
+| Recursos / Features | [features.md](features.md) | [en/features.md](en/features.md) |
+| Perfis e edições / Profiles and editions | [clover-for-everyone.md](clover-for-everyone.md) | [en/clover-for-everyone.md](en/clover-for-everyone.md) |
+| Summit LTS | [lts.md](lts.md) | [en/lts.md](en/lts.md) |
+| Clover Server | [servidor.md](servidor.md) | [en/servidor.md](en/servidor.md) |
+| Versões / Versions | [versoes.md](versoes.md) | [en/versoes.md](en/versoes.md) |
+| Plano 27.01 / 27.01 roadmap | [roadmap-27.01.md](roadmap-27.01.md) | [en/roadmap-27.01.md](en/roadmap-27.01.md) |
+| Arquitetura e pacotes / Architecture and packages | [arquitetura.md](arquitetura.md) | [en/arquitetura.md](en/arquitetura.md) |
+| Build da ISO e testes / ISO build and tests | [build.md](build.md) | [en/build.md](en/build.md) |
+| Repositório APT / APT repository | [repositorio-apt.md](repositorio-apt.md) | [en/repositorio-apt.md](en/repositorio-apt.md) |
+| CI/CD (GitHub Actions) | [ci-cd.md](ci-cd.md) | [en/ci-cd.md](en/ci-cd.md) |
+| Solução de problemas / Troubleshooting | [solucao-de-problemas.md](solucao-de-problemas.md) | [en/solucao-de-problemas.md](en/solucao-de-problemas.md) |
+| Equipe e créditos / Team and credits | [creditos.md](creditos.md) | [en/creditos.md](en/creditos.md) |
+| Design do flagship: Clover Fluent / Flagship design: Clover Fluent | [design-clover-fluent.md](design-clover-fluent.md) | [en/design-clover-fluent.md](en/design-clover-fluent.md) |
+| Como contribuir / Contributing | [contribuindo.md](contribuindo.md) | [en/contributing.md](en/contributing.md) |
+
+Outros recursos / Other resources:
+
+- [Perfil da organização clover-devel / clover-devel organization profile](../org-profile/profile/README.md)
+- [Guia rápido de contribuição / Quick contributing guide](../CONTRIBUTING.md)
+- Site oficial / Official site: https://clover-devel.github.io/site/
+- Repositório APT / APT repository: https://clover-devel.github.io/clover/debian
+
+## Comandos rápidos / Quick commands
 
 ```bash
 central-clover                 # Sucuri (Python + GTK 3)
-clover-look light|dark|breeze|breeze-dark
+clover-look light|dark|fluent|fluent-dark|breeze|breeze-dark
 clover-init status|list|set sysvinit|runit
 clover-wallpaper-sync          # papel de parede do Plasma no SDDM
 clover-migrate --check         # versão atual e estado do repositório
 clover-doctor --text
 scripts/check-release.sh       # confere a versao antes de lancar
-clover-upgrade-27.01           # Desktop/Lite: atualiza para 27.01 alfa (Summit LTS fica no 26.12.32)
 clover-services
 clover-rescue
 clover-help

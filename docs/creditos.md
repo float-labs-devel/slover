@@ -1,5 +1,7 @@
 # Equipe e créditos do Clover GNU/Linux
 
+**Português** | [English](en/creditos.md)
+
 O Clover GNU/Linux é mantido por uma equipe pequena e por uma comunidade aberta.
 
 | Nome | Função |

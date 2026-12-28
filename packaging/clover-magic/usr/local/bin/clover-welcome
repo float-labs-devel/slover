@@ -3,19 +3,26 @@
 """
 Clover GNU/Linux - clover-welcome (Python 3 + GTK 3)
 =====================================================================
-First-login welcome window. It uses the native GTK 3 theme (no custom CSS),
-so it follows the Clover Breath or Breeze theme chosen by the user.
-On the Live ISO it offers "Install Clover"; on an installed system that
-option disappears. Everything can be closed, nothing blocks your work.
+Tela de boas-vindas em paginas, no estilo big-welcome, adaptada ao Clover.
+Usa o tema GTK 3 nativo (sem CSS customizado) e funciona em SysVinit/runit.
 
-Usage:
-  clover-welcome            open the window (text mode without display)
-  clover-welcome --once     only the first time (~/.config/clover-welcome.done)
-  clover-welcome --text     list actions in text
-  clover-welcome --dry-run  list actions without opening anything
+Paginas: Inicio, Ajustes iniciais, Rede e dispositivos, Manutencao e Pronto.
+A ultima pagina e o rodape permitem escolher "Nao quero que abra de novo".
+A tela sempre pode ser reaberta pelo menu, pela Sucuri ou pelo comando
+`clover-welcome` (sem --once).
+
+Uso:
+  clover-welcome                 abre a janela (texto se nao houver display)
+  clover-welcome --once          abre so na primeira vez (autostart)
+  clover-welcome --text          lista paginas e acoes em texto
+  clover-welcome --dry-run       lista as acoes sem abrir nada
+  clover-welcome --disable       nao abrir mais no login (marca + autostart oculto)
+  clover-welcome --enable        voltar a abrir no proximo login
+  clover-welcome --status        mostra se o autostart esta ligado
   clover-welcome --version
 """
 import os
+import shlex
 import signal
 import subprocess
 import sys
@@ -31,7 +38,7 @@ except Exception:
 from clover_i18n import get_language, has_language_choice, set_language, tr
 
 APP_NAME = "Welcome"
-APP_VERSION = "27.01.0~alfa"
+APP_VERSION = "27.01.2~alfa"
 RELEASE = "27.01"
 
 CENTRAL = "/usr/local/bin/central-clover"
@@ -41,6 +48,27 @@ INSTALL = "/usr/local/bin/clover-install"
 DOCTOR = "/usr/local/bin/clover-doctor"
 INIT = "/usr/local/bin/clover-init"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
+SETTINGS = "/usr/local/bin/clover-settings"
+ZRAM = "/usr/local/bin/clover-zram"
+THEMES = "/usr/local/bin/clover-themes"
+SOUND = "/usr/local/bin/clover-sound"
+SERVICES = "/usr/local/bin/clover-services"
+YOGURT = "/usr/local/bin/yogurt-gui"
+SYSTEMSETTINGS = "/usr/bin/systemsettings"
+
+CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")))
+MARKER = CONFIG_DIR / "clover-welcome.done"
+OVERRIDE = CONFIG_DIR / "autostart" / "clover-welcome.desktop"
+SYSTEM_AUTOSTART = Path("/etc/xdg/autostart/clover-welcome.desktop")
+SKEL_AUTOSTART = Path("/etc/skel/.config/autostart/clover-welcome.desktop")
+
+PAGES = [
+    ("start", "Welcome", "Start here: main tools of Clover GNU/Linux.", "user-home"),
+    ("setup", "Initial settings", "Make Clover yours: appearance, sound, language, keyboard and screen.", "preferences-system"),
+    ("network", "Network and devices", "Connect to the internet, pair Bluetooth devices, set up printers and the default browser.", "network-wireless"),
+    ("maintenance", "System and maintenance", "zram swap, updates, services, diagnosis and recovery.", "system-software-update"),
+    ("about", "All set", "Everything is ready. Reopen this window whenever you want.", "emblem-default"),
+]
 
 
 def is_live():
@@ -58,90 +86,295 @@ def is_live():
     return False
 
 
+def read_text(path):
+    try:
+        return Path(path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
+def override_hidden():
+    for line in read_text(OVERRIDE).splitlines():
+        line = line.strip().replace(" ", "")
+        if line in ("Hidden=true", "X-GNOME-Autostart-enabled=false"):
+            return True
+    return False
+
+
+def autostart_enabled():
+    """A tela ainda vai abrir sozinha no proximo login?"""
+    if MARKER.exists() or override_hidden():
+        return False
+    return True
+
+
+def _desktop_template():
+    for candidate in (SYSTEM_AUTOSTART, SKEL_AUTOSTART):
+        text = read_text(candidate)
+        if text.strip():
+            return text
+    return (
+        "[Desktop Entry]\n"
+        "Type=Application\n"
+        "Name=Welcome\n"
+        "Name[pt_BR]=Boas-vindas\n"
+        "Comment=Shows the welcome window on first login.\n"
+        "Comment[pt_BR]=Mostra a tela de boas-vindas no primeiro login.\n"
+        "Exec=/usr/local/bin/clover-welcome --once\n"
+        "Icon=clover-logo\n"
+        "Terminal=false\n"
+        "NoDisplay=true\n"
+        "X-GNOME-Autostart-enabled=true\n"
+    )
+
+
+def disable_autostart():
+    """Marca como concluida e oculta o autostart do usuario."""
+    try:
+        MARKER.parent.mkdir(parents=True, exist_ok=True)
+        MARKER.touch()
+    except OSError:
+        pass
+    try:
+        OVERRIDE.parent.mkdir(parents=True, exist_ok=True)
+        lines = _desktop_template().splitlines()
+        changed = False
+        out = []
+        for line in lines:
+            if line.startswith("Hidden="):
+                out.append("Hidden=true")
+                changed = True
+            elif line.startswith("X-GNOME-Autostart-enabled="):
+                out.append("X-GNOME-Autostart-enabled=false")
+            elif line.startswith("Exec="):
+                out.append("Exec=/usr/local/bin/clover-welcome --once")
+            else:
+                out.append(line)
+        if not changed:
+            out.append("Hidden=true")
+        if not any(l.startswith("X-GNOME-Autostart-enabled=") for l in out):
+            out.append("X-GNOME-Autostart-enabled=false")
+        OVERRIDE.write_text("\n".join(out) + "\n", encoding="utf-8")
+    except OSError:
+        pass
+
+
+def enable_autostart():
+    """Remove a marca e o autostart oculto: volta a abrir no proximo login."""
+    for path in (MARKER, OVERRIDE):
+        try:
+            path.unlink()
+        except OSError:
+            pass
+    # Em sistemas antigos sem /etc/xdg/autostart, garante um autostart do usuario.
+    user_autostart = CONFIG_DIR / "autostart" / "clover-welcome.desktop"
+    if not SYSTEM_AUTOSTART.exists() and not user_autostart.exists():
+        try:
+            user_autostart.parent.mkdir(parents=True, exist_ok=True)
+            user_autostart.write_text(_desktop_template(), encoding="utf-8")
+        except OSError:
+            pass
+
+
 def base_actions():
+    """Acoes da tela, agrupadas por pagina. Executaveis podem faltar: a GUI avisa."""
     acts = [
+        # ---- start ----
         {
-            "id": "central",
-            "title": "Open Sucuri",
-            "desc": "Drivers, firmware, apps, Clover Breath themes, Clover For Everyone setups, settings and maintenance in one place.",
-            "exec": [CENTRAL],
-            "icon": "preferences-system",
-            "primary": True,
+            "id": "central", "page": "start", "icon": "preferences-system",
+            "title": "Open Sucuri (control center)",
+            "desc": "Drivers, firmware, apps, themes, Clover Sound, settings and maintenance in one place.",
+            "exec": [CENTRAL], "primary": True,
         },
         {
-            "id": "yogurt",
+            "id": "yogurt", "page": "start", "icon": "system-software-install",
             "title": "Clover Store (Yogurt)",
-            "desc": "Search, install, remove and update APT packages, local .deb files and Flatpak apps. Build .deb packages from GitHub/GitLab releases and see available updates.",
-            "exec": ["/usr/local/bin/yogurt-gui"],
-            "icon": "system-software-install",
+            "desc": "Search, install, remove and update APT packages, local .deb files and Flatpak apps.",
+            "exec": [YOGURT],
         },
         {
-            "id": "update",
-            "title": "Update the system",
-            "desc": "apt update + upgrade + autoremove + clean through the official Clover, Devuan and Debian repositories.",
-            "exec": [MAGIC, "Clover: update", "apt-get update && apt-get upgrade -y && apt-get autoremove --purge -y && apt-get clean"],
-            "icon": "system-software-update",
-        },
-        {
-            "id": "settings",
-            "title": "System settings",
-            "desc": "Display, sound, keyboard, network, users, appearance and every KDE Plasma setting.",
-            "exec": ["/usr/bin/systemsettings"],
-            "icon": "preferences-other",
-        },
-        {
-            "id": "help",
-            "title": "Clover Help",
-            "desc": "Quick guide: internet, apps, updates, themes, init freedom, drivers and recovery.",
-            "exec": [HELP],
-            "icon": "system-help",
-        },
-        {
-            "id": "rescue",
-            "title": "Recovery and diagnosis",
-            "desc": "GParted, TestDisk, smartctl, Timeshift, memtest and system diagnosis.",
-            "exec": [RESCUE],
-            "icon": "drive-harddisk",
-        },
-        {
-            "id": "doctor",
-            "title": "Quick diagnosis",
-            "desc": "Checks the boot system (init), APT, backports, GPU, memory and services.",
-            "exec": [DOCTOR],
-            "icon": "utilities-system-monitor",
-        },
-        {
-            "id": "files",
+            "id": "files", "page": "start", "icon": "system-file-manager",
             "title": "Files (Dolphin)",
             "desc": "Browse disks, folders, USB drives and network shares.",
             "exec": ["/usr/bin/dolphin"],
-            "icon": "system-file-manager",
         },
         {
-            "id": "browser",
+            "id": "browser", "page": "start", "icon": "internet-web-browser",
             "title": "Web browser (Firefox)",
             "desc": "Firefox ESR with the Clover work and study bookmarks.",
             "exec": ["/usr/bin/firefox-esr"],
-            "icon": "internet-web-browser",
         },
         {
-            "id": "terminal",
+            "id": "terminal", "page": "start", "icon": "utilities-terminal",
             "title": "Terminal (Konsole)",
             "desc": "Open the Clover Konsole profile with the DejaVu Sans Mono 10 font.",
             "exec": ["/usr/bin/konsole"],
-            "icon": "utilities-terminal",
+        },
+        # ---- setup ----
+        {
+            "id": "clover-settings", "page": "setup", "icon": "preferences-other",
+            "title": "Clover Settings",
+            "desc": "Clover control panel: startup, devices, performance, zram, appearance, usability and security in one GTK 3 window.",
+            "exec": [SETTINGS], "primary": True,
+        },
+        {
+            "id": "clover-themes", "page": "setup", "icon": "preferences-desktop-theme",
+            "title": "Clover Themes",
+            "desc": "Clover Light/Dark, Clover Fluent, Breeze, desktop layouts and wallpapers for Plasma, GTK, Trinity and OpenBox.",
+            "exec": [THEMES],
+        },
+        {
+            "id": "clover-sound", "page": "setup", "icon": "audio-card",
+            "title": "Clover Sound",
+            "desc": "Outputs, microphone, sound modes, 6-band equalizer and native noise reduction (DFN3 / DPDFNet).",
+            "exec": [SOUND],
+        },
+        {
+            "id": "settings", "page": "setup", "icon": "preferences-system",
+            "title": "System settings",
+            "desc": "Display, sound, keyboard, network, users, appearance and every KDE Plasma setting.",
+            "exec": [SYSTEMSETTINGS],
+        },
+        {
+            "id": "display", "page": "setup", "icon": "video-display",
+            "title": "Display and monitor",
+            "desc": "Resolution, refresh rate, scaling and multiple monitors.",
+            "exec": [SYSTEMSETTINGS, "kcm_kscreen"],
+        },
+        {
+            "id": "keyboard", "page": "setup", "icon": "input-keyboard",
+            "title": "Keyboard",
+            "desc": "Layouts, repeat rate, shortcuts and Compose key.",
+            "exec": [SYSTEMSETTINGS, "kcm_keyboard"],
+        },
+        {
+            "id": "mouse", "page": "setup", "icon": "input-mouse",
+            "title": "Mouse and touchpad",
+            "desc": "Pointer speed, natural scrolling, tap to click and gestures.",
+            "exec": [SYSTEMSETTINGS, "kcm_touchpad"],
+        },
+        {
+            "id": "language", "page": "setup", "icon": "preferences-desktop-locale",
+            "title": "Language and region",
+            "desc": "Language, date, time, numbers and currency formats. Also changes the welcome language.",
+            "exec": [SYSTEMSETTINGS, "kcm_regionandlang"],
+        },
+        {
+            "id": "users", "page": "setup", "icon": "system-users",
+            "title": "Users and account",
+            "desc": "Profile picture, full name, password and login options.",
+            "exec": [SYSTEMSETTINGS, "kcm_users"],
+        },
+        {
+            "id": "accessibility", "page": "setup", "icon": "preferences-desktop-accessibility",
+            "title": "Accessibility",
+            "desc": "Screen reader, magnifier, high contrast, sticky keys and on-screen keyboard.",
+            "exec": [SYSTEMSETTINGS, "kcm_access"],
+        },
+        # ---- network ----
+        {
+            "id": "network", "page": "network", "icon": "network-wireless",
+            "title": "Network and Wi-Fi",
+            "desc": "Connect to Wi-Fi, wired networks and VPN connections. Works with NetworkManager.",
+            "exec": [SYSTEMSETTINGS, "kcm_networkmanagement"],
+        },
+        {
+            "id": "bluetooth", "page": "network", "icon": "preferences-system-bluetooth",
+            "title": "Bluetooth",
+            "desc": "Pair headphones, keyboards, mice and phones.",
+            "exec": [SYSTEMSETTINGS, "kcm_bluez"],
+        },
+        {
+            "id": "printers", "page": "network", "icon": "printer",
+            "title": "Printers",
+            "desc": "Add local and network printers and check the print queue.",
+            "exec": [SYSTEMSETTINGS, "kcm_printer_manager"],
+        },
+        # ---- maintenance ----
+        {
+            "id": "clover-zram", "page": "maintenance", "icon": "utilities-system-monitor",
+            "title": "zram manager",
+            "desc": "Manage compressed swap in RAM: algorithm (lz4/zstd), percent of RAM, priority, enable or disable the SysVinit service.",
+            "exec": [ZRAM], "primary": True,
+        },
+        {
+            "id": "update", "page": "maintenance", "icon": "system-software-update",
+            "title": "Update the system",
+            "desc": "apt update + upgrade + autoremove + clean through the official Clover, Devuan and Debian repositories.",
+            "exec": [MAGIC, "Clover: update system", "apt-get update && apt-get upgrade -y && apt-get autoremove --purge -y && apt-get clean"],
+        },
+        {
+            "id": "services", "page": "maintenance", "icon": "preferences-system-services",
+            "title": "Services (SysVinit)",
+            "desc": "Start, stop and enable services at boot. Works with SysVinit and optional runit, without systemd.",
+            "exec": [SERVICES],
+        },
+        {
+            "id": "rescue", "page": "maintenance", "icon": "drive-harddisk",
+            "title": "Recovery and diagnosis",
+            "desc": "GParted, TestDisk, smartctl, Timeshift, memtest and system diagnosis.",
+            "exec": [RESCUE],
+        },
+        # ---- about ----
+        {
+            "id": "help", "page": "about", "icon": "system-help",
+            "title": "Clover Help",
+            "desc": "Quick guide: internet, apps, updates, themes, init freedom, drivers and recovery.",
+            "exec": [HELP],
+        },
+        {
+            "id": "doctor", "page": "about", "icon": "utilities-system-monitor",
+            "title": "Quick diagnosis",
+            "desc": "Checks the boot system (init), APT, backports, GPU, memory and services.",
+            "exec": [DOCTOR],
         },
     ]
     if is_live():
         acts.insert(1, {
-            "id": "install",
+            "id": "install", "page": "start", "icon": "clover-logo",
             "title": "Install Clover on the disk",
             "desc": "Opens the installer (Calamares): choose the disk and go. Works on BIOS and UEFI.",
-            "exec": [INSTALL],
-            "icon": "clover-logo",
-            "primary": True,
+            "exec": [INSTALL], "primary": True,
         })
     return acts
+
+
+def actions_for_page(actions, page_id):
+    return [a for a in actions if a.get("page") == page_id]
+
+
+def installed_browsers():
+    """Lista (desktop_id, nome) de navegadores instalados."""
+    out = []
+    seen = set()
+    folders = ["/usr/share/applications", "/usr/local/share/applications",
+               os.path.expanduser("~/.local/share/applications")]
+    for folder in folders:
+        try:
+            entries = sorted(Path(folder).glob("*.desktop"))
+        except OSError:
+            continue
+        for entry in entries:
+            text = read_text(entry)
+            if "Categories=" not in text:
+                continue
+            cats = ""
+            name = entry.stem
+            no_display = False
+            for line in text.splitlines():
+                if line.startswith("Categories="):
+                    cats = line.split("=", 1)[1]
+                elif line.startswith("Name=") and name == entry.stem:
+                    name = line.split("=", 1)[1].strip() or name
+                elif line.strip() == "NoDisplay=true":
+                    no_display = True
+            if no_display or "WebBrowser" not in cats.split(";"):
+                continue
+            if entry.stem in seen:
+                continue
+            seen.add(entry.stem)
+            out.append((entry.stem, name))
+    return out
 
 
 def spawn(args):
@@ -152,7 +385,7 @@ def spawn(args):
         return False, f"{tr('Tool not found:')} {exe}"
     try:
         subprocess.Popen(
-            args,
+            list(args),
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
@@ -166,22 +399,37 @@ def spawn(args):
         return False, str(exc)
 
 
-def text_mode():
-    print(f"{APP_NAME} {APP_VERSION} - Clover {RELEASE}")
-    if is_live():
-        print(tr("Mode: Live (ISO) - the installer is available."))
-    else:
-        print(tr("Mode: installed system - the install option is hidden."))
-    print()
-    for a in base_actions():
-        print(f"  {a['id']:<8} {tr(a['title'])}: {tr(a['desc'])}")
+def print_dry_run():
+    for act in base_actions():
+        cmd = " ".join(shlex.quote(str(x)) for x in act["exec"])
+        print(f"{act['id']} | {act['title']} | {cmd}")
     return 0
 
 
-def dry_run():
-    print(f"release={RELEASE} mode={'live' if is_live() else 'installed'}")
-    for a in base_actions():
-        print(f"{a['id']} | {tr(a['title'])} | {' '.join(a['exec'])}")
+def text_mode():
+    print(f"{APP_NAME} {APP_VERSION} - Clover {RELEASE}")
+    if is_live():
+        print(tr("Mode: Live (ISO) - install Clover on the disk when you want."))
+    else:
+        print(tr("Mode: installed system"))
+    print(f"{tr('Welcome at login')}: {tr('enabled') if autostart_enabled() else tr('disabled')} ({MARKER})")
+    actions = base_actions()
+    for page_id, title, desc, _icon in PAGES:
+        print(f"\n== {tr(title)} ==")
+        print(desc)
+        for act in actions_for_page(actions, page_id):
+            print(f"  {act['id']:16s} {tr(act['title'])}")
+    print("\n" + tr("Reopen this window at any time with: clover-welcome"))
+    print(tr("Stop opening at login with: clover-welcome --disable"))
+    return 0
+
+
+def print_status():
+    print(f"{APP_NAME} {APP_VERSION} - Clover {RELEASE}")
+    print(f"{tr('Welcome at login')}: {tr('enabled') if autostart_enabled() else tr('disabled')}")
+    print(f"{tr('Marker')}: {MARKER} ({tr('present') if MARKER.exists() else tr('absent')})")
+    print(f"{tr('Autostart override')}: {OVERRIDE} ({tr('present') if OVERRIDE.exists() else tr('absent')})")
+    print(f"{tr('System autostart')}: {SYSTEM_AUTOSTART} ({tr('present') if SYSTEM_AUTOSTART.exists() else tr('absent')})")
     return 0
 
 
@@ -190,50 +438,30 @@ def run_gui():
         import gi
         gi.require_version("Gtk", "3.0")
         gi.require_version("Gdk", "3.0")
+        gi.require_version("GdkPixbuf", "2.0")
         from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango
-    except Exception:
-        return None
+    except Exception as exc:
+        print(f"ERROR: GTK 3 bindings are not available: {exc}", file=sys.stderr)
+        return 1
 
-    # Primeira execucao: escolha de idioma das ferramentas (padrao neutro).
-    if not has_language_choice():
+    if clover_ui is not None:
         try:
-            chooser = Gtk.Dialog(title="Clover - Language / Idioma", modal=True)
-            cbox = chooser.get_content_area()
-            cbox.set_border_width(18)
-            cbox.set_spacing(10)
-            q = Gtk.Label()
-            q.set_markup("<b>Choose the language of the Clover tools / Escolha o idioma das ferramentas do Clover</b>")
-            q.set_line_wrap(True)
-            cbox.pack_start(q, False, False, 0)
-            rb_en = Gtk.RadioButton.new_with_label_from_widget(None, "English")
-            rb_pt = Gtk.RadioButton.new_with_label_from_widget(rb_en, "Português (Brasil)")
-            if get_language() == "pt-BR":
-                rb_pt.set_active(True)
-            else:
-                rb_en.set_active(True)
-            cbox.pack_start(rb_en, False, False, 0)
-            cbox.pack_start(rb_pt, False, False, 0)
-            note = Gtk.Label(label="You can change it later with: clover-language en|pt-BR / Você pode mudar depois com: clover-language en|pt-BR")
-            note.set_line_wrap(True)
-            note.get_style_context().add_class("dim-label")
-            cbox.pack_start(note, False, False, 0)
-            chooser.add_button("Save / Salvar", Gtk.ResponseType.OK)
-            chooser.show_all()
-            resp = chooser.run()
-            if resp == Gtk.ResponseType.OK and rb_pt.get_active():
-                set_language("pt-BR")
-            else:
-                set_language("en")
-            chooser.destroy()
+            clover_ui.setup_icon_theme(Gtk)
         except Exception:
             pass
 
-    image_icon = "clover-tux"
-    win = Gtk.Window(title=tr(APP_NAME))
-    sw, sh = clover_ui.adaptive_window_size(960, 680) if clover_ui else (960, 680)
-    win.set_default_size(sw, sh)
-    win.set_size_request(min(700, sw), min(480, sh))
-    win.set_border_width(18)
+    # O idioma pode mudar na propria janela; nesse caso a janela e recriada.
+    while True:
+        state = show_window(Gdk, GdkPixbuf, GLib, Gtk, Pango)
+        if state != "restart":
+            return 0
+
+
+def show_window(Gdk, GdkPixbuf, GLib, Gtk, Pango):
+    win = Gtk.Window(title=tr("Welcome to Clover"))
+    width, height = clover_ui.adaptive_window_size(1000, 700) if clover_ui else (1000, 700)
+    win.set_default_size(width, height)
+    win.set_size_request(min(720, width), min(500, height))
     for p in ("/usr/share/pixmaps/clover-logo.png",
               "/usr/share/icons/hicolor/256x256/apps/clover-logo.png"):
         if os.path.isfile(p):
@@ -243,150 +471,422 @@ def run_gui():
                 pass
             break
 
-    root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+    def make_icon(name, px=24):
+        img = Gtk.Image.new_from_icon_name(name or "application-x-executable", Gtk.IconSize.MENU)
+        img.set_pixel_size(px)
+        return img
+
+    def show_error(msg):
+        dlg = Gtk.MessageDialog(transient_for=win, modal=True,
+                                message_type=Gtk.MessageType.WARNING,
+                                buttons=Gtk.ButtonsType.CLOSE,
+                                text=tr("Welcome to Clover"))
+        dlg.format_secondary_text(msg)
+        dlg.run()
+        dlg.destroy()
+
+    actions = base_actions()
+    ui = {"page": 0, "restart": False, "updating_nav": False}
+
+    root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+    root.set_border_width(14)
     win.add(root)
 
-    head = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
+    # ---- Header: logo, title, language ----
+    head = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
     for p in ("/usr/share/pixmaps/clover-logo.png",
               "/usr/share/icons/hicolor/128x128/apps/clover-logo.png"):
         if os.path.isfile(p):
             try:
-                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(p, 64, 64, True)
+                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(p, 48, 48, True)
                 logo = Gtk.Image.new_from_pixbuf(pix)
                 logo.set_valign(Gtk.Align.CENTER)
                 head.pack_start(logo, False, False, 0)
                 break
             except Exception:
                 pass
-    col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+    hcol = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
     kicker = Gtk.Label(label="CLOVER GNU LINUX")
     kicker.set_xalign(0)
     kicker.get_style_context().add_class("dim-label")
-    title = Gtk.Label()
-    title.set_markup(f"<span size='x-large' weight='bold'>{GLib.markup_escape_text(tr('Welcome to Clover {release}').format(release=RELEASE))}</span>")
-    title.set_xalign(0)
-    title.set_line_wrap(True)
+    htitle = Gtk.Label()
+    htitle.set_markup(f"<span size='x-large' weight='bold'>{GLib.markup_escape_text(tr('Welcome to Clover {release}').format(release=RELEASE))}</span>")
+    htitle.set_xalign(0)
+    htitle.set_line_wrap(True)
     if is_live():
         sub_txt = tr("Live system: test everything from the USB stick and install to the disk when you want. SysVinit with optional runit, easy for everyone.")
     else:
         sub_txt = tr("Installed and ready to use. SysVinit with optional runit, easy for everyone.")
-    sub = Gtk.Label(label=sub_txt)
-    sub.set_xalign(0)
-    sub.set_line_wrap(True)
-    sub.get_style_context().add_class("dim-label")
-    col.pack_start(kicker, False, False, 0)
-    col.pack_start(title, False, False, 0)
-    col.pack_start(sub, False, False, 0)
-    head.pack_start(col, True, True, 0)
+    hsub = Gtk.Label(label=sub_txt)
+    hsub.set_xalign(0)
+    hsub.set_line_wrap(True)
+    hsub.set_max_width_chars(72)
+    hsub.get_style_context().add_class("dim-label")
+    hcol.pack_start(kicker, False, False, 0)
+    hcol.pack_start(htitle, False, False, 0)
+    hcol.pack_start(hsub, False, False, 0)
+    head.pack_start(hcol, True, True, 0)
+
+    lang_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+    lang_box.set_valign(Gtk.Align.CENTER)
+    lang_lbl = Gtk.Label(label=tr("Language"))
+    lang_lbl.set_xalign(1)
+    lang_lbl.get_style_context().add_class("dim-label")
+    lang_combo = Gtk.ComboBoxText()
+    lang_combo.append("pt-BR", "Português (Brasil)")
+    lang_combo.append("en", "English")
+    current_lang = get_language()
+    lang_combo.set_active_id(current_lang if current_lang in ("pt-BR", "en") else "en")
+
+    def on_lang_changed(combo):
+        code = combo.get_active_id()
+        if code and code != get_language():
+            set_language(code)
+            ui["restart"] = True
+            win.close()
+
+    lang_combo.connect("changed", on_lang_changed)
+    lang_box.pack_start(lang_lbl, False, False, 0)
+    lang_box.pack_start(lang_combo, False, False, 0)
+    head.pack_end(lang_box, False, False, 0)
     root.pack_start(head, False, False, 0)
     root.pack_start(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL), False, False, 0)
 
-    grid = Gtk.FlowBox()
-    grid.set_selection_mode(Gtk.SelectionMode.NONE)
-    grid.set_homogeneous(True)
-    grid.set_min_children_per_line(1)
-    grid.set_max_children_per_line(3)
-    grid.set_row_spacing(12)
-    grid.set_column_spacing(12)
-    grid.set_valign(Gtk.Align.START)
-    grid.set_halign(Gtk.Align.FILL)
+    # ---- Body: step sidebar + page content ----
+    body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
+    root.pack_start(body, True, True, 0)
 
-    def show_error(msg):
-        box = Gtk.MessageDialog(transient_for=win, modal=True,
-                                message_type=Gtk.MessageType.WARNING,
-                                buttons=Gtk.ButtonsType.CLOSE,
-                                text=tr("Welcome to Clover"))
-        box.format_secondary_text(msg)
-        box.run()
-        box.destroy()
+    side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+    side.set_size_request(210, -1)
+    body.pack_start(side, False, False, 0)
+    steps_lbl = Gtk.Label()
+    steps_lbl.set_markup(f"<span size='small' weight='bold'>{GLib.markup_escape_text(tr('Setup steps'))}</span>")
+    steps_lbl.set_xalign(0)
+    steps_lbl.get_style_context().add_class("dim-label")
+    side.pack_start(steps_lbl, False, False, 2)
+    nav = Gtk.ListBox()
+    nav.set_selection_mode(Gtk.SelectionMode.SINGLE)
+    nav.set_activate_on_single_click(True)
+    for idx, (page_id, title, _desc, icon) in enumerate(PAGES):
+        row = Gtk.ListBoxRow()
+        hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        hb.set_border_width(7)
+        hb.pack_start(make_icon(icon, 18), False, False, 0)
+        num = Gtk.Label(label=str(idx + 1))
+        num.get_style_context().add_class("dim-label")
+        hb.pack_start(num, False, False, 0)
+        lbl = Gtk.Label(label=tr(title))
+        lbl.set_xalign(0)
+        lbl.set_line_wrap(True)
+        lbl.set_max_width_chars(22)
+        hb.pack_start(lbl, True, True, 0)
+        row.add(hb)
+        row.page_idx = idx
+        nav.add(row)
+    side.pack_start(nav, True, True, 0)
 
-    def on_click(action):
-        ok, err = spawn(action["exec"])
-        if not ok:
-            show_error(f"{tr('Could not open')} {tr(action['title'])}: {err}")
-            return
-        win.close()
+    right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    body.pack_start(right, True, True, 0)
 
-    first_btn = None
-    for a in base_actions():
-        card = Gtk.Button()
-        card.set_size_request(260, 150)
-        card.set_tooltip_text(tr(a["desc"]))
-        if a.get("primary"):
-            # Keep normal relief on suggested-action: a flat transparent
-            # background with white hover text made the label unreadable.
-            card.get_style_context().add_class("suggested-action")
+    page_title = Gtk.Label()
+    page_title.set_xalign(0)
+    page_title.set_line_wrap(True)
+    page_desc = Gtk.Label()
+    page_desc.set_xalign(0)
+    page_desc.set_line_wrap(True)
+    page_desc.get_style_context().add_class("dim-label")
+    right.pack_start(page_title, False, False, 0)
+    right.pack_start(page_desc, False, False, 0)
+
+    scroller = Gtk.ScrolledWindow()
+    scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    scroller.set_vexpand(True)
+    page_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+    scroller.add(page_box)
+    right.pack_start(scroller, True, True, 0)
+
+    grid = None
+    extras = {}
+    message = Gtk.Label()
+    message.set_xalign(0)
+    message.set_line_wrap(True)
+    message.get_style_context().add_class("dim-label")
+    right.pack_start(message, False, False, 0)
+
+    def launch(act, label_widget=None):
+        ok, err = spawn(act["exec"])
+        if ok:
+            message.set_text(f"{tr('Opened')}: {tr(act['title'])}")
         else:
-            card.set_relief(Gtk.ReliefStyle.NONE)
+            message.set_text("")
+            show_error(f"{tr('Could not open')} {tr(act['title'])}: {err}")
+
+    def build_card(act):
+        card = Gtk.Button()
+        card.set_relief(Gtk.ReliefStyle.NONE)
+        card.set_can_focus(True)
+        card.set_halign(Gtk.Align.FILL)
+        card.set_valign(Gtk.Align.FILL)
+        card.set_tooltip_text(tr(act["desc"]))
+        try:
+            card.get_accessible().set_name(tr(act["title"]))
+            card.get_accessible().set_description(tr(act["desc"]))
+        except Exception:
+            pass
+        card.set_size_request(240, 150)
         cb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        cb.set_border_width(14)
-        ic = Gtk.Image.new_from_icon_name(a["icon"], Gtk.IconSize.DIALOG)
-        ic.set_pixel_size(48)
-        ic.set_halign(Gtk.Align.START)
-        cb.pack_start(ic, False, False, 0)
-        t = Gtk.Label()
-        t.set_markup(f"<b>{GLib.markup_escape_text(tr(a['title']))}</b>")
-        t.set_xalign(0)
-        t.set_line_wrap(True)
-        t.set_max_width_chars(30)
-        d = Gtk.Label(label=tr(a["desc"]))
-        d.set_xalign(0)
-        d.set_line_wrap(True)
-        d.set_max_width_chars(34)
-        d.set_lines(3)
-        d.set_ellipsize(Pango.EllipsizeMode.END)
-        d.get_style_context().add_class("dim-label")
-        cb.pack_start(t, False, False, 0)
-        cb.pack_start(d, True, True, 0)
+        cb.set_border_width(10)
+        top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        top.pack_start(make_icon(act.get("icon"), 36), False, False, 0)
+        title = Gtk.Label()
+        title.set_markup(f"<b>{GLib.markup_escape_text(tr(act['title']))}</b>")
+        title.set_xalign(0)
+        title.set_line_wrap(True)
+        title.set_max_width_chars(28)
+        top.pack_start(title, True, True, 0)
+        cb.pack_start(top, False, False, 0)
+        desc = Gtk.Label(label=tr(act["desc"]))
+        desc.set_xalign(0)
+        desc.set_line_wrap(True)
+        desc.set_max_width_chars(34)
+        desc.set_lines(4)
+        desc.set_ellipsize(Pango.EllipsizeMode.END)
+        desc.get_style_context().add_class("dim-label")
+        cb.pack_start(desc, True, True, 0)
+        if act.get("primary"):
+            badge = Gtk.Label(label=tr("Recommended"))
+            badge.set_xalign(0)
+            badge.get_style_context().add_class("dim-label")
+            cb.pack_start(badge, False, False, 0)
         card.add(cb)
-        card.connect("clicked", lambda _b, act=a: on_click(act))
-        fc = Gtk.FlowBoxChild()
-        fc.add(card)
-        grid.add(fc)
-        if first_btn is None:
-            first_btn = card
+        card.connect("clicked", lambda _b, a=act: launch(a))
+        return card
 
-    sc = Gtk.ScrolledWindow()
-    sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-    sc.add(grid)
-    root.pack_start(sc, True, True, 0)
+    def build_browser_picker():
+        frame = Gtk.Frame()
+        frame.set_label(tr("Default web browser"))
+        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        box.set_border_width(10)
+        combo = Gtk.ComboBoxText()
+        browsers = installed_browsers()
+        try:
+            current = subprocess.run(["xdg-settings", "get", "default-web-browser"],
+                                     capture_output=True, text=True, timeout=4, check=False).stdout.strip()
+        except Exception:
+            current = ""
+        if not browsers:
+            lbl = Gtk.Label(label=tr("No browser found. Install one with Clover Store (Yogurt)."))
+            lbl.get_style_context().add_class("dim-label")
+            box.pack_start(lbl, True, True, 0)
+            btn = Gtk.Button(label=tr("Open Clover Store (Yogurt)"))
+            btn.connect("clicked", lambda *_: launch({"exec": [YOGURT], "title": "Clover Store (Yogurt)"}))
+            box.pack_end(btn, False, False, 0)
+        else:
+            for did, name in browsers:
+                combo.append(did, name)
+            if current in [b[0] for b in browsers]:
+                combo.set_active_id(current)
+            else:
+                combo.set_active(0)
+            box.pack_start(combo, True, True, 0)
 
+            def set_default(*_):
+                did = combo.get_active_id()
+                if not did:
+                    return
+                try:
+                    res = subprocess.run(["xdg-settings", "set", "default-web-browser", did],
+                                         capture_output=True, text=True, timeout=6, check=False)
+                    if res.returncode == 0:
+                        message.set_text(f"{tr('Default browser set to')} {combo.get_active_text()}.")
+                    else:
+                        message.set_text(f"{tr('Could not set the default browser')}: {(res.stderr or '').strip()}")
+                except Exception as exc:
+                    message.set_text(f"{tr('Could not set the default browser')}: {exc}")
+
+            btn = Gtk.Button(label=tr("Set default"))
+            btn.connect("clicked", set_default)
+            box.pack_end(btn, False, False, 0)
+        frame.add(box)
+        return frame
+
+    def build_about_extra():
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        from_skel = tr("installed system") if not is_live() else tr("Live system")
+        info = Gtk.Label(label=(
+            f"{tr('Release')}: Clover GNU/Linux {RELEASE}\n"
+            f"{tr('Mode')}: {from_skel}\n"
+            f"{tr('Init')}: {clover_ui.read_metric(clover_ui.read_init) if clover_ui else 'SysVinit'}\n"
+            f"{tr('Reopen')}: " + tr("Sucuri > Welcome, the application menu, or the command clover-welcome")
+        ))
+        info.set_xalign(0)
+        info.set_line_wrap(True)
+        info.set_selectable(True)
+        box.pack_start(info, False, False, 0)
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        open_sucuri = Gtk.Button(label=tr("Open Sucuri"))
+        open_sucuri.set_image(make_icon("preferences-system", 18))
+        open_sucuri.set_always_show_image(True)
+        open_sucuri.connect("clicked", lambda *_: launch({"exec": [CENTRAL], "title": "Open Sucuri (control center)"}))
+        row.pack_start(open_sucuri, False, False, 0)
+        reopen = Gtk.Button(label=tr("Keep opening at login"))
+        reopen.connect("clicked", lambda *_: (enable_autostart(), sync_autostart_widgets(),
+                                              message.set_text(tr("Clover will open this window again at login."))))
+        row.pack_start(reopen, False, False, 0)
+        box.pack_start(row, False, False, 0)
+        return box
+
+    def render_page(index):
+        index = max(0, min(len(PAGES) - 1, index))
+        ui["page"] = index
+        page_id, title, desc, _icon = PAGES[index]
+        page_title.set_markup(f"<span size='x-large' weight='bold'>{GLib.markup_escape_text(tr(title))}</span>")
+        page_desc.set_text(tr(desc))
+        if not ui["updating_nav"]:
+            ui["updating_nav"] = True
+            nav.select_row(nav.get_row_at_index(index))
+            ui["updating_nav"] = False
+        for child in page_box.get_children():
+            page_box.remove(child)
+        extras.clear()
+        page_actions = actions_for_page(actions, page_id)
+        if page_actions:
+            grid = Gtk.FlowBox()
+            grid.set_selection_mode(Gtk.SelectionMode.NONE)
+            grid.set_homogeneous(True)
+            grid.set_min_children_per_line(1)
+            grid.set_max_children_per_line(3)
+            grid.set_row_spacing(12)
+            grid.set_column_spacing(12)
+            grid.set_valign(Gtk.Align.START)
+            grid.set_halign(Gtk.Align.FILL)
+            for act in page_actions:
+                fc = Gtk.FlowBoxChild()
+                fc.add(build_card(act))
+                grid.add(fc)
+            page_box.pack_start(grid, False, False, 0)
+        if page_id == "network":
+            extras["browser"] = build_browser_picker()
+            page_box.pack_start(extras["browser"], False, False, 0)
+            note = Gtk.Label(label=tr("Phones: connect the USB cable and choose File Transfer (MTP) on the phone to browse photos in Dolphin. For USB debugging, enable Developer options on Android."))
+            note.set_xalign(0)
+            note.set_line_wrap(True)
+            note.get_style_context().add_class("dim-label")
+            page_box.pack_start(note, False, False, 0)
+        if page_id == "about":
+            page_box.pack_start(build_about_extra(), False, False, 0)
+        if page_id == "setup":
+            note = Gtk.Label(label=tr("Tip: the language of this window can be changed in the top right corner. Clover Settings has switches and more options."))
+            note.set_xalign(0)
+            note.set_line_wrap(True)
+            note.get_style_context().add_class("dim-label")
+            page_box.pack_start(note, False, False, 0)
+        page_box.show_all()
+        back_btn.set_sensitive(index > 0)
+        if index == len(PAGES) - 1:
+            next_btn.set_label(tr("Finish"))
+            next_btn.set_tooltip_text(tr("Close (Esc or Ctrl+W)"))
+        else:
+            next_btn.set_label(tr("Next"))
+            next_btn.set_tooltip_text(tr("Next page"))
+        progress.set_text(f"{tr('Page')} {index + 1} {tr('of')} {len(PAGES)}")
+        message.set_text("")
+
+    def on_nav(_lb, row):
+        if row is None or ui["updating_nav"]:
+            return
+        render_page(row.page_idx)
+
+    nav.connect("row-selected", on_nav)
+
+    # ---- Footer: don't open again, progress, back/next/close ----
+    root.pack_start(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL), False, False, 0)
     foot = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-    f = Gtk.Label(label=tr("Clover GNU/Linux {release} - KDE Plasma 6 - native GTK 3 theme - SysVinit").format(release=RELEASE))
-    f.set_xalign(0)
-    f.set_line_wrap(True)
-    f.get_style_context().add_class("dim-label")
-    foot.pack_start(f, True, True, 0)
+    root.pack_start(foot, False, False, 0)
+
+    no_again = Gtk.CheckButton(label=tr("Don't want you to open again"))
+    no_again.set_tooltip_text(tr("Do not open this window automatically at login. You can still reopen it from Sucuri or the menu."))
+    no_again.set_active(not autostart_enabled())
+
+    def on_no_again(btn):
+        if btn.get_active():
+            disable_autostart()
+            message.set_text(tr("Okay. Clover will not open this window automatically again. Reopen it from Sucuri or the menu."))
+        else:
+            enable_autostart()
+            message.set_text(tr("Clover will open this window again at login."))
+
+    no_again.connect("toggled", on_no_again)
+    foot.pack_start(no_again, False, False, 0)
+
+    progress = Gtk.Label()
+    progress.get_style_context().add_class("dim-label")
+    progress.set_halign(Gtk.Align.CENTER)
+    foot.pack_start(progress, True, True, 0)
+
+    back_btn = Gtk.Button(label=tr("Back"))
+    back_btn.set_image(make_icon("go-previous-symbolic", 16))
+    back_btn.set_always_show_image(True)
+    back_btn.connect("clicked", lambda *_: render_page(ui["page"] - 1))
+    foot.pack_end(back_btn, False, False, 0)
+
     close_btn = Gtk.Button(label=tr("Close"))
     close_btn.set_tooltip_text(tr("Close (Esc or Ctrl+W)"))
     close_btn.connect("clicked", lambda *_: win.close())
+
+    next_btn = Gtk.Button(label=tr("Next"))
+    next_btn.set_image(make_icon("go-next-symbolic", 16))
+    next_btn.set_always_show_image(True)
+    # Keep normal relief on suggested-action: readable on every GTK theme.
+    next_btn.get_style_context().add_class("suggested-action")
+
+    def on_next(*_):
+        if ui["page"] >= len(PAGES) - 1:
+            win.close()
+        else:
+            render_page(ui["page"] + 1)
+
+    next_btn.connect("clicked", on_next)
+    foot.pack_end(next_btn, False, False, 0)
     foot.pack_end(close_btn, False, False, 0)
-    root.pack_start(foot, False, False, 0)
+
+    def sync_autostart_widgets():
+        no_again.set_active(not autostart_enabled())
 
     def on_key(_widget, event):
         ctrl = bool(event.state & Gdk.ModifierType.CONTROL_MASK)
         if event.keyval == Gdk.KEY_Escape or (ctrl and Gdk.keyval_to_lower(event.keyval) == Gdk.KEY_w):
             win.close()
             return True
+        if ctrl and Gdk.keyval_to_lower(event.keyval) == Gdk.KEY_l:
+            lang_combo.grab_focus()
+            return True
+        if event.keyval == Gdk.KEY_F1:
+            act = next((a for a in actions if a["id"] == "help"), None)
+            if act:
+                launch(act)
+            return True
         return False
 
     win.connect("key-press-event", on_key)
-    win.show_all()
-    if first_btn is not None:
-        first_btn.grab_focus()
-    win.connect("destroy", Gtk.main_quit)
-    # Logout/shutdown: KDE sends SIGTERM; close the window and exit cleanly.
+
+    def on_destroy(*_):
+        Gtk.main_quit()
+
+    win.connect("destroy", on_destroy)
     for _sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
-        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, _sig, lambda: (Gtk.main_quit(), False)[1])
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, _sig, lambda: (win.close(), False)[1])
+
+    render_page(0)
+    win.show_all()
+    win.present()
+    next_btn.grab_focus()
     Gtk.main()
-    return 0
+    return "restart" if ui["restart"] else "closed"
+
 
 def main():
     args = sys.argv[1:]
-    once = "--once" in args
-    marker = Path(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config"))) / "clover-welcome.done"
-    if once and marker.exists():
-        return 0
     if "--version" in args:
         print(f"{APP_NAME} {APP_VERSION} - Clover {RELEASE}")
         return 0
@@ -394,7 +894,20 @@ def main():
         print(__doc__.strip())
         return 0
     if "--dry-run" in args:
-        return dry_run()
+        return print_dry_run()
+    if "--status" in args:
+        return print_status()
+    if "--disable" in args:
+        disable_autostart()
+        print(tr("Done. Clover will not open the welcome window automatically again."))
+        return 0
+    if "--enable" in args or "--reset" in args:
+        enable_autostart()
+        print(tr("Done. Clover will open the welcome window at the next login."))
+        return 0
+    once = "--once" in args
+    if once and (MARKER.exists() or override_hidden()):
+        return 0
     if "--text" in args or not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
         rc = text_mode()
     else:
@@ -406,8 +919,8 @@ def main():
             rc = text_mode()
     if once:
         try:
-            marker.parent.mkdir(parents=True, exist_ok=True)
-            marker.touch()
+            MARKER.parent.mkdir(parents=True, exist_ok=True)
+            MARKER.touch()
         except OSError:
             pass
     return int(rc or 0)

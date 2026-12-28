@@ -2,8 +2,8 @@
 Type=Application
 Name=Clover Themes
 Name[pt_BR]=Clover Themes
-Comment=Themes, desktop layouts and wallpapers for Plasma 6 and Trinity Desktop.
-Comment[pt_BR]=Temas, layouts de desktop e papéis de parede para Plasma 6 e Trinity Desktop.
+Comment=Themes, panel layouts and wallpapers for Plasma 6, Trinity Desktop and OpenBox. Layouts change only the panel, never your theme or wallpaper.
+Comment[pt_BR]=Temas, layouts de painel e papéis de parede para Plasma 6, Trinity Desktop e OpenBox. Layouts mudam so o painel, nunca seu tema ou papel de parede.
 Exec=/usr/local/bin/clover-themes
 Icon=clover-themes
 Terminal=false

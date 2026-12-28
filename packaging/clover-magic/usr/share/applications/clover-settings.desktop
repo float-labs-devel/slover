@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Clover Settings
+Name[pt_BR]=Clover Settings
+Comment=Clover control panel: startup, devices, performance, zram, appearance, usability and security.
+Comment[pt_BR]=Central de ajustes do Clover: inicializacao, dispositivos, desempenho, zram, aparencia, usabilidade e seguranca.
+Exec=/usr/local/bin/clover-settings
+Icon=preferences-other
+Terminal=false
+Categories=System;Settings;
+Keywords=clover;settings;ajustes;zram;swappiness;tema;theme;firewall;apparmor;welcome;
+StartupNotify=true

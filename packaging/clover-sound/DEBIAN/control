@@ -1,9 +1,9 @@
 Package: clover-sound
-Version: 27.01.0~alfa
+Version: 27.01.2~alfa
 Architecture: all
 Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
-Depends: clover-ui, python3, python3-gi, gir1.2-gtk-3.0, pipewire, pipewire-bin, wireplumber, pipewire-pulse
+Depends: clover-ui, clover-sound-models, python3, python3-gi, gir1.2-gtk-3.0, pipewire, pipewire-bin, wireplumber, pipewire-pulse
 Recommends: pulseaudio-utils, alsa-utils, rtkit, libpipewire-0.3-modules
 Section: sound
 Priority: optional
@@ -12,5 +12,7 @@ Description: Clover Sound (GTK 3 audio control center, no systemd)
  BigSound without BigLinux components. Controls outputs, microphones and
  per-program volume/mute through PipeWire/WirePlumber (wpctl), with pactl and
  amixer fallbacks. Includes sound modes, saved profiles, a 6-band PipeWire
- filter-chain equalizer sink, diagnostics and a command line. It never calls
- systemctl and works on SysVinit, runit and any other init.
+ filter-chain equalizer sink, microphone and sound-output noise reduction
+ with native DeepFilterNet3 and DPDFNet models, a voice gate, diagnostics and
+ a command line. It never calls systemctl and works on SysVinit, runit and
+ any other init.

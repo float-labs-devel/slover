@@ -1,9 +1,9 @@
 Package: clover-magic
-Version: 27.01.0~alfa
+Version: 27.01.2~alfa
 Architecture: all
 Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
-Depends: clover-ui, zenity, bash, python3, python3-gi, gir1.2-gtk-3.0, coreutils, bsdextrautils, apt, curl, wget, xz-utils, unzip, file, desktop-file-utils, xdg-utils, libfuse2t64
+Depends: clover-ui, zenity, bash, python3, python3-gi, gir1.2-gtk-3.0, coreutils, util-linux, bsdextrautils, apt, curl, wget, xz-utils, unzip, file, desktop-file-utils, xdg-utils, libfuse2t64
 Recommends: polkitd, kdialog, konsole
 Section: admin
 Priority: optional
@@ -20,14 +20,17 @@ Description: Sucuri and tools (Python + GTK 3, native theme)
  (recovery tools panel that opens tools directly), clover-look (Clover Light/
  Dark and Breeze for Plasma, Trinity, OpenBox, GTK 2/3/4 apps and login screens,
  with dark mode), clover-help,
- clover-welcome, clover-install (Calamares or simple fallback), clover-migrate
+ clover-welcome (page-based welcome wizard with reopen and "do not open again" autostart choice),
+ clover-settings (big-settings style GTK 3 panel: init, autostart, devices, zram, swappiness, themes, browser, firewall, AppArmor),
+ clover-zram (zram manager: algorithm, percent of RAM, priority, enable/disable the SysVinit service),
+ clover-install (Calamares or simple fallback), clover-migrate
  (update and sync without reinstalling), clover-migrate-lite (Lite editions:
  disables/removes SDDM and installs/configures TDM or LightDM),
  clover-typography-sync (merge
  typography/hinting/DPI into existing profiles without overwriting
  preferences), clover-wallpaper-sync (copy the Plasma wallpaper to the
  SDDM Breeze theme), clover-update-check (daily update notification), clover-upgrade-27.01
- (Desktop/Lite upgrade to the 27.01 alfa component; Summit LTS stays on 26.12.32 main),
+ (Desktop/Lite upgrade to the 27.01 alfa component; Summit LTS stays on 26.12.33 main),
  clover-backup (simple home folder backup), clover-store-catalog
  (Discover AppStream catalog) and clover-am (AppImage apps with AM and AM-GUI).
  AM (ivan-hc/AM, GPL-3.0-or-later) is vendored in /opt/am with the /usr/local/bin/am

@@ -460,6 +460,8 @@ THEME_DARK_GTK4="$(kde_ini_value "$GTK4_ACTIVE" Settings gtk-application-prefer-
 case "$THEME_SCHEME" in
     CloverBreath|CloverBreathLight) EXP_ICONS="breeze"; EXP_GTK="Breath"; EXP_TDE_ICONS="crystalsvg"; EXP_DARK="false" ;;
     CloverBreathDark)              EXP_ICONS="breeze-dark"; EXP_GTK="Breath-Dark"; EXP_TDE_ICONS="crystalsvg"; EXP_DARK="true" ;;
+    CloverFluent)                  EXP_ICONS="CloverFluent"; EXP_GTK="CloverFluent"; EXP_TDE_ICONS="crystalsvg"; EXP_DARK="false" ;;
+    CloverFluentDark)              EXP_ICONS="CloverFluent-dark"; EXP_GTK="CloverFluent-dark"; EXP_TDE_ICONS="crystalsvg"; EXP_DARK="true" ;;
     Breeze)                        EXP_ICONS="breeze"; EXP_GTK="Breeze"; EXP_TDE_ICONS="breeze"; EXP_DARK="false" ;;
     BreezeDark)                    EXP_ICONS="breeze-dark"; EXP_GTK="Breeze-Dark"; EXP_TDE_ICONS="breeze-dark"; EXP_DARK="true" ;;
     *)                             EXP_ICONS=""; EXP_GTK=""; EXP_TDE_ICONS=""; EXP_DARK="" ;;
@@ -481,7 +483,7 @@ if [ "$DESKTOP_ENV" = "openbox" ] && [ -n "$THEME_SCHEME" ] && [ ! -f "/usr/shar
 if [ -z "$THEME_DRIFT" ]; then
     ok "Active theme metadata consistent: scheme $THEME_SCHEME, Qt/GTK icons $THEME_ICONS_QT, GTK theme $THEME_GTK (fastfetch shows the same values)."
 else
-    warn "Theme metadata differs (${THEME_DRIFT# }): scheme ${THEME_SCHEME:-?}, Qt icons ${THEME_ICONS_QT:-?}, GTK icons ${THEME_ICONS_GTK:-?}/${THEME_ICONS_GTK4:-?}, GTK theme ${THEME_GTK:-?}/${THEME_GTK4:-?} (run: clover-look light or clover-look dark)."
+    warn "Theme metadata differs (${THEME_DRIFT# }): scheme ${THEME_SCHEME:-?}, Qt icons ${THEME_ICONS_QT:-?}, GTK icons ${THEME_ICONS_GTK:-?}/${THEME_ICONS_GTK4:-?}, GTK theme ${THEME_GTK:-?}/${THEME_GTK4:-?} (run: clover-look fluent or clover-look fluent-dark; light/dark remain available)."
 fi
 if [ -s /usr/share/icons/breeze/index.theme ] && [ -s /usr/share/icons/breeze-dark/index.theme ]; then
     ok "Icons: Breeze and Breeze Dark themes installed (system icon theme)."

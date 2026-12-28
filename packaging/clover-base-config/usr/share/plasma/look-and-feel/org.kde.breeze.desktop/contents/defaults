@@ -1,14 +1,14 @@
 [kdeglobals][KDE]
-widgetStyle=Breeze
+widgetStyle=kvantum
 
 [kdeglobals][General]
-ColorScheme=CloverBreath
+ColorScheme=CloverFluent
 
 [kdeglobals][Icons]
-Theme=breeze
+Theme=CloverFluent
 
 [plasmarc][Theme]
-name=CloverBreath
+name=CloverFluent
 
 [Wallpaper]
 Image=Clover-coast-of-emerald
@@ -17,8 +17,8 @@ Image=Clover-coast-of-emerald
 cursorTheme=breeze_cursors
 
 [kwinrc][org.kde.kdecoration2]
-library=org.kde.breeze
-theme=Breeze
+library=org.kde.kwin.aurorae
+theme=__aurorae__svg__CloverFluent
 
 [ksplashrc][KSplash]
-Theme=org.clover.breath.desktop
+Theme=org.clover.fluent.desktop

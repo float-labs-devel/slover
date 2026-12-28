@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Clover GNU/Linux"
+            }
+        ],
+        "Description": "Foxy - Clover wallpaper",
+        "Id": "Clover-foxy",
+        "License": "Clover Project",
+        "Name": "Foxy"
+    },
+    "X-KDE-PluginInfo-Name": "Clover-foxy"
+}

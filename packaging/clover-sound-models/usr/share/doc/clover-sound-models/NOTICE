@@ -1,0 +1,128 @@
+speech-enhancement-native
+Copyright 2026 BigLinux <www.biglinux.com.br>
+
+The code in this repository is an independent implementation of the inference
+path of the models below. It is licensed MIT OR Apache-2.0, except the
+gtcrn-aec crates, which are Apache-2.0 (see each Cargo.toml). The model weights
+are derived from the upstream releases and keep their upstream licenses. This
+project is not affiliated with or endorsed by the upstream authors.
+
+1. DeepFilterNet3
+   Hendrik Schröter, Tobias Rosenkranz, Alberto N. Escalante-B., Andreas Maier.
+   https://github.com/Rikorose/DeepFilterNet
+   License: MIT OR Apache-2.0 (deepfilternet3/LICENSE-DeepFilterNet-MIT).
+   Files: deepfilternet3/dfn3-ladspa/dfn3_weights.bin
+   Changes: GRU projection matrices quantized to int8 with per-row scales
+   (deepfilternet3/scripts/quantize_int8.py); other tensors kept in f32 and
+   repacked into the layout the engines load.
+
+2. DPDFNet-2 48 kHz HR
+   Daniel Rika, Nino Sapir, Ido Gus (Ceva). https://github.com/ceva-ip/DPDFNet
+   License: Apache-2.0 (dpdfnet/model/LICENSE).
+   Source code commit 9bd9844a227bb6aa57e55588d8d0e961fcff1c46.
+   Checkpoint dpdfnet2_48khz_hr.pth from https://huggingface.co/Ceva-IP/DPDFNet,
+   revision dd6818d00f50c836fed43a6243ebe49116de5964,
+   sha256 f4eb984dc80d66d6e417a8d6ad8855b4fd0b559452db1e68950f028234109d5c.
+   Files: dpdfnet/model/dpdfnet2_48khz_hr-w8a16/
+   Changes: batch norm folded into the convolutions, GRU matrices quantized to
+   int8 with per-row scales and reordered to z,r,n gates
+   (dpdfnet/tools/export_model.py), then repacked losslessly
+   (dpdfnet/tools/pack_matrices.py).
+
+3. GTCRN-AEC (LocalVQE)
+   localai-org. https://github.com/localai-org/LocalVQE
+   License: Apache-2.0 (gtcrn-aec/model/LICENSE).
+   File: gtcrn-aec/model/localvqe-pi-aec-v1-49k-f32.gguf, unmodified, from
+   https://huggingface.co/LocalAI-io/LocalVQE,
+   sha256 b80b75b9038d0d28079a84afe7d4f0b8f6404f723af4633c05ed4f96fb30b7b8.
+   The gtcrn-aec crates port the LocalVQE inference code (ggml/gtcrn.cpp and
+   ggml/daf_frontend.cpp) to Rust.
+   Architecture: GTCRN, Xiaobin Rong et al., ICASSP 2024,
+   https://github.com/Xiaobin-Rong/gtcrn (MIT).
+
+4. Silero VAD v6.3 (16 kHz model)
+   Silero Team. https://github.com/snakers4/silero-vad
+   License: MIT (silero-vad/model/LICENSE-Silero).
+   Source: silero_vad/data/silero_vad_16k_op15.onnx from the silero-vad 6.3
+   Python wheel, sha256
+   59892301a48e373121ff29ef512598b4e5ff7ebba1a461e05d490fb3c21b354b.
+   File: silero-vad/model/silero_vad_16k.bin
+   Changes: the ONNX initializers written as raw little-endian f32
+   (silero-vad/tools/export_weights.py), values unchanged.
+
+5. FireRedVAD (AED and Stream-VAD)
+   Kaituo Xu, Wenpeng Li, Kai Huang, Kun Liu (Xiaohongshu).
+   https://github.com/FireRedTeam/FireRedVAD
+   License: Apache-2.0 (firered-vad/model/LICENSE-FireRedVAD).
+   Checkpoints AED/model.pth.tar, Stream-VAD/model.pth.tar and their cmvn.ark
+   from https://huggingface.co/FireRedTeam/FireRedVAD,
+   revision 7990aaccc6b7aec1e527743bd30201f2c4a03b8c, sha256
+   ad08a4e05b58ca328154e158d24cff57a2fe796ceabb63bb701544c3f7d4f7ad (AED),
+   ec88a8ae8ac5f004cdbd20c1eac4a9e9d12067c3d51ac5b141afa1f921fb59c9 (Stream-VAD),
+   c87f6f13edf0f0ec7535ddfc9cc3387d9268cb234b70182d566c5e2edf3ca473 (cmvn.ark).
+   Files: firered-vad/model/firered_aed.bin, firered-vad/model/firered_stream_vad.bin
+   Changes: the CMVN statistics turned into means and inverse deviations, linear
+   weights transposed and memory filters reordered by tap, written as raw
+   little-endian f32 (firered-vad/tools/export_weights.py), values unchanged.
+
+6. VoxLock
+   Arbaz Siddiqui. https://github.com/arbazsiddiqui/voxlock
+   License: Apache-2.0.
+   Checkpoint model.safetensors from https://huggingface.co/arbazsiddiqui/voxlock,
+   revision 2413b292bc2c337bfc19a9802aaf3e011e68e9c4, sha256
+   c90815e7cdd1a859029d2a7e8e9b30616b23d3abb183cbd38e4f79daab98ac42.
+   Not in the repository: the package build downloads the checkpoint, and
+   voxlock-native installs the file voxlock-bundle writes from it,
+   /usr/share/voxlock-native/model.safetensors.
+   Changes: the matrices of the separator and of the speaker embedding head
+   stored as int8 rows with per-row f32 scales, those of the time LSTMs, of the
+   projections and of the mask estimator first rotated by a randomized Hadamard
+   matrix (ops/src/rotation.rs), the batch-norm step counters dropped, every
+   other tensor unchanged (voxlock/src/bundle.rs). The engine
+   also reads the checkpoint itself and quantizes it the same way as it loads.
+   Architecture: BSRNN target-speaker extraction from WeSep and the ECAPA-TDNN
+   speaker encoder from WeSpeaker (both Apache-2.0).
+
+7. pyannote segmentation-3.0
+   Hervé Bredin and contributors (CNRS). https://github.com/pyannote/pyannote-audio
+   License: MIT (pyannote-segmentation/model/LICENSE-pyannote).
+   Source: onnx/model.onnx from
+   https://huggingface.co/onnx-community/pyannote-segmentation-3.0, an ONNX
+   export of https://huggingface.co/pyannote/segmentation-3.0, revision
+   733a93b6473d019a773298e08cefa686894b1854, sha256
+   057ee564753071c0b09b5b611648b50ac188d50846bff5f01e9f7bbf1591ea25.
+   File: pyannote-segmentation/model/segmentation-3.0.bin
+   Changes: the ONNX initializers written as raw little-endian f32, transposed
+   to `[in][out]` and with each LSTM direction's two biases summed
+   (pyannote-segmentation/tools/export_weights.py), values otherwise unchanged.
+
+8. Inworld Voice Isolator v1 realtime
+   Inworld AI. https://github.com/inworld-ai/voice-isolator
+   License: Apache-2.0.
+   Checkpoint denoiser_realtime.safetensors (voice-isolator-v1-realtime) from
+   https://huggingface.co/inworld/voice-isolator, revision
+   9b0285b3fe8403aa8e2f1dbb2165a80a4294c970, sha256
+   76598f05523c0669e76562a8b2f31c9d395fca316e80c907ee11775e7497ae0f.
+   Not in the repository: the package build downloads the checkpoint, and
+   voice-isolator-native installs the file voice-isolator-bundle writes from
+   it, /usr/share/voice-isolator-native/model.safetensors.
+   Changes: every matrix of a product stored as int8 rows with per-row f32
+   scales, those of the backbone's blocks first rotated by a randomized Hadamard
+   matrix (ops/src/rotation.rs), every other tensor and the metadata unchanged
+   (voice-isolator/src/lib.rs, write_bundle). The engine also reads the
+   checkpoint itself and quantizes it the same way as it loads. Third-party
+   datasets used to train the model are credited in the upstream NOTICE, copied
+   as voice-isolator/NOTICE-Inworld and installed by voice-isolator-native.
+
+9. Speaker presence detector
+   Part of this repository's VoxLock engine, under the repository's license
+   (MIT OR Apache-2.0).
+   File: voxlock/model/presence.bin
+   Trained on LibriSpeech, by Vassil Panayotov, Guoguo Chen, Daniel Povey and
+   Sanjeev Khudanpur, https://www.openslr.org/12, License: CC BY 4.0,
+   https://creativecommons.org/licenses/by/4.0/, over the activations of
+   VoxLock's separator (6).
+   How it was made: docs/voxlock.md, Resting without the speaker.
+
+Rust dependencies keep their own licenses; `cargo deny check licenses` lists
+them.

@@ -1,0 +1,781 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Clover GNU/Linux - Clover zram (Python 3 + GTK 3)
+=====================================================================
+Gerenciador de swap em RAM (zram) do Clover. Le e grava /etc/default/zramswap
+e controla o servico SysVinit /etc/init.d/zramswap (sem systemd).
+
+Uso:
+  clover-zram                     abre a janela GTK 3 (ou mostra status sem display)
+  clover-zram status [--text]     mostra o estado atual (RAM, swap, zram)
+  clover-zram apply --percent N --algo lz4|zstd --priority N [--restart]
+  clover-zram enable|disable|restart
+  clover-zram reset [--restart]   volta para lz4, 75% da RAM, prioridade 100
+  clover-zram --text              status em texto
+  clover-zram --dry-run [apply ...] mostra o que seria feito, sem alterar nada
+  clover-zram --version
+
+As acoes que alteram o sistema precisam de root; na janela elas sao abertas
+pelo clover-magic-cmd (mostra o comando exato e pede a senha no terminal).
+"""
+import os
+import shlex
+import shutil
+import signal
+import subprocess
+import sys
+from pathlib import Path
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+if os.path.isdir("/usr/lib/clover/ui") and "/usr/lib/clover/ui" not in sys.path:
+    sys.path.insert(0, "/usr/lib/clover/ui")
+try:
+    import clover_ui
+except Exception:
+    clover_ui = None
+from clover_i18n import get_language, tr
+
+APP_NAME = "Clover zram"
+APP_VERSION = "27.01.2~alfa"
+MAGIC = "/usr/local/bin/clover-magic-cmd"
+DEFAULT_FILE = os.environ.get("CLOVER_ZRAM_FILE", "/etc/default/zramswap")
+INIT_SCRIPT = os.environ.get("CLOVER_ZRAM_INIT", "/etc/init.d/zramswap")
+SYSFS = Path(os.environ.get("CLOVER_ZRAM_SYSFS", "/sys/block/zram0"))
+DEFAULTS = {"ALGO": "lz4", "PERCENT": "75", "PRIORITY": "100"}
+ALGOS = ("lz4", "zstd")
+PERCENT_MIN, PERCENT_MAX = 10, 200
+PRIORITY_MIN, PRIORITY_MAX = 1, 32767
+
+
+def read_text(path, default=""):
+    try:
+        return Path(path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return default
+
+
+def read_int(path, default=0):
+    text = read_text(path).strip()
+    try:
+        return int(text.split()[0])
+    except (ValueError, IndexError):
+        return default
+
+
+def read_config():
+    cfg = dict(DEFAULTS)
+    for line in read_text(DEFAULT_FILE).splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip().upper()
+        value = value.split("#", 1)[0].strip().strip('"').strip("'")
+        if key in cfg and value:
+            cfg[key] = value
+    cfg["ALGO"] = normalize_algo(cfg["ALGO"])
+    cfg["PERCENT"] = str(clamp_percent(cfg["PERCENT"]))
+    cfg["PRIORITY"] = str(clamp_priority(cfg["PRIORITY"]))
+    return cfg
+
+
+def normalize_algo(value):
+    value = (value or "").strip().lower()
+    return value if value in ALGOS else DEFAULTS["ALGO"]
+
+
+def clamp_percent(value):
+    try:
+        return max(PERCENT_MIN, min(PERCENT_MAX, int(value)))
+    except (TypeError, ValueError):
+        return int(DEFAULTS["PERCENT"])
+
+
+def clamp_priority(value):
+    try:
+        return max(PRIORITY_MIN, min(PRIORITY_MAX, int(value)))
+    except (TypeError, ValueError):
+        return int(DEFAULTS["PRIORITY"])
+
+
+def render_config(algo, percent, priority):
+    return (
+        "# Clover zram configuration (managed by clover-zram)\n"
+        "# ALGO: lz4 (fast, low CPU) or zstd (better compression)\n"
+        "# PERCENT: percentage of total RAM used as zram swap\n"
+        "# PRIORITY: swap priority (higher is used first)\n"
+        f"ALGO={algo}\n"
+        f"PERCENT={percent}\n"
+        f"PRIORITY={priority}\n"
+    )
+
+
+def parse_meminfo():
+    info = {}
+    for line in read_text("/proc/meminfo").splitlines():
+        if ":" not in line:
+            continue
+        key, rest = line.split(":", 1)
+        parts = rest.split()
+        try:
+            info[key.strip()] = int(parts[0]) * 1024
+        except (ValueError, IndexError):
+            pass
+    return info
+
+
+def parse_swaps():
+    swaps = []
+    for line in read_text("/proc/swaps").splitlines()[1:]:
+        parts = line.split()
+        if len(parts) >= 5:
+            try:
+                swaps.append({
+                    "name": parts[0],
+                    "type": parts[1],
+                    "size": int(parts[2]) * 1024,
+                    "used": int(parts[3]) * 1024,
+                    "priority": parts[4],
+                })
+            except ValueError:
+                continue
+    return swaps
+
+
+def zram_stats():
+    stats = {
+        "active": False,
+        "orig": 0,
+        "compr": 0,
+        "mem_used": 0,
+        "disksize": read_int(SYSFS / "disksize", 0),
+        "algo": read_text(SYSFS / "comp_algorithm").split("[")[-1].split("]")[0].strip()
+        if "[" in read_text(SYSFS / "comp_algorithm") else "",
+        "available": SYSFS.exists(),
+    }
+    swaps = parse_swaps()
+    for sw in swaps:
+        if sw["name"] in ("/dev/zram0", "/dev/zram1"):
+            stats["active"] = True
+            stats["swap_used"] = sw["used"]
+            stats["swap_size"] = sw["size"]
+            stats["priority"] = sw["priority"]
+            break
+    if stats["active"]:
+        fields = read_text(SYSFS / "mm_stat").split()
+        if len(fields) >= 3:
+            try:
+                stats["orig"] = int(fields[0])
+                stats["compr"] = int(fields[1])
+                stats["mem_used"] = int(fields[2])
+            except ValueError:
+                pass
+    return stats
+
+
+def human_bytes(value):
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        return "0 B"
+    for unit in ("B", "KiB", "MiB", "GiB", "TiB"):
+        if abs(value) < 1024.0 or unit == "TiB":
+            return f"{value:.1f} {unit}" if unit != "B" else f"{int(value)} B"
+        value /= 1024.0
+    return f"{value:.1f} TiB"
+
+
+def status_data():
+    cfg = read_config()
+    mem = parse_meminfo()
+    z = zram_stats()
+    total = mem.get("MemTotal", 0)
+    avail = mem.get("MemAvailable", mem.get("MemFree", 0))
+    used = max(0, total - avail)
+    swaps = parse_swaps()
+    swap_total = mem.get("SwapTotal", sum(s["size"] for s in swaps))
+    swap_free = mem.get("SwapFree", 0)
+    swap_used = max(0, swap_total - swap_free)
+    data = {
+        "config": cfg,
+        "config_exists": Path(DEFAULT_FILE).exists(),
+        "init_exists": Path(INIT_SCRIPT).exists(),
+        "mem_total": total,
+        "mem_used": used,
+        "mem_free": avail,
+        "swap_total": swap_total,
+        "swap_used": swap_used,
+        "zram": z,
+    }
+    data["state"] = "active" if z["active"] else ("inactive" if z["available"] or data["config_exists"] else "unavailable")
+    return data
+
+
+def status_lines():
+    data = status_data()
+    cfg, z = data["config"], data["zram"]
+    lines = [
+        f"{APP_NAME} {APP_VERSION}",
+        f"{tr('Config file')}: {DEFAULT_FILE} ({tr('present') if data['config_exists'] else tr('default values')})",
+        f"{tr('State')}: {tr('active') if z['active'] else tr('inactive')}",
+        f"{tr('Algorithm')}: {cfg['ALGO']}" + (f" ({tr('in use')}: {z['algo']})" if z.get("algo") else ""),
+        f"{tr('Percent of RAM')}: {cfg['PERCENT']}%",
+        f"{tr('Priority')}: {cfg['PRIORITY']}" + (f" ({tr('mounted')}: {z.get('priority')})" if z.get("priority") else ""),
+        f"{tr('Memory')}: {human_bytes(data['mem_used'])} {tr('used')} / {human_bytes(data['mem_total'])}",
+        f"{tr('Swap')}: {human_bytes(data['swap_used'])} {tr('used')} / {human_bytes(data['swap_total'])}",
+    ]
+    if z["active"]:
+        lines.append(f"{tr('zram data')}: {human_bytes(z['orig'])} -> {human_bytes(z['compr'])} ({tr('RAM used')}: {human_bytes(z['mem_used'])})")
+        if z["compr"] > 0:
+            lines.append(f"{tr('Compression ratio')}: {z['orig'] / z['compr']:.2f}x")
+    lines.append(f"{tr('Init script')}: {INIT_SCRIPT} ({tr('present') if data['init_exists'] else tr('not found')})")
+    return lines
+
+
+def print_status():
+    print("\n".join(status_lines()))
+
+
+class CommandPlan:
+    """Plano de acoes: cada item e ('write', path, content) ou ('run', argv, ignore)."""
+
+    def __init__(self):
+        self.items = []
+
+    def write(self, path, content):
+        self.items.append(("write", path, content))
+
+    def run(self, argv, ignore=False):
+        self.items.append(("run", argv, ignore))
+
+    def as_commands(self):
+        out = []
+        for kind, a, b in self.items:
+            if kind == "write":
+                out.append(f"# file: {a}\n{b.rstrip()}")
+            else:
+                out.append(" ".join(shlex.quote(str(x)) for x in a) + (" || true" if b else ""))
+        return out
+
+    def execute(self):
+        for kind, a, b in self.items:
+            if kind == "write":
+                path = Path(a)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                tmp = path.with_name(path.name + ".clover-tmp")
+                tmp.write_text(b, encoding="utf-8")
+                os.replace(tmp, path)
+            else:
+                try:
+                    subprocess.run(a, check=False)
+                except OSError as exc:
+                    print(f"WARNING: {a[0]}: {exc}", file=sys.stderr)
+
+
+def plan_apply(cfg, restart=False):
+    plan = CommandPlan()
+    plan.write(DEFAULT_FILE, render_config(cfg["ALGO"], cfg["PERCENT"], cfg["PRIORITY"]))
+    if restart:
+        plan.run(["update-rc.d", "zramswap", "defaults"], ignore=True)
+        plan.run([INIT_SCRIPT, "restart"])
+    return plan
+
+
+def plan_enable():
+    plan = CommandPlan()
+    plan.run(["update-rc.d", "zramswap", "defaults"], ignore=True)
+    plan.run([INIT_SCRIPT, "start"])
+    return plan
+
+
+def plan_disable():
+    plan = CommandPlan()
+    plan.run([INIT_SCRIPT, "stop"])
+    plan.run(["update-rc.d", "-f", "zramswap", "remove"], ignore=True)
+    return plan
+
+
+def plan_restart():
+    plan = CommandPlan()
+    plan.run([INIT_SCRIPT, "restart"])
+    return plan
+
+
+def run_plan(plan, dry_run=False, text=False):
+    cmds = plan.as_commands()
+    if dry_run:
+        print("\n".join(cmds))
+        return 0
+    if os.geteuid() != 0:
+        print(tr("This action changes the system and needs administrator rights."), file=sys.stderr)
+        print(tr("Run it in a terminal with:"), file=sys.stderr)
+        print("  sudo /usr/local/bin/clover-zram " + " ".join(sys.argv[1:]), file=sys.stderr)
+        print(tr("Or open clover-zram and use the buttons (clover-magic-cmd asks for the password)."), file=sys.stderr)
+        return 1
+    plan.execute()
+    if text:
+        print_status()
+    else:
+        print(tr("Done."))
+    return 0
+
+
+def usage(stream=sys.stdout):
+    print(__doc__.strip(), file=stream)
+
+
+def run_cli(args):
+    if "--version" in args:
+        print(f"{APP_NAME} {APP_VERSION}")
+        return 0
+    if "-h" in args or "--help" in args:
+        usage()
+        return 0
+    dry = "--dry-run" in args
+    text = "--text" in args
+    args = [a for a in args if a not in ("--dry-run", "--text")]
+    cmd = args[0] if args and not args[0].startswith("-") else "status"
+    rest = args[1:] if args and not args[0].startswith("-") else args
+
+    if cmd in ("status", "show"):
+        print_status()
+        return 0
+    if cmd == "apply":
+        cfg = read_config()
+        restart = False
+        i = 0
+        while i < len(rest):
+            opt = rest[i]
+            if opt == "--algo" and i + 1 < len(rest):
+                value = rest[i + 1].strip().lower()
+                if value not in ALGOS:
+                    print(f"{tr('Invalid algorithm')}: {value} (use lz4 or zstd)", file=sys.stderr)
+                    return 2
+                cfg["ALGO"] = value
+                i += 2
+            elif opt == "--percent" and i + 1 < len(rest):
+                try:
+                    n = int(rest[i + 1])
+                except ValueError:
+                    print(f"{tr('Invalid percent')}: {rest[i + 1]}", file=sys.stderr)
+                    return 2
+                if not (PERCENT_MIN <= n <= PERCENT_MAX):
+                    print(f"{tr('Percent must be between')} {PERCENT_MIN} {tr('and')} {PERCENT_MAX}.", file=sys.stderr)
+                    return 2
+                cfg["PERCENT"] = str(n)
+                i += 2
+            elif opt == "--priority" and i + 1 < len(rest):
+                try:
+                    n = int(rest[i + 1])
+                except ValueError:
+                    print(f"{tr('Invalid priority')}: {rest[i + 1]}", file=sys.stderr)
+                    return 2
+                if not (PRIORITY_MIN <= n <= PRIORITY_MAX):
+                    print(f"{tr('Priority must be between')} {PRIORITY_MIN} {tr('and')} {PRIORITY_MAX}.", file=sys.stderr)
+                    return 2
+                cfg["PRIORITY"] = str(n)
+                i += 2
+            elif opt == "--restart":
+                restart = True
+                i += 1
+            else:
+                print(f"{tr('Unknown option')}: {opt}", file=sys.stderr)
+                return 2
+        return run_plan(plan_apply(cfg, restart=restart), dry_run=dry, text=text)
+    if cmd == "enable":
+        return run_plan(plan_enable(), dry_run=dry, text=text)
+    if cmd == "disable":
+        return run_plan(plan_disable(), dry_run=dry, text=text)
+    if cmd == "restart":
+        return run_plan(plan_restart(), dry_run=dry, text=text)
+    if cmd == "reset":
+        cfg = dict(DEFAULTS)
+        restart = "--restart" in rest
+        return run_plan(plan_apply(cfg, restart=restart), dry_run=dry, text=text)
+    print(f"{tr('Unknown command')}: {cmd}", file=sys.stderr)
+    usage(sys.stderr)
+    return 2
+
+
+def run_gui():
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        gi.require_version("Gdk", "3.0")
+        gi.require_version("GdkPixbuf", "2.0")
+        from gi.repository import Gdk, GdkPixbuf, GLib, Gtk
+    except Exception as exc:
+        print(f"ERROR: GTK 3 bindings are not available: {exc}", file=sys.stderr)
+        return 1
+
+    win = Gtk.Window(title=tr(APP_NAME))
+    width, height = clover_ui.adaptive_window_size(900, 660) if clover_ui else (900, 660)
+    win.set_default_size(width, height)
+    win.set_size_request(min(680, width), min(480, height))
+    win.set_border_width(14)
+    for p in ("/usr/share/pixmaps/clover-logo.png",
+              "/usr/share/icons/hicolor/256x256/apps/clover-logo.png"):
+        if os.path.isfile(p):
+            try:
+                win.set_icon_from_file(p)
+            except Exception:
+                pass
+            break
+
+        # --- helpers ---
+    def make_icon(name, px=24):
+        img = Gtk.Image.new_from_icon_name(name, Gtk.IconSize.MENU)
+        img.set_pixel_size(px)
+        return img
+
+    def spawn_magic(title, cmd):
+        if not (os.path.isfile(MAGIC) and os.access(MAGIC, os.X_OK)):
+            show_command(cmd)
+            return
+        try:
+            subprocess.Popen([MAGIC, title, cmd], stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True, close_fds=True)
+            status_label.set_text(tr("Command sent to the terminal. Refresh in a moment."))
+            GLib.timeout_add_seconds(3, lambda: (refresh(), False)[1])
+        except OSError as exc:
+            show_message(f"{tr('Could not run clover-magic-cmd')}: {exc}")
+
+    def show_message(text, title=None):
+        dlg = Gtk.MessageDialog(transient_for=win, modal=True,
+                                message_type=Gtk.MessageType.INFO,
+                                buttons=Gtk.ButtonsType.CLOSE,
+                                text=title or tr(APP_NAME))
+        dlg.format_secondary_text(text)
+        dlg.run()
+        dlg.destroy()
+
+    def show_command(cmd):
+        dlg = Gtk.Dialog(title=tr("Command"), transient_for=win, modal=True)
+        dlg.add_button(tr("Close"), Gtk.ResponseType.CLOSE)
+        dlg.add_button(tr("Copy"), Gtk.ResponseType.APPLY)
+        dlg.set_default_size(620, 220)
+        area = dlg.get_content_area()
+        area.set_border_width(12)
+        area.set_spacing(8)
+        note = Gtk.Label(label=tr("Run this command in a terminal with administrator rights:"))
+        note.set_xalign(0)
+        note.set_line_wrap(True)
+        area.pack_start(note, False, False, 0)
+        view = Gtk.TextView()
+        view.set_editable(False)
+        view.set_monospace(True)
+        view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+        view.set_left_margin(8)
+        view.set_right_margin(8)
+        view.set_top_margin(8)
+        view.set_bottom_margin(8)
+        view.get_buffer().set_text("sudo " + cmd)
+        frame = Gtk.Frame()
+        frame.set_shadow_type(Gtk.ShadowType.IN)
+        sc = Gtk.ScrolledWindow()
+        sc.add(view)
+        frame.add(sc)
+        area.pack_start(frame, True, True, 0)
+        dlg.show_all()
+        while True:
+            resp = dlg.run()
+            if resp == Gtk.ResponseType.APPLY:
+                Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text("sudo " + cmd, -1)
+                continue
+            break
+        dlg.destroy()
+
+    def apply_settings(which):
+        if which == "apply":
+            algo = algo_combo.get_active_id() or "lz4"
+            percent = int(round(percent_scale.get_value()))
+            priority = int(priority_spin.get_value())
+            cmd = f"/usr/local/bin/clover-zram apply --algo {shlex.quote(algo)} --percent {percent} --priority {priority} --restart"
+            spawn_magic("Clover zram: apply and restart", cmd)
+        elif which == "enable":
+            spawn_magic("Clover zram: enable", "/usr/local/bin/clover-zram enable")
+        elif which == "disable":
+            spawn_magic("Clover zram: disable", "/usr/local/bin/clover-zram disable")
+
+    root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+    win.add(root)
+
+    head = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+    icon = make_icon("utilities-system-monitor", 40)
+    head.pack_start(icon, False, False, 0)
+    hcol = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+    htitle = Gtk.Label()
+    htitle.set_markup(f"<span size='x-large' weight='bold'>{GLib.markup_escape_text(tr('zram manager'))}</span>")
+    htitle.set_xalign(0)
+    hsub = Gtk.Label(label=tr("Swap compressed in RAM using the Clover SysVinit service. No systemd needed."))
+    hsub.set_xalign(0)
+    hsub.set_line_wrap(True)
+    hsub.get_style_context().add_class("dim-label")
+    hcol.pack_start(htitle, False, False, 0)
+    hcol.pack_start(hsub, False, False, 0)
+    head.pack_start(hcol, True, True, 0)
+    refresh_btn = Gtk.Button()
+    refresh_btn.set_image(make_icon("view-refresh-symbolic"))
+    refresh_btn.set_tooltip_text(tr("Refresh status (F5)"))
+    refresh_btn.connect("clicked", lambda *_: refresh())
+    head.pack_end(refresh_btn, False, False, 0)
+    root.pack_start(head, False, False, 0)
+
+    tiles = Gtk.FlowBox()
+    tiles.set_selection_mode(Gtk.SelectionMode.NONE)
+    tiles.set_homogeneous(True)
+    tiles.set_min_children_per_line(2)
+    tiles.set_max_children_per_line(4)
+    tiles.set_row_spacing(8)
+    tiles.set_column_spacing(8)
+
+    tile_values = {}
+
+    def add_tile(key, icon_name, label):
+        frame = Gtk.Frame()
+        frame.set_shadow_type(Gtk.ShadowType.IN)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        box.set_border_width(10)
+        top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        top.pack_start(make_icon(icon_name, 18), False, False, 0)
+        lbl = Gtk.Label(label=tr(label))
+        lbl.set_xalign(0)
+        lbl.get_style_context().add_class("dim-label")
+        top.pack_start(lbl, False, False, 0)
+        val = Gtk.Label(label="-")
+        val.set_xalign(0)
+        val.set_ellipsize(3)
+        val.set_markup(f"<b>-</b>")
+        box.pack_start(top, False, False, 0)
+        box.pack_start(val, False, False, 0)
+        frame.add(box)
+        child = Gtk.FlowBoxChild()
+        child.add(frame)
+        tiles.add(child)
+        tile_values[key] = val
+
+    add_tile("state", "emblem-default", "State")
+    add_tile("algo", "applications-engineering", "Algorithm")
+    add_tile("size", "drive-harddisk", "zram size")
+    add_tile("ratio", "utilities-system-monitor", "Compression ratio")
+    root.pack_start(tiles, False, False, 0)
+
+    bars_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+    root.pack_start(bars_box, False, False, 0)
+
+    def make_bar(title):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        lbl = Gtk.Label()
+        lbl.set_xalign(0)
+        bar = Gtk.ProgressBar()
+        bar.set_show_text(True)
+        box.pack_start(lbl, False, False, 0)
+        box.pack_start(bar, False, False, 0)
+        bars_box.pack_start(box, False, False, 0)
+        return lbl, bar
+
+    ram_label, ram_bar = make_bar("RAM")
+    swap_label, swap_bar = make_bar("Swap")
+    zram_label, zram_bar = make_bar("zram")
+
+    cfg_frame = Gtk.Frame()
+    cfg_frame.set_label(tr("Settings (/etc/default/zramswap)"))
+    grid = Gtk.Grid()
+    grid.set_border_width(10)
+    grid.set_row_spacing(8)
+    grid.set_column_spacing(12)
+    grid.set_column_homogeneous(False)
+
+    lbl_algo = Gtk.Label(label=tr("Algorithm"))
+    lbl_algo.set_xalign(0)
+    algo_combo = Gtk.ComboBoxText()
+    for a in ALGOS:
+        algo_combo.append(a, a)
+    algo_combo.set_tooltip_text(tr("lz4 is faster and uses less CPU. zstd compresses more but uses more CPU."))
+    grid.attach(lbl_algo, 0, 0, 1, 1)
+    grid.attach(algo_combo, 1, 0, 1, 1)
+
+    lbl_pct = Gtk.Label(label=tr("Percent of RAM"))
+    lbl_pct.set_xalign(0)
+    pct_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+    percent_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, PERCENT_MIN, PERCENT_MAX, 5)
+    percent_scale.set_hexpand(True)
+    percent_scale.set_draw_value(True)
+    percent_scale.set_digits(0)
+    percent_scale.set_value_pos(Gtk.PositionType.RIGHT)
+    percent_scale.set_tooltip_text(tr("How much of total RAM zram may use (10% to 200%)."))
+    pct_box.pack_start(percent_scale, True, True, 0)
+    grid.attach(lbl_pct, 0, 1, 1, 1)
+    grid.attach(pct_box, 1, 1, 1, 1)
+
+    lbl_prio = Gtk.Label(label=tr("Swap priority"))
+    lbl_prio.set_xalign(0)
+    priority_spin = Gtk.SpinButton.new_with_range(PRIORITY_MIN, PRIORITY_MAX, 1)
+    priority_spin.set_tooltip_text(tr("Higher priority swap is used first (default 100)."))
+    grid.attach(lbl_prio, 0, 2, 1, 1)
+    grid.attach(priority_spin, 1, 2, 1, 1)
+
+    cfg_frame.add(grid)
+    root.pack_start(cfg_frame, False, False, 0)
+
+    note = Gtk.Label(label=tr("The zram disk is created on boot by /etc/init.d/zramswap. Apply writes the file, enables the service and restarts it. Existing swap data is moved back to RAM."))
+    note.set_xalign(0)
+    note.set_line_wrap(True)
+    note.get_style_context().add_class("dim-label")
+    root.pack_start(note, False, False, 0)
+
+    buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+    buttons.set_halign(Gtk.Align.START)
+    apply_btn = Gtk.Button(label=tr("Apply and restart"))
+    apply_btn.set_image(make_icon("emblem-ok-symbolic"))
+    apply_btn.set_always_show_image(True)
+    apply_btn.get_style_context().add_class("suggested-action")
+    apply_btn.connect("clicked", lambda *_: apply_settings("apply"))
+    buttons.pack_start(apply_btn, False, False, 0)
+
+    enable_btn = Gtk.Button(label=tr("Enable at boot"))
+    enable_btn.connect("clicked", lambda *_: apply_settings("enable"))
+    buttons.pack_start(enable_btn, False, False, 0)
+
+    disable_btn = Gtk.Button(label=tr("Disable"))
+    disable_btn.connect("clicked", lambda *_: apply_settings("disable"))
+    buttons.pack_start(disable_btn, False, False, 0)
+
+    reset_btn = Gtk.Button(label=tr("Restore defaults"))
+    reset_btn.connect("clicked", lambda *_: restore_defaults())
+    buttons.pack_start(reset_btn, False, False, 0)
+
+    help_btn = Gtk.Button(label=tr("Help"))
+    help_btn.connect("clicked", lambda *_: show_message(HELP_TEXT, tr("zram manager")))
+    buttons.pack_end(help_btn, False, False, 0)
+    root.pack_start(buttons, False, False, 0)
+
+    cfg_frame_sensitive = [cfg_frame]
+    status_label = Gtk.Label(label=tr("Ready."))
+    status_label.set_xalign(0)
+    status_label.set_line_wrap(True)
+    status_label.get_style_context().add_class("dim-label")
+    root.pack_end(status_label, False, False, 0)
+
+    HELP_TEXT = tr(
+        "zram creates a compressed swap device inside RAM.\n\n"
+        "ALGO: lz4 is fast and light on CPU; zstd compresses more on modern CPUs.\n"
+        "PERCENT: part of RAM used as zram (75% is a safe default; 100% or more helps running heavy apps).\n"
+        "PRIORITY: higher priority swap is used before disk swap.\n\n"
+        "The service is /etc/init.d/zramswap (SysVinit). Settings live in /etc/default/zramswap."
+    )
+
+    settings_loaded = {"config": None}
+
+    def restore_defaults():
+        algo_combo.set_active_id(DEFAULTS["ALGO"])
+        percent_scale.set_value(int(DEFAULTS["PERCENT"]))
+        priority_spin.set_value(int(DEFAULTS["PRIORITY"]))
+        status_label.set_text(tr("Defaults loaded. Click Apply and restart to use them."))
+
+    def refresh():
+        data = status_data()
+        cfg, z = data["config"], data["zram"]
+        active = z["active"]
+        tile_values["state"].set_markup(
+            f"<b>{GLib.markup_escape_text(tr('Active') if active else tr('Inactive'))}</b>")
+        tile_values["algo"].set_markup(
+            f"<b>{GLib.markup_escape_text(z.get('algo') or cfg['ALGO'])}</b>")
+        expected = int(data["mem_total"] * int(cfg["PERCENT"]) / 100) if data["mem_total"] else 0
+        shown_size = z["disksize"] if z["disksize"] else expected
+        tile_values["size"].set_markup(f"<b>{GLib.markup_escape_text(human_bytes(shown_size))}</b>")
+        if active and z["compr"] > 0:
+            ratio = f"{z['orig'] / z['compr']:.2f}x"
+        else:
+            ratio = tr("inactive") if not active else "-"
+        tile_values["ratio"].set_markup(f"<b>{GLib.markup_escape_text(ratio)}</b>")
+
+        mem_total = data["mem_total"] or 1
+        ram_frac = data["mem_used"] / mem_total
+        ram_bar.set_fraction(max(0.0, min(1.0, ram_frac)))
+        ram_bar.set_text(f"{human_bytes(data['mem_used'])} / {human_bytes(data['mem_total'])} ({ram_frac * 100:.0f}%)")
+        ram_label.set_text(tr("Memory (RAM)"))
+
+        swap_total = data["swap_total"]
+        swap_frac = (data["swap_used"] / swap_total) if swap_total else 0.0
+        swap_bar.set_fraction(max(0.0, min(1.0, swap_frac)))
+        swap_bar.set_text(f"{human_bytes(data['swap_used'])} / {human_bytes(swap_total)}")
+        swap_label.set_text(tr("Swap in use"))
+
+        if active:
+            cap = z["disksize"] or data["zram"].get("swap_size") or 1
+            used_z = data["zram"].get("swap_used", 0)
+            zfrac = used_z / cap if cap else 0.0
+            zram_bar.set_fraction(max(0.0, min(1.0, zfrac)))
+            zram_bar.set_text(
+                f"{human_bytes(used_z)} / {human_bytes(cap)} · "
+                f"{human_bytes(z['orig'])} -> {human_bytes(z['compr'])}")
+            zram_label.set_text(tr("zram swap"))
+        else:
+            zram_bar.set_fraction(0.0)
+            zram_bar.set_text(tr("zram is not active"))
+            zram_label.set_text(tr("zram swap"))
+
+        settings_loaded["config"] = dict(cfg)
+        cfg_frame.set_sensitive(True)
+        status_label.set_text(
+            tr("State") + ": " + (tr("active") if active else tr("inactive")) +
+            f" · {DEFAULT_FILE} · " + tr("Algorithm") + f": {cfg['ALGO']} · {cfg['PERCENT']}% · " +
+            tr("Priority") + f": {cfg['PRIORITY']}")
+
+    def on_key(_w, event):
+        if event.keyval == Gdk.KEY_F5:
+            refresh()
+            return True
+        if event.keyval == Gdk.KEY_Escape:
+            win.close()
+            return True
+        return False
+
+    win.connect("key-press-event", on_key)
+    win.connect("destroy", Gtk.main_quit)
+    for _sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, _sig, lambda: (Gtk.main_quit(), False)[1])
+
+    refresh()
+    # Preenche os controles com a configuracao atual (sem disparar sons/acoes).
+    cfg = settings_loaded["config"] or dict(DEFAULTS)
+    algo_combo.set_active_id(cfg["ALGO"])
+    percent_scale.set_value(int(cfg["PERCENT"]))
+    priority_spin.set_value(int(cfg["PRIORITY"]))
+
+    def periodic():
+        refresh()
+        return True
+
+    GLib.timeout_add_seconds(5, periodic)
+    win.show_all()
+    apply_btn.grab_focus()
+    Gtk.main()
+    return 0
+
+
+def main():
+    args = sys.argv[1:]
+    gui_requested = not args or (len(args) == 1 and args[0].startswith("--") and args[0] not in ("--version", "--help", "-h", "--dry-run", "--text"))
+    if args and args[0] not in ("status", "show", "apply", "enable", "disable", "restart", "reset",
+                                "--version", "--help", "-h", "--dry-run", "--text") and not args[0].startswith("-"):
+        # Comandos desconhecidos vao para o CLI (mensagem de erro clara).
+        return run_cli(args)
+    if not args or gui_requested:
+        if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+            print_status()
+            return 0
+        try:
+            return run_gui()
+        except Exception as exc:
+            print(f"{tr('GTK interface unavailable')}: {exc}", file=sys.stderr)
+            print_status()
+            return 0
+    return run_cli(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,5 +1,7 @@
 # Propósito e filosofia
 
+**Português** | [English](en/proposito.md)
+
 O Clover GNU/Linux é uma distribuição Linux para qualquer pessoa. É fácil de testar, de instalar e de configurar. Tem identidade própria e deixa você escolher como o sistema inicia.
 
 A base é o Devuan Excalibur (Debian 13 sem systemd). O Clover não troca a base: atualizações de segurança, kernels, KDE Plasma 6, Firefox ESR e PipeWire continuam vindo do Devuan e do Debian. O Clover só acrescenta um repositório APT próprio, assinado, com os pacotes do projeto, ferramentas simples e algumas versões recompiladas de pacotes do upstream com patches (versão `+cloverN`).

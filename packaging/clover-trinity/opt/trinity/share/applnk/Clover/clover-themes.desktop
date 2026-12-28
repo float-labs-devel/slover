@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Clover Themes
+Name[pt_BR]=Clover Themes
+Comment=Themes, desktop layouts and wallpapers
+Comment[pt_BR]=Temas, layouts e papeis de parede
+Exec=clover-themes
+Icon=clover-themes
+Terminal=0
+Categories=TDE;Settings;

@@ -111,6 +111,8 @@ user-setup
 # --- Ambiente gráfico KDE Plasma 6 enxuto ---
 # kde-plasma-desktop traz só o essencial do Plasma (sem PIM/akregator/kmail/kontact)
 kde-plasma-desktop
+# Kvantum: estilo Qt usado pelo Clover Fluent (Fluent KDE com cores Breath, tema próprio em clover-base-config).
+qt-style-kvantum
 # Componentes atomicos do Plasma garantidos mesmo com --no-install-recommends.
 plasma-desktop
 plasma-workspace

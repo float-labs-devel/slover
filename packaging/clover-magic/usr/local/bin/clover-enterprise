@@ -41,7 +41,7 @@ except Exception:  # pragma: no cover - clover_i18n is shipped with this tool
         return "en"
 
 APP_NAME = "Clover Enterprise"
-APP_VERSION = "27.01.0~alfa"
+APP_VERSION = "27.01.2~alfa"
 
 
 def pt():

@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
   push:
     tags:
-      - "27.01-alfa"
+      - "27.01.2-alfa"
     branches:
       - main
       - alfa-27.01
