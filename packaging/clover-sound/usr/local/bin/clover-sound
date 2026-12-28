@@ -17,6 +17,8 @@ Features:
   - programs: per-stream volume and mute
   - sound modes: Balanced, Bass boost, Voice, Clarity, Night and Loud
   - 6-band equalizer with presets, saved as a PipeWire filter-chain sink
+  - noise reduction for microphones and sound output with native models:
+    DeepFilterNet3 (DFN3) and DPDFNet, plus a voice gate for the microphone
   - user profiles saved from the current volumes and equalizer
   - diagnostics without systemd or BigLinux helpers
 
@@ -32,6 +34,10 @@ Usage:
   clover-sound profile list|apply <name>|save <name>|delete <name>
   clover-sound eq list|config [name]|apply <name>|off [--now]
   clover-sound eq set-bands LOW,120,500,2k,5k,HIGH [--now]
+  clover-sound noise list|models|status
+  clover-sound noise set <mic|sound> on|off [--model dfn3|dpdfnet] [--intensity 0-100] [--gate on|off] [--now]
+  clover-sound noise config <mic|sound>
+  clover-sound noise off [mic|sound] [--now]
   clover-sound restart-audio
   clover-sound doctor
   clover-sound --dry-run <command>  show commands without changing anything
@@ -39,6 +45,7 @@ Usage:
 """
 import argparse
 import json
+import math
 import os
 import re
 import shutil
@@ -50,8 +57,38 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 
 APP_NAME = "Clover Sound"
-APP_VERSION = "26.12.32"
+APP_VERSION = "26.12.33"
 AUDIO_SESSION = "/usr/lib/clover/clover-audio-session"
+LADSPA_DIR = Path(os.environ.get("CLOVER_SOUND_LADSPA_DIR", "/usr/lib/ladspa"))
+
+# Native denoiser plugins from biglinux/speech-enhancement-native (Apache-2.0/MIT).
+# The *_deferred labels run the model on a worker thread so the audio thread
+# never waits for inference; the plain labels are kept as a fallback.
+NOISE_MODELS = {
+    "dfn3": {
+        "en": "DeepFilterNet3", "pt": "DeepFilterNet3",
+        "plugin": "libdfn3_ladspa.so",
+        "label": "deep_filter_net3_rs_mono_deferred",
+        "plain_label": "deep_filter_net3_rs_mono",
+        "full_db": 30.0,
+        "desc_en": "Fast speech denoiser; light on the processor and good for calls.",
+        "desc_pt": "Redutor de ruido rapido; leve no processador e bom para chamadas.",
+    },
+    "dpdfnet": {
+        "en": "DPDFNet", "pt": "DPDFNet",
+        "plugin": "libdpdfnet_native.so",
+        "label": "dpdfnet_native_48hr_deferred",
+        "plain_label": "dpdfnet_native_48hr",
+        "full_db": 48.0,
+        "desc_en": "Stronger denoiser (up to 48 dB); heavier on the processor.",
+        "desc_pt": "Redutor mais forte (ate 48 dB); mais pesado no processador.",
+    },
+}
+NOISE_LABELS = {
+    "mic": ("Clover Sound Microphone", "Microfone Clover Sound"),
+    "sound": ("Clover Sound Noise Reduction", "Reducao de ruido Clover Sound"),
+}
+NOISE_VIRTUAL_NODES = ("clover_sound_mic", "clover_sound_output", "clover_sound_eq")
 
 
 def _load_ui():
@@ -96,6 +133,11 @@ def eq_config_path():
     return config_home() / "pipewire" / "filter-chain.conf.d" / "60-clover-sound-eq.conf"
 
 
+def noise_config_path(which):
+    name = "60-clover-sound-mic.conf" if which == "mic" else "60-clover-sound-output.conf"
+    return config_home() / "pipewire" / "filter-chain.conf.d" / name
+
+
 def read_json(path, default):
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -118,8 +160,19 @@ def write_json(path, data):
         return False
 
 
+def default_noise_side(which):
+    if which == "mic":
+        return {"enabled": False, "model": "dfn3", "intensity": 90, "gate": True, "target": ""}
+    return {"enabled": False, "model": "dfn3", "intensity": 70, "gate": False, "target": ""}
+
+
 def default_state():
-    return {"eq": {"preset": "flat", "enabled": False}, "profiles": {}, "mode": ""}
+    return {
+        "eq": {"preset": "flat", "enabled": False},
+        "noise": {"mic": default_noise_side("mic"), "sound": default_noise_side("sound")},
+        "profiles": {},
+        "mode": "",
+    }
 
 
 def load_state():
@@ -127,6 +180,13 @@ def load_state():
     raw = read_json(state_path(), {})
     if isinstance(raw.get("eq"), dict):
         st["eq"].update(raw["eq"])
+    if isinstance(raw.get("noise"), dict):
+        for which in ("mic", "sound"):
+            side = raw["noise"].get(which)
+            if isinstance(side, dict):
+                base = default_noise_side(which)
+                base.update({k: v for k, v in side.items() if k in base})
+                st["noise"][which] = base
     if isinstance(raw.get("profiles"), dict):
         st["profiles"] = raw["profiles"]
     if isinstance(raw.get("mode"), str):
@@ -660,6 +720,348 @@ def remove_eq_file():
         pass
 
 
+def noise_plugin_path(model):
+    return LADSPA_DIR / NOISE_MODELS[model]["plugin"]
+
+
+def noise_model_available(model):
+    if model not in NOISE_MODELS:
+        return False
+    return noise_plugin_path(model).is_file()
+
+
+def intensity_to_attenuation_db(model, intensity):
+    """Same loudness curve as BigSound: equal steps remove equal loudness."""
+    full_db = NOISE_MODELS[model]["full_db"]
+    strength = max(0.0, min(100.0, float(intensity))) / 100.0
+    full_loudness = 2.0 ** (-full_db / 10.0)
+    loudness = 1.0 - strength * (1.0 - full_loudness)
+    return round((-100.0 * math.log2(loudness)) / 10.0, 1)
+
+
+def _toml_escape(text):
+    return str(text).replace("\\", "\\\\").replace('"', '\\"')
+
+
+def noise_graph(model, intensity, gate):
+    info = NOISE_MODELS[model]
+    plugin = _toml_escape(noise_plugin_path(model))
+    label = info["label"]
+    if not (LADSPA_DIR / info["plugin"]).is_file() and info.get("plain_label"):
+        label = info["plain_label"]
+    att = intensity_to_attenuation_db(model, intensity)
+    gate_db = 40.0 if gate else 0.0
+    in_port = "Audio In" if model == "dfn3" else "Input"
+    out_port = "Audio Out" if model == "dfn3" else "Output"
+    if model == "dfn3":
+        controls = [
+            '"Startup mute (ms)" = 0.0',
+            f'"Attenuation Limit (dB)" = {att:.1f}',
+            '"Min SNR gate (dB)" = -10.0',
+            '"Silence expander depth (dB)" = 0.0',
+            '"Post filter beta" = 0.0',
+        ]
+        for hz in ("60", "125", "250", "500", "1", "2", "4", "8", "12", "16"):
+            unit = "kHz" if hz in ("1", "2", "4", "8", "12", "16") else "Hz"
+            controls.append(f'"Silence floor {hz} {unit} (dB)" = -200.0')
+        controls.extend([
+            f'"Voice gate depth (dB)" = {gate_db:.1f}',
+            '"Voice sensitivity (1 sensitive, 3 normal, 5 strict)" = 3.0',
+        ])
+    else:
+        controls = [
+            f'"Attenuation Limit (dB)" = {att:.1f}',
+            f'"Voice gate depth (dB)" = {gate_db:.1f}',
+            '"Voice detector (0 Silero, 1 FireRedVAD)" = 0.0',
+            '"Voice sensitivity (1 sensitive, 3 normal, 5 strict)" = 1.0',
+        ]
+    controls_text = "\n".join("                            " + c for c in controls)
+    denoise_node = (
+        "                    {\n"
+        "                        type    = ladspa\n"
+        "                        name    = denoise\n"
+        f'                        plugin  = "{plugin}"\n'
+        f"                        label   = {label}\n"
+        "                        control = {\n" + controls_text + "\n"
+        "                        }\n"
+        "                    }"
+    )
+    hpf_nodes = (
+        '                    { type = builtin name = hpf_pre label = bq_highpass control = { "Freq" = 5.0 "Q" = 0.707 } },\n'
+        '                    { type = builtin name = hpf label = bq_highpass control = { "Freq" = 5.0 "Q" = 0.707 } }'
+    )
+    nodes = hpf_nodes
+    links = [
+        '                    { output = "hpf_pre:Out" input = "hpf:In" }',
+        f'                    {{ output = "hpf:Out" input = "denoise:{in_port}" }}',
+    ]
+    inputs = ['"hpf_pre:In"']
+    outputs = [f'"denoise:{out_port}"']
+    return {"nodes": nodes, "denoise": denoise_node, "links": links,
+            "inputs": inputs, "outputs": outputs,
+            "in_port": in_port, "out_port": out_port}
+
+
+def noise_filter_chain_config(which, side, target=""):
+    model = side.get("model", "dfn3")
+    if model not in NOISE_MODELS:
+        model = "dfn3"
+    intensity = int(side.get("intensity", 70))
+    gate = bool(side.get("gate", which == "mic"))
+    graph = noise_graph(model, intensity, gate)
+    desc, desc_pt = NOISE_LABELS[which]
+    target = _toml_escape(target or "default")
+    if which == "mic":
+        nodes_text = graph["nodes"] + ",\n" + graph["denoise"]
+        links_text = ",\n".join(graph["links"])
+        inputs_text = " ".join(graph["inputs"])
+        outputs_text = " ".join(graph["outputs"])
+        io = (
+            "            audio.rate = 48000\n"
+            "            audio.channels = 1\n"
+            "            audio.position = [ MONO ]\n"
+            "            capture.props = {\n"
+            "                node.name = \"clover_sound_mic_capture\"\n"
+            "                target.object = \"" + target + "\"\n"
+            "                node.dont-fallback = true\n"
+            "                node.passive = true\n"
+            "            }\n"
+            "            playback.props = {\n"
+            "                node.name = \"clover_sound_mic\"\n"
+            "                node.description = \"Clover Sound Microphone\"\n"
+            "                media.class = \"Audio/Source\"\n"
+            "            }\n"
+        )
+        title = "microphone noise reduction"
+    else:
+        nodes_text = (
+            graph["nodes"] + ",\n"
+            '                    { type = builtin name = mixdown label = mixer control = { "Gain 1" = 0.5 "Gain 2" = 0.5 } },\n'
+            + graph["denoise"] + ",\n"
+            '                    { type = builtin name = split_l label = mixer control = { "Gain 1" = 1.0 } },\n'
+            '                    { type = builtin name = split_r label = mixer control = { "Gain 1" = 1.0 } }'
+        )
+        links_text = (
+            '                    { output = "mixdown:Out" input = "hpf_pre:In" },\n'
+            '                    { output = "hpf_pre:Out" input = "hpf:In" },\n'
+            f'                    {{ output = "hpf:Out" input = "denoise:{graph["in_port"]}" }},\n'
+            f'                    {{ output = "denoise:{graph["out_port"]}" input = "split_l:In 1" }},\n'
+            f'                    {{ output = "denoise:{graph["out_port"]}" input = "split_r:In 1" }}'
+        )
+        inputs_text = '"mixdown:In 1" "mixdown:In 2"'
+        outputs_text = '"split_l:Out" "split_r:Out"'
+        io = (
+            "            audio.rate = 48000\n"
+            "            audio.channels = 2\n"
+            "            audio.position = [ FL FR ]\n"
+            "            capture.props = {\n"
+            "                node.name = \"clover_sound_output\"\n"
+            "                node.description = \"Clover Sound Noise Reduction\"\n"
+            "                media.class = \"Audio/Sink\"\n"
+            "            }\n"
+            "            playback.props = {\n"
+            "                node.name = \"clover_sound_output_playback\"\n"
+            "                target.object = \"" + target + "\"\n"
+            "                node.dont-fallback = true\n"
+            "                node.passive = true\n"
+            "            }\n"
+        )
+        title = "sound output noise reduction"
+    return (
+        f"# Clover Sound - PipeWire {title} (generated by clover-sound)\n"
+        "# Model: biglinux/speech-enhancement-native (Apache-2.0/MIT)\n"
+        "# Works on SysVinit, runit or any init; started by /usr/lib/clover/clover-audio-session\n"
+        "context.modules = [\n"
+        "    { name = libpipewire-module-filter-chain\n"
+        "        flags = [ nofail ]\n"
+        "        args = {\n"
+        f'            node.description = "{desc}"\n'
+        f'            media.name       = "{desc}"\n'
+        "            filter.graph = {\n"
+        "                nodes = [\n" + nodes_text + "\n                ]\n"
+        "                links = [\n" + links_text + "\n                ]\n"
+        f"                inputs  = [ {inputs_text} ]\n"
+        f"                outputs = [ {outputs_text} ]\n"
+        "            }\n"
+        + io +
+        "        }\n"
+        "    }\n"
+        "]\n"
+    )
+
+
+def write_noise_file(which, text):
+    path = noise_config_path(which)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".clover-tmp")
+        tmp.write_text(text, encoding="utf-8")
+        os.replace(tmp, path)
+        return path
+    except OSError:
+        return None
+
+
+def remove_noise_file(which):
+    path = noise_config_path(which)
+    try:
+        if path.exists():
+            path.unlink()
+    except OSError:
+        pass
+
+
+def node_name_from_id(node_id):
+    rc, out, _ = run_cmd(["wpctl", "inspect", str(node_id)], timeout=3)
+    if rc != 0:
+        return ""
+    m = re.search(r'node\.name\s*=\s*"([^"]+)"', out)
+    return m.group(1) if m else ""
+
+
+def default_node_name(kind):
+    attr = "@DEFAULT_AUDIO_SOURCE@" if kind == "source" else "@DEFAULT_AUDIO_SINK@"
+    rc, out, _ = run_cmd(["wpctl", "inspect", attr], timeout=3)
+    if rc != 0:
+        return ""
+    m = re.search(r'node\.name\s*=\s*"([^"]+)"', out)
+    return m.group(1) if m else ""
+
+
+def is_clover_virtual(node_name):
+    return any(node_name == n or node_name.startswith(n + "_") for n in NOISE_VIRTUAL_NODES)
+
+
+def resolve_noise_target(backend, which, st):
+    kind = "source" if which == "mic" else "sink"
+    section = "sources" if which == "mic" else "sinks"
+    stored = st["noise"][which].get("target", "")
+    if backend.available():
+        cur = default_node_name(kind)
+        if cur and not is_clover_virtual(cur):
+            return cur
+        if stored:
+            return stored
+        for item in backend.list_items()[section]:
+            name = node_name_from_id(item["id"])
+            if name and not is_clover_virtual(name):
+                return name
+    return stored
+
+
+def apply_noise_default(which, enabled=True):
+    if not enabled:
+        return
+    backend = AudioBackend()
+    if backend.kind != "wpctl":
+        return
+    section = "sources" if which == "mic" else "sinks"
+    want = NOISE_LABELS[which][0].lower()
+    for _ in range(8):
+        for item in backend.list_items()[section]:
+            low = item["name"].lower()
+            if want in low or low.startswith(("clover_sound_mic", "clover_sound_output")):
+                backend.set_default(item["id"])
+                return
+        time.sleep(0.25)
+
+
+def apply_noise(which, enabled=None, model=None, intensity=None, gate=None,
+                now=False, dry=False, st=None):
+    if which not in ("mic", "sound"):
+        return tr("Use mic or sound.", "Use mic ou sound."), 2
+    st = st if st is not None else load_state()
+    side = st["noise"].setdefault(which, default_noise_side(which))
+    if enabled is not None:
+        side["enabled"] = bool(enabled)
+    if model is not None:
+        model = str(model).lower()
+        if model not in NOISE_MODELS:
+            return tr(f"Unknown noise model: {model}", f"Modelo de ruido desconhecido: {model}"), 2
+        side["model"] = model
+    if intensity is not None:
+        try:
+            val = int(round(float(intensity)))
+        except (TypeError, ValueError):
+            return tr("Intensity must be a number from 0 to 100.", "A intensidade deve ser um numero de 0 a 100."), 2
+        if val < 0 or val > 100:
+            return tr("Intensity must be from 0 to 100.", "A intensidade deve ser de 0 a 100."), 2
+        side["intensity"] = val
+    if gate is not None:
+        side["gate"] = bool(gate)
+    if side.get("model") not in NOISE_MODELS:
+        side["model"] = "dfn3"
+    path = noise_config_path(which)
+    if side["enabled"]:
+        plugin = noise_plugin_path(side["model"])
+        target = ""
+        if not dry:
+            if not noise_model_available(side["model"]):
+                return tr(
+                    f"Noise model plugin not found: {plugin} (install clover-sound-models).",
+                    f"Plugin do modelo de ruido nao encontrado: {plugin} (instale o clover-sound-models)."
+                ), 1
+            backend = AudioBackend()
+            target = resolve_noise_target(backend, which, st)
+            if not target:
+                return tr("No default device found for noise reduction.",
+                          "Nenhum dispositivo padrao encontrado para a reducao de ruido."), 1
+        if dry:
+            print(f"write {path} (model {side['model']}, plugin {plugin}, "
+                  f"intensity {side['intensity']}%, gate {'on' if side['gate'] else 'off'})")
+            if now:
+                print(f"set default {'source' if which == 'mic' else 'sink'} to "
+                      f"{'clover_sound_mic' if which == 'mic' else 'clover_sound_output'}")
+                restart_audio(dry=True)
+            return "", 0
+        side["target"] = target
+        if not write_noise_file(which, noise_filter_chain_config(which, side, target)):
+            return tr(f"Could not write {path}", f"Nao foi possivel escrever {path}"), 1
+    else:
+        if dry:
+            print(f"remove {path}")
+            if now:
+                restart_audio(dry=True)
+            return "", 0
+        remove_noise_file(which)
+    save_state(st)
+    if now:
+        restart_audio(dry=False)
+        if side["enabled"]:
+            apply_noise_default(which, True)
+    return "", 0
+
+
+def noise_models_text():
+    lines = [tr("Noise reduction models:", "Modelos de reducao de ruido:"),
+             tr("  id       plugin                               state   description",
+                "  id       plugin                               estado  descricao")]
+    for key, info in NOISE_MODELS.items():
+        plugin = noise_plugin_path(key)
+        state = tr("ready", "pronto") if plugin.is_file() else tr("missing", "ausente")
+        desc = info["desc_pt"] if lang_is_pt() else info["desc_en"]
+        lines.append(f"  {key:<8} {info['plugin']:<36} {state:<7} {desc}")
+    return "\n".join(lines)
+
+
+def noise_status_text(st=None):
+    st = st if st is not None else load_state()
+    lines = [tr("Noise reduction:", "Reducao de ruido:")]
+    for which, label_en, label_pt in (("mic", "Microphone", "Microfone"),
+                                       ("sound", "Sound output", "Saida de som")):
+        side = st["noise"][which]
+        info = NOISE_MODELS.get(side.get("model", "dfn3"), NOISE_MODELS["dfn3"])
+        state = tr("on", "ligado") if side.get("enabled") else tr("off", "desligado")
+        model_name = info["pt"] if lang_is_pt() else info["en"]
+        att = intensity_to_attenuation_db(side.get("model", "dfn3"), side.get("intensity", 70))
+        gate = tr("gate on", "portao ligado") if side.get("gate") else tr("gate off", "portao desligado")
+        lines.append(f"  {tr(label_en, label_pt)}: {state} - {model_name}, {side.get('intensity', 70)}% "
+                     f"({att:.1f} dB), {gate}")
+        if side.get("enabled"):
+            lines.append(f"    {noise_config_path(which)}")
+    return "\n".join(lines)
+
+
 def restart_audio(dry=False):
     uid = os.getuid()
     if dry:
@@ -828,6 +1230,31 @@ def doctor_lines():
     if eq_config_path().is_file():
         lines.append(tr(f"[OK] Equalizer config present: {eq_config_path()}.",
                         f"[OK] Configuracao do equalizador presente: {eq_config_path()}."))
+    for key, info in NOISE_MODELS.items():
+        plugin = noise_plugin_path(key)
+        if plugin.is_file():
+            lines.append(tr(f"[OK] Noise model {key} ready: {plugin}.",
+                            f"[OK] Modelo de ruido {key} pronto: {plugin}."))
+        else:
+            lines.append(tr(f"[TODO] Noise model {key} missing: {plugin} (install clover-sound-models).",
+                            f"[A FAZER] Modelo de ruido {key} ausente: {plugin} (instale o clover-sound-models)."))
+    st = load_state()
+    for side_key in ("mic", "sound"):
+        path = noise_config_path(side_key)
+        if st["noise"][side_key].get("enabled"):
+            if path.is_file():
+                lines.append(tr(f"[OK] Noise reduction for {side_key} configured: {path}.",
+                                f"[OK] Reducao de ruido para {side_key} configurada: {path}."))
+            else:
+                lines.append(tr(f"[TODO] Noise reduction for {side_key} is on but the config is missing: {path}.",
+                                f"[A FAZER] Reducao de ruido para {side_key} esta ligada mas falta a configuracao: {path}."))
+    if which("pw-cli"):
+        rc, out, _ = run_cmd(["pw-cli", "info", "all"], timeout=4)
+        if rc == 0:
+            for marker in ("clover_sound_mic", "clover_sound_output"):
+                if marker in out:
+                    lines.append(tr(f"[OK] PipeWire filter node running: {marker}.",
+                                    f"[OK] Filtro do PipeWire em execucao: {marker}."))
     lines.append(tr("[OK] No systemd dependency: Clover Sound never calls systemctl; it works on SysVinit, runit and any init.",
                     "[OK] Sem dependencia do systemd: o Clover Sound nunca chama systemctl; funciona no SysVinit, runit e em qualquer init."))
     return lines
@@ -873,6 +1300,7 @@ def status_text():
         mode_desc = info['desc_pt'] if lang_is_pt() else info['desc_en']
         lines.append(f"  {key:<9} {mode_name} - {mode_desc}")
     lines.append(tr("Equalizer presets: ", "Presets do equalizador: ") + ", ".join(EQ_PRESETS.keys()))
+    lines.append(noise_status_text(st))
     lines.append(tr("User profiles: ", "Perfis do usuario: ") + (", ".join(sorted(st.get("profiles", {}))) or tr("(none)", "(nenhum)")))
     return "\n".join(lines)
 
@@ -1105,6 +1533,90 @@ def handle_cli(args, dry=False):
                 print(tr("Custom equalizer saved.", "Equalizador personalizado salvo."))
             return rc
         print(tr("Usage: clover-sound eq list|config|apply|off|set-bands", "Uso: clover-sound eq list|config|apply|off|set-bands"), file=sys.stderr)
+        return 2
+    if cmd == "models":
+        print(noise_models_text())
+        return 0
+    if cmd == "noise":
+        sub = rest[0] if rest else "status"
+        if sub == "list" or sub == "status":
+            print(noise_status_text(st))
+            return 0
+        if sub == "models":
+            print(noise_models_text())
+            return 0
+        if sub == "config":
+            which = rest[1] if len(rest) > 1 else "mic"
+            if which not in ("mic", "sound"):
+                print(tr("Usage: clover-sound noise config <mic|sound>",
+                         "Uso: clover-sound noise config <mic|sound>"), file=sys.stderr)
+                return 2
+            target = st["noise"][which].get("target", "")
+            if not dry:
+                target = resolve_noise_target(backend, which, st) or target
+            print(noise_filter_chain_config(which, st["noise"][which], target), end="")
+            return 0
+        if sub == "off":
+            which = rest[1] if len(rest) > 1 and rest[1] in ("mic", "sound") else None
+            targets = [which] if which else ["mic", "sound"]
+            now = "--now" in rest
+            for target in targets:
+                msg, rc = apply_noise(target, enabled=False, now=now, dry=dry, st=st)
+                if msg:
+                    print(msg, file=sys.stderr)
+                    return rc
+            if not dry:
+                print(tr("Noise reduction disabled.", "Reducao de ruido desativada."))
+            return 0
+        if sub == "set":
+            if len(rest) < 3 or rest[1] not in ("mic", "sound") or rest[2].lower() not in ("on", "off"):
+                print(tr("Usage: clover-sound noise set <mic|sound> on|off [--model dfn3|dpdfnet] [--intensity 0-100] [--gate on|off] [--now]",
+                         "Uso: clover-sound noise set <mic|sound> on|off [--model dfn3|dpdfnet] [--intensity 0-100] [--gate on|off] [--now]"), file=sys.stderr)
+                return 2
+            which = rest[1]
+            enabled = rest[2].lower() == "on"
+            model = None
+            intensity = None
+            gate = None
+            now = "--now" in rest
+            i = 3
+            while i < len(rest):
+                opt = rest[i]
+                if opt == "--now":
+                    i += 1
+                    continue
+                if opt in ("--model", "--intensity", "--gate") and i + 1 < len(rest):
+                    val = rest[i + 1]
+                    if opt == "--model":
+                        model = val
+                    elif opt == "--intensity":
+                        intensity = val
+                    else:
+                        gate = val.lower() in ("on", "1", "true", "yes")
+                    i += 2
+                    continue
+                print(tr(f"Unknown noise option: {opt}", f"Opcao de ruido desconhecida: {opt}"), file=sys.stderr)
+                return 2
+            msg, rc = apply_noise(which, enabled=enabled, model=model, intensity=intensity,
+                                  gate=gate, now=now, dry=dry, st=st)
+            if msg:
+                print(msg, file=sys.stderr)
+                return rc
+            if not dry:
+                side = st["noise"][which]
+                if enabled:
+                    info = NOISE_MODELS[side["model"]]
+                    model_name = info["pt"] if lang_is_pt() else info["en"]
+                    print(tr(f"Noise reduction for {which}: on ({model_name}, {side['intensity']}%).",
+                             f"Reducao de ruido para {which}: ligada ({model_name}, {side['intensity']}%)."))
+                    if not now:
+                        print(tr("It loads at the next audio start; use --now to apply now (restarts audio).",
+                                 "Ela carrega no proximo inicio do audio; use --now para aplicar agora (reinicia o audio)."))
+                else:
+                    print(tr(f"Noise reduction for {which}: off.", f"Reducao de ruido para {which}: desligada."))
+            return 0
+        print(tr("Usage: clover-sound noise list|status|models|config|set|off",
+                 "Uso: clover-sound noise list|status|models|config|set|off"), file=sys.stderr)
         return 2
     return None
 
@@ -1352,6 +1864,148 @@ def run_gui():
     eq_box.pack_start(eq_buttons, False, False, 0)
     eq_scroll.add(eq_box)
     stack.add_titled(eq_scroll, "equalizer", tr("Equalizer", "Equalizador"))
+
+    # Noise reduction page
+    noise_scroll = Gtk.ScrolledWindow()
+    noise_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    noise_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+    noise_box.set_border_width(16)
+    noise_title = Gtk.Label()
+    noise_title.set_markup(f"<span size='x-large' weight='bold'>{GLib.markup_escape_text(tr('Noise reduction', 'Reducao de ruido'))}</span>")
+    noise_title.set_xalign(0)
+    noise_box.pack_start(noise_title, False, False, 0)
+    noise_note = Gtk.Label(label=tr(
+        "Native DeepFilterNet3 and DPDFNet models remove background noise from the microphone and from the sound output. Apply for a quiet room or calls; full strength can soften music.",
+        "Modelos nativos DeepFilterNet3 e DPDFNet removem ruido de fundo do microfone e da saida de som. Aplique para ambientes barulhentos ou chamadas; a forca maxima pode suavizar musicas."))
+    noise_note.set_xalign(0)
+    noise_note.set_line_wrap(True)
+    noise_note.get_style_context().add_class("dim-label")
+    noise_box.pack_start(noise_note, False, False, 0)
+    noise_ui = {}
+
+    for which, section_title, section_desc in (
+        ("mic", tr("Microphone", "Microfone"),
+         tr("Cleans the microphone before programs receive it. The voice gate silences pauses.",
+            "Limpa o microfone antes dos programas receberem o audio. O portao de voz silencia as pausas.")),
+        ("sound", tr("Sound output", "Saida de som"),
+         tr("Cleans what is playing before it reaches the speakers or headphones.",
+            "Limpa o audio tocando antes de chegar as caixas ou fones.")),
+    ):
+        frame = Gtk.Frame()
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        box.set_border_width(12)
+        heading = Gtk.Label()
+        heading.set_markup(f"<b>{GLib.markup_escape_text(section_title)}</b>")
+        heading.set_xalign(0)
+        box.pack_start(heading, False, False, 0)
+        desc = Gtk.Label(label=section_desc)
+        desc.set_xalign(0)
+        desc.set_line_wrap(True)
+        desc.get_style_context().add_class("dim-label")
+        box.pack_start(desc, False, False, 0)
+        enable_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        enable_lbl = Gtk.Label(label=tr("Enable noise reduction", "Ligar reducao de ruido"))
+        enable_lbl.set_xalign(0)
+        enable_lbl.set_hexpand(True)
+        enable_sw = Gtk.Switch()
+        enable_sw.set_halign(Gtk.Align.END)
+        enable_sw.set_valign(Gtk.Align.CENTER)
+        enable_row.pack_start(enable_lbl, True, True, 0)
+        enable_row.pack_end(enable_sw, False, False, 0)
+        box.pack_start(enable_row, False, False, 0)
+        model_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        model_lbl = Gtk.Label(label=tr("Model", "Modelo"))
+        model_lbl.set_xalign(0)
+        model_lbl.set_size_request(150, -1)
+        model_combo = Gtk.ComboBoxText()
+        for key, info in NOISE_MODELS.items():
+            model_combo.append(key, info["pt"] if lang_is_pt() else info["en"])
+        model_combo.set_active_id("dfn3")
+        model_combo.set_hexpand(True)
+        model_row.pack_start(model_lbl, False, False, 0)
+        model_row.pack_start(model_combo, True, True, 0)
+        box.pack_start(model_row, False, False, 0)
+        int_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        int_lbl = Gtk.Label(label=tr("Strength", "Intensidade"))
+        int_lbl.set_xalign(0)
+        int_lbl.set_size_request(150, -1)
+        int_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0.0, 100.0, 1.0)
+        int_scale.set_digits(0)
+        int_scale.set_hexpand(True)
+        int_scale.set_value(70.0)
+        int_scale.set_tooltip_text(tr("0% passes the sound; 100% uses the full model attenuation limit",
+                                      "0% deixa passar o som; 100% usa o limite maximo do modelo"))
+        int_val = Gtk.Label(label="70%")
+        int_val.set_size_request(48, -1)
+        int_val.set_xalign(1)
+        int_row.pack_start(int_lbl, False, False, 0)
+        int_row.pack_start(int_scale, True, True, 0)
+        int_row.pack_start(int_val, False, False, 0)
+        box.pack_start(int_row, False, False, 0)
+        gate_check = Gtk.CheckButton(label=tr("Voice gate (silence pauses)", "Portao de voz (silencia pausas)"))
+        gate_check.set_active(which == "mic")
+        if which == "mic":
+            box.pack_start(gate_check, False, False, 0)
+        btn_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        apply_btn = Gtk.Button(label=tr("Apply", "Aplicar"))
+        apply_btn.set_image(make_icon("emblem-ok-symbolic", 16))
+        apply_btn.set_always_show_image(True)
+        restart_btn = Gtk.Button(label=tr("Apply and restart audio", "Aplicar e reiniciar o audio"))
+        restart_btn.set_image(make_icon("view-refresh", 16))
+        restart_btn.set_always_show_image(True)
+        restart_btn.get_style_context().add_class("suggested-action")
+        btn_row.pack_start(apply_btn, False, False, 0)
+        btn_row.pack_start(restart_btn, False, False, 0)
+        box.pack_start(btn_row, False, False, 0)
+        frame.add(box)
+        noise_box.pack_start(frame, False, False, 0)
+        noise_ui[which] = {"enabled": enable_sw, "model": model_combo,
+                           "intensity": int_scale, "int_val": int_val, "gate": gate_check}
+
+        def on_int(sc, which=which):
+            noise_ui[which]["int_val"].set_text(f"{int(round(sc.get_value()))}%")
+
+        def on_noise_toggle(sw, active, which=which):
+            if state["updating"]:
+                return False
+            w = noise_ui[which]
+            msg, rc = apply_noise(which, enabled=active,
+                                  model=w["model"].get_active_id() or "dfn3",
+                                  intensity=int(w["intensity"].get_value()),
+                                  gate=w["gate"].get_active(), now=False,
+                                  st=load_state())
+            if rc:
+                show_msg(msg or tr("Could not change noise reduction.", "Nao foi possivel alterar a reducao de ruido."),
+                         Gtk.MessageType.ERROR)
+                return True
+            set_status(tr("Noise reduction saved. Use Apply and restart audio to load it now.",
+                          "Reducao de ruido salva. Use Aplicar e reiniciar o audio para carregar agora."))
+            return False
+
+        def save_noise_ui(which=which, restart=False):
+            w = noise_ui[which]
+            msg, rc = apply_noise(which, enabled=w["enabled"].get_active(),
+                                  model=w["model"].get_active_id() or "dfn3",
+                                  intensity=int(w["intensity"].get_value()),
+                                  gate=w["gate"].get_active(), now=restart,
+                                  st=load_state())
+            if rc:
+                show_msg(msg or tr("Could not apply noise reduction.", "Nao foi possivel aplicar a reducao de ruido."),
+                         Gtk.MessageType.ERROR)
+                set_status(tr("Could not apply noise reduction.", "Nao foi possivel aplicar a reducao de ruido."))
+            else:
+                set_status(tr("Noise reduction applied and audio restarted.", "Reducao de ruido aplicada e audio reiniciado.") if restart else
+                           tr("Noise reduction saved. Use Apply and restart audio to load it now.",
+                              "Reducao de ruido salva. Use Aplicar e reiniciar o audio para carregar agora."))
+                refresh_all()
+
+        int_scale.connect("value-changed", on_int)
+        enable_sw.connect("state-set", on_noise_toggle)
+        apply_btn.connect("clicked", lambda _b, w=which: save_noise_ui(w, False))
+        restart_btn.connect("clicked", lambda _b, w=which: save_noise_ui(w, True))
+
+    noise_scroll.add(noise_box)
+    stack.add_titled(noise_scroll, "noise", tr("Noise", "Ruido"))
 
     # Diagnostics page
     diag_scroll = Gtk.ScrolledWindow()
@@ -1670,12 +2324,27 @@ def run_gui():
                           "Equalizador desativado. Reinicie o audio para remover a saida."))
             refresh_all()
 
+    def load_noise_controls(st):
+        state["updating"] = True
+        try:
+            for which in ("mic", "sound"):
+                w = noise_ui[which]
+                side = st["noise"][which]
+                w["enabled"].set_active(bool(side.get("enabled")))
+                w["model"].set_active_id(side.get("model") if side.get("model") in NOISE_MODELS else "dfn3")
+                w["intensity"].set_value(float(side.get("intensity", 70)))
+                w["int_val"].set_text(f"{int(side.get('intensity', 70))}%")
+                w["gate"].set_active(bool(side.get("gate")))
+        finally:
+            state["updating"] = False
+
     def refresh_all():
         backend_holder["backend"] = AudioBackend()
         try:
             render_devices()
             render_modes()
             load_eq_controls(load_state())
+            load_noise_controls(load_state())
             diag_view.get_buffer().set_text("\n".join(doctor_lines()))
         except Exception as exc:
             set_status(str(exc))
@@ -1708,7 +2377,7 @@ def run_gui():
         if event.keyval == Gdk.KEY_Escape:
             win.close()
             return True
-        names = ["output", "input", "programs", "modes", "equalizer", "doctor"]
+        names = ["output", "input", "programs", "modes", "equalizer", "noise", "doctor"]
         for idx, name in enumerate(names, start=1):
             if ctrl and keyval in (getattr(Gdk, f"KEY_{idx}", None),):
                 stack.set_visible_child_name(name)
@@ -1740,7 +2409,7 @@ def main(argv=None):
             # Insert dry marker output for commands that support it.
             rc = handle_cli(args, dry=True)
             if rc is None:
-                if args[0] in ("set-volume", "mute", "set-default", "mode", "profile", "eq", "restart-audio"):
+                if args[0] in ("set-volume", "mute", "set-default", "mode", "profile", "eq", "noise", "restart-audio"):
                     print(tr("Dry run: no changes made.", "Simulacao: nenhuma alteracao feita."))
                     return 0
                 print(f"{APP_NAME}: unknown command: {args[0]}", file=sys.stderr)

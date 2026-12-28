@@ -483,7 +483,7 @@ CAT_DESC_PT.setdefault("home", CAT_DESC_PT.get("home", ""))
 # --- Sucuri: id -> (titulo, descricao, selo) em pt-BR ---
 ACTION_PT = {
     "update": ("Atualizar o sistema", "apt update + upgrade + autoremove + clean. Mantém o Clover atualizado.", "Manutenção"),
-    "upgrade-27.01": ("Atualizar para 27.01 alfa (Desktop/Lite)", "Abre o clover-upgrade-27.01: ativa o componente alfa no APT do Desktop/Lite e atualiza para a 27.01 alfa. O Clover Summit LTS continua no 26.12.32 (componente main) e nao e alterado.", "27.01 alfa"),
+    "upgrade-27.01": ("Atualizar para 27.01 alfa (Desktop/Lite)", "Abre o clover-upgrade-27.01: ativa o componente alfa no APT do Desktop/Lite e atualiza para a 27.01 alfa. O Clover Summit LTS continua no 26.12.33 (componente main) e nao e alterado.", "27.01 alfa"),
     "init": ("Sistema de boot (init)", "Abre o clover-init: SysVinit por padrão, runit opcional para o próximo boot. O systemd nunca é imposto.", "Init"),
     "doctor": ("Diagnóstico do sistema", "Verificação só de leitura: init, APT, backports, GPU, memória, serviços e firmware.", "Só leitura"),
     "office": ("LibreOffice Fresh", "Instala o LibreOffice Fresh dos backports: Writer, Calc, Impress, Draw, GTK3, com suporte a inglês e português.", "Escritório"),
@@ -520,6 +520,8 @@ ACTION_PT = {
     "vscodium": ("VSCodium (clover-vscodium)", "Adiciona o repositório assinado do VSCodium (vscodium.sources + chave vscodium.gpg) e instala o VSCodium como pacote codium: um VS Code livre, sem telemetria da Microsoft. Atualiza pelo APT.", "Editor"),
     "theme-breath": ("Clover Light (padrão)", "Visual padrão do Clover (base Clover Breath): esquema CloverBreath e estilo Plasma Clover Breath, ícones Breeze, decoração Breeze, tema GTK Breath e apps GTK 3/4 claros (Sucuri, Yogurt e ferramentas do Clover). Aplica ao vivo no Plasma, Trinity, OpenBox (Polybar/Rofi/Dunst), todos os apps GTK e, como root, nas telas de login TDM/LightDM.", "Claro"),
     "theme-breath-dark": ("Clover Dark", "Visual escuro do Clover (base Clover Breath Dark): esquema CloverBreathDark e estilo Plasma Clover Breath Dark, ícones Breeze Dark, decoração Breeze, tema GTK Breath-Dark e modo escuro nos apps GTK 3/4 (Sucuri, Yogurt e ferramentas do Clover). Aplica ao vivo no Plasma, Trinity, OpenBox (Polybar/Rofi/Dunst), todos os apps GTK e, como root, nas telas de login TDM/LightDM.", "Escuro"),
+    "theme-fluent": ("Clover Fluent (claro, com cores Breath)", "Visual Clover Fluent com as cores do Clover Breath: estilo Plasma Fluent (CloverFluent), decoração de janelas Aurorae Fluent (CloverFluent), widgets Kvantum, tema de ícones Fluent recolorido com o verde-água Breath, papel de parede Clover Fluent e tema GTK 2/3/4 Fluent para Sucuri, Yogurt e todos os apps GTK. Aplica ao vivo no Plasma, apps GTK e XSETTINGS; apps Kvantum atualizam ao reabrir. Seus arquivos e ajustes são mantidos.", "Fluent"),
+    "theme-fluent-dark": ("Clover Fluent Dark (com cores Breath)", "Visual escuro Clover Fluent com as cores do Clover Breath Dark: estilo Plasma Fluent Dark (CloverFluentDark), decoração de janelas Aurorae Fluent Dark (CloverFluentDark), widgets Kvantum escuros, tema de ícones Fluent escuro recolorido com o verde-água Breath, papel de parede Clover Fluent e tema GTK 2/3/4 Fluent Dark. Aplica ao vivo no Plasma, apps GTK e XSETTINGS; apps Kvantum atualizam ao reabrir.", "Fluent Dark"),
     "theme-breeze": ("Breeze (claro)", "Visual opcional Breeze: cores e estilo Plasma Breeze originais, ícones Breeze, decoração Breeze, temas Breeze do OpenBox/Trinity e tema GTK Breeze para apps GTK 2/3/4, para Sucuri, Yogurt e todos os apps GTK seguirem o KDE Breeze.", "Claro"),
     "theme-breeze-dark": ("Breeze Dark", "Cores e estilo Plasma Breeze Dark originais, ícones Breeze Dark, decoração Breeze, temas Breeze Dark do OpenBox/Trinity e modo escuro nos apps GTK 2/3/4 (Sucuri, Yogurt e ferramentas do Clover). Aplica ao vivo em todo o ecossistema Clover.", "Escuro"),
     "everyone-student": ("Estudante (Clover For Everyone)", "Instala o kit de estudos: LibreOffice, Zotero, Anki, fontes de tipografia, ferramentas de PDF/OCR, anotações e as ferramentas de desenvolvimento do Clover para aulas de programação.", "Estudante"),
@@ -588,6 +590,9 @@ ACTION_PT = {
     "conky": ("Widgets Conky (Clonky)", "Abre o gerenciador de widgets Conky do Clover (Clonky): presets prontos, fonte, sombra e início automático.", "Widgets"),
     "snapshot": ("Clover Snapshot (criar ISO)", "Abre o Clover Snapshot para criar uma ISO personalizada do sistema atual.", "Snapshot"),
     "liquorix": ("Kernel Liquorix (baixa latência)", "Instala o kernel Liquorix de baixa latência no SysVinit ou mostra o estado do repositório.", "Kernel"),
+    "clover-welcome": ("Boas-vindas do Clover (reabrir e escolher autostart)", "Abre a tela de boas-vindas em paginas: inicio, ajustes iniciais, rede e dispositivos, manutencao e resumo. Pode ser reaberta a qualquer momento ou escolha nao abrir mais no login.", "Boas-vindas"),
+    "clover-settings": ("Clover Settings (estilo big-settings)", "Central de ajustes do Clover em GTK 3: init, autostart das boas-vindas e das atualizacoes, dispositivos, zram e swappiness, temas Clover, navegador padrao, terminal, firewall, AppArmor, diagnostico e recuperacao. Usa SysVinit e clover-magic-cmd.", "Ajustes"),
+    "clover-zram": ("Gerenciador de zram (swap comprimida na RAM)", "Abre o gerenciador de zram do Clover: estado da RAM e do zram, algoritmo (lz4 ou zstd), porcentagem da RAM (10-200%), prioridade de swap, ativar, desativar e reiniciar o servico SysVinit. Grava /etc/default/zramswap.", "zram"),
 }
 
 # --- Ajuda (clover-help) em pt-BR: tid -> (titulo, texto) ---
@@ -628,9 +633,9 @@ O Clover Breath é construído sobre o Manjaro Breath
 Só os esquemas de cor, estilos Plasma e temas globais Clover Breath estão
 instalados (Clover Breath, Clover Breath Light e Clover Breath Dark), sem
 entradas Breath duplicadas no KDE. O papel de parede padrão é o Coast of
-Emerald, no GRUB 2, no Plasma, no SDDM e no splash do KDE, com 45 imagens do
-Clover e os papéis do Manjaro Breath (Bamboo, Bamboo at Night, North e
-Foreland). Todos os 45 papéis do Clover ficam na grade comum do KDE (inclusive
+Emerald, no GRUB 2, no Plasma, no SDDM e no splash do KDE, com 47 imagens do
+Clover (inclusive Foxy) e os papéis do Manjaro Breath (Bamboo, Bamboo at Night, North e
+Foreland). Todos os 47 papéis do Clover ficam na grade comum do KDE (inclusive
 Coast of Emerald, Emerald Coast, Bliss, Lake, Yosemite Valley
 Daytime/Nighttime, Noronha, Snowfall e Sugarloaf), no seletor do Trinity e no
 do OpenBox (e o clover-wave é o padrão do Trinity). Os temas CloverBreath
@@ -642,10 +647,14 @@ em /etc/fonts/conf.d/99-clover-hinting.conf, /etc/gtk-3.0/settings.ini,
 /etc/gtk-4.0/settings.ini e kdeglobals.
 O clover-typography-sync adiciona só as chaves que faltam no perfil.
 
-Clover Light e Clover Dark (padrão, base Clover Breath) e Breeze / Breeze Dark
-são os visuais. Abra Sucuri > Aparência e clique num tema, ou rode:
+Clover Light e Clover Dark (padrão, base Clover Breath), Clover Fluent /
+Clover Fluent Dark (estilo KDE Fluent, decoração Aurorae, ícones e GTK
+CloverFluent com as cores do Clover Breath) e Breeze / Breeze Dark são os visuais. Abra Sucuri > Aparência
+e clique num tema, ou rode:
   clover-look light     (Clover Light; breath é alias)
   clover-look dark      (Clover Dark; breath-dark é alias)
+  clover-look fluent     (Clover Fluent, Fluent KDE e Aurorae com cores Breath)
+  clover-look fluent-dark
   clover-look breeze
   clover-look breeze-dark
 
@@ -654,10 +663,10 @@ KDE Plasma, Trinity Desktop (esquema de cores e ícones), OpenBox (decoração,
 Polybar, Rofi, Dunst e Clonky/Conky), apps GTK 2/3/4 (Sucuri, Yogurt e todas
 as ferramentas do Clover) e, com root, as telas de login TDM e LightDM.
 
-Papéis de parede: 45 papéis de parede do Clover vêm no pacote base (fotos do Unsplash, imagens MIUI 12.5 Stock, imagens do projeto, Coast of Emerald, Noronha, Snowfall, Sugarloaf e Bliss atualizado). O padrão
+Papéis de parede: 47 papéis de parede do Clover vêm no pacote base (fotos do Unsplash, imagens MIUI 12.5 Stock, imagens do projeto, Foxy, Coast of Emerald, Noronha, Snowfall, Sugarloaf e Bliss atualizado). O padrão
 é o Coast of Emerald, no GRUB 2, no desktop do Plasma, na tela de login do SDDM
-(tema Breeze) e no splash do KDE. Todos os 45 papéis aparecem no seletor
-comum do KDE (inclusive Coast of Emerald, Emerald Coast, Bliss, Lake, Yosemite
+(tema Breeze) e no splash do KDE. Todos os 47 papéis aparecem no seletor
+comum do KDE (inclusive Foxy, Coast of Emerald, Emerald Coast, Bliss, Lake, Yosemite
 Valley Daytime e Nighttime), no Trinity e no OpenBox. Clique com o botão direito no
 desktop > Configurar Desktop > Papel de parede e escolha qualquer imagem do
 Clover (Clover, Coast of Emerald, Emerald Coast, Bliss, Lake, Yosemite Valley e
@@ -1001,3 +1010,154 @@ Comunidade no Fluxer: https://fluxer.gg/EFkj5lJ9
 Projeto: https://github.com/clover-devel/clover
 """),
 }
+
+# --- Clover Welcome (wizard), Clover Settings e Clover zram (pt-BR) ---
+CAT_PT["apps"] = "Programas"
+CAT_DESC_PT["apps"] = "Aplicativos instalados: busque e abra qualquer programa do Clover"
+
+UI_PT.update({
+    # Welcome
+    "Welcome to Clover": "Boas-vindas ao Clover",
+    "Welcome to Clover {release}": "Boas-vindas ao Clover {release}",
+    "Welcome": "Boas-vindas",
+    "Initial settings": "Ajustes iniciais",
+    "Network and devices": "Rede e dispositivos",
+    "System and maintenance": "Sistema e manutencao",
+    "All set": "Tudo pronto",
+    "Start here: main tools of Clover GNU/Linux.": "Comece por aqui: ferramentas principais do Clover GNU/Linux.",
+    "Make Clover yours: appearance, sound, language, keyboard and screen.": "Deixe o Clover com a sua cara: aparencia, som, idioma, teclado e tela.",
+    "Connect to the internet, pair Bluetooth devices, set up printers and the default browser.": "Conecte-se a internet, pareie dispositivos Bluetooth, configure impressoras e o navegador padrao.",
+    "zram swap, updates, services, diagnosis and recovery.": "zram, atualizacoes, servicos, diagnostico e recuperacao.",
+    "Everything is ready. Reopen this window whenever you want.": "Tudo pronto. Reabra esta janela quando quiser.",
+    "Setup steps": "Etapas da configuracao",
+    "Language": "Idioma",
+    "Recommended": "Recomendado",
+    "Next": "Proximo",
+    "Next page": "Proxima pagina",
+    "Finish": "Concluir",
+    "Page": "Pagina",
+    "of": "de",
+    "Don't want you to open again": "Nao quero que abra de novo",
+    "Do not open this window automatically at login. You can still reopen it from Sucuri or the menu.": "Nao abre esta janela automaticamente no login. Voce ainda pode reabrir pela Sucuri ou pelo menu.",
+    "Okay. Clover will not open this window automatically again. Reopen it from Sucuri or the menu.": "Pronto. O Clover nao vai abrir esta janela automaticamente de novo. Reabra pela Sucuri ou pelo menu.",
+    "Clover will open this window again at login.": "O Clover vai abrir esta janela de novo no login.",
+    "Keep opening at login": "Abrir de novo no login",
+    "Forget autostart": "Nao abrir de novo",
+    "Welcome at login": "Boas-vindas no login",
+    "enabled": "ativado",
+    "disabled": "desativado",
+    "present": "presente",
+    "absent": "ausente",
+    "Marker": "Marca",
+    "Autostart override": "Autostart do usuario",
+    "System autostart": "Autostart do sistema",
+    "Reopen": "Reabrir",
+    "Release": "Versao",
+    "Mode": "Modo",
+    "Live system": "Sistema Live",
+    "installed system": "sistema instalado",
+    "Mode: installed system": "Modo: sistema instalado",
+    "Mode: Live (ISO) - install Clover on the disk when you want.": "Modo: Live (ISO) - instale o Clover no disco quando quiser.",
+    "Reopen this window at any time with: clover-welcome": "Reabra esta janela quando quiser com: clover-welcome",
+    "Stop opening at login with: clover-welcome --disable": "Para nao abrir no login: clover-welcome --disable",
+    "Done. Clover will not open the welcome window automatically again.": "Pronto. O Clover nao vai abrir a tela de boas-vindas automaticamente de novo.",
+    "Done. Clover will open the welcome window at the next login.": "Pronto. O Clover vai abrir a tela de boas-vindas no proximo login.",
+    "Sucuri > Welcome, the application menu, or the command clover-welcome": "Sucuri > Boas-vindas, o menu de aplicativos ou o comando clover-welcome",
+    "Default web browser": "Navegador web padrao",
+    "No browser found. Install one with Clover Store (Yogurt).": "Nenhum navegador encontrado. Instale um pela Loja do Clover (Yogurt).",
+    "Set default": "Definir padrao",
+    "Default browser set to": "Navegador padrao definido como",
+    "Could not set the default browser": "Nao foi possivel definir o navegador padrao",
+    "Phones: connect the USB cable and choose File Transfer (MTP) on the phone to browse photos in Dolphin. For USB debugging, enable Developer options on Android.": "Celulares: conecte o cabo USB e escolha Transferencia de arquivos (MTP) no celular para ver as fotos no Dolphin. Para depuracao USB, ative as Opcoes do desenvolvedor no Android.",
+    "Tip: the language of this window can be changed in the top right corner. Clover Settings has switches and more options.": "Dica: o idioma desta janela pode ser mudado no canto superior direito. O Clover Settings tem interruptores e mais opcoes.",
+    "Opened": "Aberto",
+    "Could not open": "Nao foi possivel abrir",
+    "Clover GNU/Linux {release} - KDE Plasma 6 - native GTK 3 theme - SysVinit": "Clover GNU/Linux {release} - KDE Plasma 6 - tema nativo GTK 3 - SysVinit",
+    # Settings
+    "Clover Settings": "Clover Settings",
+    "Settings": "Ajustes",
+    "Clover GNU/Linux - native GTK 3, SysVinit ready": "Clover GNU/Linux - GTK 3 nativo, pronto para SysVinit",
+    "Search settings...": "Buscar ajustes...",
+    "Filter options on this page (Ctrl+F)": "Filtrar opcoes desta pagina (Ctrl+F)",
+    "Refresh state (F5)": "Atualizar estado (F5)",
+    "No option found for this search.": "Nenhuma opcao encontrada para esta busca.",
+    "on": "ligado",
+    "off": "desligado",
+    "not set": "nao definido",
+    "Apply": "Aplicar",
+    "In use": "Em uso",
+    "Not detected": "Nao detectado",
+    "system (x-terminal-emulator)": "sistema (x-terminal-emulator)",
+    "UFW not installed": "UFW nao instalado",
+    "Not enabled in the kernel": "Nao habilitado no kernel",
+    "Enabled in the kernel": "Habilitado no kernel",
+    "Enabled in the kernel, service installed": "Habilitado no kernel, servico instalado",
+    "Enabled in the kernel, tools not installed": "Habilitado no kernel, ferramentas nao instaladas",
+    "Unknown": "Desconhecido",
+    "Priority": "Prioridade",
+    "Active": "Ativo",
+    "Inactive": "Parado",
+    "Update check enabled.": "Verificacao de atualizacoes ativada.",
+    "Update check disabled.": "Verificacao de atualizacoes desativada.",
+    "Clover will open the welcome window at login.": "O Clover vai abrir a tela de boas-vindas no login.",
+    "Clover will not open the welcome window automatically again.": "O Clover nao vai abrir a tela de boas-vindas automaticamente de novo.",
+    "Could not change the welcome autostart.": "Nao foi possivel mudar o autostart das boas-vindas.",
+    "Could not run clover-magic-cmd": "Nao foi possivel rodar o clover-magic-cmd",
+    "clover-magic-cmd was not found. Run this command in a terminal:": "clover-magic-cmd nao encontrado. Rode este comando no terminal:",
+    "clover-welcome was not found.": "clover-welcome nao encontrado.",
+    # zram
+    "zram manager": "Gerenciador de zram",
+    "State": "Estado",
+    "Algorithm": "Algoritmo",
+    "Percent of RAM": "Porcentagem da RAM",
+    "Swap priority": "Prioridade de swap",
+    "Swap": "Swap",
+    "Swap in use": "Swap em uso",
+    "Memory (RAM)": "Memoria (RAM)",
+    "Compression ratio": "Taxa de compressao",
+    "zram data": "Dados no zram",
+    "RAM used": "RAM usada",
+    "zram swap": "Swap zram",
+    "zram is not active": "zram nao esta ativo",
+    "Swap compressed in RAM using the Clover SysVinit service. No systemd needed.": "Swap comprimida na RAM usando o servico SysVinit do Clover. Sem systemd.",
+    "active": "ativo",
+    "inactive": "parado",
+    "in use": "em uso",
+    "mounted": "montado",
+    "default values": "valores padrao",
+    "not found": "nao encontrado",
+    "and": "e",
+    "Config file": "Arquivo de configuracao",
+    "Init script": "Script de init",
+    "Settings (/etc/default/zramswap)": "Configuracoes (/etc/default/zramswap)",
+    "Apply and restart": "Aplicar e reiniciar",
+    "Disable": "Desativar",
+    "Restore defaults": "Restaurar padrao",
+    "Help": "Ajuda",
+    "Refresh status (F5)": "Atualizar estado (F5)",
+    "lz4 is faster and uses less CPU. zstd compresses more but uses more CPU.": "lz4 e mais rapido e usa menos CPU. zstd comprime mais, mas usa mais CPU.",
+    "How much of total RAM zram may use (10% to 200%).": "Quanto da RAM total o zram pode usar (10% a 200%).",
+    "Higher priority swap is used first (default 100).": "Swap com prioridade maior e usada primeiro (padrao 100).",
+    "The zram disk is created on boot by /etc/init.d/zramswap. Apply writes the file, enables the service and restarts it. Existing swap data is moved back to RAM.": "O disco zram e criado no boot por /etc/init.d/zramswap. Aplicar grava o arquivo, habilita o servico e o reinicia. Os dados de swap existentes voltam para a RAM.",
+    "Defaults loaded. Click Apply and restart to use them.": "Padroes carregados. Clique em Aplicar e reiniciar para usar.",
+    "Command sent to the terminal. Refresh in a moment.": "Comando enviado ao terminal. Atualize em instantes.",
+    "Run this command in a terminal with administrator rights:": "Rode este comando no terminal com direitos de administrador:",
+    "This action changes the system and needs administrator rights.": "Esta acao muda o sistema e precisa de direitos de administrador.",
+    "Run it in a terminal with:": "Rode no terminal com:",
+    "Or open clover-zram and use the buttons (clover-magic-cmd asks for the password).": "Ou abra o clover-zram e use os botoes (o clover-magic-cmd pede a senha).",
+    "Invalid algorithm": "Algoritmo invalido",
+    "Invalid percent": "Porcentagem invalida",
+    "Invalid priority": "Prioridade invalida",
+    "Percent must be between": "A porcentagem deve ficar entre",
+    "Priority must be between": "A prioridade deve ficar entre",
+    "Unknown option": "Opcao desconhecida",
+    "Unknown command": "Comando desconhecido",
+    "GTK interface unavailable": "Interface GTK indisponivel",
+    "zram creates a compressed swap device inside RAM.\n\nALGO: lz4 is fast and light on CPU; zstd compresses more on modern CPUs.\nPERCENT: part of RAM used as zram (75% is a safe default; 100% or more helps running heavy apps).\nPRIORITY: higher priority swap is used before disk swap.\n\nThe service is /etc/init.d/zramswap (SysVinit). Settings live in /etc/default/zramswap.": (
+        "O zram cria um dispositivo de swap comprimido dentro da RAM.\n\n"
+        "ALGO: lz4 e rapido e leve na CPU; zstd comprime mais em CPUs modernas.\n"
+        "PERCENT: parte da RAM usada como zram (75% e um padrao seguro; 100% ou mais ajuda com apps pesados).\n"
+        "PRIORITY: swap com prioridade maior e usada antes da swap em disco.\n\n"
+        "O servico e /etc/init.d/zramswap (SysVinit). As configuracoes ficam em /etc/default/zramswap."
+    ),
+})

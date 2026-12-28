@@ -1,5 +1,5 @@
 Package: clover-themes
-Version: 26.12.32
+Version: 26.12.33
 Architecture: all
 Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
@@ -12,5 +12,8 @@ Description: Clover Themes (GTK 3 themes, layouts and wallpapers for Plasma 6 an
  Themes GUI, without BigLinux components. Applies Clover Light, Clover Dark,
  Breeze and Breeze Dark through clover-look to KDE Plasma 6, Trinity Desktop,
  OpenBox and GTK 2/3/4 apps. Includes Clover desktop layouts (panel height,
- visibility, floating style), Clover wallpaper selection and previews.
+ visibility, floating style; layouts change only the panel and never the theme
+ or wallpaper), Clover wallpaper selection and previews. It never re-applies
+ settings after the user changes them by hand; settings change only when the
+ user clicks Apply.
  Works on SysVinit, runit and any other init; it never calls systemctl.

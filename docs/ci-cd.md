@@ -1,5 +1,7 @@
 # CI/CD (GitHub Actions)
 
+**Português** | [English](en/ci-cd.md)
+
 Cada edição tem o seu workflow de build, todos com o mesmo job de verificação (`verify-repo.sh --no-iso`):
 
 | Workflow | Edição | ISO | Limite |

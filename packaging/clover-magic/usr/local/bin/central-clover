@@ -8,9 +8,10 @@ A friendly control center. It uses the native GTK 3 theme for all styling
 Appearance and every GTK app, including this one, follows it.
 
 Features:
-  - categories: Home, Hardware, Software, Appearance, System, Network,
-    Settings and Tools
-  - instant search (Ctrl+F, Esc clears), installed/not-installed state
+  - categories: Home, Programs (installed app library), Hardware, Software,
+    Appearance, System, Network, Settings and Tools
+  - instant search (Ctrl+F, Esc clears) across actions and installed apps
+  - installed/not-installed state, welcome/settings/zram manager shortcuts
   - every action shows the exact command before it runs
   - settings that configure the whole desktop open with one click
   - init choice: SysVinit by default, runit optional (clover-init)
@@ -64,7 +65,7 @@ except Exception:  # pragma: no cover - clover-ui is a hard dependency
     clover_ui = None
 
 APP_NAME = "Sucuri"
-APP_VERSION = "26.12.32"
+APP_VERSION = "26.12.33"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 DOCTOR = "/usr/local/bin/clover-doctor"
 SERVICES = "/usr/local/bin/clover-services"
@@ -73,6 +74,8 @@ AM = "/usr/local/bin/clover-am"
 HELP = "/usr/local/bin/clover-help"
 INSTALL = "/usr/local/bin/clover-install"
 WELCOME = "/usr/local/bin/clover-welcome"
+SETTINGS = "/usr/local/bin/clover-settings"
+ZRAM = "/usr/local/bin/clover-zram"
 INIT = "/usr/local/bin/clover-init"
 LOG_DIR = "/var/log/clover"
 LOG_FILE = os.path.join(LOG_DIR, "central-clover.log")
@@ -170,6 +173,7 @@ def yogurt_module():
 # ---------------------------------------------------------------------------
 CATEGORIES = [
     ("home", "Home", "Recommended actions and quick tools"),
+    ("apps", "Programs", "Installed applications: search and launch anything on Clover"),
     ("hardware", "Hardware", "Drivers, firmware, kernels, memory and devices"),
     ("software", "Software", "Office, games, development, design and codecs"),
     ("appearance", "Appearance", "Clover Light/Dark (Clover Breath base) and Breeze for Plasma, Trinity, OpenBox and GTK 2/3/4 apps"),
@@ -185,6 +189,7 @@ if get_language() == "pt-BR":
     CATEGORIES = [(cid, CAT_PT.get(cid, label), CAT_DESC_PT.get(cid, desc)) for cid, label, desc in CATEGORIES]
 CAT_ICONS = {
     "home": "user-home",
+    "apps": "applications-other",
     "hardware": "computer",
     "software": "applications-other",
     "appearance": "preferences-desktop-theme",
@@ -212,7 +217,7 @@ ACTIONS = [
     {
         "id": "upgrade-27.01",
         "title": "Upgrade to 27.01 alfa (Desktop/Lite)",
-        "desc": "Opens clover-upgrade-27.01: switches Desktop and Lite to the 27.01 alfa component and upgrades. Clover Summit LTS stays on 26.12.32 (component main) and is not moved.",
+        "desc": "Opens clover-upgrade-27.01: switches Desktop and Lite to the 27.01 alfa component and upgrades. Clover Summit LTS stays on 26.12.33 (component main) and is not moved.",
         "cat": "system",
         "icon": "system-software-update",
         "badge": "27.01 alfa",
@@ -586,6 +591,28 @@ ACTIONS = [
         "badge": "Dark",
         "pkgs": [],
         "cmd": "clover-look dark",
+        "user": True,
+    },
+    {
+        "id": "theme-fluent",
+        "title": "Clover Fluent (light, with Clover Breath colours)",
+        "desc": "Clover Fluent look with the Clover Breath colours: Fluent KDE Plasma style (CloverFluent), Fluent Aurorae window decoration (CloverFluent), Kvantum widgets, Fluent icon theme recoloured with the Breath teal, Clover Fluent wallpaper and Fluent GTK 2/3/4 theme for Sucuri, Yogurt and every GTK app. Applies live to Plasma, GTK apps and XSETTINGS; Kvantum apps refresh when reopened. Your current files and settings are kept.",
+        "cat": "appearance",
+        "icon": "preferences-desktop-color",
+        "badge": "Fluent",
+        "pkgs": [],
+        "cmd": "clover-look fluent",
+        "user": True,
+    },
+    {
+        "id": "theme-fluent-dark",
+        "title": "Clover Fluent Dark (with Clover Breath colours)",
+        "desc": "Dark Clover Fluent look with the Clover Breath Dark colours: Fluent Dark Plasma style (CloverFluentDark), Fluent Dark Aurorae window decoration (CloverFluentDark), dark Kvantum widgets, Fluent dark icon theme recoloured with the Breath teal, Clover Fluent wallpaper and Fluent Dark GTK 2/3/4 theme. Applies live to Plasma, GTK apps and XSETTINGS; Kvantum apps refresh when reopened.",
+        "cat": "appearance",
+        "icon": "preferences-desktop-color",
+        "badge": "Fluent Dark",
+        "pkgs": [],
+        "cmd": "clover-look fluent-dark",
         "user": True,
     },
     {
@@ -1272,6 +1299,39 @@ ACTIONS = [
         "tool": "/usr/local/bin/clover-themes",
         "user": True,
     },
+    {
+        "id": "clover-welcome",
+        "title": "Welcome to Clover (reopen and choose autostart)",
+        "desc": "Opens the welcome wizard with pages: start, initial settings, network and devices, maintenance and summary. You can reopen it at any time or choose not to open it again at login.",
+        "cat": "settings",
+        "icon": "user-home",
+        "badge": "Welcome",
+        "pkgs": [],
+        "tool": WELCOME,
+        "user": True,
+    },
+    {
+        "id": "clover-settings",
+        "title": "Clover Settings (big-settings style)",
+        "desc": "Clover control panel in GTK 3: init, welcome and update autostart, devices, zram and swappiness, Clover themes, default browser, terminal, firewall, AppArmor, diagnosis and recovery. Uses SysVinit and clover-magic-cmd.",
+        "cat": "settings",
+        "icon": "preferences-other",
+        "badge": "Settings",
+        "pkgs": [],
+        "tool": SETTINGS,
+        "user": True,
+    },
+    {
+        "id": "clover-zram",
+        "title": "zram manager (compressed swap in RAM)",
+        "desc": "Opens the Clover zram manager: live status of RAM and zram, algorithm (lz4 or zstd), percent of RAM (10-200%), swap priority, enable, disable and restart the SysVinit service. Writes /etc/default/zramswap.",
+        "cat": "hardware",
+        "icon": "utilities-system-monitor",
+        "badge": "zram",
+        "pkgs": [],
+        "tool": ZRAM,
+        "user": True,
+    },
 ]
 
 # Dynamic action packs: JSON files add modern apps/tools without touching
@@ -1350,7 +1410,7 @@ def profile_actions(profile=None):
     if clover_ui is None:
         return list(ACTIONS)
     return [a for a in ACTIONS if clover_ui.action_enabled(a, profile or PROFILE)]
-SHORTCUT_IDS = ["store", "work", "update", "updates", "snapshot", "conky", "repositories", "migrar", "doctor", "office", "hardening", "safety", "enterprise", "rescue"]
+SHORTCUT_IDS = ["clover-welcome", "clover-settings", "store", "work", "update", "updates", "clover-zram", "snapshot", "conky", "repositories", "migrar", "doctor", "office", "hardening", "safety", "enterprise", "rescue"]
 
 
 # ---------------------------------------------------------------------------
@@ -1891,6 +1951,13 @@ def run_gui():
         return {"ok": counts["ok"], "warn": counts["warn"], "fail": counts["fail"], "items": items}
 
     def open_action(action, window):
+        if action.get("launch_app"):
+            ok, msg = spawn_detached(action["launch_app"])
+            if ok:
+                window.show_toast(f"{tr('Opened')}: {action.get('title', '')}")
+            else:
+                window.show_error(f"{tr('Could not open')} {action.get('title', '')}: {msg}")
+            return
         if action.get("page") and hasattr(window, "open_page"):
             window.open_page(action)
             return
@@ -1918,6 +1985,88 @@ def run_gui():
                 window.show_error(msg)
             return
         show_command_dialog(action, window)
+
+    # ---- Installed applications library (BigControlCenter style) ----
+    _desktop_apps_cache = {"time": 0.0, "apps": []}
+
+    def desktop_app_actions(max_age=60):
+        """Build launch actions from installed .desktop entries (user dirs first)."""
+        import time as _time
+        now = _time.time()
+        if now - _desktop_apps_cache["time"] < max_age:
+            return list(_desktop_apps_cache["apps"])
+        apps = []
+        seen = set()
+        pt = get_language() == "pt-BR"
+        folders = [
+            os.path.expanduser("~/.local/share/applications"),
+            "/usr/local/share/applications",
+            "/usr/share/applications",
+        ]
+        for folder in folders:
+            try:
+                entries = sorted(Path(folder).glob("*.desktop"))
+            except OSError:
+                continue
+            for entry in entries:
+                stem = entry.name[:-8] if entry.name.endswith(".desktop") else entry.stem
+                if stem in seen:
+                    continue
+                text = read_file(str(entry))
+                if not text:
+                    continue
+                fields = {}
+                in_main = False
+                for line in text.splitlines():
+                    stripped = line.strip()
+                    if stripped.startswith("["):
+                        in_main = stripped == "[Desktop Entry]"
+                        continue
+                    if not in_main or "=" not in line or stripped.startswith("#"):
+                        continue
+                    key, value = line.split("=", 1)
+                    fields[key.strip()] = value.strip()
+                if fields.get("Type", "Application") != "Application":
+                    continue
+                if fields.get("NoDisplay") == "true" or fields.get("Hidden") == "true":
+                    continue
+                if fields.get("Terminal") == "true":
+                    continue
+                exec_line = fields.get("Exec", "")
+                if not exec_line:
+                    continue
+                try:
+                    argv = shlex.split(exec_line)
+                except ValueError:
+                    continue
+                argv = [a for a in argv if not re.match(r"^%[a-zA-Z]$", a)]
+                while argv and (argv[0] in ("env", "/usr/bin/env") or "=" in argv[0]):
+                    argv = argv[1:]
+                if not argv or not resolve_program(argv[0]):
+                    continue
+                if pt and fields.get("Name[pt_BR]"):
+                    name = fields["Name[pt_BR]"]
+                else:
+                    name = fields.get("Name") or stem
+                desc = fields.get("Comment[pt_BR]", "") if pt else ""
+                if not desc:
+                    desc = fields.get("Comment", "") or tr("Installed application")
+                icon = fields.get("Icon", "") or "application-x-executable"
+                seen.add(stem)
+                apps.append({
+                    "id": "app-" + stem,
+                    "title": name,
+                    "desc": desc,
+                    "cat": "apps",
+                    "icon": icon,
+                    "badge": tr("Installed"),
+                    "pkgs": [],
+                    "launch_app": [resolve_program(argv[0])] + argv[1:],
+                })
+        apps.sort(key=lambda a: norm_text(a["title"]))
+        _desktop_apps_cache["apps"] = apps
+        _desktop_apps_cache["time"] = now
+        return list(apps)
 
     class MainWindow(Gtk.ApplicationWindow):
         def __init__(self, application):
@@ -1955,7 +2104,7 @@ def run_gui():
             pop = Gtk.Popover()
             pbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
             pbox.set_border_width(8)
-            for aid in ("about", "logs"):
+            for aid in ("clover-welcome", "clover-settings", "about", "logs"):
                 act = ACTIONS_BY_ID.get(aid)
                 if not act:
                     continue
@@ -2019,6 +2168,10 @@ def run_gui():
             enabled_ids = {a["id"] for a in profile_actions()}
             cat_counts = {cid: sum(1 for a in ACTIONS if a.get("cat") == cid and a["id"] in enabled_ids) for cid, _t, _d in CATEGORIES}
             cat_counts["home"] = len([i for i in SHORTCUT_IDS if i in ACTIONS_BY_ID and i in enabled_ids])
+            try:
+                cat_counts["apps"] = len(desktop_app_actions())
+            except Exception:
+                cat_counts["apps"] = 0
             self.nav = Gtk.ListBox()
             self.nav.set_selection_mode(Gtk.SelectionMode.SINGLE)
             self.nav.set_activate_on_single_click(True)
@@ -2133,8 +2286,10 @@ def run_gui():
             for aid, label in (
                 ("store", "Open Clover Store (Yogurt)"),
                 ("update", "Update the system"),
+                ("clover-settings", "Clover Settings"),
+                ("clover-welcome", "Welcome window"),
+                ("clover-zram", "zram manager"),
                 ("updates", "Updates center"),
-                ("repositories", "Repositories"),
             ):
                 act = ACTIONS_BY_ID.get(aid)
                 if not act:
@@ -2219,6 +2374,7 @@ def run_gui():
 
         def refresh(self, silent=False):
             pkg_cache.clear()
+            _desktop_apps_cache["time"] = 0.0
             if self.current_page and self.page_action:
                 self.open_page(self.page_action)
             else:
@@ -3366,7 +3522,8 @@ def run_gui():
                                "usuario users conta account backup senha password atualizar update "
                                "upgrade driver placa video som sound teclado keyboard impressora printer "
                                "firewall seguranca security tema theme init boot servico service "
-                               "diagnostico doctor recuperacao rescue instalar install fonte flatpak deb")
+                               "diagnostico doctor recuperacao rescue instalar install fonte flatpak deb "
+                               "zram swap boas vindas welcome configuracoes ajustes settings")
                 tokens = self.search_text.split()
 
                 def match(a):
@@ -3374,7 +3531,15 @@ def run_gui():
                                              cat_titles.get(a["cat"], ""),
                                              a.get("badge", ""), cmd_for(a), extra_words]))
                     return all(tok in hay for tok in tokens)
-                return [a for a in acts if match(a)]
+                found = [a for a in acts if match(a)]
+                apps_found = []
+                for a in desktop_app_actions():
+                    hay = norm_text(" ".join([a["id"], a["title"], a["desc"], "app aplicativo installed instalado programa"]))
+                    if all(tok in hay for tok in tokens):
+                        apps_found.append(a)
+                return found + apps_found
+            if self.current_cat == "apps":
+                return desktop_app_actions()
             if self.current_cat == "home":
                 allowed = {a["id"] for a in acts}
                 acts = [ACTIONS_BY_ID[i] for i in SHORTCUT_IDS

@@ -14,10 +14,12 @@ Applies one Clover look to every Clover ecosystem, without logout:
   - Polybar colors, Rofi theme, Dunst colors and active Clonky/Conky colors
   - Login screens: TDM and LightDM greeter (apply-system, root only)
 
-Look modes (canonical): light, dark, breeze, breeze-dark.
-The user-facing names are Clover Light, Clover Dark, Breeze and Breeze Dark.
-Clover Light/Dark use the Clover Breath base (CloverBreath schemes, Breath/
-Breath-Dark GTK themes and Breeze/Breeze Dark icons).
+Look modes (canonical): light, dark, fluent, fluent-dark, breeze, breeze-dark.
+The user-facing names are Clover Light, Clover Dark, Clover Fluent,
+Clover Fluent Dark, Breeze and Breeze Dark. Clover Light/Dark use the Clover
+Breath base; Clover Fluent uses the Fluent KDE, icon and GTK themes recoloured
+with the Clover Breath palette (Kvantum style, Fluent icons and CloverFluent
+GTK themes).
 """
 from __future__ import annotations
 
@@ -28,7 +30,7 @@ import shutil
 import sys
 from pathlib import Path
 
-VERSION = "26.12.32"
+VERSION = "26.12.33"
 
 # Colours shared by the shell integrations (Polybar, Rofi, Dunst, Conky).
 PALETTES = {
@@ -56,6 +58,18 @@ PALETTES = {
         "accent": "#3daee9", "accent_alt": "#2980b9",
         "alert": "#da4453", "alert_bg": "#3a2024", "alert_fg": "#ffffff",
     },
+    "fluent": {
+        "bg": "#ececec", "bg_alt": "#d7d7d7", "base": "#ffffff",
+        "fg": "#292f34", "muted": "#6b7a85", "border": "#bbbdbe",
+        "accent": "#35bfa4", "accent_alt": "#16a085",
+        "alert": "#e74c3c", "alert_bg": "#3a2024", "alert_fg": "#ffffff",
+    },
+    "fluent-dark": {
+        "bg": "#292f34", "bg_alt": "#21262b", "base": "#252b2f",
+        "fg": "#ececec", "muted": "#9aa5ad", "border": "#5f6367",
+        "accent": "#35bfa4", "accent_alt": "#16a085",
+        "alert": "#e06c75", "alert_bg": "#3a2024", "alert_fg": "#ffffff",
+    },
 }
 
 THEMES = {
@@ -71,6 +85,22 @@ THEMES = {
         "key": "dark", "name": "Clover Dark", "desc": "Clover Dark (Clover Breath Dark base)",
         "scheme": "CloverBreathDark", "plasma": "CloverBreathDark",
         "icons": "breeze-dark", "gtk": "Breath-Dark", "gtk_dark": True,
+        "color_scheme": "prefer-dark",
+        "tde_scheme": "CloverBreathDark", "tde_icons": "crystalsvg",
+        "openbox": "CloverBreathDark", "rofi": "clover-dark.rasi",
+    },
+    "fluent": {
+        "key": "fluent", "name": "Clover Fluent", "desc": "Clover Fluent (Fluent look with Clover Breath colours, light)",
+        "scheme": "CloverFluent", "plasma": "CloverFluent",
+        "icons": "CloverFluent", "gtk": "CloverFluent", "gtk_dark": False,
+        "color_scheme": "default",
+        "tde_scheme": "CloverBreath", "tde_icons": "crystalsvg",
+        "openbox": "CloverBreath", "rofi": "clover-light.rasi",
+    },
+    "fluent-dark": {
+        "key": "fluent-dark", "name": "Clover Fluent Dark", "desc": "Clover Fluent Dark (Fluent look with Clover Breath colours, dark)",
+        "scheme": "CloverFluentDark", "plasma": "CloverFluentDark",
+        "icons": "CloverFluent-dark", "gtk": "CloverFluent-dark", "gtk_dark": True,
         "color_scheme": "prefer-dark",
         "tde_scheme": "CloverBreathDark", "tde_icons": "crystalsvg",
         "openbox": "CloverBreathDark", "rofi": "clover-dark.rasi",

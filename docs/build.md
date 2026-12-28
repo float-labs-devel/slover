@@ -1,5 +1,7 @@
 # Build da ISO e testes
 
+**Português** | [English](en/build.md)
+
 ## Requisitos
 
 - Debian, Ubuntu ou derivado em `amd64`, com acesso root.

@@ -32,7 +32,7 @@
           <li><a class="active" href="#inicio">Início</a></li>
           <li><a href="#recursos">Recursos</a></li>
           <li><a href="#edicoes">Edições</a></li>
-          <li><a href="#tema">Papéis de parede</a></li>
+          <li><a href="#capturas">Capturas</a></li>
           <li><a href="#baixar">Baixar</a></li>
           <li><a href="#equipe">Equipe</a></li>
           <li><a href="#repositorio">Repositório</a></li>
@@ -49,7 +49,7 @@
         <div class="hero-copy">
           <p class="hero-meta">Versão {{CLOVER_VERSION}} &middot; Devuan Excalibur &middot; SysVinit</p>
           <h1>Seu computador,<br>simples e livre.</h1>
-          <p class="hero-text">O Clover GNU/Linux é uma distribuição leve e fácil de usar. Vem com a base Devuan Excalibur sem systemd, KDE Plasma 6 em X11, Trinity Desktop, OpenBox e ferramentas próprias que mostram o comando antes de executar.</p>
+          <p class="hero-text">O Clover GNU/Linux é uma distribuição leve e fácil de usar. Vem com a base Devuan Excalibur sem systemd, SysVinit com runit opcional, KDE Plasma 6 em X11, Trinity Desktop e OpenBox, além de ferramentas próprias para pacotes, diagnóstico, recuperação, snapshot do sistema, energia e trabalho offline. Cada ação mostra o comando antes de executar.</p>
           <div class="hero-actions">
             <a class="btn btn-lg" href="#baixar">
               <span>Baixar</span>
@@ -76,22 +76,58 @@
 
         <div class="feature-row">
           <div class="feature-text">
+            <h2>A base é sua: init, memória e segurança sob controle</h2>
+            <p>Base <strong>Devuan Excalibur</strong> sem systemd, com <strong>SysVinit</strong> em todas as edições. Se quiser testar outro init, <code>clover-init set runit</code> prepara o runit e mantém a entrada normal do GRUB no SysVinit.</p>
+            <p>Em PCs de 10 a 15 anos, o Clover ativa <code>zram</code> com lz4 em 75% da RAM, desliga o <code>zswap</code> e o watchdog, usa kernel LTS no Summit e já traz AppArmor e firewall UFW prontos. Nada de snap, telemetria ou repositório sem assinatura.</p>
+            <a class="btn btn-primary" href="#edicoes">Conhecer as edições</a>
+          </div>
+          <div class="feature-media">
+            <img src="assets/screenshot-geral.png" alt="Visão geral do sistema Clover GNU/Linux com informações de hardware e desktop" width="1280" height="720" loading="lazy">
+          </div>
+        </div>
+
+        <div class="feature-row media-left">
+          <div class="feature-text">
             <h2>Todos os seus pacotes em um só lugar</h2>
-            <p>O <strong>Yogurt</strong> reúne APT, Flatpak, Homebrew e AM na mesma janela GTK 3, com busca, categorias, grade ou lista e painel de detalhes.</p>
-            <p>O catálogo APT já carrega quando você abre a aba Explorar. A mesma ferramenta está disponível na linha de comando, com <code>--dry-run</code> para conferir antes de executar.</p>
-            <a class="btn btn-primary" href="#edicoes">Ver edições</a>
+            <p>O <strong>Yogurt</strong> reúne APT, Flatpak, Homebrew e AM na mesma janela GTK 3, com busca, categorias, grade ou lista e painel de detalhes. O catálogo APT carrega ao abrir a aba Explorar.</p>
+            <p>A mesma ferramenta está na linha de comando, com <code>--dry-run</code> para conferir antes de executar. Perfis prontos como estudante, escritório, desenvolvedor, músico, jogador e infraestrutura instalam o conjunto certo sem encher o disco.</p>
+            <a class="btn btn-primary" href="#baixar">Baixar o Clover</a>
           </div>
           <div class="feature-media">
             <img src="assets/screenshot-yogurt.png" alt="Janela do Yogurt com o catálogo de pacotes APT e a barra lateral de categorias" width="1280" height="720" loading="lazy">
           </div>
         </div>
 
+        <div class="feature-row">
+          <div class="feature-text">
+            <h2>Sucuri: diagnóstico, recuperação e manutenção em um lugar</h2>
+            <p>O <strong>Sucuri</strong> mostra o estado real do sistema e reúne ações de drivers, kernel, zram, TRIM, energia, firewall, AppArmor, atualizações e limpeza. Cada ação mostra o comando antes de rodar e registra o histórico em <code>/var/log/clover/</code>.</p>
+            <p>O <strong>Medictwo</strong> explica avisos e falhas com sugestões práticas. O <strong>Firewatch</strong> reúne GParted, TestDisk, ddrescue e Timeshift. O <code>clover-doctor</code> faz uma verificação só de leitura e aponta o que corrigir.</p>
+            <a class="btn btn-primary" href="#recursos">Ver recursos</a>
+          </div>
+          <div class="feature-media">
+            <img src="assets/screenshot-central.png" alt="Sucuri aberta no desktop do Clover com o diagnóstico e as ações do sistema" width="1280" height="720" loading="lazy">
+          </div>
+        </div>
+
         <div class="feature-row media-left">
           <div class="feature-text">
-            <h2>Trabalho e documentos sem internet</h2>
+            <h2>Seu sistema vira uma ISO: snapshot, backup e migração</h2>
+            <p>O <code>clover-snapshot</code> cria uma ISO live inicializável BIOS/UEFI do sistema atual, como o MX Snapshot, com nome, versão, compressão zstd ou xz e opção de incluir ou não <code>/home</code>. O <code>clover-backup</code> salva a pasta pessoal.</p>
+            <p>O <code>clover-migrate</code> atualiza pacotes, garante o repositório assinado e sincroniza o desktop sem reinstalar nem apagar seus arquivos. O <code>clover-hardware</code> detecta CPU, GPU, Wi-Fi e Bluetooth e instala os drivers e firmwares certos. O <code>clover-thermal</code> e o <code>clover-power</code> cuidam de ventoinha, Wi-Fi e bateria em notebooks e MacBooks.</p>
+            <a class="btn btn-primary" href="#baixar">Experimentar o Clover</a>
+          </div>
+          <div class="feature-media">
+            <img src="assets/screenshot-dev.png" alt="Ferramentas de desenvolvimento e terminal no Clover GNU/Linux" width="1280" height="720" loading="lazy">
+          </div>
+        </div>
+
+        <div class="feature-row">
+          <div class="feature-text">
+            <h2>Trabalho, estudo e multimídia sem internet</h2>
             <p>O <strong>LibreOffice</strong> já vem instalado no Clover Summit, com fontes compatíveis com o Word e o pacote de português. HomeBank, KeePassXC, OCR e scanner entram com um clique pela Sucuri.</p>
-            <p>O Firefox ESR já traz a pasta de favoritos <em>Work &amp; Study</em>. Depois de instalado, tudo funciona sem internet.</p>
-            <a class="btn btn-primary" href="#baixar">Baixar o Clover</a>
+            <p>O Firefox ESR já traz a pasta de favoritos <em>Work &amp; Study</em>. Para desenvolvimento e multimídia, os metapacotes <code>clover-devel</code>, <code>clover-multimedia</code> e <code>clover-gaming</code> instalam GCC, Rust, Python, Node.js, VLC, FFmpeg, OBS, Vulkan e Wine pelo APT assinado.</p>
+            <a class="btn btn-primary" href="#download">Baixar o Clover</a>
           </div>
           <div class="feature-media">
             <img src="assets/screenshot-writer.png" alt="LibreOffice Writer em português aberto no Clover GNU/Linux" width="1280" height="720" loading="lazy">
@@ -104,7 +140,7 @@
       <div class="container">
         <div class="section-head">
           <h2>Capturas de tela</h2>
-          <p>O Clover Summit 26.12.32 em uso: área de trabalho, Sucuri, terminal e arquivos, escritório, desenvolvimento e multimídia.</p>
+          <p>O Clover Summit 26.12.33 em uso: área de trabalho, Sucuri, terminal e arquivos, escritório, desenvolvimento e multimídia.</p>
         </div>
         <div class="gallery">
           <figure class="wp-card">
@@ -237,7 +273,7 @@
               <ul class="ticks">
                 <li>ISO <code>clover-lite-trinity-amd64.iso</code></li>
                 <li>ISO <code>clover-summit-lite-trinity-amd64.iso</code></li>
-                <li>Trinity Desktop (TDE R14.1.x), Clover Breath, clover-wave e 45 wallpapers</li>
+                <li>Trinity Desktop (TDE R14.1.x), Clover Breath, clover-wave e 47 wallpapers (incluindo Foxy)</li>
               </ul>
               <div class="card-actions">
                 <a class="btn btn-primary" href="https://github.com/clover-devel/clover/releases/latest/download/clover-lite-trinity-amd64.iso">Baixar ISO</a>
@@ -253,7 +289,7 @@
               <ul class="ticks">
                 <li>ISO <code>clover-lite-openbox-amd64.iso</code></li>
                 <li>ISO <code>clover-summit-lite-openbox-amd64.iso</code></li>
-                <li>OpenBox puro, Polybar, Clover Breath e 45 wallpapers</li>
+                <li>OpenBox puro, Polybar, Clover Breath e 47 wallpapers (incluindo Foxy)</li>
               </ul>
               <div class="card-actions">
                 <a class="btn btn-primary" href="https://github.com/clover-devel/clover/releases/latest/download/clover-lite-openbox-amd64.iso">Baixar ISO</a>
@@ -285,7 +321,7 @@
       <div class="container">
         <div class="section-head">
           <h2>Papéis de parede</h2>
-          <p>São 45 papéis de parede do Clover no pacote base, além dos papéis do Manjaro Breath. O padrão é o <strong>Coast of Emerald</strong>, usado no GRUB 2, no Plasma, na tela de login do SDDM e na splash do KDE. Todos ficam no seletor comum do KDE, do Trinity e do OpenBox. No Trinity, o padrão é o <strong>clover-wave</strong>; também há Coast of Emerald, Emerald Coast, Bliss, Lake, Yosemite Valley (dia e noite), Noronha, Snowfall e Sugarloaf.</p>
+          <p>São 47 papéis de parede do Clover no pacote base, além dos papéis do Manjaro Breath. O padrão é o <strong>Coast of Emerald</strong>, usado no GRUB 2, no Plasma, na tela de login do SDDM e na splash do KDE. Todos ficam no seletor comum do KDE, do Trinity e do OpenBox. No Trinity, o padrão é o <strong>clover-wave</strong>; também há Foxy, Coast of Emerald, Emerald Coast, Bliss, Lake, Yosemite Valley (dia e noite), Noronha, Snowfall e Sugarloaf.</p>
         </div>
         <div class="gallery">
           <figure class="wp-card">
@@ -468,7 +504,7 @@ sudo apt update</code></pre>
           <ul>
             <li><a href="#recursos">Recursos</a></li>
             <li><a href="#edicoes">Edições</a></li>
-            <li><a href="#tema">Papéis de parede</a></li>
+            <li><a href="#capturas">Capturas</a></li>
             <li><a href="#baixar">Baixar</a></li>
           </ul>
         </div>

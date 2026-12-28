@@ -1,0 +1,25 @@
+<svg
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns="http://www.w3.org/2000/svg"
+   width="22"
+   height="22"
+   viewBox="0 0 22 22"
+   version="1.1"
+   id="svg7"><defs
+     id="defs3"><style
+       id="current-color-scheme"
+       type="text/css">
+   .ColorScheme-Text { color:#6e6e6e; } .ColorScheme-Highlight { color:#35bfa4; }
+  </style></defs><path
+     style="fill:#ececec;fill-opacity:1"
+     d="m 11,1.9997602 -2,4 h 4 c 0,0.03603 -2,-4 -2,-4 z"
+     id="path4671" /><path
+     style="fill:#ececec;fill-opacity:1"
+     d="m 9,16 2,4 2,-4 z"
+     id="path4669" /><path
+     style="fill:#ececec;fill-opacity:1"
+     d="m 20.00024,11 -4,-2 v 4 c -0.03603,0 4,-2 4,-2 z"
+     id="path4671-7" /><path
+     style="fill:#ececec;fill-opacity:1"
+     d="m 6,9 -4,2 4,2 z"
+     id="path4669-0" /></svg>

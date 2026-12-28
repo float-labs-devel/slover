@@ -143,8 +143,8 @@ if [ "$CLOVER_DESKTOP" = "1" ]; then
     LOCAL_PKGS="$LOCAL_PKGS clover-magic yogurt clover-conky clover-snapshot clover-power"
     LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-ui_*.deb /tmp/clover-apt-guard_*.deb"
     LOCAL_PKGS="$LOCAL_PKGS clover-ui clover-apt-guard"
-    LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-sound_*.deb /tmp/clover-themes_*.deb"
-    LOCAL_PKGS="$LOCAL_PKGS clover-sound clover-themes"
+    LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-sound-models_*.deb /tmp/clover-sound_*.deb /tmp/clover-themes_*.deb"
+    LOCAL_PKGS="$LOCAL_PKGS clover-sound-models clover-sound clover-themes"
     case "${CLOVER_DESKTOP_ENV:-kde}" in
         trinity)
             LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-dotfiles_*.deb /tmp/clover-trinity_*.deb"

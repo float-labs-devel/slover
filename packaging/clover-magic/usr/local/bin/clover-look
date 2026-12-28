@@ -11,8 +11,10 @@
 #   dark | breath-dark    Clover Dark (Clover Breath Dark base)
 #   breeze                Breeze (Light)
 #   breeze-dark           Breeze Dark
+#   fluent | fluent-dark  Clover Fluent / Clover Fluent Dark (Fluent KDE,
+#                         icon, GTK and Aurorae themes with the Clover Breath colours)
 # The old Clover, Raspberry and Pop GTK themes were removed: Clover Light,
-# Clover Dark and Breeze/Breeze Dark are the only looks.
+# Clover Dark, Clover Fluent, Breeze and Breeze Dark are the looks.
 #
 # Usage:
 #   clover-look <theme>
@@ -51,7 +53,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --dry-run) DRY_RUN=1; shift ;;
         --text)    TEXT=1; shift ;;
-        breath|breath-dark|breeze|breeze-dark)
+        breath|breath-dark|breeze|breeze-dark|fluent|fluent-dark)
             MODE="$1"; shift ;;
         light|claro) MODE="breath"; shift ;;
         dark|escuro) MODE="breath-dark"; shift ;;
@@ -76,6 +78,7 @@ KWINRC="$TARGET_HOME/.config/kwinrc"
 GTK3RC="$TARGET_HOME/.config/gtk-3.0/settings.ini"
 GTK4RC="$TARGET_HOME/.config/gtk-4.0/settings.ini"
 GTK2RC="$TARGET_HOME/.config/gtk-2.0/gtkrc"
+KVANTUMRC="$TARGET_HOME/.config/Kvantum/kvantum.kvconfig"
 
 if [ -z "$MODE" ] || [ "$MODE" = "help" ]; then
     if lang_is_pt; then
@@ -85,6 +88,7 @@ if [ -z "$MODE" ] || [ "$MODE" = "help" ]; then
         echo "  light | breath          Clover Light (padrao; base Clover Breath)"
         echo "  dark | breath-dark      Clover Dark (base Clover Breath Dark)"
         echo "  breeze | breeze-dark    Breeze Light / Breeze Dark"
+        echo "  fluent | fluent-dark    Clover Fluent / Dark (Fluent KDE, Aurorae, icones e GTK com cores Breath)"
         echo "  Aplica em Plasma, Trinity, OpenBox, GTK 2/3/4 (Sucuri, Yogurt e ferramentas) e login (root)"
     else
         echo "clover-look - Clover GNU/Linux look (Clover Light/Dark and Breeze), live"
@@ -93,30 +97,40 @@ if [ -z "$MODE" ] || [ "$MODE" = "help" ]; then
         echo "  light | breath          Clover Light (default; Clover Breath base)"
         echo "  dark | breath-dark      Clover Dark (Clover Breath Dark base)"
         echo "  breeze | breeze-dark    Breeze Light / Breeze Dark"
+        echo "  fluent | fluent-dark    Clover Fluent / Dark (Fluent KDE, Aurorae, icons and GTK with Breath colours)"
         echo "  Applies to Plasma, Trinity, OpenBox, GTK 2/3/4 (Sucuri, Yogurt and tools) and login (root)"
     fi
     exit 0
 fi
 
 # SCHEME: KDE colour scheme | ICONS: icon theme | PLASMA: Plasma style
-# DECO_LIB/DECO_THEME: window decoration (Breeze by default) | GTK: GTK 2/3 theme
+# DECO_LIB/DECO_THEME: window decoration (Breeze by default, Aurorae for Fluent) | GTK: GTK 2/3 theme
+# WIDGET_STYLE: Qt widget style (breeze, or kvantum for Clover Fluent)
 case "$MODE" in
             breath)
         SCHEME="CloverBreath"; ICONS="breeze"; PLASMA="CloverBreath"
-        DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"
+        DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"; DECO_LABEL="Breeze"; WIDGET_STYLE="breeze"
         GTK="Breath"; DESC="Clover Light" ; THEME_KEY="light" ;;
     breath-dark)
         SCHEME="CloverBreathDark"; ICONS="breeze-dark"; PLASMA="CloverBreathDark"
-        DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"
+        DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"; DECO_LABEL="Breeze"; WIDGET_STYLE="breeze"
         GTK="Breath-Dark"; DESC="Clover Dark" ; THEME_KEY="dark" ;;
     breeze)
         SCHEME="Breeze"; ICONS="breeze"; PLASMA="breeze"
-        DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"
+        DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"; DECO_LABEL="Breeze"; WIDGET_STYLE="breeze"
         GTK="Breeze"; DESC="Breeze (light)" ; THEME_KEY="breeze" ;;
     breeze-dark)
         SCHEME="BreezeDark"; ICONS="breeze-dark"; PLASMA="breeze-dark"
-        DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"
+        DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"; DECO_LABEL="Breeze"; WIDGET_STYLE="breeze"
         GTK="Breeze-Dark"; DESC="Breeze Dark" ; THEME_KEY="breeze-dark" ;;
+    fluent)
+        SCHEME="CloverFluent"; ICONS="CloverFluent"; PLASMA="CloverFluent"
+        DECO_LIB="org.kde.kwin.aurorae"; DECO_THEME="__aurorae__svg__CloverFluent"; DECO_LABEL="Clover Fluent (Aurorae)"; WIDGET_STYLE="kvantum"
+        GTK="CloverFluent"; DESC="Clover Fluent" ; THEME_KEY="fluent" ;;
+    fluent-dark)
+        SCHEME="CloverFluentDark"; ICONS="CloverFluent-dark"; PLASMA="CloverFluentDark"
+        DECO_LIB="org.kde.kwin.aurorae"; DECO_THEME="__aurorae__svg__CloverFluentDark"; DECO_LABEL="Clover Fluent Dark (Aurorae)"; WIDGET_STYLE="kvantum"
+        GTK="CloverFluent-dark"; DESC="Clover Fluent Dark" ; THEME_KEY="fluent-dark" ;;
 esac
 case "$MODE" in
     *-dark) PREFER_DARK="true";  GS_SCHEME="prefer-dark" ;;
@@ -179,7 +193,7 @@ for cand in /usr/lib/clover/clover_theme.py "$SCRIPT_DIR/../../lib/clover/clover
 done
 
 if [ "$TEXT" -eq 1 ]; then
-    echo "Look: $MODE ($DESC) -> $SCHEME, icons $ICONS, Plasma $PLASMA, decoration $DECO_THEME, GTK $GTK"
+    echo "Look: $MODE ($DESC) -> $SCHEME, icons $ICONS, Plasma $PLASMA, decoration $DECO_LABEL, GTK $GTK"
     exit 0
 fi
 
@@ -187,6 +201,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     echo "plasma-apply-colorscheme $SCHEME"
     echo "$KW --file $KDEGLOBALS --group General --key ColorScheme $SCHEME"
     echo "$KW --file $KDEGLOBALS --group Icons --key Theme $ICONS"
+    echo "$KW --file $KDEGLOBALS --group KDE --key widgetStyle $WIDGET_STYLE"
     echo "$KW --file $KWINRC --group org.kde.kdecoration2 --key library $DECO_LIB"
     echo "$KW --file $KWINRC --group org.kde.kdecoration2 --key theme $DECO_THEME"
     echo "$KW --file $KDEDEFAULTS_GLOBALS --group General --key ColorScheme $SCHEME (when kdedefaults exists)"
@@ -194,6 +209,9 @@ if [ "$DRY_RUN" -eq 1 ]; then
     echo "$KW --file $KDEDEFAULTS_PLASMARC --group Theme --key name $PLASMA (when kdedefaults exists)"
     echo "$KW --file $PLASMARC --group Theme --key name $PLASMA"
     echo "plasma-apply-desktoptheme $PLASMA"
+    if [ "$WIDGET_STYLE" = "kvantum" ]; then
+        echo "$KW --file $KVANTUMRC --group General --key theme $SCHEME"
+    fi
     echo "gtk settings.ini: gtk-theme-name=$GTK gtk-icon-theme-name=$ICONS gtk-application-prefer-dark-theme=$PREFER_DARK"
     echo "gtk-4.0 settings.ini: gtk-theme-name=$GTK gtk-icon-theme-name=$ICONS gtk-application-prefer-dark-theme=$PREFER_DARK"
     echo "gsettings set org.gnome.desktop.interface gtk-theme $GTK"
@@ -209,11 +227,11 @@ fi
 TARGET_GROUP="$(id -gn "$TARGET_USER" 2>/dev/null || echo "$TARGET_USER")"
 if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
     install -d -m 0755 -o "$TARGET_USER" -g "$TARGET_GROUP" \
-        "$TARGET_HOME/.config" "$(dirname "$GTK3RC")" "$(dirname "$GTK4RC")" "$(dirname "$GTK2RC")" 2>/dev/null || \
-        mkdir -p "$TARGET_HOME/.config" "$(dirname "$GTK3RC")" "$(dirname "$GTK4RC")" "$(dirname "$GTK2RC")"
-    chown "$TARGET_USER:$TARGET_GROUP" "$(dirname "$GTK3RC")" "$(dirname "$GTK4RC")" "$(dirname "$GTK2RC")" 2>/dev/null || true
+        "$TARGET_HOME/.config" "$(dirname "$GTK3RC")" "$(dirname "$GTK4RC")" "$(dirname "$GTK2RC")" "$(dirname "$KVANTUMRC")" 2>/dev/null || \
+        mkdir -p "$TARGET_HOME/.config" "$(dirname "$GTK3RC")" "$(dirname "$GTK4RC")" "$(dirname "$GTK2RC")" "$(dirname "$KVANTUMRC")"
+    chown "$TARGET_USER:$TARGET_GROUP" "$(dirname "$GTK3RC")" "$(dirname "$GTK4RC")" "$(dirname "$GTK2RC")" "$(dirname "$KVANTUMRC")" 2>/dev/null || true
 else
-    mkdir -p "$TARGET_HOME/.config" "$(dirname "$GTK3RC")" "$(dirname "$GTK4RC")" "$(dirname "$GTK2RC")"
+    mkdir -p "$TARGET_HOME/.config" "$(dirname "$GTK3RC")" "$(dirname "$GTK4RC")" "$(dirname "$GTK2RC")" "$(dirname "$KVANTUMRC")"
 fi
 
 # Writes a key in a KDE ini file. Uses kwriteconfig6/5 when present and falls
@@ -281,12 +299,16 @@ if [ -z "$THEME_ENGINE" ]; then
     exit 1
 fi
 
-# 1) KDE: Clover Breath colour scheme, icons, Breeze decoration and Plasma style.
+# 1) KDE: colour scheme, icons, widget style, Breeze decoration and Plasma style.
 if [ -n "$PLASMA_APPLY" ]; then
     run_user "$PLASMA_APPLY" "$SCHEME" >/dev/null 2>&1 || true
 fi
 set_key "$KDEGLOBALS" General ColorScheme "$SCHEME"
 set_key "$KDEGLOBALS" Icons Theme "$ICONS"
+set_key "$KDEGLOBALS" KDE widgetStyle "$WIDGET_STYLE"
+if [ "$WIDGET_STYLE" = "kvantum" ]; then
+    set_key "$KVANTUMRC" General theme "$SCHEME"
+fi
 # O fastfetch e o Plasma leem kdedefaults/kdeglobals; alinha tambem quando existe.
 if [ -f "$KDEDEFAULTS_GLOBALS" ]; then
     set_key "$KDEDEFAULTS_GLOBALS" General ColorScheme "$SCHEME"
@@ -315,7 +337,7 @@ if [ -n "$GSETTINGS" ]; then
 fi
 
 if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
-    chown "$TARGET_USER:$TARGET_GROUP" "$KDEGLOBALS" "$KWINRC" "$PLASMARC" "$GTK3RC" "$GTK4RC" "$GTK2RC" 2>/dev/null || true
+    chown "$TARGET_USER:$TARGET_GROUP" "$KDEGLOBALS" "$KWINRC" "$PLASMARC" "$GTK3RC" "$GTK4RC" "$GTK2RC" "$KVANTUMRC" 2>/dev/null || true
     [ ! -f "$KDEDEFAULTS_GLOBALS" ] || chown "$TARGET_USER:$TARGET_GROUP" "$KDEDEFAULTS_GLOBALS" 2>/dev/null || true
     [ ! -f "$KDEDEFAULTS_PLASMARC" ] || chown "$TARGET_USER:$TARGET_GROUP" "$KDEDEFAULTS_PLASMARC" 2>/dev/null || true
 fi
@@ -383,4 +405,4 @@ if command -v xsettingsd >/dev/null 2>&1; then
         run_user sh -c 'nohup xsettingsd -c "$HOME/.config/xsettingsd/xsettingsd.conf" >/dev/null 2>&1 &' || true
     fi
 fi
-echo "$(t "Clover: look applied live -> $DESC (scheme $SCHEME, icons $ICONS, decoration $DECO_THEME, GTK $GTK; Plasma, Trinity, OpenBox, GTK apps and login screens)." "Clover: visual aplicado na hora -> $DESC (esquema $SCHEME, icones $ICONS, decoracao $DECO_THEME, GTK $GTK; Plasma, Trinity, OpenBox, apps GTK e telas de login).")"
+echo "$(t "Clover: look applied live -> $DESC (scheme $SCHEME, icons $ICONS, decoration $DECO_LABEL, GTK $GTK; Plasma, Trinity, OpenBox, GTK apps and login screens)." "Clover: visual aplicado na hora -> $DESC (esquema $SCHEME, icones $ICONS, decoracao $DECO_LABEL, GTK $GTK; Plasma, Trinity, OpenBox, apps GTK e telas de login).")"

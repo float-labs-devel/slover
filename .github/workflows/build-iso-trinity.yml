@@ -14,7 +14,7 @@ on:
   push:
     tags:
       - "v*"
-      - "27.01-alfa"
+      - "27.01.1-alfa"
     branches:
       - main
 
@@ -106,7 +106,7 @@ jobs:
           retention-days: 30
 
       - name: Renomear artefatos da release por edição
-        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/tags/27.01-alfa'
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/tags/27.01.1-alfa'
         run: |
           sudo cp dist/SHA256SUMS dist/SHA256SUMS-trinity
           sudo cp dist/packages.manifest dist/packages.manifest-trinity
@@ -115,7 +115,7 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" dist
 
       - name: Preparar notas da release
-        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/tags/27.01-alfa'
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/tags/27.01.1-alfa'
         run: |
           source VERSION
           {
@@ -131,8 +131,8 @@ jobs:
             echo "- \`clover-lite-trinity-amd64.iso\`: live e instalação, SysVinit, BIOS e UEFI"
           } > release-body-trinity.md
 
-      - name: Release (tags v* ou 27.01-alfa)
-        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/tags/27.01-alfa'
+      - name: Release (tags v* ou 27.01.1-alfa)
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/tags/27.01.1-alfa'
         uses: softprops/action-gh-release@v2
         with:
           body_path: release-body-trinity.md

@@ -31,6 +31,9 @@
       <item label="Help">
         <action name="Execute"><command>clover-help</command></action>
       </item>
+      <item label="Clover Themes">
+        <action name="Execute"><command>clover-themes</command></action>
+      </item>
       <item label="Firewatch">
         <action name="Execute"><command>clover-rescue</command></action>
       </item>
@@ -45,9 +48,33 @@
       <item label="Conky widgets">
         <action name="Execute"><command>clover-conky</command></action>
       </item>
-      <item label="Clover wallpaper">
-        <action name="Execute"><command>feh --bg-fill /usr/share/backgrounds/clover/clover-coast-of-emerald.jpg</command></action>
-      </item>
+      <menu id="wallpaper-menu" label="Clover wallpaper">
+        <item label="Coast of Emerald">
+          <action name="Execute"><command>clover-themes wallpaper set clover-coast-of-emerald</command></action>
+        </item>
+        <item label="Foxy">
+          <action name="Execute"><command>clover-themes wallpaper set clover-foxy</command></action>
+        </item>
+        <item label="Bliss">
+          <action name="Execute"><command>clover-themes wallpaper set clover-bliss</command></action>
+        </item>
+        <item label="Lake">
+          <action name="Execute"><command>clover-themes wallpaper set clover-lake</command></action>
+        </item>
+        <item label="Snowfall">
+          <action name="Execute"><command>clover-themes wallpaper set clover-snowfall</command></action>
+        </item>
+        <item label="Yosemite Valley (day)">
+          <action name="Execute"><command>clover-themes wallpaper set clover-yosemite-valley-daytime</command></action>
+        </item>
+        <item label="Yosemite Valley (night)">
+          <action name="Execute"><command>clover-themes wallpaper set clover-yosemite-valley-nighttime</command></action>
+        </item>
+        <separator/>
+        <item label="All wallpapers (Clover Themes)">
+          <action name="Execute"><command>clover-themes</command></action>
+        </item>
+      </menu>
     </menu>
     <menu id="desktop-menu" label="Desktop">
       <item label="Show desktop">

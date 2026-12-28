@@ -1,5 +1,9 @@
 # Clover GNU/Linux
 
+
+**Português** | [English](README.en.md)
+
+[Documentação em português](docs/README.md) | [English documentation](docs/en/README.md) | [Como contribuir](docs/contribuindo.md) | [Contributing](docs/en/contributing.md)
 Clover é um sistema feito para quem quer usar o computador no dia a dia sem brigar com o sistema. A base é o **Devuan Excalibur estável** (Debian 13 sem `systemd`), com **KDE Plasma 6** no Desktop e **SysVinit** em todas as edições, mantendo o `apt`, os repositórios do Devuan e as ferramentas do Debian a funcionar como esperado.
 
 ## Edições
@@ -57,7 +61,7 @@ Ferramentas incluídas (com `--text` ou `--dry-run` quando aplicável): `central
 
 Veja também [Equipe e créditos](docs/creditos.md) e a seção de equipe no site.
 
-**Versão atual:** `26.12.32` (esquema `AA.MM.x`: ano/mês + hotpatch, sem codinome; a série 26.12 é ativa e adaptável: recebe correções, novos recursos e apps e atualizações de segurança e add-ons; próxima série regular: `27.01.0`; próximo LTS: `27.06.0`; Summit 26.12 com suporte LTS até 27.06). Projeto: `https://github.com/clover-devel/clover` · site (repositório separado): `https://clover-devel.github.io/site/` (`https://github.com/clover-devel/site`) · repositório APT assinado: `https://clover-devel.github.io/clover/debian` (componente `main` = Summit LTS `26.12.32`; componente `alfa` = Desktop/Lite `27.01.0~alfa`, branch `alfa-27.01`, ativado por `clover-upgrade-27.01`).
+**Versão atual:** `26.12.33` (esquema `AA.MM.x`: ano/mês + hotpatch, sem codinome; a série 26.12 é ativa e adaptável: recebe correções, novos recursos e apps e atualizações de segurança e add-ons; próxima série regular: `27.01.0`; próximo LTS: `27.06.0`; Summit 26.12 com suporte LTS até 27.06). Projeto: `https://github.com/clover-devel/clover` · site (repositório separado): `https://clover-devel.github.io/site/` (`https://github.com/clover-devel/site`) · repositório APT assinado: `https://clover-devel.github.io/clover/debian` (componente `main` = Summit LTS `26.12.33`; componente `alfa` = Desktop/Lite `27.01.1~alfa`, branch `alfa-27.01`, ativado por `clover-upgrade-27.01`).
 
 ## Baixar e gravar
 

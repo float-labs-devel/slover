@@ -28,7 +28,7 @@ except Exception:
 from clover_i18n import tr, tr_help
 
 APP_NAME = "Clover Help"
-APP_VERSION = "26.12.32"
+APP_VERSION = "26.12.33"
 RELEASE = "26.12"
 
 TOPICS = [
@@ -67,7 +67,7 @@ Only the Clover Breath colour schemes, Plasma styles and look-and-feel themes
 are installed (Clover Breath, Clover Breath Light and Clover Breath Dark), with
 no duplicate Breath entries in KDE. The default wallpaper is Coast of Emerald,
 on GRUB 2, on Plasma, on the SDDM login screen and on the KDE splash, with
-45 Clover images plus the Manjaro Breath wallpapers (Bamboo, Bamboo at Night,
+47 Clover images (including Foxy) plus the Manjaro Breath wallpapers (Bamboo, Bamboo at Night,
 North and Foreland). The Clover Breath wallpaper pack (in the CloverBreath
 desktop themes) holds Coast of Emerald, Emerald Coast, Bliss, Lake and
 Yosemite Valley Daytime/Nighttime; the other Clover images stay in the common
@@ -79,10 +79,14 @@ scheme), hinting hintslight/RGB and 96 DPI in /etc/fonts/conf.d/99-clover-hintin
 /etc/gtk-3.0/settings.ini, /etc/gtk-4.0/settings.ini and kdeglobals.
 clover-typography-sync adds only missing keys to an existing user profile.
 
-Clover Light and Clover Dark (the default, Clover Breath base) and Breeze /
-Breeze Dark are the looks. Open Sucuri > Appearance and click a theme, or:
+Clover Light and Clover Dark (the default, Clover Breath base), Clover Fluent /
+Clover Fluent Dark (Fluent KDE style, Aurorae window decoration, icons and
+CloverFluent GTK with the Clover Breath colours) and Breeze / Breeze Dark are the looks. Open Sucuri >
+Appearance and click a theme, or:
   clover-look light     (Clover Light; breath is an alias)
   clover-look dark      (Clover Dark; breath-dark is an alias)
+  clover-look fluent     (Clover Fluent, Fluent KDE and Aurorae with Breath colours)
+  clover-look fluent-dark
   clover-look breeze
   clover-look breeze-dark
 
@@ -91,8 +95,8 @@ KDE Plasma, Trinity Desktop (colour scheme and icons), OpenBox (decorations,
 Polybar, Rofi, Dunst and Clonky/Conky), GTK 2/3/4 apps (Sucuri, Yogurt and all
 Clover tools) and, when run with root, the TDM and LightDM login screens.
 
-Wallpapers: 45 Clover wallpapers come in the base package (including Noronha,
-Snowfall, Sugarloaf and updated Bliss), plus the Manjaro Breath wallpapers
+Wallpapers: 47 Clover wallpapers come in the base package (including Foxy,
+Noronha, Snowfall, Sugarloaf and updated Bliss), plus the Manjaro Breath wallpapers
 (Bamboo, Bamboo at Night, North and Foreland). The default
 is Coast of Emerald, on GRUB 2, the Plasma desktop, the SDDM Breeze login
 screen and the KDE splash. The Clover Breath wallpaper pack (CloverBreath

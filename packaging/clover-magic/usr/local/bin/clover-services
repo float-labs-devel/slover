@@ -39,7 +39,7 @@ def t(en, pt):
     return pt if get_language() == "pt-BR" else en
 
 APP_NAME = "Serviceman"
-APP_VERSION = "26.12.32"
+APP_VERSION = "26.12.33"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 INIT_D = Path("/etc/init.d")
 

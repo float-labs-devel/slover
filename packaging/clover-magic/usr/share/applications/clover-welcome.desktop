@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Clover Welcome
+Name[pt_BR]=Boas-vindas ao Clover
+Comment=Reopen the Clover welcome wizard: settings, devices, maintenance and autostart choice.
+Comment[pt_BR]=Reabra a tela de boas-vindas do Clover: ajustes, dispositivos, manutencao e escolha do autostart.
+Exec=/usr/local/bin/clover-welcome
+Icon=clover-logo
+Terminal=false
+Categories=System;Settings;
+Keywords=clover;welcome;boas-vindas;tutorial;inicio;first;login;
+StartupNotify=true

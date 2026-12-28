@@ -1,5 +1,7 @@
 # Plano de lançamento: 27.01 (janeiro de 2027)
 
+**Português** | [English](en/roadmap-27.01.md)
+
 ## Checklist de preparação para 27.01.0
 
 O terreno já está preparado: a Sucuri não tem ações nem traduções duplicadas, o
@@ -7,7 +9,7 @@ O terreno já está preparado: a Sucuri não tem ações nem traduções duplica
 `/usr/sbin/aa-status`, o `clover-apparmor` encontra `aa-status`/`aa-enforce` no
 PATH de usuário e o `verify-repo.sh` ignora `__pycache__`/`*.pyc`.
 
-A linha **27.01 alfa** fica na branch `alfa-27.01` (tag `27.01-alfa`) e no componente APT `alfa`; a branch `main` e o componente `main` ficam na linha LTS **26.12.32** do Summit. O script `clover-upgrade-27.01` troca a fonte do Desktop/Lite para `excalibur main alfa`. Para promover a 27.01.0, a branch alfa é integrada em `main` e o componente alfa deixa de ser necessário.
+A linha **27.01 alfa** fica na branch `alfa-27.01` (tag `27.01.1-alfa`) e no componente APT `alfa`; a branch `main` e o componente `main` ficam na linha LTS **26.12.33** do Summit. O script `clover-upgrade-27.01` troca a fonte do Desktop/Lite para `excalibur main alfa`. Para promover a 27.01.0, a branch alfa é integrada em `main` e o componente alfa deixa de ser necessário.
 
 Antes de lançar a **27.01.0**:
 
