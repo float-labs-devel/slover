@@ -261,12 +261,12 @@ else
 fi
 OSR="packaging/clover-base-config/etc/os-release"
 if grep -q '^ID=clover$' "$OSR" && grep -q '^INIT=sysvinit$' "$OSR" \
-    && grep -q '^PRETTY_NAME="Clover GNU/Linux 27.01"$' "$OSR" \
+    && grep -q '^PRETTY_NAME="Clover GNU/Linux 27.01 (Stracciatella)"$' "$OSR" \
     && grep -q '^VERSION_ID="27.01"$' "$OSR" \
     && grep -q '^BUILD_ID="27.01.4~alfa"$' "$OSR" \
     && ! grep -qi 'alfredo' "$OSR" \
     && grep -q '^INIT_FREEDOM="sysvinit runit"' "$OSR"; then
-    ok "branding: os-release with ID=clover, Clover GNU/Linux 27.01 (no codename, build 27.01.4~alfa) and init freedom"
+    ok "branding: os-release with ID=clover, Clover GNU/Linux 27.01 (Stracciatella), build 27.01.4~alfa and init freedom"
 else
     fail "branding: os-release without ID=clover/INIT_FREEDOM/PRETTY_NAME"
 fi
@@ -307,7 +307,7 @@ done
 WP_ROOT="packaging/clover-base-config"
 WP_COUNT=$(find "$WP_ROOT/usr/share/backgrounds/clover" -maxdepth 1 -type f \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)
 BREATH_COUNT=$(find "$WP_ROOT/usr/share/backgrounds/breath" -maxdepth 1 -type f \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)
-if [ "$WP_COUNT" -eq 47 ]; then ok "Clover wallpapers: $WP_COUNT project images installed in clover-base-config (Foxy and Clover Fluent included)"; else fail "expected 47 Clover wallpapers in clover-base-config ($WP_COUNT found)"; fi
+if [ "$WP_COUNT" -eq 49 ]; then ok "Clover wallpapers: $WP_COUNT project images installed in clover-base-config (Foxy, Candyland, Summit and Clover Fluent included)"; else fail "expected 49 Clover wallpapers in clover-base-config ($WP_COUNT found)"; fi
 if [ "$BREATH_COUNT" -eq 6 ]; then ok "Manjaro Breath wallpapers: $BREATH_COUNT images installed in clover-base-config (Bamboo, Bamboo at Night, North, Foreland + dark variants)"; else fail "expected 6 Breath wallpapers in clover-base-config ($BREATH_COUNT found)"; fi
 if python3 - <<'PYW'
 import json, os
@@ -318,11 +318,11 @@ breath_bg = root/'usr/share/backgrounds/breath'
 wp = root/'usr/share/wallpapers'
 clover_imgs = sorted(p.name for p in clover_bg.iterdir() if p.suffix.lower() in ('.jpg', '.jpeg', '.png') and 'wordmark' not in p.name)
 breath_imgs = sorted(p.name for p in breath_bg.iterdir() if p.suffix.lower() in ('.jpg', '.jpeg', '.png'))
-assert len(clover_imgs) == 47, clover_imgs
+assert len(clover_imgs) == 49, clover_imgs
 assert breath_imgs == ['Bamboo-at-Night.jpg', 'Bamboo.jpg', 'Foreland-dark.jpg', 'Foreland.jpg', 'North-dark.jpg', 'North.jpg'], breath_imgs
 clover_pkgs = [d for d in wp.iterdir() if d.is_dir() and d.name.startswith('Clover')]
 breath_pkgs = [d for d in wp.iterdir() if d.is_dir() and d.name in ('Bamboo', 'Bamboo_at_Night', 'North', 'Foreland')]
-assert len(clover_pkgs) == 47, len(clover_pkgs)
+assert len(clover_pkgs) == 49, len(clover_pkgs)
 assert len(breath_pkgs) == 4, len(breath_pkgs)
 special = {'Clover-bliss', 'Clover-coast-of-emerald', 'Clover-emerald-coast', 'Clover-lake',
            'Clover-foxy', 'Clover-yosemite-valley-daytime', 'Clover-yosemite-valley-nighttime'}
@@ -2497,7 +2497,7 @@ else
 fi
 if [ ! -e packaging/clover-wallpapers ] && [ ! -e packaging/clover-brasil ] && [ ! -e packaging/clover-trabalho ] \
     && [ ! -e packaging/clover-financas ] && [ ! -e packaging/clover-cidadao ] \
-    && [ "$(find packaging/clover-base-config/usr/share/backgrounds/clover -maxdepth 1 -type f \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)" -eq 47 ] \
+    && [ "$(find packaging/clover-base-config/usr/share/backgrounds/clover -maxdepth 1 -type f \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)" -eq 49 ] \
     && ! grep -q 'clover-wallpapers\|clover-brasil' packaging/clover-extras/DEBIAN/control scripts/build-repo.sh; then
     ok "wallpapers in base: 47 images in clover-base-config (Coast of Emerald, Noronha, Snowfall, Sugarloaf, updated Bliss, Foxy and Clover Fluent included); old wallpaper and Brazil packages removed from extras/repository"
 else
@@ -2508,7 +2508,7 @@ fi
 # twice (package + raw background filename). Packages keep only images/.
 if [ "$(find packaging/clover-base-config/usr/share/wallpapers -name 'screenshot*' | wc -l)" -eq 0 ] \
     && [ "$(find packaging/clover-base-config/usr/share/wallpapers -maxdepth 1 -type f | wc -l)" -eq 0 ] \
-    && [ "$(find packaging/clover-base-config/usr/share/wallpapers -mindepth 2 -maxdepth 2 -name metadata.json | wc -l)" -eq 51 ]; then
+    && [ "$(find packaging/clover-base-config/usr/share/wallpapers -mindepth 2 -maxdepth 2 -name metadata.json | wc -l)" -eq 53 ]; then
     ok "wallpaper picker: 51 packages without duplicate screenshot symlinks or loose images (47 Clover common + 4 Breath)"
 else
     fail "wallpaper picker duplicates: screenshot symlinks or loose images under /usr/share/wallpapers"
@@ -3977,7 +3977,7 @@ else
     fail "clover-devel URLs, migration helpers or org profile incomplete"
 fi
 
-ROOT_IMAGES="$(find "$REPO_ROOT" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) ! -name 'clover-logo.png' ! -name 'clover-logo.svg' ! -name 'clover-sound.png' ! -name 'clover-themes.png' ! -name 'Bliss.jpeg' ! -name 'Coast of Emerald.jpeg' ! -name 'Emerald Coast.jpeg' ! -name 'Lake.jpeg' ! -name 'Noronha.jpeg' ! -name 'Snowfall.jpeg' ! -name 'Sugarloaf.jpeg' ! -name 'Yosemite Valley Daytime.jpeg' ! -name 'Yosemite Valley Nighttime.jpeg' ! -name 'clover-wave.jpg' ! -name 'trinity-clover-logo.png' -print -quit 2>/dev/null || true)"
+ROOT_IMAGES="$(find "$REPO_ROOT" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) ! -name 'clover-logo.png' ! -name 'clover-logo.svg' ! -name 'clover-sound.png' ! -name 'clover-themes.png' ! -name 'Bliss.jpeg' ! -name 'Coast of Emerald.jpeg' ! -name 'Emerald Coast.jpeg' ! -name 'Lake.jpeg' ! -name 'Noronha.jpeg' ! -name 'Snowfall.jpeg' ! -name 'Sugarloaf.jpeg' ! -name 'Yosemite Valley Daytime.jpeg' ! -name 'Yosemite Valley Nighttime.jpeg' ! -name 'Candyland.jpeg' ! -name 'Summit.jpeg' ! -name 'clover-wave.jpg' ! -name 'trinity-clover-logo.png' -print -quit 2>/dev/null || true)"
 if [ -s "$REPO_ROOT/clover-logo.png" ] && [ -s "$REPO_ROOT/clover-logo.svg" ] && [ -s "$REPO_ROOT/clover-sound.png" ] && [ -s "$REPO_ROOT/clover-themes.png" ] && [ -z "$ROOT_IMAGES" ]; then
     ok "project root clean: clover-logo.png and clover-logo.svg are the logo sources, clover-sound.png and clover-themes.png are the Sound/Themes icon sources, trinity-clover-logo.png and clover-wave.jpg are the Trinity sources, clover-logo.txt the ASCII art and the nine original wallpaper JPEGs are kept outside packaging; no other stray png/svg/jpg files"
 else
