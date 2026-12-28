@@ -574,7 +574,7 @@ if command -v dpkg-query >/dev/null 2>&1; then
         fail "elogind is not installed: session/lock/suspend depend on it (install elogind)."
     fi
 fi
-if pgrep -x elogind >/dev/null 2>&1; then
+if pgrep -x elogind >/dev/null 2>&1 || pgrep -x elogind-daemon >/dev/null 2>&1; then
     ok "elogind running (loginctl available to suspend/hibernate)."
 else
     if ls /etc/rc2.d/S*elogind >/dev/null 2>&1; then
@@ -594,7 +594,9 @@ else
     warn "loginctl not found (install elogind)."
 fi
 if [ -r /sys/module/apparmor/parameters/enabled ] && grep -qi '^Y' /sys/module/apparmor/parameters/enabled 2>/dev/null; then
-    if command -v aa-status >/dev/null 2>&1; then
+    AA_STATUS="$(command -v aa-status 2>/dev/null || true)"
+    [ -n "$AA_STATUS" ] || { [ -x /usr/sbin/aa-status ] && AA_STATUS=/usr/sbin/aa-status; }
+    if [ -n "$AA_STATUS" ]; then
         ok "AppArmor is enabled in the kernel and aa-status is available."
     else
         warn "AppArmor kernel support is on, but apparmor-utils is missing (install apparmor-utils or run: sudo clover-apparmor harden)."
@@ -641,7 +643,7 @@ elif [ "$DESKTOP_ENV" = "trinity" ]; then
 fi
 
 if [ -x /etc/init.d/power-profiles-daemon ] && command -v powerprofilesctl >/dev/null 2>&1; then
-    if pgrep -x power-profiles-daemon >/dev/null 2>&1; then
+    if pgrep -f '^/usr/libexec/power-profiles-daemon' >/dev/null 2>&1 || pgrep -x power-profiles- >/dev/null 2>&1; then
         ok "Power profiles active: power-profiles-daemon under SysVinit ($(powerprofilesctl get 2>/dev/null || echo balanced))."
     else
         warn "Power profiles daemon is not running (run: sudo /etc/init.d/power-profiles-daemon start)."

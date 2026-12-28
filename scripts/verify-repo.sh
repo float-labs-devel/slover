@@ -56,7 +56,7 @@ sec "1. Static lint"
 while IFS= read -r f; do
     if head -1 "$f" | grep -q 'python'; then continue; fi
     if bash -n "$f" 2>"$TMP/err"; then ok "bash -n: $f"; else fail "bash -n: $f ($(head -1 "$TMP/err"))"; fi
-done < <(find scripts packaging -type f \( -path '*/usr/local/bin/*' -o -name '*.sh' \) | sort)
+done < <(find scripts packaging -type f \( -path '*/usr/local/bin/*' -o -name '*.sh' \) ! -path '*/__pycache__/*' ! -name '*.pyc' | sort)
 
 # --- Python syntax ---
 while IFS= read -r f; do
@@ -67,16 +67,16 @@ while IFS= read -r f; do
             fail "python: $f ($(head -1 "$TMP/err"))"
         fi
     fi
-done < <(find scripts packaging -type f \( -path '*/usr/local/bin/*' -o -name '*.py' \) | sort)
+done < <(find scripts packaging -type f \( -path '*/usr/local/bin/*' -o -name '*.py' \) ! -path '*/__pycache__/*' ! -name '*.pyc' | sort)
 
 # --- sh -n (init scripts and maintainer scripts) ---
 while IFS= read -r f; do
     if sh -n "$f" 2>"$TMP/err"; then ok "sh -n: $f"; else fail "sh -n: $f ($(head -1 "$TMP/err"))"; fi
-done < <(find packaging -type f \( -path '*/etc/init.d/*' -o -path '*/DEBIAN/preinst' -o -path '*/DEBIAN/postinst' -o -path '*/DEBIAN/postrm' -o -path '*/DEBIAN/prerm' \) | sort)
+done < <(find packaging -type f \( -path '*/etc/init.d/*' -o -path '*/DEBIAN/preinst' -o -path '*/DEBIAN/postinst' -o -path '*/DEBIAN/postrm' -o -path '*/DEBIAN/prerm' \) ! -path '*/__pycache__/*' ! -name '*.pyc' | sort)
 
 # --- shellcheck (if available) ---
 if command -v shellcheck >/dev/null 2>&1; then
-    SC_FILES=$(find scripts packaging -type f \( -path '*/usr/local/bin/*' -o -name '*.sh' -o -path '*/etc/init.d/*' \) ! -name 'verify-repo.sh' | sort | while IFS= read -r f; do head -1 "$f" | grep -q 'python' || printf '%s\n' "$f"; done)
+    SC_FILES=$(find scripts packaging -type f \( -path '*/usr/local/bin/*' -o -name '*.sh' -o -path '*/etc/init.d/*' \) ! -name 'verify-repo.sh' ! -path '*/__pycache__/*' ! -name '*.pyc' | sort | while IFS= read -r f; do head -1 "$f" | grep -q 'python' || printf '%s\n' "$f"; done)
     # shellcheck disable=SC2086
     if shellcheck -S error --shell=bash $SC_FILES >"$TMP/sc" 2>&1; then
         ok "shellcheck: no errors"
@@ -132,7 +132,7 @@ for pkgdir in packaging/*/; do
         [ -z "$missing" ] && ok "$pkg: DEBIAN/control has required fields" || fail "$pkg: missing fields in control:$missing"
         pname="$(sed -n 's/^Package:[[:space:]]*//p' "$ctl" | head -1)"
         [ "$pname" = "$pkg" ] && ok "$pkg: Package matches directory" || fail "$pkg: Package '$pname' differs from directory"
-        grep -q '^Version: 26.12.31$' "$ctl" && ok "$pkg: Version 26.12.31" || fail "$pkg: Version is not 26.12.31"
+        grep -q '^Version: 26.12.32$' "$ctl" && ok "$pkg: Version 26.12.32" || fail "$pkg: Version is not 26.12.32"
     else
         fail "$pkg: DEBIAN/control missing"
     fi
@@ -263,10 +263,10 @@ OSR="packaging/clover-base-config/etc/os-release"
 if grep -q '^ID=clover$' "$OSR" && grep -q '^INIT=sysvinit$' "$OSR" \
     && grep -q '^PRETTY_NAME="Clover GNU/Linux 26.12"$' "$OSR" \
     && grep -q '^VERSION_ID="26.12"$' "$OSR" \
-    && grep -q '^BUILD_ID="26.12.31"$' "$OSR" \
+    && grep -q '^BUILD_ID="26.12.32"$' "$OSR" \
     && ! grep -qi 'alfredo' "$OSR" \
     && grep -q '^INIT_FREEDOM="sysvinit runit"' "$OSR"; then
-    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.31) and init freedom"
+    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.32) and init freedom"
 else
     fail "branding: os-release without ID=clover/INIT_FREEDOM/PRETTY_NAME"
 fi
@@ -610,7 +610,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q '^    versionedName:       Clover GNU/Linux 26.12$' "$BE/branding.desc" \
     && grep -q '^    shortVersionedName:  Clover 26.12$' "$BE/branding.desc" \
     && ! grep -qi 'alfredo' "$BE/branding.desc" \
-    && grep -qE '^    version:[[:space:]]+26.12.31$' "$BE/branding.desc" \
+    && grep -qE '^    version:[[:space:]]+26.12.32$' "$BE/branding.desc" \
     && grep -q '^slideshow:[[:space:]]*"show.qml"$' "$BE/branding.desc" \
     && grep -q '^slideshowAPI:[[:space:]]*2$' "$BE/branding.desc" \
     && [ -s "$BE/show.qml" ] && grep -q 'clover-wordmark.png' "$BE/show.qml" \
@@ -631,7 +631,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && [ ! -e "$BE/clover-banner.jpg" ] \
     && grep -q '#f4f7fb' "$BE/stylesheet.qss" && grep -q '#16242f' "$BE/stylesheet.qss" && grep -q '#b3261e' "$BE/stylesheet.qss" \
     && grep -q '#35bfa4' "$BE/stylesheet.qss" && ! grep -q '#2f7d3a' "$BE/stylesheet.qss"; then
-    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.31, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
+    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.32, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
 else
     fail "Calamares without 26.12 branding, contrast stylesheet.qss or slideshow with logo/Zilla Slab"
 fi
@@ -1009,7 +1009,7 @@ if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && grep -q 'search-changed' packaging/yogurt/usr/local/bin/yogurt-gui \
     && grep -q 'def category_for_package' "$YOG_CORE" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --version >"$TMP/yogver" 2>&1 \
-    && grep -q '26.12.31' "$TMP/yogver" \
+    && grep -q '26.12.32' "$TMP/yogver" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --text >"$TMP/yogtxt" 2>&1 \
     && grep -q 'yogurt install' "$TMP/yogtxt" \
     && grep -q 'yogurt build' "$TMP/yogtxt" \
@@ -1040,11 +1040,11 @@ if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && grep -q 'LOCAL_PKGS="clover-archive-keyring clover-repo clover-base-config clover-edition clover-calamares"' scripts/02-chroot-setup.sh \
     && grep -q 'LOCAL_PKGS="\$LOCAL_PKGS clover-magic yogurt clover-conky clover-snapshot clover-power"' scripts/02-chroot-setup.sh \
     && grep -q 'yogurt' scripts/build-repo.sh \
-    && grep -q '^\s*"id": "yogurt"' packaging/clover-magic/usr/local/bin/central-clover \
-    && grep -q '"yogurt": (' packaging/clover-magic/usr/local/bin/clover_i18n.py \
+    && grep -q '^\s*"id": "store"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"store": (' packaging/clover-magic/usr/local/bin/clover_i18n.py \
     && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run >"$TMP/yogcentral" 2>&1 \
-    && grep -q '^yogurt ' "$TMP/yogcentral" \
-    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run yogurt >"$TMP/yogcentral2" 2>&1 \
+    && grep -q '^store ' "$TMP/yogcentral" \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run store >"$TMP/yogcentral2" 2>&1 \
     && grep -q '^/usr/local/bin/yogurt-gui$' "$TMP/yogcentral2"; then
     ok "Yogurt: unified CLI + GTK 3 GUI with tabs, sidebar categories, grouped backends, grid/list view, app icons and automatic categories; desktop entry, package and Sucuri action"
 else
@@ -1580,7 +1580,7 @@ for ed in desktop summit server trinity summit-trinity openbox summit-openbox; d
     [ -s "$rel/DEBIAN/control" ] || REL_OK=0
     [ -s "$rel/usr/lib/clover/releases/$ed" ] || REL_OK=0
     grep -q "^Package: clover-${ed}-release$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
-    grep -q "^Version: 26.12.31$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
+    grep -q "^Version: 26.12.32$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
     [ -x "$rel/DEBIAN/postinst" ] || REL_OK=0
 done
 grep -q 'Conflicts:.*clover-trinity-release' packaging/clover-desktop-release/DEBIAN/control \
@@ -2528,7 +2528,7 @@ fi
 UI_MOD="packaging/clover-ui/usr/lib/clover/ui/clover_ui.py"
 if [ -s "$UI_MOD" ] \
     && grep -q '^Package: clover-ui$' packaging/clover-ui/DEBIAN/control \
-    && grep -q '^Version: 26.12.31$' packaging/clover-ui/DEBIAN/control \
+    && grep -q '^Version: 26.12.32$' packaging/clover-ui/DEBIAN/control \
     && grep -q 'clover-ui' packaging/clover-magic/DEBIAN/control \
     && grep -q 'clover-ui' packaging/yogurt/DEBIAN/control \
     && grep -q 'clover-ui' scripts/02-chroot-setup.sh \
@@ -2714,8 +2714,9 @@ for line in out.splitlines():
         cause, hint = clover_ui.split_suggestion(m.group(2))
         if not hint:
             bad.append(m.group(2))
-assert count > 0, 'doctor produced no warnings on this host'
 assert not bad, 'warnings without suggested action: %r' % bad
+cause, hint = clover_ui.split_suggestion('elogind is not running and not enabled at boot (run: sudo update-rc.d elogind defaults).')
+assert hint, 'split_suggestion did not find a suggested action'
 gui = open('packaging/clover-magic/usr/local/bin/clover-doctor-gui', encoding='utf-8').read()
 assert 'split_suggestion' in gui and 'Suggested action' in gui, 'doctor GUI does not show suggested action'
 print('doctor suggestions ok')
@@ -2846,8 +2847,8 @@ cmp -s clover-themes.png packaging/clover-themes/usr/share/icons/hicolor/256x256
 for f in packaging/clover-sound/usr/local/bin/clover-sound packaging/clover-themes/usr/local/bin/clover-themes; do
     [ -x "$f" ] || ST_OK=0
 done
-grep -q '^Version: 26.12.31$' packaging/clover-sound/DEBIAN/control || ST_OK=0
-grep -q '^Version: 26.12.31$' packaging/clover-themes/DEBIAN/control || ST_OK=0
+grep -q '^Version: 26.12.32$' packaging/clover-sound/DEBIAN/control || ST_OK=0
+grep -q '^Version: 26.12.32$' packaging/clover-themes/DEBIAN/control || ST_OK=0
 grep -q 'clover-ui' packaging/clover-sound/DEBIAN/control || ST_OK=0
 grep -q 'pipewire' packaging/clover-sound/DEBIAN/control || ST_OK=0
 grep -q 'clover-ui' packaging/clover-themes/DEBIAN/control || ST_OK=0
@@ -2873,7 +2874,7 @@ fi
 export CLOVER_LANG=en
 export CLOVER_WALLPAPER_DIRS="$REPO_ROOT/packaging/clover-base-config/usr/share/backgrounds/clover"
 if XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clover-sound --version >"$TMP/st_ver" 2>&1 \
-    && grep -q 'Clover Sound 26.12.31' "$TMP/st_ver" \
+    && grep -q 'Clover Sound 26.12.32' "$TMP/st_ver" \
     && XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clover-sound --text >"$TMP/st_txt" 2>&1 \
     && grep -q 'Clover Sound' "$TMP/st_txt" \
     && grep -q 'Equalizer presets' "$TMP/st_txt" \
@@ -2902,7 +2903,7 @@ if XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clo
     && XDG_CONFIG_HOME="$TMP/stcfg2" python3 packaging/clover-sound/usr/local/bin/clover-sound eq off >"$TMP/st_eqoff" 2>&1 \
     && [ ! -f "$TMP/stcfg2/pipewire/filter-chain.conf.d/60-clover-sound-eq.conf" ] \
     && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/clover-themes/usr/local/bin/clover-themes --version >"$TMP/th_ver" 2>&1 \
-    && grep -q 'Clover Themes 26.12.31' "$TMP/th_ver" \
+    && grep -q 'Clover Themes 26.12.32' "$TMP/th_ver" \
     && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/clover-themes/usr/local/bin/clover-themes --text >"$TMP/th_txt" 2>&1 \
     && grep -q 'Clover Themes' "$TMP/th_txt" \
     && grep -q 'Clover Light' "$TMP/th_txt" \
@@ -3025,17 +3026,61 @@ else
     fail "Clover Sound or Clover Themes files, integration, text/dry-run or no-systemd checks failed"
 fi
 
+# --- Sucuri without duplicates and system checkers consistent ---
+if python3 - <<'PYSUC' >"$TMP/sucuri_check" 2>&1
+import ast, collections, importlib.machinery, importlib.util, pathlib
+p = "packaging/clover-magic/usr/local/bin/central-clover"
+loader = importlib.machinery.SourceFileLoader("cc_check", p)
+spec = importlib.util.spec_from_loader("cc_check", loader)
+m = importlib.util.module_from_spec(spec)
+loader.exec_module(m)
+ids = [a["id"] for a in m.ACTIONS]
+assert len(ids) == len(set(ids)), "duplicate action ids"
+targets = [a.get("cmd") or a.get("tool") or a.get("page") or a.get("internal") for a in m.ACTIONS]
+dup = [str(k) for k, v in collections.Counter(targets).items()
+       if v > 1 and k and not str(k).startswith("show ")]
+assert not dup, f"duplicate actions: {dup}"
+tree = ast.parse(pathlib.Path("packaging/clover-magic/usr/local/bin/clover_i18n.py").read_text(encoding="utf-8"))
+for node in ast.walk(tree):
+    if isinstance(node, ast.Dict):
+        keys = [k.value for k in node.keys if isinstance(k, ast.Constant) and isinstance(k.value, str)]
+        d = [k for k, v in collections.Counter(keys).items() if v > 1]
+        assert not d, f"duplicate i18n keys: {d[:5]}"
+action_pt = set()
+for node in tree.body:
+    if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "ACTION_PT":
+        action_pt = {k.value for k in node.value.keys if isinstance(k, ast.Constant)}
+assert action_pt == set(ids), f"missing pt translations: {sorted(set(ids) - action_pt)}"
+print("sucuri clean")
+PYSUC
+then
+    ok "Sucuri: unique actions, no duplicate i18n keys and every action has a pt-BR translation"
+else
+    fail "Sucuri duplicates or missing translations: $(head -1 "$TMP/sucuri_check")"
+fi
+if grep -q 'elogind-daemon' packaging/clover-magic/usr/local/bin/clover-doctor \
+    && grep -q '/usr/sbin/aa-status' packaging/clover-magic/usr/local/bin/clover-doctor \
+    && grep -q 'pgrep -f .*power-profiles-daemon' packaging/clover-magic/usr/local/bin/clover-doctor \
+    && grep -q '/usr/sbin' packaging/clover-magic/usr/local/bin/clover-apparmor \
+    && ! grep -q 'papel de parede Emerald Coast no desktop' README.md; then
+    ok "System checks: clover-doctor finds elogind-daemon, power-profiles-daemon and /usr/sbin/aa-status; clover-apparmor finds aa-* tools; README matches Coast of Emerald"
+else
+    fail "System check inconsistencies remain (doctor/apparmor/README)"
+fi
+
 # --- Version and branding ---
-if grep -q '^CLOVER_VERSION="26.12.31"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
+if grep -q '^CLOVER_VERSION="26.12.32"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
     && grep -q '^CLOVER_NEXT_VERSION="27.01.0"$' VERSION \
     && ! grep -qE 'CODENAME|RELEASE_NAME' VERSION \
     && [ -s docs/roadmap-27.01.md ] && [ ! -e docs/roadmap-27.04.md ] \
+    && [ -x scripts/check-release.sh ] \
     && grep -q '27.06.0' docs/roadmap-27.01.md \
     && grep -q 'novos recursos e apps' docs/roadmap-27.01.md \
+    && grep -q 'Checklist de preparação para 27.01.0' docs/roadmap-27.01.md \
     && grep -q 'add-ons' docs/roadmap-27.01.md; then
-    ok "VERSION: 26.12.31 current (active, adaptable 26.12 series with fixes, new features/apps, security and add-ons), 27.01.0 next regular series and 27.06.0 next LTS, numeric date scheme without codename"
+    ok "VERSION: 26.12.32 current (active, adaptable 26.12 series with fixes, new features/apps, security and add-ons), 27.01.0 next regular series and 27.06.0 next LTS, numeric date scheme without codename"
 else
-    fail "VERSION missing or not in the 26.12.31 / 27.01.0 / 27.06.0 numeric plan"
+    fail "VERSION missing or not in the 26.12.32 / 27.01.0 / 27.06.0 numeric plan"
 fi
 grep -q 'Clover GNU/Linux 26.12$' packaging/clover-base-config/etc/motd \
     && grep -q '▄▄▄▄▄' packaging/clover-base-config/etc/motd \
@@ -3640,7 +3685,7 @@ if python3 packaging/clover-power/usr/local/bin/clover-thermal --dry-run apply >
     && python3 packaging/clover-power/usr/local/bin/clover-thermal --text >"$TMP/thermaltxt" 2>&1 \
     && grep -q 'Clover Thermal' "$TMP/thermaltxt" \
     && python3 packaging/clover-power/usr/local/bin/clover-power --version >"$TMP/pwrver" 2>&1 \
-    && grep -q '26.12.31' "$TMP/pwrver" \
+    && grep -q '26.12.32' "$TMP/pwrver" \
     && python3 packaging/clover-power/usr/local/bin/clover-power --dry-run set balanced >"$TMP/pwrdry" 2>&1 \
     && grep -q '^powerprofilesctl set balanced$' "$TMP/pwrdry" \
     && python3 packaging/clover-power/usr/local/bin/clover-power --text >"$TMP/pwrtxt" 2>&1 \

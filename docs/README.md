@@ -2,7 +2,7 @@
 
 - [Propósito e filosofia](proposito.md)
 - [Recursos](features.md)
-- [Versões (26.12.31, esquema AA.MM.x)](versoes.md)
+- [Versões (26.12.32, esquema AA.MM.x)](versoes.md)
 - [Plano 27.01, série 26.12 ativa e próximo LTS 27.06](roadmap-27.01.md)
 - [Equipe e créditos](creditos.md)
 - [Arquitetura e pacotes](arquitetura.md)
@@ -22,6 +22,7 @@ clover-init status|list|set sysvinit|runit
 clover-wallpaper-sync          # papel de parede do Plasma no SDDM
 clover-migrate --check         # versão atual e estado do repositório
 clover-doctor --text
+scripts/check-release.sh       # confere a versao antes de lancar
 clover-services
 clover-rescue
 clover-help

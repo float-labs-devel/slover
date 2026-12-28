@@ -45,7 +45,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 
 APP_NAME = "Clover Themes"
-APP_VERSION = "26.12.31"
+APP_VERSION = "26.12.32"
 
 
 def _load_ui():

@@ -73,6 +73,10 @@ _build-edition:
 verify:
 	bash scripts/verify-repo.sh
 
+## check-release: confere versões e consistência antes de lançar (somente leitura)
+check-release:
+	bash scripts/check-release.sh
+
 ## shellcheck: alias de verify (lint estático)
 shellcheck: verify
 

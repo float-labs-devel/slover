@@ -64,7 +64,7 @@ except Exception:  # pragma: no cover - clover-ui is a hard dependency
     clover_ui = None
 
 APP_NAME = "Sucuri"
-APP_VERSION = "26.12.31"
+APP_VERSION = "26.12.32"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 DOCTOR = "/usr/local/bin/clover-doctor"
 SERVICES = "/usr/local/bin/clover-services"
@@ -401,17 +401,6 @@ ACTIONS = [
         "cat": "software",
         "icon": "yogurt",
         "badge": "Store",
-        "pkgs": ["yogurt"],
-        "cmd": "/usr/local/bin/yogurt-gui",
-        "user": True,
-    },
-    {
-        "id": "yogurt",
-        "title": "Yogurt package manager",
-        "desc": "Opens Yogurt, the unified package manager of Clover: search, inspect, install, remove, update and upgrade packages from APT, Flatpak, Homebrew and AM, and build .deb packages from GitHub/GitLab releases. The terminal helper shows the exact command.",
-        "cat": "software",
-        "icon": "yogurt",
-        "badge": "APT",
         "pkgs": ["yogurt"],
         "cmd": "/usr/local/bin/yogurt-gui",
         "user": True,
@@ -2135,7 +2124,6 @@ def run_gui():
                 ("store", "Open Clover Store (Yogurt)"),
                 ("update", "Update the system"),
                 ("updates", "Updates center"),
-                ("yogurt", "Yogurt package manager"),
                 ("repositories", "Repositories"),
             ):
                 act = ACTIONS_BY_ID.get(aid)

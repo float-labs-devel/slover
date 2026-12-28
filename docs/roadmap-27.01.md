@@ -1,5 +1,30 @@
 # Plano de lançamento: 27.01 (janeiro de 2027)
 
+## Checklist de preparação para 27.01.0
+
+O terreno já está preparado: a Sucuri não tem ações nem traduções duplicadas, o
+`clover-doctor` reconhece `elogind-daemon`, `power-profiles-daemon` e
+`/usr/sbin/aa-status`, o `clover-apparmor` encontra `aa-status`/`aa-enforce` no
+PATH de usuário e o `verify-repo.sh` ignora `__pycache__`/`*.pyc`.
+
+Antes de lançar a **27.01.0**:
+
+1. Rodar `bash scripts/check-release.sh` e `bash scripts/verify-repo.sh --no-iso`
+   sem FAIL.
+2. Decidir os textos da 27.01.0 (novidades e correções) e adicionar uma seção
+   `## 27.01.0` em `docs/versoes.md`, mantendo o histórico das versões 26.12.
+3. Trocar a versão atual por `27.01.0` nos pacotes (`DEBIAN/control`),
+   `APP_VERSION`, `VERSION` (`CLOVER_VERSION`, `CLOVER_SERIES` e
+   `CLOVER_NEXT_VERSION`), `os-release`, `lsb-release`, `issue`, `motd`,
+   Calamares, site, README e docs (seguir a seção "Como preparar a próxima
+   versão" em `docs/versoes.md`).
+4. Rodar de novo `bash scripts/check-release.sh` e `bash scripts/verify-repo.sh`
+   e confirmar OK em todos os pacotes, branding e site.
+5. Construir as ISOs e rodar o smoke test (`CLOVER_BOOT_OK`) em SysVinit e runit.
+6. Criar o commit de release, a tag anotada `v27.01.0` e publicar `main` e a tag.
+7. Manter a série 26.12 ativa com hotpatches, segurança e add-ons, e o Summit
+   26.12 como LTS até 27.06.
+
 A série **26.12** é ativa e adaptável. Ela recebe correções e hotpatches, pode
 receber novos recursos e apps quando o usuário pedir, e recebe atualizações
 maiores com correções de segurança e add-ons. Assim, a 26.12 continua sendo uma

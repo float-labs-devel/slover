@@ -10,6 +10,9 @@
 # --dry-run shows the exact commands without changing anything.
 # ---------------------------------------------------------------------------
 set -u
+# aa-status and aa-enforce live in /usr/sbin (not always in a user PATH).
+PATH="$PATH:/usr/sbin:/sbin"
+export PATH
 
 lang_is_pt() {
     local cfg="${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/clover/language"
