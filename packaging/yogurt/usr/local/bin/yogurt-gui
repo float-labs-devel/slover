@@ -74,7 +74,7 @@ APP_VERSION = core.APP_VERSION
 YOGURT = "/usr/local/bin/yogurt"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 tr = core.tr
-MAX_BROWSER_ROWS = 300
+MAX_BROWSER_ROWS = 150
 
 
 def actions():
@@ -558,14 +558,13 @@ def run_gui(initial_search=None):
             return ICONS.has_icon(cand)
         return False
 
-    def resolve_icon(name, source="", summary="", fields=None):
+    def _resolve_icon(name, source="", fields=None):
         fields = fields or {}
         icon = str(fields.get("Icon") or "").strip()
         if icon and valid_icon(icon):
             return icon
         low = str(name or "").lower()
         dmap = desktop_icons()
-        amap = appstream_icons()
         keys = [name, low]
         if source == "flatpak" and "." in low:
             parts = low.split(".")
@@ -584,28 +583,39 @@ def run_gui(initial_search=None):
         seen_keys = set()
         keys = [k for k in keys if not (k in seen_keys or seen_keys.add(k))]
         for key in keys:
-            for table in (amap, dmap):
-                cand = table.get(key) or table.get((key or "").lower())
-                if cand and valid_icon(cand):
-                    return cand
+            cand = dmap.get(key) or dmap.get((key or "").lower())
+            if cand and valid_icon(cand):
+                return cand
         for key in keys:
             cand = known_icons.get(key) or flatpak_icons.get(key)
+            if cand and valid_icon(cand):
+                return cand
+        amap = appstream_icons()
+        for key in keys:
+            cand = amap.get(key) or amap.get((key or "").lower())
             if cand and valid_icon(cand):
                 return cand
         for key in keys:
             if key and valid_icon(key):
                 return key
-        for key in keys:
-            cand = known_icons.get(key) or flatpak_icons.get(key)
-            if cand and valid_icon(cand):
-                return cand
-        cat = core.category_for_package(name, source, summary, fields)
+        cat = core.category_for_package(name, source, "", fields)
         cat_icon = {cid: ic for cid, _en, _pt, ic in core.CATEGORIES}.get(cat, "package-x-generic")
         if valid_icon(cat_icon):
             return cat_icon
         if ICONS is not None:
             return ICONS.resolve(cat_icon)
         return "package-x-generic"
+
+    _icon_resolve_cache = {}
+
+    def resolve_icon(name, source="", fields=None):
+        fields = fields or {}
+        key = (str(name or ""), str(source or ""), str(fields.get("Icon") or ""))
+        if key in _icon_resolve_cache:
+            return _icon_resolve_cache[key]
+        result = _resolve_icon(name, source, fields)
+        _icon_resolve_cache[key] = result
+        return result
 
     pix_cache = {}
 
@@ -772,7 +782,7 @@ def run_gui(initial_search=None):
 
     def pkg_icon(pkg):
         fields = pkg.extra.get("fields") if isinstance(pkg.extra, dict) else {}
-        return resolve_icon(pkg.name, pkg.source, pkg.summary, fields or {})
+        return resolve_icon(pkg.name, pkg.source, fields or {})
 
     def pkg_display(pkg):
         if isinstance(pkg.extra, dict) and pkg.extra.get("title"):
@@ -1084,7 +1094,7 @@ def run_gui(initial_search=None):
         src = data.get("source", "?")
         installed = bool(data.get("installed"))
         fields = data.get("fields") or {}
-        icon = resolve_icon(data.get("name", ref), src, data.get("summary", ""), fields)
+        icon = resolve_icon(data.get("name", ref), src, fields)
         set_detail_icon(icon)
         detail_title.set_markup(f"<b>{GLib.markup_escape_text(str(data.get('name', ref)))}</b>")
         sub = f"{source_labels.get(src, src)}"
@@ -1285,6 +1295,11 @@ def run_gui(initial_search=None):
             return
         state["last_action"] = now
         if run_action(title, command):
+            parts = command.split()
+            action = parts[1] if len(parts) > 1 else ""
+            if action in ("install", "remove", "purge", "upgrade", "update", "autoremove"):
+                core.invalidate_search_cache()
+                GLib.timeout_add_seconds(4, lambda: (core.invalidate_search_cache(), False)[1])
             set_status(ctext("Opened in terminal: ", "Aberto no terminal: ") + command)
         else:
             show_message(ctext(
@@ -1750,8 +1765,8 @@ def run_gui(initial_search=None):
             shown = apply_rows("explore")
             msg = ctext("APT catalog: ", "Catálogo APT: ") + f"{len(shown)} / {len(state['catalog_rows'])}"
             if len(shown) > MAX_BROWSER_ROWS:
-                msg += ctext(" (showing the first 300; search to narrow)",
-                             " (mostrando os primeiros 300; busque para refinar)")
+                msg += ctext(" (showing the first 150; search to narrow)",
+                             " (mostrando os primeiros 150; busque para refinar)")
             set_status(msg)
         elif state["sources"].get("apt", True):
             do_browse()
@@ -1780,7 +1795,7 @@ def run_gui(initial_search=None):
         if not text:
             show_catalog()
         elif len(text) >= 2:
-            state["search_timer"] = GLib.timeout_add(350, delayed_search)
+            state["search_timer"] = GLib.timeout_add(250, delayed_search)
 
     def on_search_activate(_entry):
         if state.get("search_timer"):
