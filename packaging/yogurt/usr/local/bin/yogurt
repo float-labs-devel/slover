@@ -9,13 +9,13 @@ Sources parsed by one interface:
   apt      APT / dpkg (Clover, Devuan, Debian and Clover repositories)
   flatpak  Flatpak applications and remotes
   brew     Homebrew / Linuxbrew formulas and casks
-  am       AM AppImage manager (ivan-hc/AM)
+  appimage Local AppImage files
 
 GitHub/GitLab releases with Linux binary assets can be turned into .deb
 packages and installed with apt or yogurt.
 
 Usage:
-  yogurt search <term> [--source apt|flatpak|brew|am]
+  yogurt search <term> [--source apt|flatpak|brew|appimage]
   yogurt info <package|source:package|URL>
   yogurt list [--source SOURCE]
   yogurt updates [--source SOURCE]
@@ -30,6 +30,7 @@ Usage:
       [--asset NAME] [--tag TAG] [--output DIR] [--arch ARCH]
   yogurt repos <github/gitlab URL|gh:owner/repo|gl:group/repo>
   yogurt doctor
+  yogurt integrate-appimages
   yogurt --dry-run <action>       show exact commands, do not run them
   yogurt --text                   show help and commands
   yogurt --version
@@ -64,7 +65,7 @@ paint = core.paint
 BOLD, DIM = core.BOLD, core.DIM
 RED, GREEN, YELLOW = core.RED, core.GREEN, core.YELLOW
 BLUE, MAGENTA, CYAN = core.BLUE, core.MAGENTA, core.CYAN
-SOURCE_COLORS = {"apt": BLUE, "flatpak": CYAN, "brew": GREEN, "am": MAGENTA}
+SOURCE_COLORS = {"apt": BLUE, "flatpak": CYAN, "brew": GREEN, "appimage": MAGENTA}
 
 
 def looks_like_repo(ref):
@@ -131,7 +132,7 @@ def parse_options(argv):
 
 
 def cmd_text():
-    print(paint(f"{APP_NAME} {APP_VERSION}", BOLD, CYAN) + paint(" - " + tr('unified package manager (APT, Flatpak, Homebrew, AM)', 'gerenciador de pacotes unificado (APT, Flatpak, Homebrew, AM)'), DIM))
+    print(paint(f"{APP_NAME} {APP_VERSION}", BOLD, CYAN) + paint(" - " + tr('unified package manager (APT, Flatpak, Homebrew, AM, AppImage)', 'gerenciador de pacotes unificado (APT, Flatpak, Homebrew, AM, AppImage)'), DIM))
     print()
     print(paint(tr("Package sources:", "Fontes de pacotes:"), BOLD, YELLOW))
     for sid in core.SOURCES:
@@ -392,6 +393,13 @@ def main(argv=None):
             if not tail:
                 raise YogurtError(tr("Usage: yogurt repos <URL>", "Uso: yogurt repos <URL>"))
             return cmd_repos(tail[0])
+        if action == "integrate-appimages":
+            created = core.integrate_appimages_menu()
+            print(tr(f"Integrated {len(created)} AppImage(s) into the menu.",
+                     f"Integrados {len(created)} AppImage(s) no menu."))
+            for c in created:
+                print("  " + c)
+            return 0
         if action == "doctor":
             return cmd_doctor()
         raise YogurtError(tr("Unknown command: ", "Comando desconhecido: ") + action)

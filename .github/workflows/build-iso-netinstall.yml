@@ -59,7 +59,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/clover-build-netinstall/cache
-          key: clover-netinstall-debootstrap-${{ hashFiles('config/editions/netinstall.env', 'config/sources.list', 'config/packages.list') }}
+          key: clover-netinstall-debootstrap-${{ hashFiles('config/editions/netinstall.env', 'config/sources.list', 'config/packages-netinstall.list') }}
           restore-keys: clover-netinstall-debootstrap-
 
       - name: Construir a ISO Clover Netinstall

@@ -55,7 +55,7 @@ To test a single binary without installing, run it with `PYTHONDONTWRITEBYTECODE
 
 ## Repository line rules
 
-- `main` is the **Summit LTS 26.12.33** line and APT component `main`.
+- `main` is the **Summit LTS 26.12.34** line and APT component `main`.
 - `alfa-27.01` is the **Desktop/Lite 27.01.3~alfa** line and APT component `alfa`.
 - Changes for the LTS line go to `main`; changes for the alpha line go to `alfa-27.01` (and later merge to `main` when 27.01 becomes stable).
 - Never put alpha versions in `main`. Verify `check-release.sh` and the APT checks before pushing.
