@@ -43,7 +43,7 @@ except Exception:  # pragma: no cover - clover_i18n is shipped with this tool
         return "en"
 
 APP_NAME = "Clover Dev"
-APP_VERSION = "27.01.3~alfa"
+APP_VERSION = "27.01.4~alfa"
 
 DOCKER_PKGS = [
     "docker.io", "docker-ce", "docker-ce-cli", "docker-cli",

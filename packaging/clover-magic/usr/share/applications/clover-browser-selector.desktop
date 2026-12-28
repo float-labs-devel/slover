@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Clover Browser Selector
+Name[pt_BR]=Seletor de Navegadores Clover
+Comment=Install browsers and manage profiles
+Comment[pt_BR]=Instalar navegadores e gerenciar perfis
+Exec=/usr/local/bin/clover-browser-selector
+Icon=internet-web-browser
+Type=Application
+Categories=Network;WebBrowser;Settings;
+Terminal=false

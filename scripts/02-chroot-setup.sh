@@ -137,7 +137,7 @@ cp "$WORK_DIR"/pkgs/clover-*.deb "$CHROOT_DIR/tmp/"
 # helpers do clover-server, sem KDE, sem Central GTK e sem Yogurt.
 LOCAL_DEBS="/tmp/clover-archive-keyring_*.deb /tmp/clover-repo_*.deb /tmp/clover-base-config_*.deb /tmp/clover-edition_*.deb /tmp/clover-calamares_*.deb"
 LOCAL_PKGS="clover-archive-keyring clover-repo clover-base-config clover-edition clover-calamares"
-if [ "$CLOVER_DESKTOP" = "1" ]; then
+if [ "$CLOVER_DESKTOP" = "1" ] && [ "$CLOVER_EDITION" != "netinstall" ]; then
     cp "$WORK_DIR"/pkgs/yogurt_*.deb "$CHROOT_DIR/tmp/"
     LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-magic_*.deb /tmp/yogurt_*.deb /tmp/clover-conky_*.deb /tmp/clover-snapshot_*.deb /tmp/clover-power_*.deb"
     LOCAL_PKGS="$LOCAL_PKGS clover-magic yogurt clover-conky clover-snapshot clover-power"
@@ -268,8 +268,8 @@ if [ "$CLOVER_DESKTOP" = "1" ]; then
             ;;
     esac
 fi
-# Catalogo AppStream da Loja (Discover): so no Desktop/Summit.
-if [ "$CLOVER_DESKTOP" = "1" ]; then
+# Catalogo AppStream da Loja (Discover): so no Desktop/Summit (nao no Netinstall enxuto).
+if [ "$CLOVER_DESKTOP" = "1" ] && [ "$CLOVER_EDITION" != "netinstall" ]; then
     log "Baixando o catalogo AppStream da Loja (Discover)..."
     in_chroot /usr/local/bin/clover-store-catalog >/dev/null 2>&1 \
         || log "AVISO: catalogo da Loja nao baixado agora (o clover-store-catalog tenta de novo depois)."
@@ -334,11 +334,11 @@ if [ "$CLOVER_DESKTOP" = "1" ]; then
     in_chroot update-rc.d zramswap defaults || true
     in_chroot update-rc.d clover-bootcheck defaults || true
     in_chroot update-rc.d clover-shutdown defaults || true
-    in_chroot update-rc.d power-profiles-daemon defaults || true
-    in_chroot update-rc.d clover-thermal defaults || true
+    [ -x "$CHROOT_DIR/etc/init.d/power-profiles-daemon" ] && in_chroot update-rc.d power-profiles-daemon defaults || true
+    [ -x "$CHROOT_DIR/etc/init.d/clover-thermal" ] && in_chroot update-rc.d clover-thermal defaults || true
     in_chroot update-rc.d live-config defaults || true
     in_chroot update-rc.d cron defaults || true
-    in_chroot update-rc.d cups defaults || true
+    [ -x "$CHROOT_DIR/etc/init.d/cups" ] && in_chroot update-rc.d cups defaults || true
     in_chroot update-rc.d elogind defaults || true
     in_chroot update-rc.d dbus defaults || true
     [ -x "$CHROOT_DIR/etc/init.d/polkitd" ] && in_chroot update-rc.d polkitd defaults || true

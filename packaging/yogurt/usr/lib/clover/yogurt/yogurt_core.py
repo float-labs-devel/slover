@@ -39,8 +39,8 @@ from pathlib import Path
 from typing import Callable, Iterable, Optional
 
 APP_NAME = "Yogurt"
-APP_VERSION = "27.01.3~alfa"
-SOURCES = ("apt", "flatpak", "brew", "am")
+APP_VERSION = "27.01.4~alfa"
+SOURCES = ("apt", "flatpak", "brew", "am", "appimage")
 
 # ANSI colours: used only in a terminal (or CLOVER_COLOR=1). --no-color disables.
 RESET = "\033[0m"
@@ -78,12 +78,14 @@ SOURCE_LABELS = {
     "apt": "APT",
     "flatpak": "Flatpak",
     "brew": "Homebrew",
+    "appimage": "AppImage",
     "am": "AM",
 }
 SOURCE_ICONS = {
     "apt": "system-software-install",
     "flatpak": "flatpak",
     "brew": "applications-utilities",
+    "appimage": "application-x-appimage",
     "am": "application-x-appimage",
 }
 
@@ -92,7 +94,8 @@ BACKEND_GROUPS = (
     ("native", "System packages", "Pacotes do sistema", ("apt",)),
     ("universal", "Universal apps", "Apps universais", ("flatpak",)),
     ("development", "Development tools", "Ferramentas de desenvolvimento", ("brew",)),
-    ("appimage", "AppImage apps", "Apps AppImage", ("am",)),
+    ("appimage", "AppImage apps", "Apps AppImage", ("appimage",)),
+    ("am", "AM apps", "Apps AM", ("am",)),
 )
 BACKEND_INFO = {
     "apt": ("Native Clover/Devuan/Debian packages and backports (default).",
@@ -101,8 +104,8 @@ BACKEND_INFO = {
                 "Apps universais em sandbox do Flathub (opcional)."),
     "brew": ("Homebrew/Linuxbrew formulas for command-line tools (optional).",
              "Fórmulas Homebrew/Linuxbrew para ferramentas de terminal (opcional)."),
-    "am": ("AppImage apps managed by AM (ivan-hc/AM).",
-           "Apps AppImage gerenciados pelo AM (ivan-hc/AM)."),
+        "appimage": ("Local AppImage files managed by Yogurt.",
+                 "Arquivos AppImage locais gerenciados pelo Yogurt."),
 }
 
 # App-store categories used by the GUI sidebar.
@@ -160,7 +163,7 @@ def category_for_package(name="", source="", summary="", fields=None):
         return section_map[section]
     if name.startswith("lib") or name.startswith("fonts-") or name.startswith("firmware-"):
         return "system"
-    if source in ("flatpak", "am"):
+    if source in ("flatpak", "appimage"):
         return "utilities"
     return "other"
 
@@ -652,6 +655,11 @@ class FlatpakBackend(Backend):
         fp = self._bin()
         remotes = self._remotes()
         if action == "install":
+            if "flathub" not in remotes:
+                # Ensure the default remote exists before installing.
+                cmd = (fp + " remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && "
+                       + fp + " install -y --system flathub " + " ".join(names))
+                return (["/bin/sh", "-c", cmd], True)
             args = [fp, "install", "-y", "--system"]
             if "flathub" in remotes and names:
                 args += ["flathub"]
@@ -1025,12 +1033,196 @@ class AmBackend(Backend):
             return None
         return [am, "-y", "-u", "--apps"], True
 
+class AppImageBackend(Backend):
+    id = "appimage"
+    label = "AppImage"
+    icon = SOURCE_ICONS["appimage"]
+    commands = ()
+    binary_names = ()
+
+    _DIRS = (
+        os.path.expanduser("~/.local/bin"),
+        os.path.expanduser("~/Applications"),
+        "/opt",
+        "/usr/local/bin",
+    )
+
+    def _scan(self) -> list:
+        rows = []
+        seen = set()
+        for d in self._DIRS:
+            try:
+                entries = sorted(os.listdir(d))
+            except OSError:
+                continue
+            for fn in entries:
+                low = fn.lower()
+                if not (low.endswith(".appimage")):
+                    continue
+                path = os.path.join(d, fn)
+                if not os.path.isfile(path):
+                    continue
+                if fn in seen:
+                    continue
+                seen.add(fn)
+                rows.append((fn, path))
+        return rows
+
+    def available(self) -> bool:
+        return True
+
+    def installed(self) -> list:
+        rows = []
+        for name, path in self._scan():
+            rows.append(Package("appimage", name, "", "Local AppImage", True,
+                                {"path": path}))
+        rows.sort(key=lambda p: p.name.lower())
+        return rows
+
+    def search(self, terms: list, installed: set) -> list:
+        terms = validate_terms(terms)
+        low_terms = [t.lower() for t in terms]
+        rows = []
+        for name, path in self._scan():
+            text = name.lower()
+            if all(t in text for t in low_terms):
+                rows.append(Package("appimage", name, "", "Local AppImage", name in installed,
+                                    {"path": path}))
+        rows.sort(key=lambda p: p.name.lower())
+        return rows
+
+    def info(self, name: str) -> Optional[dict]:
+        name = validate_name(name)
+        for n, path in self._scan():
+            if n.lower() == name.lower():
+                return {
+                    "source": "appimage",
+                    "name": n,
+                    "version": "?",
+                    "summary": "Local AppImage",
+                    "installed": True,
+                    "fields": {"Path": path, "AppImage": n},
+                    "description": "Local AppImage file: " + path,
+                }
+        if os.path.isfile(name) and name.lower().endswith(".appimage"):
+            ap = os.path.abspath(name)
+            return {
+                "source": "appimage",
+                "name": os.path.basename(name),
+                "version": "?",
+                "summary": "Local AppImage",
+                "installed": False,
+                "fields": {"Path": ap, "AppImage": os.path.basename(name)},
+                "description": "Local AppImage file: " + ap,
+            }
+        return None
+
+    def _paths_for(self, names: list) -> list:
+        found = []
+        scan = {n.lower(): p for n, p in self._scan()}
+        for name in names:
+            if os.path.isfile(name):
+                found.append(os.path.abspath(name))
+                continue
+            p = scan.get(str(name).lower())
+            if p:
+                found.append(p)
+        return found
+
+    def action_command(self, action: str, names: list, purge: bool = False) -> tuple:
+        if action == "install":
+            paths = [os.path.abspath(n) for n in names if os.path.isfile(n)]
+            if not paths:
+                raise YogurtError(tr("No local AppImage file found.", "Nenhum arquivo AppImage local encontrado."))
+            code = ("import os,sys\n"
+                    "for f in sys.argv[1:]:\n"
+                    "    try: os.chmod(f,0o755)\n"
+                    "    except OSError: pass\n"
+                    "    d=os.path.join(os.environ.get('XDG_DATA_HOME',os.path.join(os.path.expanduser('~'),'.local','share')),'applications')\n"
+                    "    os.makedirs(d,exist_ok=True)\n"
+                    "    base=os.path.basename(f)\n"
+                    "    with open(os.path.join(d,base+'.desktop'),'w') as fh:\n"
+                    "        fh.write('[Desktop Entry]\\nType=Application\\nName=%s\\nExec=%s\\nIcon=application-x-appimage\\nCategories=Utility;\\n' % (base,f))\n")
+            return (["python3","-c",code]+paths, False)
+        if action == "remove":
+            paths = self._paths_for(names)
+            if not paths:
+                raise YogurtError(tr("AppImage not found.", "AppImage não encontrado."))
+            code = ("import os,sys\n"
+                    "for f in sys.argv[1:]:\n"
+                    "    try: os.remove(f)\n"
+                    "    except FileNotFoundError: pass\n"
+                    "    d=os.path.join(os.environ.get('XDG_DATA_HOME',os.path.join(os.path.expanduser('~'),'.local','share')),'applications')\n"
+                    "    try: os.remove(os.path.join(d,os.path.basename(f)+'.desktop'))\n"
+                    "    except FileNotFoundError: pass\n")
+            return (["python3","-c",code]+paths, False)
+        raise YogurtError("Unsupported AppImage action: " + action)
+
+    def update_command(self) -> Optional[tuple]:
+        return None
+
+    def upgrade_command(self) -> Optional[tuple]:
+        return None
+
+    def clean_command(self) -> Optional[tuple]:
+        return None
+
+
+
+def integrate_appimages_menu() -> list:
+    """Create .desktop entries for AppImages found in the scan dirs."""
+    import stat
+    out = []
+    apps_dir = Path.home() / ".local" / "share" / "applications"
+    apps_dir.mkdir(parents=True, exist_ok=True)
+    existing = {p.stem.lower() for p in apps_dir.glob("*.desktop")}
+    dirs = (
+        Path(os.path.expanduser("~/.local/bin")),
+        Path(os.path.expanduser("~/Applications")),
+        Path("/opt"),
+        Path("/usr/local/bin"),
+    )
+    for d in dirs:
+        if not d.exists():
+            continue
+        try:
+            for f in d.iterdir():
+                if not f.is_file() or not f.name.lower().endswith(".appimage"):
+                    continue
+                name = f.stem
+                if name.lower() in existing:
+                    continue
+                desktop = apps_dir / (name + ".desktop")
+                try:
+                    desktop.write_text(
+                        "[Desktop Entry]\n"
+                        "Type=Application\n"
+                        f"Name={name}\n"
+                        f"Exec={f}\n"
+                        "Icon=application-x-appimage\n"
+                        "Terminal=false\n"
+                        "Categories=Utility;\n",
+                        encoding="utf-8",
+                    )
+                    out.append(str(desktop))
+                    existing.add(name.lower())
+                except Exception:
+                    continue
+        except Exception:
+            continue
+    try:
+        subprocess.run(["update-desktop-database", str(apps_dir)], capture_output=True)
+    except Exception:
+        pass
+    return out
+
 
 BACKENDS = {
     "apt": AptBackend(),
     "flatpak": FlatpakBackend(),
     "brew": BrewBackend(),
     "am": AmBackend(),
+    "appimage": AppImageBackend(),
 }
 
 
@@ -1057,6 +1249,8 @@ def parse_ref(ref: str) -> tuple:
     raw = ref.strip()
     if os.path.isfile(raw) and raw.lower().endswith(".deb"):
         return "apt", os.path.abspath(raw), os.path.abspath(raw)
+    if os.path.isfile(raw) and raw.lower().endswith(".appimage"):
+        return "appimage", os.path.abspath(raw), os.path.abspath(raw)
     if ":" in raw:
         source, name = raw.split(":", 1)
         if source in SOURCES:
@@ -1070,6 +1264,8 @@ def resolve_package(ref: str, allow_default_apt: bool = True) -> tuple:
     """Resolve a package reference to (backend, name, local_path)."""
     source, name, local = parse_ref(ref)
     if local:
+        if str(local).lower().endswith(".appimage"):
+            return BACKENDS["appimage"], local, local
         return BACKENDS["apt"], local, local
     name = validate_name(name)
     if source:
@@ -1085,7 +1281,7 @@ def resolve_package(ref: str, allow_default_apt: bool = True) -> tuple:
         if rc == 0 and out.strip():
             return apt, name, None
     matches = []
-    for backend in available_backends(("flatpak", "brew", "am")):
+    for backend in available_backends(("flatpak", "brew", "appimage")):
         try:
             rows = backend.search([name], set())
         except Exception:
@@ -1144,6 +1340,17 @@ def search_packages(terms: list, sources: Optional[Iterable[str]] = None) -> lis
 
 def info_package(ref: str) -> dict:
     backend, name, local = resolve_package(ref, allow_default_apt=False)
+    if local and str(local).lower().endswith(".appimage"):
+        return {
+            "source": "appimage",
+            "name": os.path.basename(local),
+            "version": "?",
+            "summary": "Local AppImage package",
+            "installed": False,
+            "fields": {"Path": local},
+            "description": "Local AppImage file.",
+            "local": local,
+        }
     if local:
         fields = {}
         out, rc = _run_quiet([have("dpkg-deb") or "dpkg-deb", "-f", local, "Package", "Version", "Architecture", "Description"])
@@ -1246,6 +1453,16 @@ def build_commands(action: str, refs: list, sources: Optional[Iterable[str]] = N
     for ref in refs:
         backend, name, local = resolve_package(ref)
         if local:
+            if str(local).lower().endswith(".appimage"):
+                if action == "remove":
+                    cmd = BACKENDS["appimage"].action_command("remove", [local])
+                else:
+                    cmd = BACKENDS["appimage"].action_command("install", [local])
+                commands.append(cmd)
+                continue
+            if action == "remove":
+                # local .deb removal not supported via path; fall through not possible, raise
+                pass
             cmd = ([BACKENDS["apt"]._bin("apt-get"), "install", "-y", local], True)
             commands.append(cmd)
             continue

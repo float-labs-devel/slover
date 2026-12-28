@@ -113,7 +113,7 @@ def actions():
 
 
 def print_text():
-    print(f"{APP_NAME} {APP_VERSION} - {tr('unified package manager GUI (APT, Flatpak, Homebrew, AM)', 'GUI do gerenciador unificado (APT, Flatpak, Homebrew, AM)')}")
+    print(f"{APP_NAME} {APP_VERSION} - {tr('unified package manager GUI (APT, Flatpak, Homebrew, AM, AppImage)', 'GUI do gerenciador unificado (APT, Flatpak, Homebrew, AM, AppImage)')}")
     print()
     print(tr("Sources:", "Fontes:"))
     for sid in core.SOURCES:
@@ -123,8 +123,8 @@ def print_text():
     print()
     for a in actions():
         print(f"{a['id']} | {a['title']} | {a['cmd']}")
-    print(tr("Tabs: Explore, Installed, Updates, Sources and GitHub/GitLab; Recommended/Home section; manager filter (All, APT, AM + Flatpak, AM, Flatpak, Homebrew); multi-select for batch install; sidebar with categories and grouped backends; list/grid view; app icons.",
-             "Abas: Explorar, Instalados, Atualizações, Fontes e GitHub/GitLab; seção Recomendados/Início; filtro de gerenciador (Todos, APT, AM + Flatpak, AM, Flatpak, Homebrew); seleção múltipla para instalar em lote; barra lateral com categorias e backends agrupados; visão em lista/grade; ícones dos apps."))
+    print(tr("Tabs: Explore, Installed, Updates, Sources and GitHub/GitLab; Recommended/Home section; manager filter (All, APT, AppImage + Flatpak, AppImage, Flatpak, Homebrew); multi-select for batch install; sidebar with categories and grouped backends; list/grid view; app icons.",
+             "Abas: Explorar, Instalados, Atualizações, Fontes e GitHub/GitLab; seção Recomendados/Início; filtro de gerenciador (Todos, APT, AppImage + Flatpak, AppImage, Flatpak, Homebrew); seleção múltipla para instalar em lote; barra lateral com categorias e backends agrupados; visão em lista/grade; ícones dos apps."))
     print(tr("Search, inspect, install, remove, update and upgrade packages from all sources in one window. "
              "Build .deb packages from GitHub/GitLab releases and install them with APT/yogurt.",
              "Busque, veja detalhes, instale, remova, atualize e melhore pacotes de todas as fontes em uma janela. "
@@ -579,7 +579,7 @@ def run_gui(initial_search=None):
                 keys.append(base)
             if "-" in low:
                 keys.append(low.split("-", 1)[0])
-        if source == "am" and "." in low:
+        if source == "appimage" and "." in low:
             keys.append(low.rsplit(".", 1)[-1])
         seen_keys = set()
         keys = [k for k in keys if not (k in seen_keys or seen_keys.add(k))]
@@ -652,15 +652,17 @@ def run_gui(initial_search=None):
         "apt": "APT",
         "flatpak": "Flatpak",
         "brew": "Homebrew",
-        "am": "AM",
+        "appimage": "AppImage",
     }
     source_icons = {sid: core.SOURCE_ICONS.get(sid, "package-x-generic") for sid in core.SOURCES}
 
     manager_filters = [
-        ("all", ("apt", "flatpak", "brew", "am")),
+        ("all", ("apt", "flatpak", "brew", "am", "appimage")),
         ("apt", ("apt",)),
         ("am-flatpak", ("am", "flatpak")),
         ("am", ("am",)),
+        ("appimage-flatpak", ("appimage", "flatpak")),
+        ("appimage", ("appimage",)),
         ("flatpak", ("flatpak",)),
         ("brew", ("brew",)),
     ]
@@ -1329,6 +1331,14 @@ def run_gui(initial_search=None):
         if pkg:
             on_remove_pkg(pkg)
 
+    def do_integrate():
+        import threading
+        def worker():
+            created = core.integrate_appimages_menu()
+            GLib.idle_add(lambda: status_label.set_text(
+                ctext(f"Integrated {len(created)} AppImage(s).", f"Integrados {len(created)} AppImage(s).")))
+        threading.Thread(target=worker, daemon=True).start()
+
     def set_view(view):
         state["view"] = "list" if view == "list" else "grid"
         state["syncing_view"] = True
@@ -1801,6 +1811,8 @@ def run_gui(initial_search=None):
     manager_combo.append("apt", "APT")
     manager_combo.append("am-flatpak", ctext("AM + Flatpak", "AM + Flatpak"))
     manager_combo.append("am", "AM")
+    manager_combo.append("appimage-flatpak", ctext("AppImage + Flatpak", "AppImage + Flatpak"))
+    manager_combo.append("appimage", "AppImage")
     manager_combo.append("flatpak", "Flatpak")
     manager_combo.append("brew", "Homebrew")
     manager_combo.set_active_id("all")
@@ -2100,6 +2112,10 @@ def run_gui(initial_search=None):
     remove_btn.connect("clicked", lambda _b: on_remove())
     detail_actions.pack_start(remove_btn, True, True, 0)
 
+    integrate_btn = Gtk.Button(label=ctext("Integrate AppImages", "Integrar AppImages"))
+    integrate_btn.connect("clicked", lambda _b: do_integrate())
+    main.pack_start(integrate_btn, False, False, 0)
+
     # ---- status bar ----
     status_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
     status_bar.set_border_width(8)
@@ -2110,7 +2126,7 @@ def run_gui(initial_search=None):
     status_label = Gtk.Label(label=ctext("Ready.", "Pronto."))
     status_label.set_xalign(0)
     status_bar.pack_start(status_label, True, True, 0)
-    source_summary = Gtk.Label(label=ctext("APT • Flatpak • Homebrew • AM", "APT • Flatpak • Homebrew • AM"))
+    source_summary = Gtk.Label(label=ctext("APT • Flatpak • Homebrew • AM • AppImage", "APT • Flatpak • Homebrew • AM • AppImage"))
     source_summary.set_xalign(1)
     source_summary.get_style_context().add_class("dim-label")
     status_bar.pack_end(source_summary, False, False, 0)

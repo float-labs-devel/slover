@@ -20,7 +20,7 @@ Everything that applies to Desktop (Calamares installer that removes itself at t
 
 - **Summit 26.12** is the current LTS, supported until **27.06**, when the next LTS arrives (**27.06.0**, June 2027).
 - **26.12** is the active LTS: Summit receives hotpatch **26.12.33** (tag `v26.12.33`, branch `main`, APT component `main`) and continues receiving fixes and security updates until 27.06.
-- The regular **27.01** line is at **27.01.3~alfa** (tag `27.01.3-alfa`) on branch `alfa-27.01` and APT component `alfa`, only for Desktop and Lite. `clover-upgrade-27.01` switches the Desktop/Lite APT source to `excalibur main alfa` and does not touch Summit LTS; the plan is in [`roadmap-27.01.md`](roadmap-27.01.md).
+- The regular **27.01** line is at **27.01.4~alfa** (tag `27.01.3-alfa`) on branch `alfa-27.01` and APT component `alfa`, only for Desktop and Lite. `clover-upgrade-27.01` switches the Desktop/Lite APT source to `excalibur main alfa` and does not touch Summit LTS; the plan is in [`roadmap-27.01.md`](roadmap-27.01.md).
 - Summit keeps the LTS kernel, priority-100 backports (opt-in), AppArmor enabled, hardened UFW firewall and enterprise helpers with SysVinit (optional runit).
 
 ## Build

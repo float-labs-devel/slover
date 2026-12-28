@@ -13,7 +13,7 @@
 set -u
 
 ROOT="${CLOVER_ROOT:-}"
-TARGET_VERSION="27.01.3~alfa"
+TARGET_VERSION="27.01.4~alfa"
 TARGET_SERIES="27.01"
 LTS_VERSION="26.12.33"
 APT_LIST="$ROOT/etc/apt/sources.list.d/clover.list"

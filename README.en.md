@@ -38,7 +38,7 @@ See [Clover For Everyone](docs/en/clover-for-everyone.md), [Clover Server](docs/
 
 See [Team and credits](docs/en/creditos.md).
 
-**Current version:** `27.01.3~alfa` for Desktop and Lite (tag `27.01.3-alfa`; script `clover-upgrade-27.01`; version scheme `YY.MM.x`: year/month + hotpatch, no codename). **Summit LTS** stays on the 26.12 series with hotpatch **`26.12.33`** (tag `v26.12.33`), supported until 27.06. Next final version: `27.01.0`; next LTS: `27.06.0`. Project: `https://github.com/clover-devel/clover` · site (separate repository): `https://clover-devel.github.io/site/` (`https://github.com/clover-devel/site`) · signed APT repository: `https://clover-devel.github.io/clover/debian` (component `main` = Summit LTS `26.12.33`; component `alfa` = Desktop/Lite `27.01.3~alfa`, branch `alfa-27.01`, enabled by `clover-upgrade-27.01`).
+**Current version:** `27.01.4~alfa` for Desktop and Lite (tag `27.01.3-alfa`; script `clover-upgrade-27.01`; version scheme `YY.MM.x`: year/month + hotpatch, no codename). **Summit LTS** stays on the 26.12 series with hotpatch **`26.12.33`** (tag `v26.12.33`), supported until 27.06. Next final version: `27.01.0`; next LTS: `27.06.0`. Project: `https://github.com/clover-devel/clover` · site (separate repository): `https://clover-devel.github.io/site/` (`https://github.com/clover-devel/site`) · signed APT repository: `https://clover-devel.github.io/clover/debian` (component `main` = Summit LTS `26.12.33`; component `alfa` = Desktop/Lite `27.01.4~alfa`, branch `alfa-27.01`, enabled by `clover-upgrade-27.01`).
 
 ## Documentation
 
