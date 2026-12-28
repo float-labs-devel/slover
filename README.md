@@ -57,7 +57,7 @@ Ferramentas incluídas (com `--text` ou `--dry-run` quando aplicável): `central
 
 Veja também [Equipe e créditos](docs/creditos.md) e a seção de equipe no site.
 
-**Versão atual:** `26.12.32` (esquema `AA.MM.x`: ano/mês + hotpatch, sem codinome; a série 26.12 é ativa e adaptável: recebe correções, novos recursos e apps e atualizações de segurança e add-ons; próxima série regular: `27.01.0`; próximo LTS: `27.06.0`; Summit 26.12 com suporte LTS até 27.06). Projeto: `https://github.com/clover-devel/clover` · site (repositório separado): `https://clover-devel.github.io/site/` (`https://github.com/clover-devel/site`) · repositório APT assinado: `https://clover-devel.github.io/clover/debian` (`excalibur main`).
+**Versão atual:** `27.01.0~alfa` para Desktop e Lite (tag `27.01-alfa`; script `clover-upgrade-27.01`; esquema `AA.MM.x`: ano/mês + hotpatch, sem codinome). O **Summit LTS** permanece na série 26.12 com o hotpatch **`26.12.32`** (tag `v26.12.32`) e suporte LTS até 27.06. Próxima versão final: `27.01.0`; próximo LTS: `27.06.0`. Projeto: `https://github.com/clover-devel/clover` · site (repositório separado): `https://clover-devel.github.io/site/` (`https://github.com/clover-devel/site`) · repositório APT assinado: `https://clover-devel.github.io/clover/debian` (`excalibur main`).
 
 ## Baixar e gravar
 

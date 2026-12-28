@@ -23,7 +23,7 @@ import os
 import re
 from pathlib import Path
 
-VERSION = "26.12.32"
+VERSION = "27.01.0~alfa"
 UNAVAILABLE = "Unavailable"
 FLUXER_URL = "https://fluxer.gg/EFkj5lJ9"
 CREDITS = (

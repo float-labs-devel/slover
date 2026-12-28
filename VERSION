@@ -1,14 +1,14 @@
 # Clover GNU/Linux - release plan
 # Version scheme: YY.MM.x (last two digits of year, month and hotpatch).
 # No codenames: the release is only the date (YY.MM) plus the hotpatch number.
-# Current release: 26.12.32 (active, adaptable 26.12 series; Summit 26.12 LTS supported until 27.06).
-# The 26.12 series keeps receiving fixes, new features and apps, security updates and add-ons.
-# Next regular series: 27.01.0 (January 2027). Next LTS: 27.06.0 (June 2027).
+# Current release: 27.01.0~alfa (Desktop and Lite alpha of the 27.01 series; Summit LTS stays on 26.12.32 until 27.06).
+# The 26.12 series (Summit LTS) keeps receiving fixes and security updates until 27.06.
+# Next regular series: 27.01.0 final (January 2027). Next LTS: 27.06.0 (June 2027).
 # Use these values in branding, Sucuri, Calamares and docs.
-CLOVER_VERSION="26.12.32"
-CLOVER_SERIES="26.12"
+CLOVER_VERSION="27.01.0~alfa"
+CLOVER_SERIES="27.01"
 CLOVER_NEXT_VERSION="27.01.0"
-PRETTY_NAME="Clover GNU/Linux 26.12"
+PRETTY_NAME="Clover GNU/Linux 27.01"
 NAME="Clover GNU/Linux"
-VERSION_ID="26.12"
-VERSION="26.12"
+VERSION_ID="27.01"
+VERSION="27.01"

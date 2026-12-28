@@ -28,7 +28,7 @@ import shutil
 import sys
 from pathlib import Path
 
-VERSION = "26.12.32"
+VERSION = "27.01.0~alfa"
 
 # Colours shared by the shell integrations (Polybar, Rofi, Dunst, Conky).
 PALETTES = {

@@ -31,7 +31,7 @@ except Exception:
 from clover_i18n import BOLD, CYAN, DIM, GREEN, RED, YELLOW, paint, tr
 
 APP_NAME = "Clover AM"
-APP_VERSION = "26.12.32"
+APP_VERSION = "27.01.0~alfa"
 AM = "/usr/local/bin/am"
 AM_CORE = "/opt/am/APP-MANAGER"
 AM_GUI = "/usr/local/bin/am-gui"
