@@ -14,6 +14,7 @@ on:
   push:
     branches:
       - main
+      - alfa-27.01
     paths:
       - "packaging/**"
       - "repo/**"
@@ -40,6 +41,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Instalar ferramentas de validação
         run: |
           sudo apt-get update
@@ -54,6 +57,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Instalar ferramentas de compilação
         run: |
           sudo apt-get update
@@ -87,6 +92,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/checkout@v4
+        with:
+          ref: alfa-27.01
+          path: alfa-tree
 
       - name: Instalar ferramentas do repositório
         run: |
@@ -128,7 +139,8 @@ jobs:
       - name: Construir e assinar o repositório
         run: |
           set -euo pipefail
-          bash scripts/build-repo.sh --out public --pool-extra upstream-pool --gpg-key "$KEYID"
+          bash scripts/build-repo.sh --out public --pool-extra upstream-pool \
+            --extra-tree alfa-tree --extra-component alfa --gpg-key "$KEYID"
 
       - name: Limpar chaveiro temporário
         if: always()

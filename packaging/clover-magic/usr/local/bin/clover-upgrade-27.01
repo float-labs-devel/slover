@@ -16,6 +16,20 @@ ROOT="${CLOVER_ROOT:-}"
 TARGET_VERSION="27.01.0~alfa"
 TARGET_SERIES="27.01"
 LTS_VERSION="26.12.32"
+APT_LIST="$ROOT/etc/apt/sources.list.d/clover.list"
+
+# Liga a componente alfa na fonte APT do Desktop/Lite. O Summit nao passa por aqui.
+enable_alfa_component() {
+    if [ ! -f "$APT_LIST" ]; then
+        mkdir -p "$(dirname "$APT_LIST")"
+        printf 'deb [signed-by=/usr/share/keyrings/clover-archive-keyring.gpg] https://clover-devel.github.io/clover/debian excalibur main alfa\n' > "$APT_LIST"
+        return 0
+    fi
+    if grep -qE '^[[:space:]]*deb.*[[:space:]]excalibur([[:space:]]|$).*[[:space:]]alfa([[:space:]]|$)' "$APT_LIST"; then
+        return 0
+    fi
+    sed -i -E '/^[[:space:]]*deb.*[[:space:]]excalibur([[:space:]]|$)/ { /[[:space:]]alfa([[:space:]]|$)/! { s/[[:space:]]+$//; s/$/ alfa/ } }' "$APT_LIST"
+}
 
 lang_is_pt() {
     local cfg="${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/clover/language"
@@ -130,6 +144,7 @@ POST=(
 
 if [ "$DRY" -eq 1 ]; then
     t "Clover $LABEL ($EDITION): $CURRENT -> $TARGET_VERSION" "Clover $LABEL ($EDITION): $CURRENT -> $TARGET_VERSION"
+    echo "APT source: $APT_LIST (deb ... excalibur main alfa)"
     for c in "${CMDS[@]}"; do echo "$c"; done
     for c in "${POST[@]}"; do echo "$c"; done
     exit 0
@@ -147,6 +162,12 @@ if [ -z "$ROOT" ] && [ "$(id -u)" -ne 0 ]; then
 fi
 
 export DEBIAN_FRONTEND=noninteractive
+t "Enabling APT component alfa (Desktop/Lite) in $APT_LIST..." "Ativando o componente alfa (Desktop/Lite) em $APT_LIST..."
+enable_alfa_component
+if ! grep -qE '^[[:space:]]*deb.*[[:space:]]excalibur([[:space:]]|$).*[[:space:]]alfa([[:space:]]|$)' "$APT_LIST"; then
+    t "ERROR: could not enable APT component alfa in $APT_LIST" "ERRO: nao foi possivel ativar o componente alfa em $APT_LIST" >&2
+    exit 1
+fi
 t "Upgrading Clover $LABEL to $TARGET_VERSION..." "Atualizando Clover $LABEL para $TARGET_VERSION..."
 for c in "${CMDS[@]}"; do
     echo "==> $c"

@@ -3071,32 +3071,41 @@ fi
 # --- 27.01 alfa upgrade for Desktop/Lite (Summit LTS stays on 26.12.32) ---
 UP27="packaging/clover-magic/usr/local/bin/clover-upgrade-27.01"
 if [ -x "$UP27" ] && grep -q 'TARGET_VERSION="27.01.0~alfa"' "$UP27" \
-    && grep -q 'LTS_VERSION="26.12.32"' "$UP27"; then
+    && grep -q 'LTS_VERSION="26.12.32"' "$UP27" \
+    && grep -q 'enable_alfa_component' "$UP27" \
+    && grep -qE 'excalibur main alfa$' packaging/clover-repo/etc/apt/sources.list.d/clover.list \
+    && grep -qE 'excalibur main alfa$' repo/clover.list \
+    && grep -q -- '--extra-tree' scripts/build-repo.sh \
+    && grep -q 'ref: alfa-27.01' .github/workflows/build-repo.yml; then
     UR="$TMP/up27"
     UP_OK=1
     for ed in desktop trinity openbox; do
         rm -rf "$UR"; mkdir -p "$UR/etc/clover" "$UR/usr/lib"
         printf 'CLOVER_RELEASE="%s"\n' "$ed" > "$UR/etc/clover-release"
         printf 'CLOVER_VERSION="26.12.32"\n' > "$UR/usr/lib/os-release"
+        printf 'deb [signed-by=/usr/share/keyrings/clover-archive-keyring.gpg] https://clover-devel.github.io/clover/debian excalibur main\n' > "$UR/etc/apt/sources.list.d/clover.list"
         CLOVER_LANG=en CLOVER_ROOT="$UR" bash "$UP27" --dry-run >"$TMP/up27dry" 2>&1 || UP_OK=0
         grep -q 'apt-get dist-upgrade -y' "$TMP/up27dry" || UP_OK=0
+        grep -q 'excalibur main alfa' "$TMP/up27dry" || UP_OK=0
         grep -q '27.01.0~alfa' "$TMP/up27dry" || UP_OK=0
         CLOVER_LANG=en CLOVER_ROOT="$UR" bash "$UP27" --check >"$TMP/up27chk" 2>&1 || UP_OK=0
         grep -q 'Eligible for the 27.01 alfa upgrade: yes' "$TMP/up27chk" || UP_OK=0
     done
-    US="$TMP/up27-summit"; rm -rf "$US"; mkdir -p "$US/etc/clover" "$US/usr/lib"
+    US="$TMP/up27-summit"; rm -rf "$US"; mkdir -p "$US/etc/clover" "$US/usr/lib" "$US/etc/apt/sources.list.d"
     printf 'CLOVER_RELEASE="summit"\n' > "$US/etc/clover-release"
     printf 'CLOVER_VERSION="26.12.32"\n' > "$US/usr/lib/os-release"
+    printf 'deb [signed-by=/usr/share/keyrings/clover-archive-keyring.gpg] https://clover-devel.github.io/clover/debian excalibur main\n' > "$US/etc/apt/sources.list.d/clover.list"
     if CLOVER_LANG=en CLOVER_ROOT="$US" bash "$UP27" --dry-run >"$TMP/up27sum" 2>&1; then UP_OK=0; fi
     grep -q 'stays on the 26.12 series (26.12.32)' "$TMP/up27sum" || UP_OK=0
     ! grep -q 'apt-get dist-upgrade' "$TMP/up27sum" || UP_OK=0
+    ! grep -q 'alfa' "$US/etc/apt/sources.list.d/clover.list" || UP_OK=0
     if [ "$UP_OK" -eq 1 ]; then
-        ok "27.01 alfa: clover-upgrade-27.01 upgrades Desktop/Lite (desktop, trinity, openbox) and refuses Summit LTS 26.12.32"
+        ok "27.01 alfa: clover-upgrade-27.01 switches Desktop/Lite APT to main+alfa and refuses Summit LTS 26.12.32; main repo stays on 26.12.32"
     else
         fail "clover-upgrade-27.01 behavior or Summit LTS protection failed"
     fi
 else
-    fail "clover-upgrade-27.01 missing or without target 27.01.0~alfa / LTS 26.12.32"
+    fail "clover-upgrade-27.01 missing, without target 27.01.0~alfa / LTS 26.12.32, or alpha APT list/repo separation missing"
 fi
 
 # --- Version and branding ---
@@ -3952,6 +3961,7 @@ if [ -n "$REPO_DIR" ]; then
     sec "7. APT repository (mini-PPA)"
     RDIST="$REPO_DIR/debian/dists/excalibur"
     RPACK="$RDIST/main/binary-amd64/Packages"
+    RAPACK="$RDIST/alfa/binary-amd64/Packages"
     for f in "$RDIST/Release" "$RDIST/InRelease" "$RDIST/Release.gpg" "$RPACK" "$RPACK.gz" \
              "$REPO_DIR/clover-archive-keyring.gpg" "$REPO_DIR/clover.list" "$REPO_DIR/index.html" \
              "$REPO_DIR/apt.html" \
@@ -4017,6 +4027,19 @@ PYDATE
             fail "repository: hosts code/codium editor .deb (use official Microsoft/VSCodium repos)"
         else
             ok "repository: does not host code/codium editor .deb"
+        fi
+        if grep -qE '^Version: 27\.01\.' "$RPACK"; then
+            fail "repository: componente main tem versao 27.01 (alfa vazou para o Summit LTS)"
+        else
+            ok "repository: componente main permanece na linha LTS 26.12.32 (sem 27.01)"
+        fi
+        if [ -s "$RAPACK" ]; then
+            if grep -qx 'Package: clover-magic' "$RAPACK" && grep -q '^Version: 27.01.0~alfa' "$RAPACK" \
+                && grep -q '^Components: .*\balfa\b' "$RDIST/Release"; then
+                ok "repository: componente alfa tem clover-magic 27.01.0~alfa e consta no Release"
+            else
+                fail "repository: componente alfa incompleto ou ausente no Release"
+            fi
         fi
         BIGDEB="$(find "$REPO_DIR/debian/pool" -type f -name '*.deb' -size +90M -print -quit 2>/dev/null || true)"
         if [ -n "$BIGDEB" ]; then
