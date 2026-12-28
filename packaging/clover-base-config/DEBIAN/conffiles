@@ -5,6 +5,7 @@
 /etc/sudoers.d/clover-live
 /etc/sysctl.d/99-clover.conf
 /etc/xdg/baloofilerc
+/etc/profile.d/15-clover-locale.sh
 /etc/xdg/kdeglobals
 /etc/xdg/kwalletrc
 /etc/xdg/ksplashrc

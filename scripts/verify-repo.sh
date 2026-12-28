@@ -402,8 +402,9 @@ else
 fi
 SDDM="packaging/clover-base-config/etc/sddm.conf.d/10-clover.conf"
 if [ -s "$SDDM" ] && grep -q '^Current=breeze$' "$SDDM" && grep -q '^User=clover$' "$SDDM" \
+    && grep -q '^MinimumUid=1000$' "$SDDM" && grep -q '^RememberLastUser=true$' "$SDDM" \
     && ! grep -qE '^(background|logo|color|fontSize|Numlock)=' "$SDDM"; then
-    ok "SDDM vanilla: upstream Breeze theme, only Live autologin configured"
+    ok "SDDM vanilla: upstream Breeze theme, user list settings, only Live autologin configured"
 else
     fail "SDDM is not vanilla Breeze with Live autologin"
 fi
@@ -591,10 +592,11 @@ fi
 UC="packaging/clover-calamares/etc/calamares/modules/users.conf"
 if grep -qE '^[[:space:]]*minLength:[[:space:]]*0$' "$UC" \
     && grep -qE '^[[:space:]]*maxLength:[[:space:]]*-1$' "$UC" \
-    && grep -qE '^[[:space:]]*nonempty:[[:space:]]*false$' "$UC" \
-    && grep -q 'minlen=0' "$UC" && grep -q 'minclass=0' "$UC" \
-    && grep -q 'dictcheck=0' "$UC" && grep -q 'usercheck=0' "$UC" && grep -q 'enforcing=0' "$UC"; then
-    ok "Calamares: any password accepted (no minimum, no maximum, empty allowed, no dictionary/libpwquality rules)"
+    && grep -qE '^allowWeakPasswords:[[:space:]]*true$' "$UC" \
+    && grep -qE '^allowWeakPasswordsDefault:[[:space:]]*true$' "$UC" \
+    && ! grep -qE '^[[:space:]]*nonempty:' "$UC" \
+    && ! grep -q 'minlen=' "$UC"; then
+    ok "Calamares: any password accepted by default (weak/empty allowed, strength meter and warning remain)"
 else
     fail "Calamares: users.conf still enforces a password length or rule"
 fi
@@ -671,7 +673,11 @@ grep -q '^TryExec=/usr/bin/pipewire$' packaging/clover-base-config/etc/xdg/autos
     || fail "audio stack or SysVinit autostart incomplete"
 BL="packaging/clover-calamares/etc/calamares/modules/bootloader.conf"
 if [ -s "$BL" ] && grep -q '^grubInstall:' "$BL" && grep -q '^grubMkconfig:' "$BL" \
-    && grep -q '^efiBootMgr:' "$BL" && ! grep -q '/vmlinuz-linux' "$BL" \
+    && grep -q '^efiBootMgr:' "$BL" && grep -q '^efiBootloaderId:[[:space:]]*"\?debian"\?$' "$BL" \
+    && grep -q 'fix_uefi_boot_order' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'efibootmgr -o' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'Clover GNU/Linux' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && ! grep -q '/vmlinuz-linux' "$BL" \
     && printf '%s\n' "${PKGS[@]}" | grep -qx 'grub-pc-bin' \
     && printf '%s\n' "${PKGS[@]}" | grep -qx 'grub-efi-amd64-bin' \
     && printf '%s\n' "${PKGS[@]}" | grep -qx 'grub-common' \
@@ -685,13 +691,18 @@ else
 fi
 
 if grep -q 'btrfs' packaging/clover-calamares/etc/calamares/modules/partition.conf \
+    && printf '%s\n' "${PKGS[@]}" | grep -qx 'e2fsprogs' \
+    && printf '%s\n' "${PKGS[@]}" | grep -qx 'dosfstools' \
     && printf '%s\n' "${PKGS[@]}" | grep -qx 'btrfs-progs' \
     && printf '%s\n' "${PKGS[@]}" | grep -qx 'xfsprogs' \
+    && grep -q 'e2fsprogs' packaging/clover-calamares/DEBIAN/control \
+    && grep -q 'dosfstools' packaging/clover-calamares/DEBIAN/control \
     && grep -q 'btrfs-progs' packaging/clover-calamares/DEBIAN/control \
-    && grep -q 'xfsprogs' packaging/clover-calamares/DEBIAN/control; then
-    ok "Calamares filesystems: btrfs-progs and xfsprogs in ISO and clover-calamares deps (btrfs/xfs partition creation works)"
+    && grep -q 'xfsprogs' packaging/clover-calamares/DEBIAN/control \
+    && grep -q 'mkfs.ext4' scripts/02-chroot-setup.sh; then
+    ok "Calamares filesystems: e2fsprogs/dosfstools/btrfs-progs/xfsprogs in ISO and deps; live build asserts mkfs.ext4/vfat/btrfs/xfs exist"
 else
-    fail "Calamares offers btrfs/xfs but btrfs-progs/xfsprogs are missing from ISO/deps"
+    fail "Calamares ext4/btrfs/xfs tools or live ISO mkfs checks missing"
 fi
 
 # --- Clover logo in Start menus (Kickoff, Kicker, Dashboard): Breeze patched ---
@@ -1365,7 +1376,7 @@ LITE_OK=1
 for need in tdebase-trinity tdeutils-trinity tdegraphics-trinity tdemultimedia-trinity tdeartwork-trinity tde-i18n-ptbr-trinity tdm-trinity picom conky-all breeze-gtk-theme xsettingsd; do
     grep -qx "$need" config/packages-trinity.list 2>/dev/null || LITE_OK=0
 done
-for need in openbox obconf polybar rofi dunst picom conky-all pcmanfm lxterminal feh scrot lxappearance lxpolkit lightdm lightdm-gtk-greeter breeze-gtk-theme xsettingsd; do
+for need in openbox obconf polybar fonts-font-awesome rofi dunst picom conky-all pcmanfm lxterminal feh scrot lxappearance lxpolkit lightdm lightdm-gtk-greeter breeze-gtk-theme xsettingsd; do
     grep -qx "$need" config/packages-openbox.list 2>/dev/null || LITE_OK=0
 done
 for bad in plasma-desktop kde-plasma-desktop plasma-workspace kwin-x11 dolphin kate sddm sddm-theme-breeze konsole kdialog; do
@@ -1383,6 +1394,9 @@ for f in packaging/clover-trinity/usr/share/xsessions/clover-trinity.desktop \
          packaging/clover-openbox/usr/local/bin/clover-polybar-start \
          packaging/clover-openbox/usr/local/bin/clover-polybar-net \
          packaging/clover-openbox/usr/local/bin/clover-polybar-battery \
+         packaging/clover-openbox/usr/local/bin/clover-polybar-temp \
+         packaging/clover-openbox/usr/local/bin/clover-polybar-disk \
+         packaging/clover-openbox/usr/local/bin/clover-polybar-power \
          packaging/clover-trinity/usr/share/pixmaps/trinity-clover-logo.png \
          packaging/clover-trinity/usr/share/backgrounds/clover-breath/clover-wave.jpg \
          packaging/clover-trinity/usr/share/keyrings/trinity-archive-keyring.gpg \
@@ -1443,7 +1457,15 @@ grep -q 'clover-dotfiles' scripts/02-chroot-setup.sh \
     && grep -q 'clover-conky-start' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
     && grep -q 'clover-coast-of-emerald.jpg' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
     && grep -q '35bfa4' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
-    && grep -q 'modules-right = pulseaudio network cpu memory battery date' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
+    && grep -q '^radius = 10$' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
+    && grep -q '^modules-left = launcher xworkspaces$' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
+    && grep -q '^modules-center = xwindow$' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
+    && grep -q '^modules-right = network cpu memory temperature disk pulseaudio battery date power$' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
+    && grep -q 'FontAwesome' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
+    && grep -q '\[module/temperature\]' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
+    && grep -q '\[module/power\]' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
+    && grep -q 'clover-polybar-power' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
+    && grep -q 'fonts-font-awesome' packaging/clover-openbox/DEBIAN/control \
     && grep -q 'theme: "~/.config/rofi/clover-light.rasi"' packaging/clover-openbox/etc/skel/.config/rofi/config.rasi \
     && grep -q 'modi: "drun,run,window"' packaging/clover-openbox/etc/skel/.config/rofi/config.rasi \
     && grep -q 'frame_color = "#35bfa4"' packaging/clover-openbox/etc/skel/.config/dunst/dunstrc \
@@ -1456,7 +1478,8 @@ grep -q 'clover-dotfiles' scripts/02-chroot-setup.sh \
     && grep -q 'OnlyShowIn=Trinity;TDE;openbox;OPENBOX;' packaging/clover-dotfiles/etc/xdg/autostart/clover-conky.desktop \
     && grep -q '^AutoLoginEnable=false$' packaging/clover-trinity/etc/trinity/tdm/tdmrc \
     && grep -q '^Session=/etc/trinity/tdm/Xsession$' packaging/clover-trinity/etc/trinity/tdm/tdmrc \
-    && grep -q '^UserList=false$' packaging/clover-trinity/etc/trinity/tdm/tdmrc \
+    && grep -q '^UserList=true$' packaging/clover-trinity/etc/trinity/tdm/tdmrc \
+    && grep -q '^UserCompletion=true$' packaging/clover-trinity/etc/trinity/tdm/tdmrc \
     && grep -q '^UseBackground=true$' packaging/clover-trinity/etc/trinity/tdm/tdmrc \
     && grep -q '^BackgroundCfg=/etc/trinity/tdm/backgroundrc$' packaging/clover-trinity/etc/trinity/tdm/tdmrc \
     && grep -q '^Wallpaper=/usr/share/backgrounds/clover-breath/clover-wave.jpg$' packaging/clover-trinity/etc/trinity/tdm/backgroundrc \
@@ -1484,6 +1507,24 @@ grep -q 'clover-dotfiles' scripts/02-chroot-setup.sh \
     || LITE_OK=0
 [ "$LITE_OK" -eq 1 ] && ok "Clover Lite: Trinity (TDM) and OpenBox (pre-configured LightDM) use their own display managers without Plasma/SDDM; package lists, sessions, login screens, release wiring, Clover Breath themes, trinity-clover-logo menus, clover-wave and Polybar/Rofi/Dunst configs" \
     || fail "Clover Lite Trinity/OpenBox editions incomplete"
+OPENBOX_WM_OK=1
+for _t in CloverBreath CloverBreathDark Breeze BreezeDark; do
+    for _b in close max max_toggled iconify desk shade hide; do
+        [ -s "packaging/clover-openbox/usr/share/themes/$_t/openbox-3/$_b.xbm" ] || OPENBOX_WM_OK=0
+    done
+done
+if [ "$OPENBOX_WM_OK" -eq 1 ] \
+    && grep -q '^fading = false;$' packaging/clover-dotfiles/etc/skel/.config/picom/picom.conf \
+    && grep -q '^inactive-opacity = 1.0;$' packaging/clover-dotfiles/etc/skel/.config/picom/picom.conf \
+    && grep -q '^detect-rounded-corners = false;$' packaging/clover-dotfiles/etc/skel/.config/picom/picom.conf \
+    && cmp -s packaging/clover-dotfiles/etc/skel/.config/picom/picom.conf packaging/clover-dotfiles/usr/share/clover/dotfiles/picom.conf \
+    && grep -q 'SUPER+Q' packaging/clover-magic/usr/local/bin/clover-help \
+    && grep -q 'SUPER+Q' packaging/clover-magic/usr/local/bin/clover_i18n.py; then
+    ok "OpenBox: titlebar button bitmaps for all themes (close/max/iconify/desk/shade/hide), opaque Picom without fading/rounded corners, SUPER+Q close hint"
+else
+    fail "OpenBox close buttons, Picom opacity or SUPER+Q hint missing"
+fi
+
 # --- Clover Server (Server): no DE, SSH, admin helpers ---
 for bad in plasma-desktop sddm kde-plasma-desktop plasma-workspace; do
     if grep -qx "$bad" config/packages-server.list; then fail "server package list contains desktop package: $bad"; fi
@@ -1776,8 +1817,10 @@ if [ -x packaging/clover-magic/usr/local/bin/clover-welcome ] \
     && python3 packaging/clover-magic/usr/local/bin/clover-welcome --dry-run 2>/dev/null | grep -q '^yogurt |' \
     && python3 packaging/clover-magic/usr/local/bin/clover-welcome --dry-run 2>/dev/null | grep -q '^settings |' \
     && python3 packaging/clover-magic/usr/local/bin/clover-welcome --dry-run 2>/dev/null | grep -q '^browser |' \
-    && python3 packaging/clover-magic/usr/local/bin/clover-welcome --dry-run 2>/dev/null | grep -q '^terminal |'; then
-    ok "clover-welcome: Python/GTK 3 card grid with 11+ icons and 'Install' only on Live"
+    && python3 packaging/clover-magic/usr/local/bin/clover-welcome --dry-run 2>/dev/null | grep -q '^terminal |' \
+    && grep -q 'Close (Esc or Ctrl+W)' packaging/clover-magic/usr/local/bin/clover-welcome \
+    && grep -q 'Keep normal relief on suggested-action' packaging/clover-magic/usr/local/bin/clover-welcome; then
+    ok "clover-welcome: Python/GTK 3 card grid with 11+ icons, readable primary hover and close shortcut tooltip"
 else
     fail "clover-welcome missing, without card grid/text/dry-run or not dynamic (Live x installed)"
 fi
@@ -1934,7 +1977,7 @@ if [ -x "$LITE_MIG" ] \
     && grep -q 'update-rc.d -f sddm remove' "$LITE_MIG" \
     && grep -q 'AutoLoginEnable=false' "$LITE_MIG" \
     && grep -q '^Session=/etc/trinity/tdm/Xsession$' "$LITE_MIG" \
-    && grep -q '^UserList=false$' "$LITE_MIG" \
+    && grep -q '^UserList=true$' "$LITE_MIG" \
     && grep -q '^Wallpaper=/usr/share/backgrounds/clover-breath/clover-wave.jpg$' "$LITE_MIG" \
     && grep -q 'user-session=clover-openbox' "$LITE_MIG" \
     && grep -q 'Session=clover-trinity' "$LITE_MIG" \
@@ -2296,9 +2339,14 @@ if grep -q '^LIVE_LOCALES="en_US.UTF-8"' "$LCONF" \
     && grep -q '^LIVE_KEYBOARD_LAYOUTS="us"' "$LCONF" \
     && grep -q '^LIVE_TIMEZONE="UTC"' "$LCONF" \
     && ! grep -q 'LANG="\${LANG:-pt_BR' packaging/clover-magic/usr/local/bin/clover-install \
+    && grep -q 'pt_BR.UTF-8' packaging/clover-magic/usr/local/bin/clover-install \
+    && grep -q 'America/Sao_Paulo' packaging/clover-magic/usr/local/bin/clover-install \
+    && grep -q '^useSystemTimezone: true$' packaging/clover-calamares/etc/calamares/modules/locale.conf \
+    && grep -q '/etc/calamares/modules/locale.conf' packaging/clover-calamares/DEBIAN/conffiles \
     && grep -q 'LANG=en_US.UTF-8' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q '/etc/profile.d/15-clover-locale.sh' packaging/clover-base-config/DEBIAN/conffiles \
     && grep -q 'Clover GNU/Linux' scripts/03-build-iso.sh && ! grep -qi 'alfredo' scripts/03-build-iso.sh; then
-    ok "universal defaults: neutral Live locale/keyboard/timezone, Calamares locale choice, English post-install fallback"
+    ok "universal defaults: neutral Live locale/keyboard/timezone, Clover language sets Calamares locale/timezone, English post-install fallback"
 else
     fail "universal defaults incomplete"
 fi

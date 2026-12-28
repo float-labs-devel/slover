@@ -99,8 +99,8 @@ describe_terminal() {
     local term="$1"
     local base="$(basename "$term")"
     case "$base" in
-        konsole) printf '%s --title TITLE --hold -e bash RUNNER' "$term" ;;
-        xfce4-terminal) printf '%s --title=TITLE --hold -x bash RUNNER' "$term" ;;
+        konsole) printf '%s --title TITLE -e bash RUNNER' "$term" ;;
+        xfce4-terminal) printf '%s --title=TITLE -x bash RUNNER' "$term" ;;
         lxterminal) printf '%s --title=TITLE -e "bash RUNNER"' "$term" ;;
         gnome-terminal) printf '%s --title=TITLE -- bash RUNNER' "$term" ;;
         mate-terminal) printf '%s --title=TITLE -x bash RUNNER' "$term" ;;
@@ -130,8 +130,8 @@ launch_terminal() {
         return 0
     fi
     case "$base" in
-        konsole) exec "$term" --title "Clover - $title" --hold -e bash "$runner" ;;
-        xfce4-terminal) exec "$term" "--title=Clover - $title" --hold -x bash "$runner" ;;
+        konsole) exec "$term" --title "Clover - $title" -e bash "$runner" ;;
+        xfce4-terminal) exec "$term" "--title=Clover - $title" -x bash "$runner" ;;
         lxterminal) exec "$term" "--title=Clover - $title" -e "bash $runner" ;;
         gnome-terminal) exec "$term" "--title=Clover - $title" -- bash "$runner" ;;
         mate-terminal) exec "$term" "--title=Clover - $title" -x bash "$runner" ;;

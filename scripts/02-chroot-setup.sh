@@ -86,6 +86,11 @@ in_chroot apt-get install -y --no-install-recommends \
 mapfile -t PACKAGES < <(grep -vE '^\s*(#|$)' "$CHROOT_DIR/tmp/clover-packages.list" | sed 's/#.*//' | awk '{$1=$1};1')
 log "Edição $CLOVER_EDITION_NAME: instalando ${#PACKAGES[@]} pacotes com --no-install-recommends..."
 in_chroot apt-get install -y --no-install-recommends "${PACKAGES[@]}"
+# Calamares must have every mkfs tool in the live root (ext4/btrfs/xfs/vfat).
+for _tool in mkfs.ext4 mkfs.vfat mkfs.btrfs mkfs.xfs; do
+    in_chroot sh -c "command -v $_tool >/dev/null 2>&1" \
+        || die "Ferramenta de formatacao ausente na ISO: $_tool (instale e2fsprogs/dosfstools/btrfs-progs/xfsprogs)."
+done
 
 # Extras (LibreOffice Fresh, GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio,
 # git/build-essential/cmake/gdb/python3-pip/venv): NÃO entram no ISO padrão.

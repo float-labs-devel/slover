@@ -252,7 +252,7 @@ if [ "$DRY" -eq 1 ]; then
     echo "apt-get install -y --no-install-recommends ${LITE_PKGS[*]}"
     echo "apt-get autoremove --purge -y"
     if [ "$LITE_ENV" = "trinity" ]; then
-        echo "# write /etc/trinity/tdm/tdmrc (Session=/etc/trinity/tdm/Xsession, UserList=false, AutoLoginEnable=false, AutoLoginAgain=false, AutoLoginUser=)"
+        echo "# write /etc/trinity/tdm/tdmrc (Session=/etc/trinity/tdm/Xsession, UserList=true, AutoLoginEnable=false, AutoLoginAgain=false, AutoLoginUser=)"
         echo "# write /etc/trinity/tdm/backgroundrc (Wallpaper=/usr/share/backgrounds/clover-breath/clover-wave.jpg)"
         echo "# write /etc/skel/.dmrc and ~/.dmrc (Session=clover-trinity)"
     else
@@ -408,8 +408,8 @@ BackgroundCfg=/etc/trinity/tdm/backgroundrc
 ColorScheme=CloverBreath
 GUIStyle=Plastik
 UseSAK=false
-UserList=false
-UserCompletion=false
+UserList=true
+UserCompletion=true
 EOF
     chmod 0644 /etc/trinity/tdm/tdmrc
     cat > /etc/trinity/tdm/backgroundrc <<'EOF'

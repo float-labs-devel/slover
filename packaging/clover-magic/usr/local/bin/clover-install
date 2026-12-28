@@ -46,24 +46,86 @@ if [ "$SISTEMA_INSTALADO" = "1" ] && [ "$CLOVER_FORCE" != "1" ]; then
     exit 0
 fi
 
-# Universal: keep the user's language. Calamares lets the user change it.
-export LANG="${LANG:-en_US.UTF-8}"
-export LC_ALL="${LC_ALL:-$LANG}"
-export LC_MESSAGES="${LC_MESSAGES:-$LANG}"
-
-if command -v calamares >/dev/null 2>&1 && [ "${CLOVER_USE_RSYNC:-0}" != "1" ]; then
+# Apply the language chosen at first start to the live session so Calamares
+# opens in Portuguese and preselects the matching locale/timezone.
+clover_apply_live_locale() {
+    local locale="$1" language="$2" zone="$3" script
+    [ -n "$locale" ] || return 0
+    script='
+locale="$1"; language="$2"; zone="$3"
+[ -n "$locale" ] || exit 0
+if [ -f /etc/locale.gen ] && ! grep -q "^${locale}[[:space:]]" /etc/locale.gen; then
+    printf "%s UTF-8\n" "$locale" >> /etc/locale.gen
+fi
+if command -v locale-gen >/dev/null 2>&1; then
+    locale-gen "$locale" >/dev/null 2>&1 || locale-gen >/dev/null 2>&1 || true
+fi
+if [ -d /etc/default ]; then
+    printf "LANG=%s\nLANGUAGE=%s\n" "$locale" "$language" > /etc/default/locale
+fi
+if [ -n "$zone" ] && [ -f "/usr/share/zoneinfo/$zone" ]; then
+    ln -sf "/usr/share/zoneinfo/$zone" /etc/localtime
+    printf "%s\n" "$zone" > /etc/timezone
+fi
+'
     if [ "$(id -u)" -eq 0 ]; then
-        exec calamares "$@"
+        sh -c "$script" clover-locale "$locale" "$language" "$zone" || true
+    elif command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+        sudo -n sh -c "$script" clover-locale "$locale" "$language" "$zone" || true
+    fi
+}
+
+clover_run_calamares() {
+    if [ "$(id -u)" -eq 0 ]; then
+        calamares "$@"
+        return $?
     fi
     # Live user "clover" has NOPASSWD in /etc/sudoers.d/clover-live, so sudo
     # runs Calamares as root without asking for a password.
     if command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
-        exec sudo -n -E env LANG="$LANG" LC_ALL="$LC_ALL" LC_MESSAGES="$LC_MESSAGES" calamares "$@"
+        sudo -n -E env LANG="$LANG" LANGUAGE="$LANGUAGE" LC_ALL="$LC_ALL" LC_MESSAGES="$LC_MESSAGES" calamares "$@"
+        return $?
     fi
     if command -v pkexec >/dev/null 2>&1; then
-        exec pkexec env LANG="$LANG" LC_ALL="$LC_ALL" calamares "$@"
+        pkexec env LANG="$LANG" LANGUAGE="$LANGUAGE" LC_ALL="$LC_ALL" LC_MESSAGES="$LC_MESSAGES" calamares "$@"
+        return $?
     fi
-    exec sudo -E calamares "$@"
+    sudo -E env LANG="$LANG" LANGUAGE="$LANGUAGE" LC_ALL="$LC_ALL" LC_MESSAGES="$LC_MESSAGES" calamares "$@"
+}
+
+clover_cleanup_calamares() {
+    local script='
+pkill -x calamares >/dev/null 2>&1 || true
+rm -rf /tmp/calamares* /var/tmp/calamares* 2>/dev/null || true
+rm -rf /root/.cache/calamares /home/*/.cache/calamares 2>/dev/null || true
+sync
+'
+    if [ "$(id -u)" -eq 0 ]; then
+        sh -c "$script" >/dev/null 2>&1 || true
+    elif command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+        sudo -n sh -c "$script" >/dev/null 2>&1 || true
+    fi
+}
+
+if lang_is_pt; then
+    export LANG="pt_BR.UTF-8"
+    export LANGUAGE="pt_BR:pt"
+    export LC_ALL="pt_BR.UTF-8"
+    export LC_MESSAGES="pt_BR.UTF-8"
+    clover_apply_live_locale "$LANG" "$LANGUAGE" "America/Sao_Paulo"
+else
+    export LANG="en_US.UTF-8"
+    export LANGUAGE="en_US"
+    export LC_ALL="en_US.UTF-8"
+    export LC_MESSAGES="en_US.UTF-8"
+    clover_apply_live_locale "$LANG" "$LANGUAGE" ""
+fi
+
+if command -v calamares >/dev/null 2>&1 && [ "${CLOVER_USE_RSYNC:-0}" != "1" ]; then
+    clover_run_calamares "$@"
+    _calamares_rc=$?
+    clover_cleanup_calamares
+    exit "$_calamares_rc"
 fi
 
 # ---------------------------------------------------------------------------
@@ -253,7 +315,7 @@ chroot "$TARGET" update-rc.d clover-thermal defaults 2>/dev/null || true
 
 if [ -d /sys/firmware/efi ] && [ -d "$TARGET/usr/lib/grub/x86_64-efi" ]; then
     chroot "$TARGET" grub-install --target=x86_64-efi --efi-directory=/boot/efi \
-        --bootloader-id="Clover GNU/Linux" --recheck || echo "Warning: grub-install UEFI failed" >> /tmp/clover-install.log
+        --bootloader-id=debian --recheck || echo "Warning: grub-install UEFI failed" >> /tmp/clover-install.log
 fi
 if [ -d "$TARGET/usr/lib/grub/i386-pc" ]; then
     chroot "$TARGET" grub-install --target=i386-pc --recheck "$DEV" || echo "Warning: grub-install BIOS failed" >> /tmp/clover-install.log

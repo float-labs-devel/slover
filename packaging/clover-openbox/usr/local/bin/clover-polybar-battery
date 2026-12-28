@@ -1,5 +1,7 @@
 #!/bin/sh
-# Clover GNU/Linux - battery label for Polybar (empty output on desktops).
+# Clover GNU/Linux - battery label for Polybar (hidden on desktops).
+present=0
+[ "${1:-}" = "--present" ] && present=1
 bat=""
 for d in /sys/class/power_supply/BAT* /sys/class/power_supply/battery; do
     [ -d "$d" ] || continue
@@ -7,12 +9,14 @@ for d in /sys/class/power_supply/BAT* /sys/class/power_supply/battery; do
     bat="$d"
     break
 done
-[ -n "$bat" ] || exit 0
+[ -n "$bat" ] || exit 1
+[ "$present" -eq 1 ] && exit 0
 cap="$(cat "$bat/capacity" 2>/dev/null)"
 status="$(cat "$bat/status" 2>/dev/null)"
+[ -n "$cap" ] || exit 0
 case "$status" in
-    Charging) printf 'CHG %s%%\n' "$cap" ;;
-    Full) printf 'FULL\n' ;;
-    *) printf 'BAT %s%%\n' "$cap" ;;
+    Charging) printf '%s%%+\n' "$cap" ;;
+    Full) printf '%s%%\n' "$cap" ;;
+    *) printf '%s%%\n' "$cap" ;;
 esac
 exit 0

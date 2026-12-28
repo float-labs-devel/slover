@@ -404,6 +404,12 @@ The ISO boots on BIOS and on UEFI.
     ("shortcuts", "Shortcuts and daily tips", """Shortcuts and daily tips
 
   - Meta (Windows key) opens the application menu.
+  - Close the focused window: SUPER+Q or Alt+F4 (or click the X in the title bar).
+  - OpenBox top bar: launcher and workspaces on the left, window title in the
+    center, and system modules (network, CPU, memory, temperature, disk,
+    volume, battery, clock and power) on the right. Click the network icon
+    for connection settings, the speaker for volume, and the power icon for
+    lock, suspend, restart, power off or log out.
   - Bottom panel: menu on the left, pinned apps, task manager, system tray
     (network, sound, notifications, clipboard, devices) and clock.
   - Right click the desktop > Configure Desktop: change the wallpaper.

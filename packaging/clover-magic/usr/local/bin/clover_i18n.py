@@ -140,6 +140,7 @@ UI_PT = {
     "Copy command": "Copiar comando",
     "Copy": "Copiar",
     "Close": "Fechar",
+    "Close (Esc or Ctrl+W)": "Fechar (Esc ou Ctrl+W)",
     "Cancel": "Cancelar",
     "Install": "Instalar",
     "Refresh": "Atualizar",
@@ -149,6 +150,7 @@ UI_PT = {
     "Actions": "Ações",
     "Welcome to Clover": "Bem-vindo ao Clover",
     "Close": "Fechar",
+    "Close (Esc or Ctrl+W)": "Fechar (Esc ou Ctrl+W)",
     "Copy topic": "Copiar tópico",
     "Refresh": "Atualizar",
     "Refreshed.": "Atualizado.",
@@ -988,6 +990,12 @@ A ISO inicia em BIOS e em UEFI.
     "shortcuts": ("Atalhos e dicas do dia a dia", """Atalhos e dicas do dia a dia
 
   - Meta (tecla Windows) abre o menu de aplicativos.
+  - Fechar a janela focada: SUPER+Q ou Alt+F4 (ou clique no X da barra de título).
+  - Barra superior do OpenBox: iniciador e áreas de trabalho à esquerda, título
+    da janela no centro e módulos do sistema (rede, CPU, memória, temperatura,
+    disco, volume, bateria, relógio e energia) à direita. Clique no ícone de
+    rede para configurações de conexão, no alto-falante para volume e no ícone
+    de energia para bloquear, suspender, reiniciar, desligar ou sair.
   - Painel inferior: menu à esquerda, apps fixados, gerenciador de tarefas,
     bandeja do sistema (rede, som, notificações, área de transferência,
     dispositivos) e relógio.

@@ -11,6 +11,44 @@ pkg_installed() {
     dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok installed'
 }
 
+# --- UEFI: coloca o sistema instalado na frente do pendrive/ISO no BootOrder ---
+# O grub-install cria a entrada, mas o firmware pode continuar bootando a midia
+# removivel. Esta funcao apaga entradas antigas do Clover, cria uma nova para
+# /boot/efi/EFI/debian/grubx64.efi, coloca-a em primeiro no BootOrder e a define
+# como BootNext. Tudo com guardas: em BIOS ou se algo faltar, nao faz nada.
+fix_uefi_boot_order() {
+    [ -d /sys/firmware/efi/efivars ] || return 0
+    command -v efibootmgr >/dev/null 2>&1 || return 0
+    [ -d /boot/efi/EFI ] || return 0
+    if [ -f /boot/efi/EFI/debian/grubx64.efi ]; then
+        loader='\EFI\debian\grubx64.efi'
+    elif [ -f /boot/efi/EFI/BOOT/BOOTX64.EFI ]; then
+        loader='\EFI\BOOT\BOOTX64.EFI'
+    else
+        return 0
+    fi
+    esp="$(findmnt -n -o SOURCE --target /boot/efi 2>/dev/null || true)"
+    [ -n "$esp" ] || esp="$(awk '$2 == "/boot/efi" { print $1; exit }' /proc/mounts 2>/dev/null || true)"
+    [ -n "$esp" ] || return 0
+    part="$(basename "$esp")"
+    [ -r "/sys/class/block/$part/partition" ] || return 0
+    partnum="$(cat "/sys/class/block/$part/partition" 2>/dev/null || true)"
+    disk="$(lsblk -no PKNAME "/dev/$part" 2>/dev/null | head -n 1 || true)"
+    [ -n "$partnum" ] && [ -n "$disk" ] || return 0
+
+    # Remove entradas antigas com o mesmo nome para nao acumular duplicatas.
+    for old in $(efibootmgr 2>/dev/null | awk '/^Boot[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]/ { if (index($0, "Clover GNU/Linux") > 0) { n=$1; sub(/^Boot/, "", n); sub(/\*$/, "", n); print n } }'); do
+        efibootmgr -b "$old" -B >/dev/null 2>&1 || true
+    done
+    efibootmgr -c -w -L "Clover GNU/Linux" -d "/dev/$disk" -p "$partnum" -l "$loader" >/dev/null 2>&1 || true
+    bootnum="$(efibootmgr 2>/dev/null | awk '/^Boot[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]/ { if (index($0, "Clover GNU/Linux") > 0) { n=$1; sub(/^Boot/, "", n); sub(/\*$/, "", n); print n; exit } }')"
+    [ -n "$bootnum" ] || return 0
+    order="$(efibootmgr 2>/dev/null | awk -v b="$bootnum" '/^BootOrder:/ { rest=""; for (i=2; i<=NF; i++) { n=split($i, p, ","); for (j=1; j<=n; j++) { if (p[j] != "" && p[j] != b && !(p[j] in seen)) { seen[p[j]]=1; rest=rest (rest=="" ? "" : ",") p[j] } } } print b (rest=="" ? "" : "," rest); exit }')"
+    [ -n "$order" ] || order="$bootnum"
+    efibootmgr -o "$order" >/dev/null 2>&1 || true
+    efibootmgr -n "$bootnum" >/dev/null 2>&1 || true
+}
+
 # --- Edition ---
 # The release package is the tag that identifies the installed system.
 EDITION=""
@@ -142,7 +180,11 @@ else
                     -e 's/^AutoLoginEnable=.*/AutoLoginEnable=false/' \
                     -e 's/^AutoLoginAgain=.*/AutoLoginAgain=false/' \
                     -e 's/^AutoLoginUser=.*/AutoLoginUser=/' \
+                    -e 's/^UserList=.*/UserList=true/' \
+                    -e 's/^UserCompletion=.*/UserCompletion=true/' \
                     "$TDM_CONF" 2>/dev/null || true
+                grep -q '^UserList=' "$TDM_CONF" 2>/dev/null \
+                    || sed -i '/^\[X-\*-Greeter\]/a UserList=true\nUserCompletion=true' "$TDM_CONF" 2>/dev/null || true
                 grep -q '^Session=' "$TDM_CONF" 2>/dev/null \
                     || sed -i '/^\[X-\*-Core\]/a Session=/etc/trinity/tdm/Xsession' "$TDM_CONF" 2>/dev/null || true
             fi
@@ -182,6 +224,15 @@ Numlock=on
 
 [Autologin]
 Session=plasmax11.desktop
+
+[Theme]
+Current=breeze
+
+[Users]
+HideUsers=root
+MinimumUid=1000
+MaximumUid=60000
+RememberLastUser=true
 EOF
             chmod 0644 /etc/sddm.conf.d/10-clover.conf
             # Only the X11 session (Plasma X11) is offered; wayland sessions are
@@ -281,6 +332,10 @@ LANGUAGE=en_US
 EOF
     chmod 0644 /etc/default/locale
 fi
+# KDE/Qt uses LANGUAGE to choose the UI language on the installed system.
+if grep -q '^LANG=pt_BR' /etc/default/locale 2>/dev/null && ! grep -q '^LANGUAGE=' /etc/default/locale 2>/dev/null; then
+    printf 'LANGUAGE=pt_BR:pt\n' >> /etc/default/locale
+fi
 
 # --- Clover session in ~/.dmrc for the users created by the installer ---
 USER_SESSION=""
@@ -326,6 +381,9 @@ done
 if [ -x /usr/sbin/update-grub ]; then
     /usr/sbin/update-grub >/dev/null 2>&1 || true
 fi
+
+# --- UEFI: boot no sistema instalado primeiro, nao na midia de instalacao ---
+fix_uefi_boot_order || true
 
 rm -f /var/tmp/clover-postinstall.sh 2>/dev/null || true
 exit 0

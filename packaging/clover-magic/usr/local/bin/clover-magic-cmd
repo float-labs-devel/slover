@@ -202,13 +202,13 @@ if [ "$TEXT_MODE" -eq 0 ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && [ -n "
     fi
 fi
 if [ "$TEXT_MODE" -eq 0 ] && command -v konsole >/dev/null 2>&1; then
-    konsole --title "Clover - $TITLE" --hold -e bash "$RUNNER" || {
+    konsole --title "Clover - $TITLE" -e bash "$RUNNER" || {
         rm -f -- "$RUNNER"
         t "ERROR: could not open Konsole for the command." "ERRO: nao foi possivel abrir o Konsole para o comando." >&2
         exit 1
     }
 elif [ "$TEXT_MODE" -eq 0 ] && [ -x /opt/trinity/bin/konsole ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
-    /opt/trinity/bin/konsole --title "Clover - $TITLE" --hold -e bash "$RUNNER" || {
+    /opt/trinity/bin/konsole --title "Clover - $TITLE" -e bash "$RUNNER" || {
         rm -f -- "$RUNNER"
         t "ERROR: could not open Konsole for the command." "ERRO: nao foi possivel abrir o Konsole para o comando." >&2
         exit 1
