@@ -12,6 +12,8 @@ name: Build Clover APT Repository
 on:
   workflow_dispatch:
   push:
+    tags:
+      - "27.01-alfa"
     branches:
       - main
       - alfa-27.01
