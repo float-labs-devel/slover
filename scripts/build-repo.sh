@@ -6,7 +6,9 @@
 #
 #   <out>/debian/dists/excalibur/{Release,InRelease,Release.gpg}
 #   <out>/debian/dists/excalibur/main/binary-amd64/{Packages,Packages.gz,Packages.bz2}
-#   <out>/debian/pool/main/*.deb
+#   <out>/debian/dists/excalibur/alfa/binary-amd64/{Packages,Packages.gz,Packages.bz2}
+#   <out>/debian/pool/main/*.deb (LTS 26.12.32)
+#   <out>/debian/pool/alfa/*.deb (Desktop/Lite 27.01 alfa, com --extra-tree)
 #   <out>/clover-archive-keyring.gpg, <out>/clover.list, <out>/index.html
 #
 # Inclui:
@@ -19,6 +21,7 @@
 #
 # Uso:
 #   scripts/build-repo.sh [--out DIR] [--pool-extra DIR] [--gpg-key KEYID]
+#                         [--extra-tree DIR_ALFA] [--extra-component alfa]
 # ---------------------------------------------------------------------------
 set -euo pipefail
 
@@ -27,6 +30,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 OUT_DIR="$REPO_ROOT/repo-out"
 EXTRA_POOL=""
+EXTRA_TREE=""
 GPG_KEY="${CLOVER_GPG_KEY_ID:-}"
 # Chaveiro isolado opcional (CI usa um GNUPGHOME temporario e descartavel).
 if [ -n "${CLOVER_GNUPGHOME:-}" ]; then
@@ -34,6 +38,7 @@ if [ -n "${CLOVER_GNUPGHOME:-}" ]; then
 fi
 SUITE="excalibur"
 COMP="main"
+EXTRA_COMP="alfa"
 ARCH="amd64"
 BASE_URL="https://clover-devel.github.io/clover"
 
@@ -45,6 +50,8 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --out)        OUT_DIR="${2:?}"; shift 2 ;;
         --pool-extra) EXTRA_POOL="${2:?}"; shift 2 ;;
+        --extra-tree) EXTRA_TREE="${2:?}"; shift 2 ;;
+        --extra-component) EXTRA_COMP="${2:?}"; shift 2 ;;
         --gpg-key)    GPG_KEY="${2:?}"; shift 2 ;;
         -h|--help)    sed -n '2,24p' "$0"; exit 0 ;;
         *) die "argumento desconhecido: $1" ;;
@@ -58,18 +65,30 @@ command -v bzip2 >/dev/null 2>&1 || warn "bzip2 ausente; Packages.bz2 não será
 
 OUT_DIR="$(mkdir -p "$OUT_DIR" && cd "$OUT_DIR" && pwd)"
 DIST="$OUT_DIR/debian/dists/$SUITE"
-POOL="$OUT_DIR/debian/pool/main"
+POOL="$OUT_DIR/debian/pool/$COMP"
+COMP_LIST="$COMP"
 TMP="$(mktemp -d /tmp/clover-build-repo-XXXXXX)"
 trap 'rm -rf "$TMP"' EXIT
 
 # Conteúdo gerado é reconstruído do zero (idempotente).
 rm -rf "$OUT_DIR/debian"
-mkdir -p "$POOL" "$DIST/$COMP/binary-$ARCH"
+mkdir -p "$POOL"
 
 # --- 1. Pacotes locais (packaging/) ---
-log "Construindo pacotes locais do Clover..."
-bash "$SCRIPT_DIR/make-local-pkgs.sh" "$TMP/pkgs"
-cp "$TMP"/pkgs/*.deb "$POOL/"
+log "Construindo pacotes locais do Clover (componente $COMP, LTS 26.12.32)..."
+bash "$SCRIPT_DIR/make-local-pkgs.sh" "$TMP/pkgs-main"
+cp "$TMP"/pkgs-main/*.deb "$POOL/"
+
+if [ -n "$EXTRA_TREE" ]; then
+    EXTRA_TREE="$(cd "$EXTRA_TREE" && pwd)" || die "--extra-tree nao existe: $EXTRA_TREE"
+    [ -f "$EXTRA_TREE/scripts/make-local-pkgs.sh" ] || die "--extra-tree sem scripts/make-local-pkgs.sh: $EXTRA_TREE"
+    [ "$EXTRA_COMP" != "$COMP" ] || die "--extra-component nao pode ser igual a $COMP"
+    log "Construindo pacotes da componente $EXTRA_COMP a partir de $EXTRA_TREE..."
+    bash "$EXTRA_TREE/scripts/make-local-pkgs.sh" "$TMP/pkgs-$EXTRA_COMP"
+    mkdir -p "$OUT_DIR/debian/pool/$EXTRA_COMP"
+    cp "$TMP"/pkgs-$EXTRA_COMP/*.deb "$OUT_DIR/debian/pool/$EXTRA_COMP/"
+    COMP_LIST="$COMP $EXTRA_COMP"
+fi
 
 # --- 2. Rebuilds upstream (--pool-extra) ---
 if [ -n "$EXTRA_POOL" ]; then
@@ -86,31 +105,41 @@ fi
 # clover-vscode e clover-vscodium so adicionam chave + fonte APT assinada da
 # Microsoft/VSCodium, e o APT baixa o editor direto da origem. Assim o gh-pages
 # fica abaixo do limite de 100 MB por arquivo do GitHub.
-for bad in "$POOL"/code_*.deb "$POOL"/codium_*.deb "$POOL"/code-*.deb "$POOL"/codium-*.deb; do
-    [ -e "$bad" ] || continue
+while IFS= read -r bad; do
+    [ -n "$bad" ] || continue
     die "editor .deb nao pode entrar no repositorio do Clover: $(basename "$bad"); use clover-vscode/clover-vscodium + repositorio oficial Microsoft/VSCodium"
-done
+done < <(find "$OUT_DIR/debian/pool" -maxdepth 2 -type f \( -name 'code_*.deb' -o -name 'codium_*.deb' -o -name 'code-*.deb' -o -name 'codium-*.deb' \) -print)
 while IFS= read -r big; do
     [ -n "$big" ] || continue
     die "arquivo .deb maior que 90 MB nao pode ir para o gh-pages: $(basename "$big")"
-done < <(find "$POOL" -maxdepth 1 -type f -name '*.deb' -size +90M -print)
+done < <(find "$OUT_DIR/debian/pool" -maxdepth 2 -type f -name '*.deb' -size +90M -print)
 
-# --- 3. Índice Packages ---
-log "Gerando Packages ($COMP/binary-$ARCH)..."
-( cd "$OUT_DIR/debian" && apt-ftparchive packages pool ) > "$DIST/$COMP/binary-$ARCH/Packages"
-gzip -9 -nc "$DIST/$COMP/binary-$ARCH/Packages" > "$DIST/$COMP/binary-$ARCH/Packages.gz"
-if command -v bzip2 >/dev/null 2>&1; then
-    bzip2 -9 -c "$DIST/$COMP/binary-$ARCH/Packages" > "$DIST/$COMP/binary-$ARCH/Packages.bz2"
-fi
-
-# --- 3b. by-hash (Acquire-By-Hash): evita download quebrado durante atualizações ---
-BYHASH="$DIST/$COMP/binary-$ARCH/by-hash/SHA256"
-mkdir -p "$BYHASH"
-for f in Packages Packages.gz Packages.bz2; do
-    src="$DIST/$COMP/binary-$ARCH/$f"
-    [ -s "$src" ] || continue
-    h="$(sha256sum "$src" | awk '{print $1}')"
-    cp "$src" "$BYHASH/$h"
+# --- 3. Índice Packages por componente ---
+build_component_index() {
+    local comp="$1"
+    local dir="$DIST/$comp/binary-$ARCH"
+    local byhash file src h
+    mkdir -p "$dir"
+    log "Gerando Packages ($comp/binary-$ARCH)..."
+    ( cd "$OUT_DIR/debian" && apt-ftparchive packages "pool/$comp" ) > "$dir/Packages"
+    gzip -9 -nc "$dir/Packages" > "$dir/Packages.gz"
+    if command -v bzip2 >/dev/null 2>&1; then
+        bzip2 -9 -c "$dir/Packages" > "$dir/Packages.bz2"
+    fi
+    # --- 3b. by-hash (Acquire-By-Hash): evita download quebrado durante atualizações ---
+    byhash="$dir/by-hash/SHA256"
+    mkdir -p "$byhash"
+    for file in Packages Packages.gz Packages.bz2; do
+        src="$dir/$file"
+        [ -s "$src" ] || continue
+        h="$(sha256sum "$src" | awk '{print $1}')"
+        cp "$src" "$byhash/$h"
+    done
+}
+build_component_index "$COMP"
+for extra_comp in $COMP_LIST; do
+    [ "$extra_comp" = "$COMP" ] && continue
+    build_component_index "$extra_comp"
 done
 
 # --- 4. Release ---
@@ -121,7 +150,7 @@ apt-ftparchive \
     -o "APT::FTPArchive::Release::Suite=$SUITE" \
     -o "APT::FTPArchive::Release::Codename=$SUITE" \
     -o "APT::FTPArchive::Release::Architectures=$ARCH" \
-    -o "APT::FTPArchive::Release::Components=$COMP" \
+    -o "APT::FTPArchive::Release::Components=$COMP_LIST" \
     -o "APT::FTPArchive::Release::Description=Repositorio APT oficial do Clover (Devuan Excalibur + SysVinit)" \
     release "$DIST" > "$DIST/Release"
 # Recua o Date em 2 horas: se o relógio do cliente estiver alguns minutos
@@ -178,7 +207,7 @@ awk 'BEGIN { RS=""; FS="\n" }
         else if ($i ~ /^Architecture: /) { a = $i; sub(/^Architecture: /, "", a) }
     }
     if (p != "" && v != "" && a != "") printf "%s\t%s\t%s\n", p, v, a
-}' "$DIST/$COMP/binary-$ARCH/Packages" | LC_ALL=C sort -u > "$OUT_DIR/packages.manifest"
+}' $(for comp in $COMP_LIST; do printf '%s ' "$DIST/$comp/binary-$ARCH/Packages"; done) | LC_ALL=C sort -u > "$OUT_DIR/packages.manifest"
 {
     echo "# Clover (clover) - Politica de repositorios, pinning e backports"
     echo "# Gerado em: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -200,8 +229,17 @@ awk 'BEGIN { RS=""; FS="\n" }
     | LC_ALL=C sort -z | xargs -0 sha256sum > SHA256SUMS )
 log "Artefatos: packages.manifest ($(wc -l < "$OUT_DIR/packages.manifest") pacotes), backports.policy, SHA256SUMS"
 
-COUNT="$(grep -c '^Package: ' "$DIST/$COMP/binary-$ARCH/Packages" || true)"
-PKG_ROWS="$(awk '/^Package: /{p=$2} /^Version: /{print "<tr><td><code>" p "</code></td><td>" $2 "</td></tr>"}' "$DIST/$COMP/binary-$ARCH/Packages")"
+COUNT=0
+PKG_ROWS=""
+for comp in $COMP_LIST; do
+    pfile="$DIST/$comp/binary-$ARCH/Packages"
+    COUNT=$(( COUNT + $(grep -c '^Package: ' "$pfile" || true) ))
+    PKG_ROWS="${PKG_ROWS}$(awk -v c="$comp" '/^Package: /{p=$2} /^Version: /{print "<tr><td><code>" p "</code></td><td>" $2 "</td><td><code>" c "</code></td></tr>"}' "$pfile")"$'\n'
+done
+COMP_LINKS=""
+for comp in $COMP_LIST; do
+    COMP_LINKS="${COMP_LINKS}<li><code>$comp</code>: <a href=\"debian/dists/$SUITE/$comp/binary-$ARCH/Packages\">Packages</a>"
+done
 cat > "$OUT_DIR/apt.html" <<EOF
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Clover APT Repository</title>
@@ -210,12 +248,14 @@ cat > "$OUT_DIR/apt.html" <<EOF
 <p><a href="https://clover-devel.github.io/site/">&larr; Site do Clover GNU/Linux</a></p>
 <h1>Repositório APT do Clover (clover)</h1>
 <p><strong>Clover</strong>: distribuição Linux para uso geral, leve e amigável, baseada no Devuan Excalibur (Debian 13 Trixie sem systemd, SysVinit, KDE Plasma 6), para qualquer país e idioma. Trabalha junto com o upstream: pacotes próprios + rebuilds de pacotes upstream com patches (<code>+cloverN</code>).</p>
-<p><span class="badge">$([ "$SIGNED" -eq 1 ] && echo "Assinado (InRelease/Release.gpg)" || echo "NÃO assinado")</span> Suíte <code>$SUITE</code> &middot; Componente <code>$COMP</code> &middot; Arquitetura <code>$ARCH</code> &middot; <code>Acquire-By-Hash: yes</code></p>
+<p><span class="badge">$([ "$SIGNED" -eq 1 ] && echo "Assinado (InRelease/Release.gpg)" || echo "NÃO assinado")</span> Suíte <code>$SUITE</code> &middot; Componentes <code>$COMP_LIST</code> &middot; Arquitetura <code>$ARCH</code> &middot; <code>Acquire-By-Hash: yes</code></p>
+<p>O componente <code>main</code> é a linha LTS <strong>26.12.32</strong> (Summit). O componente <code>alfa</code> é a linha Desktop/Lite <strong>27.01.0~alfa</strong>: use só <code>main</code> no Summit; no Desktop/Lite opte pela alfa com <code>clover-upgrade-27.01</code> (fonte <code>excalibur main alfa</code>).</p>
 <h2>Como usar</h2>
 <pre>sudo install -m 0644 clover-archive-keyring.gpg /usr/share/keyrings/
 echo "deb [signed-by=/usr/share/keyrings/clover-archive-keyring.gpg] $BASE_URL/debian $SUITE $COMP" \\
   | sudo tee /etc/apt/sources.list.d/clover.list
 sudo apt update</pre>
+<p>No <strong>Summit LTS</strong>, use só <code>main</code> (fica no 26.12.32). No <strong>Desktop/Lite</strong>, <code>sudo clover-upgrade-27.01</code> ativa <code>alfa</code> (<code>excalibur main alfa</code>) e atualiza para 27.01.0~alfa.</p>
 <p>Ou instale <code>clover-archive-keyring</code>, <code>clover-repo</code> e <code>clover-apt-guard</code> (proteção contra systemd/snap e remoção da base; pin de origem 600).</p>
 <p><strong>Editores:</strong> o repositório do Clover não hospeda os .deb do VS Code/VSCodium. Instale <code>clover-vscode</code> ou <code>clover-vscodium</code>: eles adicionam a chave e a fonte APT assinada, e o APT baixa <code>code</code>/<code>codium</code> direto do repositório oficial da Microsoft/VSCodium.</p>
 <h2>Metapacotes Clover</h2>
@@ -234,7 +274,7 @@ sudo apt update</pre>
 <li><code>clover-rescue</code>: recuperação: GParted, TestDisk, smartmontools, ddrescue, partclone, fsarchiver, memtest86+, Timeshift.</li>
 </ul>
 <h2>Pacotes neste repositório ($COUNT pacotes)</h2>
-<table><thead><tr><th>Pacote</th><th>Versão</th></tr></thead><tbody>
+<table><thead><tr><th>Pacote</th><th>Versão</th><th>Componente</th></tr></thead><tbody>
 $PKG_ROWS
 </tbody></table>
 <h2>Arquivos</h2>
@@ -242,7 +282,8 @@ $PKG_ROWS
 <li><a href="clover.list">clover.list</a> &middot; <a href="clover-archive-keyring.gpg">clover-archive-keyring.gpg</a> &middot; <a href="99-clover-repo">99-clover-repo</a> (pinning 600)</li>
 <li><a href="packages.manifest">packages.manifest</a> &middot; <a href="backports.policy">backports.policy</a> &middot; <a href="SHA256SUMS">SHA256SUMS</a></li>
 <li><a href="debian/dists/$SUITE/InRelease">debian/dists/$SUITE/InRelease</a> &middot; <a href="debian/dists/$SUITE/Release">Release</a> &middot; <a href="debian/dists/$SUITE/Release.gpg">Release.gpg</a></li>
-<li><a href="debian/dists/$SUITE/$COMP/binary-$ARCH/Packages">Packages</a> &middot; <a href="debian/dists/$SUITE/$COMP/binary-$ARCH/Packages.gz">Packages.gz</a> &middot; <a href="debian/dists/$SUITE/$COMP/binary-$ARCH/Packages.bz2">Packages.bz2</a></li>
+$COMP_LINKS
+<li><a href="debian/dists/$SUITE/InRelease">Índices assinados</a> &middot; <code>Acquire-By-Hash: yes</code></li>
 </ul>
 <p>Repositório: <a href="https://github.com/clover-devel/clover">github.com/clover-devel/clover</a> &middot; Site (repositório separado): <a href="https://clover-devel.github.io/site/">clover-devel.github.io/site</a></p>
 </body></html>
@@ -262,7 +303,7 @@ cat > "$OUT_DIR/index.html" <<EOF
 <ul>
 <li><a href="https://clover-devel.github.io/site/">Site oficial do Clover GNU/Linux</a> (reposit&oacute;rio separado: <code>clover-devel/site</code>)</li>
 <li><a href="apt.html">Lista de pacotes e instru&ccedil;&otilde;es do reposit&oacute;rio APT</a></li>
-<li><a href="$BASE_URL/debian">Endere&ccedil;o APT: $BASE_URL/debian</a> (su&iacute;te <code>$SUITE</code>, componente <code>$COMP</code>)</li>
+<li><a href="$BASE_URL/debian">Endere&ccedil;o APT: $BASE_URL/debian</a> (su&iacute;te <code>$SUITE</code>, componentes <code>$COMP_LIST</code>)</li>
 <li><a href="https://github.com/clover-devel/clover">C&oacute;digo-fonte e releases</a></li>
 </ul>
 <p>Arquivos do reposit&oacute;rio: <a href="clover.list">clover.list</a> &middot; <a href="clover-archive-keyring.gpg">clover-archive-keyring.gpg</a> &middot; <a href="packages.manifest">packages.manifest</a> &middot; <a href="SHA256SUMS">SHA256SUMS</a></p>

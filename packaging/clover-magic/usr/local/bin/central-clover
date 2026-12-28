@@ -210,6 +210,16 @@ ACTIONS = [
         "cmd": "apt-get update && apt-get upgrade -y && apt-get autoremove --purge -y && apt-get clean",
     },
     {
+        "id": "upgrade-27.01",
+        "title": "Upgrade to 27.01 alfa (Desktop/Lite)",
+        "desc": "Opens clover-upgrade-27.01: switches Desktop and Lite to the 27.01 alfa component and upgrades. Clover Summit LTS stays on 26.12.32 (component main) and is not moved.",
+        "cat": "system",
+        "icon": "system-software-update",
+        "badge": "27.01 alfa",
+        "pkgs": ["clover-magic"],
+        "tool": "/usr/local/bin/clover-upgrade-27.01",
+    },
+    {
         "id": "init",
         "title": "Boot system (init freedom)",
         "desc": "Opens clover-init: SysVinit by default, runit optional for the next boot. Systemd is never forced.",

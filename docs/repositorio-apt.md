@@ -3,13 +3,20 @@
 O Clover tem um repositório APT próprio, assinado, publicado no GitHub Pages:
 
 - **Endereço:** `https://clover-devel.github.io/clover/debian`
-- **Suíte:** `excalibur` (base Trixie). **Componente:** `main`. **Arquitetura:** `amd64`
+- **Suíte:** `excalibur` (base Trixie). **Componentes:** `main` (Summit LTS **26.12.32**) e `alfa` (Desktop/Lite **27.01.0~alfa**). **Arquitetura:** `amd64`
 - **Repositório principal:** `https://github.com/clover-devel/clover` (ISOs, releases, código e pacotes)
 - **Branch do APT:** `gh-pages`, publicada pelo workflow `.github/workflows/build-repo.yml`
 - **Página do repositório:** `https://clover-devel.github.io/clover/` (`index.html` curto + `apt.html`)
 - **Lista de pacotes:** `https://clover-devel.github.io/clover/apt.html`
 - **Site oficial (repositório separado):** `https://clover-devel.github.io/site/` (`https://github.com/clover-devel/site`)
 - **Endereço antigo:** quem ainda usa `https://floatingskies.github.io/clover/debian` migra com `sudo bash scripts/fix-old-repo-url.sh` (ou `sudo clover-migrate`); o `clover.list` e o pin `99-clover-repo` passam a apontar para `clover-devel.github.io`.
+
+## Linhas LTS e alfa (separação)
+
+- **`main`** publica os pacotes da linha **LTS 26.12.32** a partir da branch `main`. É o que o Summit usa: `deb [...] .../debian excalibur main`.
+- **`alfa`** publica os pacotes da linha **Desktop/Lite 27.01.0~alfa** a partir da branch `alfa-27.01`. O Summit não tem `alfa` na fonte APT, então `apt upgrade` não recebe a alfa.
+- No Desktop/Lite estável (26.12.32), `sudo clover-upgrade-27.01` ativa `alfa` na fonte (`excalibur main alfa`) e faz `dist-upgrade`; no Summit o script recusa e não altera a fonte.
+- O workflow `build-repo.yml` faz checkout de `main` (raiz) e de `alfa-27.01` (`alfa-tree`) e chama `build-repo.sh --extra-tree alfa-tree --extra-component alfa`.
 
 ## O que tem no repositório
 
@@ -67,6 +74,7 @@ O script `scripts/build-repo.sh` aceita:
 
 - `--out DIR`: diretório de saída (padrão `repo-out`);
 - `--pool-extra DIR`: inclui `.deb` de rebuilds upstream;
+- `--extra-tree DIR` e `--extra-component NOME` (padrão `alfa`): constrói os pacotes da branch alfa em `debian/pool/alfa` e gera o índice `alfa` na mesma suíte;
 - `--gpg-key KEYID` (ou `CLOVER_GPG_KEY_ID`): assina `InRelease` e `Release.gpg`.
 
 Sem chave, o script gera um `Release` sem assinatura e avisa. O workflow de publicação exige assinatura e falha se o secret não existir. O `build-repo.sh` também recusa `.deb` de editor (`code`/`codium`) e qualquer arquivo acima de 90 MB, para não estourar o limite do GitHub Pages.
@@ -101,7 +109,7 @@ Aplicativos que o Debian não traz entram pelo Flathub, com um clique na Sucuri 
 
    A 4ª coluna é opcional: lista de dependências mínimas de compilação, separadas por vírgula (exemplo: `fastfetch|upstream/patches/fastfetch|Logo do Clover|cmake,debhelper-compat,pkgconf,libdbus-1-dev|yyjson`). Quando ela existe, o script instala só essas dependências e compila com `dpkg-buildpackage -d`, para não depender de Build-Depends opcionais que faltam no runner. A 5ª coluna, também opcional, é uma lista de dependências compiladas do código-fonte em `/usr/local`. Hoje é o `yyjson` 0.10.0, porque o runner Ubuntu não tem `libyyjson-dev`.
 
-3. Faça push em `main` (ou rode `workflow_dispatch`). O job `upstream` compila e o job `publish` publica o `.deb` `<versão>+clover1` no repositório.
+3. Faça push em `main` ou em `alfa-27.01` (ou rode `workflow_dispatch`). O job `upstream` compila e o job `publish` publica `.deb` `<versão>+clover1` no componente `main` e os pacotes da branch `alfa-27.01` no componente `alfa`.
 
 ### Teste local do rebuild
 

@@ -17,8 +17,8 @@ Tudo o que vale para o Desktop (instalador Calamares que se remove ao final, Sys
 ## Janela de suporte LTS
 
 - A série **Summit 26.12** é o LTS atual, com suporte até **27.06**, quando entra o próximo LTS (**27.06.0**, junho de 2027).
-- A série **26.12** é ativa e adaptável: `26.12.32` recebe correções, pode receber novos recursos e apps e recebe atualizações maiores de segurança e add-ons até 27.06.
-- A próxima série regular é **27.01.0** (janeiro de 2027), com o plano em [`roadmap-27.01.md`](roadmap-27.01.md).
+- A série **26.12** é o LTS ativo: o Summit recebe o hotpatch **26.12.32** (tag `v26.12.32`, branch `main`, componente APT `main`) e continua recebendo correções e atualizações de segurança até 27.06.
+- A série regular **27.01** está em **27.01.0~alfa** (tag `27.01-alfa`) na branch `alfa-27.01` e no componente APT `alfa`, só para Desktop e Lite. O script `clover-upgrade-27.01` troca a fonte do Desktop/Lite para `excalibur main alfa` e não altera o Summit LTS; o plano fica em [`roadmap-27.01.md`](roadmap-27.01.md).
 - O Summit preserva kernel LTS, backports com prioridade 100 (opt-in), AppArmor habilitado, firewall UFW endurecido e os helpers enterprise com SysVinit (runit opcional).
 
 ## Build
