@@ -39,7 +39,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Optional
 
 APP_NAME = "Yogurt"
-APP_VERSION = "26.12.30"
+APP_VERSION = "26.12.31"
 SOURCES = ("apt", "flatpak", "brew", "am")
 
 # ANSI colours: used only in a terminal (or CLOVER_COLOR=1). --no-color disables.
@@ -494,7 +494,7 @@ class AptBackend(Backend):
         elif action == "remove":
             args = [apt, "purge" if purge else "remove", "-y"] + list(names)
         elif action == "upgrade":
-            args = [apt, "upgrade", "-y"]
+            args = [apt, "upgrade", "-y"] + list(names)
         elif action == "full-upgrade":
             args = [apt, "full-upgrade", "-y"]
         elif action == "autoremove":
@@ -662,7 +662,7 @@ class FlatpakBackend(Backend):
                 args.append("--delete-data")
             args += list(names)
         elif action == "upgrade":
-            args = [fp, "update", "-y", "--system"]
+            args = [fp, "update", "-y", "--system"] + list(names)
         elif action == "clean":
             args = [fp, "uninstall", "--unused", "-y"]
         else:
@@ -1221,7 +1221,7 @@ def build_commands(action: str, refs: list, sources: Optional[Iterable[str]] = N
     commands = []
     if action in ("search", "info", "list"):
         return commands
-    if action in ("update", "upgrade", "clean"):
+    if action in ("update", "clean") or (action == "upgrade" and not refs):
         backends = available_backends(sources)
         for backend in backends:
             if action == "update":

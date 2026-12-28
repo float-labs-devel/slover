@@ -260,7 +260,7 @@ def cmd_action(action, args, opts):
     if action == "update":
         commands = core.build_commands("update", [], opts["sources"] or None)
     elif action == "upgrade":
-        commands = core.build_commands("upgrade", [], opts["sources"] or None)
+        commands = core.build_commands("upgrade", list(args), opts["sources"] or None)
     elif action == "clean":
         commands = core.build_commands("clean", [], opts["sources"] or None)
     elif action == "autoremove":

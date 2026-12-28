@@ -134,7 +134,27 @@ fi
 
 # --- Live system leftovers ---
 rm -f /etc/sudoers.d/clover-live
+# The Calamares displaymanager module writes the "Log in automatically"
+# choice to /etc/sddm.conf. Save the user before removing the live file and
+# write it into the installed SDDM config below.
+SDDM_AUTOLOGIN_USER=""
+if [ -r /etc/sddm.conf ]; then
+    SDDM_AUTOLOGIN_USER="$(sed -n '/^\[Autologin\]/,/^\[/s/^[[:space:]]*User[[:space:]]*=[[:space:]]*//p' /etc/sddm.conf 2>/dev/null | head -n 1 | tr -d '\r' | sed 's/[[:space:]]*$//')"
+fi
 rm -f /etc/sddm.conf 2>/dev/null || true
+# On Lite editions the displaymanager module does not run. The users module
+# adds the new user to the "autologin" group only when "Log in automatically"
+# is checked, so use that group to apply the same choice to TDM and LightDM.
+AUTOLOGIN_USER=""
+if [ -r /etc/group ]; then
+    AUTOLOGIN_USER="$(awk -F: '$1 == "autologin" { split($4, u, ","); for (i = 1; i <= 8; i++) if (u[i] != "") { print u[i]; exit } }' /etc/group 2>/dev/null || true)"
+fi
+case "$AUTOLOGIN_USER" in
+    ''|*[!a-zA-Z0-9_-]*) AUTOLOGIN_USER="" ;;
+esac
+if [ -n "$AUTOLOGIN_USER" ] && ! id "$AUTOLOGIN_USER" >/dev/null 2>&1; then
+    AUTOLOGIN_USER=""
+fi
 rm -rf /etc/live
 rm -f /etc/apt/sources.list.d/live.list 2>/dev/null || true
 
@@ -173,13 +193,23 @@ else
     esac
     case "$EDITION" in
         trinity|summit-trinity)
-            # --- TDM (Trinity Display Manager): no live autologin, Clover session ---
+            # --- TDM (Trinity Display Manager): Clover session and installer autologin ---
             TDM_CONF="/etc/trinity/tdm/tdmrc"
             if [ -f "$TDM_CONF" ]; then
+                if [ -n "$AUTOLOGIN_USER" ]; then
+                    sed -i \
+                        -e 's/^AutoLoginEnable=.*/AutoLoginEnable=true/' \
+                        -e 's/^AutoLoginAgain=.*/AutoLoginAgain=false/' \
+                        -e "s/^AutoLoginUser=.*/AutoLoginUser=$AUTOLOGIN_USER/" \
+                        "$TDM_CONF" 2>/dev/null || true
+                else
+                    sed -i \
+                        -e 's/^AutoLoginEnable=.*/AutoLoginEnable=false/' \
+                        -e 's/^AutoLoginAgain=.*/AutoLoginAgain=false/' \
+                        -e 's/^AutoLoginUser=.*/AutoLoginUser=/' \
+                        "$TDM_CONF" 2>/dev/null || true
+                fi
                 sed -i \
-                    -e 's/^AutoLoginEnable=.*/AutoLoginEnable=false/' \
-                    -e 's/^AutoLoginAgain=.*/AutoLoginAgain=false/' \
-                    -e 's/^AutoLoginUser=.*/AutoLoginUser=/' \
                     -e 's/^UserList=.*/UserList=true/' \
                     -e 's/^UserCompletion=.*/UserCompletion=true/' \
                     "$TDM_CONF" 2>/dev/null || true
@@ -194,13 +224,20 @@ else
             chmod 0644 /etc/skel/.dmrc
             ;;
         openbox|summit-openbox)
-            # --- LightDM: preconfigured Clover session, no live autologin ---
+            # --- LightDM: Clover session and installer autologin ---
             mkdir -p /etc/lightdm/lightdm.conf.d
             cat > /etc/lightdm/lightdm.conf.d/10-clover.conf <<EOF
 [Seat:*]
 greeter-session=lightdm-gtk-greeter
 user-session=clover-openbox
 EOF
+            if [ -n "$AUTOLOGIN_USER" ]; then
+                cat >> /etc/lightdm/lightdm.conf.d/10-clover.conf <<EOF
+autologin-user=$AUTOLOGIN_USER
+autologin-user-timeout=0
+autologin-session=clover-openbox
+EOF
+            fi
             chmod 0644 /etc/lightdm/lightdm.conf.d/10-clover.conf
             # Remove any live autologin left in the main LightDM config.
             if [ -f /etc/lightdm/lightdm.conf ]; then
@@ -224,6 +261,11 @@ Numlock=on
 
 [Autologin]
 Session=plasmax11.desktop
+EOF
+            if [ -n "$SDDM_AUTOLOGIN_USER" ]; then
+                printf 'User=%s\n' "$SDDM_AUTOLOGIN_USER" >> /etc/sddm.conf.d/10-clover.conf
+            fi
+            cat >> /etc/sddm.conf.d/10-clover.conf <<EOF
 
 [Theme]
 Current=breeze

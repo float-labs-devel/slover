@@ -24,7 +24,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 
 APP_NAME = "Clover Enterprise"
-APP_VERSION = "26.12.30"
+APP_VERSION = "26.12.31"
 
 
 def _load_ui():

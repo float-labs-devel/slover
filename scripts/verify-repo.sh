@@ -132,7 +132,7 @@ for pkgdir in packaging/*/; do
         [ -z "$missing" ] && ok "$pkg: DEBIAN/control has required fields" || fail "$pkg: missing fields in control:$missing"
         pname="$(sed -n 's/^Package:[[:space:]]*//p' "$ctl" | head -1)"
         [ "$pname" = "$pkg" ] && ok "$pkg: Package matches directory" || fail "$pkg: Package '$pname' differs from directory"
-        grep -q '^Version: 26.12.30$' "$ctl" && ok "$pkg: Version 26.12.30" || fail "$pkg: Version is not 26.12.30"
+        grep -q '^Version: 26.12.31$' "$ctl" && ok "$pkg: Version 26.12.31" || fail "$pkg: Version is not 26.12.31"
     else
         fail "$pkg: DEBIAN/control missing"
     fi
@@ -263,10 +263,10 @@ OSR="packaging/clover-base-config/etc/os-release"
 if grep -q '^ID=clover$' "$OSR" && grep -q '^INIT=sysvinit$' "$OSR" \
     && grep -q '^PRETTY_NAME="Clover GNU/Linux 26.12"$' "$OSR" \
     && grep -q '^VERSION_ID="26.12"$' "$OSR" \
-    && grep -q '^BUILD_ID="26.12.30"$' "$OSR" \
+    && grep -q '^BUILD_ID="26.12.31"$' "$OSR" \
     && ! grep -qi 'alfredo' "$OSR" \
     && grep -q '^INIT_FREEDOM="sysvinit runit"' "$OSR"; then
-    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.30) and init freedom"
+    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.31) and init freedom"
 else
     fail "branding: os-release without ID=clover/INIT_FREEDOM/PRETTY_NAME"
 fi
@@ -418,6 +418,7 @@ if grep -q '^Session=plasmax11.desktop$' "$SDDM" \
     && [ ! -e packaging/clover-base-config/usr/share/wayland-sessions ] \
     && grep -q '^LIVE_CONFIG_NOX11AUTOLOGIN="true"$' "$LCONF" \
     && grep -q 'rm -f /etc/sddm.conf' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'SDDM_AUTOLOGIN_USER' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
     && grep -q 'rm -f "$TARGET/etc/sddm.conf"' packaging/clover-magic/usr/local/bin/clover-install; then
     ok "SDDM sessions: Plasma X11 with kwin-x11 only; Wayland session files are diverted to *.clover-disabled and live autologin avoids the live-config /etc/sddm.conf conflict"
 else
@@ -590,15 +591,15 @@ fi
 
 # Calamares: password rules + branding + contrast
 UC="packaging/clover-calamares/etc/calamares/modules/users.conf"
-if grep -qE '^[[:space:]]*minLength:[[:space:]]*0$' "$UC" \
+if grep -qE '^[[:space:]]*minLength:[[:space:]]*8$' "$UC" \
     && grep -qE '^[[:space:]]*maxLength:[[:space:]]*-1$' "$UC" \
     && grep -qE '^allowWeakPasswords:[[:space:]]*true$' "$UC" \
     && grep -qE '^allowWeakPasswordsDefault:[[:space:]]*true$' "$UC" \
-    && ! grep -qE '^[[:space:]]*nonempty:' "$UC" \
-    && ! grep -q 'minlen=' "$UC"; then
-    ok "Calamares: any password accepted by default (weak/empty allowed, strength meter and warning remain)"
+    && grep -q 'minlen=8' "$UC" \
+    && ! grep -q 'nonempty:' "$UC"; then
+    ok "Calamares: weak passwords allowed by default, and Require strong passwords has real libpwquality checks"
 else
-    fail "Calamares: users.conf still enforces a password length or rule"
+    fail "Calamares: users.conf weak default or strong-password checks missing"
 fi
 BE="packaging/clover-calamares/etc/calamares/branding/clover"
 if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
@@ -609,7 +610,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q '^    versionedName:       Clover GNU/Linux 26.12$' "$BE/branding.desc" \
     && grep -q '^    shortVersionedName:  Clover 26.12$' "$BE/branding.desc" \
     && ! grep -qi 'alfredo' "$BE/branding.desc" \
-    && grep -qE '^    version:[[:space:]]+26.12.30$' "$BE/branding.desc" \
+    && grep -qE '^    version:[[:space:]]+26.12.31$' "$BE/branding.desc" \
     && grep -q '^slideshow:[[:space:]]*"show.qml"$' "$BE/branding.desc" \
     && grep -q '^slideshowAPI:[[:space:]]*2$' "$BE/branding.desc" \
     && [ -s "$BE/show.qml" ] && grep -q 'clover-wordmark.png' "$BE/show.qml" \
@@ -630,7 +631,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && [ ! -e "$BE/clover-banner.jpg" ] \
     && grep -q '#f4f7fb' "$BE/stylesheet.qss" && grep -q '#16242f' "$BE/stylesheet.qss" && grep -q '#b3261e' "$BE/stylesheet.qss" \
     && grep -q '#35bfa4' "$BE/stylesheet.qss" && ! grep -q '#2f7d3a' "$BE/stylesheet.qss"; then
-    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.30, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
+    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.31, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
 else
     fail "Calamares without 26.12 branding, contrast stylesheet.qss or slideshow with logo/Zilla Slab"
 fi
@@ -1008,7 +1009,7 @@ if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && grep -q 'search-changed' packaging/yogurt/usr/local/bin/yogurt-gui \
     && grep -q 'def category_for_package' "$YOG_CORE" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --version >"$TMP/yogver" 2>&1 \
-    && grep -q '26.12.30' "$TMP/yogver" \
+    && grep -q '26.12.31' "$TMP/yogver" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --text >"$TMP/yogtxt" 2>&1 \
     && grep -q 'yogurt install' "$TMP/yogtxt" \
     && grep -q 'yogurt build' "$TMP/yogtxt" \
@@ -1501,6 +1502,9 @@ grep -q 'clover-dotfiles' scripts/02-chroot-setup.sh \
     && grep -q 'DM_SERVICE="tdm"' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
     && grep -q 'DM_SERVICE="lightdm"' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
     && grep -q 'AutoLoginEnable=false' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'AutoLoginEnable=true' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'AUTOLOGIN_USER' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'autologin-user=$AUTOLOGIN_USER' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
     && grep -q 'user-session=clover-openbox' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
     && grep -q 'DESKTOP_ENV' packaging/clover-magic/usr/local/bin/clover-install \
     && grep -q 'DM_SERVICE' packaging/clover-magic/usr/local/bin/clover-doctor \
@@ -1576,7 +1580,7 @@ for ed in desktop summit server trinity summit-trinity openbox summit-openbox; d
     [ -s "$rel/DEBIAN/control" ] || REL_OK=0
     [ -s "$rel/usr/lib/clover/releases/$ed" ] || REL_OK=0
     grep -q "^Package: clover-${ed}-release$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
-    grep -q "^Version: 26.12.30$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
+    grep -q "^Version: 26.12.31$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
     [ -x "$rel/DEBIAN/postinst" ] || REL_OK=0
 done
 grep -q 'Conflicts:.*clover-trinity-release' packaging/clover-desktop-release/DEBIAN/control \
@@ -2524,7 +2528,7 @@ fi
 UI_MOD="packaging/clover-ui/usr/lib/clover/ui/clover_ui.py"
 if [ -s "$UI_MOD" ] \
     && grep -q '^Package: clover-ui$' packaging/clover-ui/DEBIAN/control \
-    && grep -q '^Version: 26.12.30$' packaging/clover-ui/DEBIAN/control \
+    && grep -q '^Version: 26.12.31$' packaging/clover-ui/DEBIAN/control \
     && grep -q 'clover-ui' packaging/clover-magic/DEBIAN/control \
     && grep -q 'clover-ui' packaging/yogurt/DEBIAN/control \
     && grep -q 'clover-ui' scripts/02-chroot-setup.sh \
@@ -2842,8 +2846,8 @@ cmp -s clover-themes.png packaging/clover-themes/usr/share/icons/hicolor/256x256
 for f in packaging/clover-sound/usr/local/bin/clover-sound packaging/clover-themes/usr/local/bin/clover-themes; do
     [ -x "$f" ] || ST_OK=0
 done
-grep -q '^Version: 26.12.30$' packaging/clover-sound/DEBIAN/control || ST_OK=0
-grep -q '^Version: 26.12.30$' packaging/clover-themes/DEBIAN/control || ST_OK=0
+grep -q '^Version: 26.12.31$' packaging/clover-sound/DEBIAN/control || ST_OK=0
+grep -q '^Version: 26.12.31$' packaging/clover-themes/DEBIAN/control || ST_OK=0
 grep -q 'clover-ui' packaging/clover-sound/DEBIAN/control || ST_OK=0
 grep -q 'pipewire' packaging/clover-sound/DEBIAN/control || ST_OK=0
 grep -q 'clover-ui' packaging/clover-themes/DEBIAN/control || ST_OK=0
@@ -2869,7 +2873,7 @@ fi
 export CLOVER_LANG=en
 export CLOVER_WALLPAPER_DIRS="$REPO_ROOT/packaging/clover-base-config/usr/share/backgrounds/clover"
 if XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clover-sound --version >"$TMP/st_ver" 2>&1 \
-    && grep -q 'Clover Sound 26.12.30' "$TMP/st_ver" \
+    && grep -q 'Clover Sound 26.12.31' "$TMP/st_ver" \
     && XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clover-sound --text >"$TMP/st_txt" 2>&1 \
     && grep -q 'Clover Sound' "$TMP/st_txt" \
     && grep -q 'Equalizer presets' "$TMP/st_txt" \
@@ -2898,7 +2902,7 @@ if XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clo
     && XDG_CONFIG_HOME="$TMP/stcfg2" python3 packaging/clover-sound/usr/local/bin/clover-sound eq off >"$TMP/st_eqoff" 2>&1 \
     && [ ! -f "$TMP/stcfg2/pipewire/filter-chain.conf.d/60-clover-sound-eq.conf" ] \
     && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/clover-themes/usr/local/bin/clover-themes --version >"$TMP/th_ver" 2>&1 \
-    && grep -q 'Clover Themes 26.12.30' "$TMP/th_ver" \
+    && grep -q 'Clover Themes 26.12.31' "$TMP/th_ver" \
     && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/clover-themes/usr/local/bin/clover-themes --text >"$TMP/th_txt" 2>&1 \
     && grep -q 'Clover Themes' "$TMP/th_txt" \
     && grep -q 'Clover Light' "$TMP/th_txt" \
@@ -3022,16 +3026,16 @@ else
 fi
 
 # --- Version and branding ---
-if grep -q '^CLOVER_VERSION="26.12.30"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
+if grep -q '^CLOVER_VERSION="26.12.31"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
     && grep -q '^CLOVER_NEXT_VERSION="27.01.0"$' VERSION \
     && ! grep -qE 'CODENAME|RELEASE_NAME' VERSION \
     && [ -s docs/roadmap-27.01.md ] && [ ! -e docs/roadmap-27.04.md ] \
     && grep -q '27.06.0' docs/roadmap-27.01.md \
     && grep -q 'novos recursos e apps' docs/roadmap-27.01.md \
     && grep -q 'add-ons' docs/roadmap-27.01.md; then
-    ok "VERSION: 26.12.30 current (active, adaptable 26.12 series with fixes, new features/apps, security and add-ons), 27.01.0 next regular series and 27.06.0 next LTS, numeric date scheme without codename"
+    ok "VERSION: 26.12.31 current (active, adaptable 26.12 series with fixes, new features/apps, security and add-ons), 27.01.0 next regular series and 27.06.0 next LTS, numeric date scheme without codename"
 else
-    fail "VERSION missing or not in the 26.12.30 / 27.01.0 / 27.06.0 numeric plan"
+    fail "VERSION missing or not in the 26.12.31 / 27.01.0 / 27.06.0 numeric plan"
 fi
 grep -q 'Clover GNU/Linux 26.12$' packaging/clover-base-config/etc/motd \
     && grep -q '▄▄▄▄▄' packaging/clover-base-config/etc/motd \
@@ -3636,7 +3640,7 @@ if python3 packaging/clover-power/usr/local/bin/clover-thermal --dry-run apply >
     && python3 packaging/clover-power/usr/local/bin/clover-thermal --text >"$TMP/thermaltxt" 2>&1 \
     && grep -q 'Clover Thermal' "$TMP/thermaltxt" \
     && python3 packaging/clover-power/usr/local/bin/clover-power --version >"$TMP/pwrver" 2>&1 \
-    && grep -q '26.12.30' "$TMP/pwrver" \
+    && grep -q '26.12.31' "$TMP/pwrver" \
     && python3 packaging/clover-power/usr/local/bin/clover-power --dry-run set balanced >"$TMP/pwrdry" 2>&1 \
     && grep -q '^powerprofilesctl set balanced$' "$TMP/pwrdry" \
     && python3 packaging/clover-power/usr/local/bin/clover-power --text >"$TMP/pwrtxt" 2>&1 \

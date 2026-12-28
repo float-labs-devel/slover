@@ -25,6 +25,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 from datetime import datetime
 from pathlib import Path
 sys.dont_write_bytecode = True
@@ -53,7 +54,7 @@ except Exception:  # pragma: no cover - clover-ui is a hard dependency
     clover_ui = None
 
 APP_NAME = "Firewatch"
-APP_VERSION = "26.12.30"
+APP_VERSION = "26.12.31"
 DOCTOR = "/usr/local/bin/clover-doctor"
 
 TOOLS = [
@@ -71,6 +72,7 @@ TOOLS = [
         "label": tr("Recover partitions and files (TestDisk / PhotoRec)"),
         "desc": tr("Recover lost partitions and files from a damaged disk."),
         "cmd": "konsole --title \"Firewatch: TestDisk\" -e sh -c \"sudo testdisk; exec bash\"",
+        "script": "sudo testdisk",
         "icon": "edit-undo",
         "bin": "testdisk",
         "pkg": "testdisk",
@@ -81,6 +83,7 @@ TOOLS = [
         "label": tr("Check disk health (smartctl)"),
         "desc": tr("Check the health and S.M.A.R.T. data of your disks."),
         "cmd": "konsole --title \"Firewatch: smartctl\" -e sh -c \"for d in /dev/sd? /dev/nvme?n1; do [ -b \\\"$d\\\" ] && echo \\\"===== $d =====\\\" && sudo smartctl -H -A \\\"$d\\\"; done; exec bash\"",
+        "script": "for d in /dev/sd? /dev/nvme?n1; do [ -b \"$d\" ] && echo \"===== $d =====\" && sudo smartctl -H -A \"$d\"; done",
         "icon": "drive-harddisk",
         "bin": "smartctl",
         "pkg": "smartmontools",
@@ -91,9 +94,10 @@ TOOLS = [
         "label": tr("Clone a disk or partition (ddrescue / fsarchiver)"),
         "desc": tr("Clone a disk or partition with ddrescue or fsarchiver (opens a terminal with the command)."),
         "cmd": "konsole --title \"Firewatch: clone\" -e sh -c \"echo 'Use: sudo ddrescue -d -r3 /dev/SOURCE /dev/TARGET map.log; or sudo fsarchiver savefs /path/backup.fsa /dev/PARTITION'; exec bash\"",
+        "script": "echo 'Use: sudo ddrescue -d -r3 /dev/SOURCE /dev/TARGET map.log'\necho '  or: sudo fsarchiver savefs /path/backup.fsa /dev/PARTITION'",
         "icon": "edit-copy",
-        "bin": "konsole",
-        "pkg": "konsole",
+        "bin": "",
+        "pkg": "",
         "terminal": True,
     },
     {
@@ -118,9 +122,10 @@ TOOLS = [
         "label": tr("Open a recovery terminal"),
         "desc": tr("Open a terminal to run recovery commands manually."),
         "cmd": "konsole --title \"Firewatch: terminal\"",
+        "script": "echo 'Firewatch recovery terminal. Type commands and press Enter.'",
         "icon": "utilities-terminal",
-        "bin": "konsole",
-        "pkg": "konsole",
+        "bin": "",
+        "pkg": "",
         "terminal": True,
     },
 ]
@@ -153,6 +158,48 @@ def missing_package(tid):
     return ""
 
 
+def _launch_in_terminal(tool):
+    script = tool.get("script")
+    if not script:
+        return False, "This tool has no terminal command."
+    runner = f"/tmp/firewatch-{os.getpid()}-{int(time.time() * 1000)}.sh"
+    label = tool["label"].replace("'", "").replace("%", "")
+    content = (
+        "#!/usr/bin/env bash\n"
+        "trap 'rm -f -- \"$0\"' EXIT\n"
+        f"printf '\\033[1;36mFirewatch\\033[0m - {label}\\n\\n'\n"
+        f"{script}\n"
+        "status=$?\n"
+        "printf '\nPress ENTER to close this window...'\n"
+        "read -r _ || true\n"
+        "exit $status\n"
+    )
+    helper = shutil.which("clover-terminal") or (
+        "/usr/local/bin/clover-terminal"
+        if os.access("/usr/local/bin/clover-terminal", os.X_OK) else "")
+    if helper:
+        argv = [helper, "launch", "Firewatch: " + label, runner]
+    else:
+        term = shutil.which("x-terminal-emulator") or shutil.which("konsole") or shutil.which("xterm")
+        if not term:
+            return False, "No terminal program was found (install konsole, lxterminal or xterm)."
+        argv = [term, "-e", "bash", runner]
+    try:
+        with open(runner, "w", encoding="utf-8") as fh:
+            fh.write(content)
+        os.chmod(runner, 0o700)
+        subprocess.Popen(argv, start_new_session=True,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL)
+        return True, ""
+    except OSError as exc:
+        try:
+            os.unlink(runner)
+        except OSError:
+            pass
+        return False, str(exc)
+
+
 def launch_tool(tid):
     """Start a recovery tool that opens in its own window. Returns (ok, err, missing_pkg)."""
     tool = TOOLS_BY_ID[tid]
@@ -161,6 +208,15 @@ def launch_tool(tid):
     missing = missing_package(tid)
     if missing:
         return False, "", missing
+    if tool.get("terminal") or tool.get("script"):
+        return _launch_in_terminal(tool) + ("",)
+    if not shutil.which("pkexec"):
+        gui = {
+            "gparted": "sudo /usr/sbin/gparted",
+            "timeshift": "sudo /usr/bin/timeshift-launcher",
+        }.get(tid)
+        if gui:
+            return _launch_in_terminal({"label": tool["label"], "script": gui}) + ("",)
     try:
         subprocess.Popen(
             ["/bin/sh", "-c", tool["cmd"]],

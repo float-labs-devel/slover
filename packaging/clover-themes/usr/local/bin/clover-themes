@@ -45,7 +45,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 
 APP_NAME = "Clover Themes"
-APP_VERSION = "26.12.30"
+APP_VERSION = "26.12.31"
 
 
 def _load_ui():
@@ -130,10 +130,10 @@ LAYOUTS = {
     },
     "compact": {
         "en": "Compact", "pt": "Compacto",
-        "desc_en": "Clover Light, Lake wallpaper, thin panel that hides to give more space.",
-        "desc_pt": "Clover Light, papel de parede Lake, painel fino que se oculta para dar mais espaco.",
+        "desc_en": "Clover Light, Lake wallpaper, thin panel that stays visible.",
+        "desc_pt": "Clover Light, papel de parede Lake, painel fino sempre visivel.",
         "theme": "light", "wallpaper": "clover-lake",
-        "height": 34, "hiding": "autoHide", "floating": False, "opacity": "opaque", "tde_size": 34,
+        "height": 34, "hiding": "none", "floating": False, "opacity": "opaque", "tde_size": 34,
     },
     "work": {
         "en": "Work", "pt": "Trabalho",
@@ -144,17 +144,17 @@ LAYOUTS = {
     },
     "focus": {
         "en": "Focus", "pt": "Foco",
-        "desc_en": "Clover Dark, nighttime Yosemite wallpaper, floating panel that windows can cover.",
-        "desc_pt": "Clover Dark, papel de parede Yosemite noturno, painel flutuante que janelas podem cobrir.",
+        "desc_en": "Clover Dark, nighttime Yosemite wallpaper, floating panel that stays visible.",
+        "desc_pt": "Clover Dark, papel de parede Yosemite noturno, painel flutuante sempre visivel.",
         "theme": "dark", "wallpaper": "clover-yosemite-valley-nighttime",
-        "height": 40, "hiding": "windowsCanCover", "floating": True, "opacity": "adaptive", "tde_size": 40,
+        "height": 40, "hiding": "none", "floating": True, "opacity": "adaptive", "tde_size": 40,
     },
     "media": {
         "en": "Media", "pt": "Midia",
         "desc_en": "Clover Dark, Snowfall wallpaper, large adaptive floating panel for cinema and music.",
         "desc_pt": "Clover Dark, papel de parede Snowfall, painel grande adaptativo para cinema e musica.",
         "theme": "dark", "wallpaper": "clover-snowfall",
-        "height": 52, "hiding": "windowsCanCover", "floating": True, "opacity": "adaptive", "tde_size": 52,
+        "height": 52, "hiding": "none", "floating": True, "opacity": "adaptive", "tde_size": 52,
     },
 }
 
@@ -430,6 +430,41 @@ def scan_wallpapers():
     return found
 
 
+def load_wallpaper_thumb(GdkPixbuf, path, width=220, height=124):
+    """Return a centre-cropped thumbnail that matches the desktop fill."""
+    loader = GdkPixbuf.PixbufLoader()
+
+    def on_size_prepared(_loader, src_w, src_h):
+        if src_w <= 0 or src_h <= 0:
+            return
+        # Decode at roughly twice the preview size instead of the full image.
+        scale = max((width * 2.0) / src_w, (height * 2.0) / src_h)
+        pct = max(1, min(100, int(scale * 100)))
+        _loader.set_size(max(1, (src_w * pct) // 100), max(1, (src_h * pct) // 100))
+
+    loader.connect("size-prepared", on_size_prepared)
+    try:
+        with open(path, "rb") as fh:
+            loader.write(fh.read())
+        loader.close()
+        pix = loader.get_pixbuf()
+    except Exception:
+        return None
+    if pix is None:
+        return None
+    pw, ph = pix.get_width(), pix.get_height()
+    target = width / height
+    if (pw / ph) > target:
+        crop_w = max(1, int(round(ph * target)))
+        pix = pix.new_subpixbuf((pw - crop_w) // 2, 0, crop_w, ph)
+    else:
+        crop_h = max(1, int(round(pw / target)))
+        pix = pix.new_subpixbuf(0, (ph - crop_h) // 2, pw, crop_h)
+    if pix.get_width() != width or pix.get_height() != height:
+        pix = pix.scale_simple(width, height, GdkPixbuf.InterpType.BILINEAR)
+    return pix
+
+
 def resolve_wallpaper(name):
     walls = scan_wallpapers()
     if not name:
@@ -558,7 +593,23 @@ def apply_panel(layout, dry=False):
             f"  try {{ p.height = {int(height)}; }} catch (e) {{}}\n"
             f"  try {{ p.hiding = {json.dumps(hiding)}; }} catch (e) {{}}\n"
             f"  try {{ p.floating = {js_bool}; }} catch (e) {{}}\n"
-            f"  try {{ p.opacity = {json.dumps(opacity)}; }} catch (e) {{}}\n"
+            # Plasma 6.3.x has a bug: the opacity setter calls
+            # QWindow::setOpacity with the opacity-mode enum value. Adaptive
+            # is enum 0, so "adaptive" makes the whole panel window fully
+            # transparent on X11. Probe the setter: if it changes the mode,
+            # apply the layout opacity; otherwise set opaque (1.0) only so
+            # the panel window stays visible and adaptive background mode
+            # still comes from the panel config.
+            f"  var wantOpacity = {json.dumps(opacity)};\n"
+            "  try {\n"
+            "    var probe = (p.opacity === 'opaque') ? 'translucent' : 'opaque';\n"
+            "    p.opacity = probe;\n"
+            "    if (p.opacity === probe) {\n"
+            "      p.opacity = wantOpacity;\n"
+            "    } else {\n"
+            "      p.opacity = 'opaque';\n"
+            "    }\n"
+            "  } catch (e) {}\n"
             "}\n"
         )
         rc, out, err = run_cmd([q, "org.kde.plasmashell", "/PlasmaShell",
@@ -674,16 +725,6 @@ def status_text():
 # ---------------------------------------------------------------------------
 # GTK 3 user interface
 # ---------------------------------------------------------------------------
-def hex_rgb(value):
-    v = (value or "#000000").lstrip("#")
-    if len(v) == 3:
-        v = "".join(c * 2 for c in v)
-    try:
-        return tuple(int(v[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
-    except Exception:
-        return (0.5, 0.5, 0.5)
-
-
 def run_gui():
     try:
         import gi
@@ -753,72 +794,70 @@ def run_gui():
         for ch in container.get_children():
             container.remove(ch)
 
-    # Preview drawing helpers (Cairo drawing, no custom CSS).
-    def draw_theme_preview(area, cr, key):
-        pal = PALETTES.get(key, PALETTE_FALLBACK.get(key, PALETTE_FALLBACK["light"]))
-        w = area.get_allocated_width()
-        h = area.get_allocated_height()
-        cr.set_source_rgb(*hex_rgb(pal["bg"]))
-        cr.rectangle(0, 0, w, h)
-        cr.fill()
-        cr.set_source_rgb(*hex_rgb(pal["bg_alt"]))
-        cr.rectangle(0, 0, w, max(18, h * 0.16))
-        cr.fill()
-        cr.set_source_rgb(*hex_rgb(pal["base"]))
-        cr.rectangle(w * 0.08, h * 0.25, w * 0.56, h * 0.58)
-        cr.fill()
-        cr.set_source_rgb(*hex_rgb(pal["border"]))
-        cr.set_line_width(1)
-        cr.rectangle(w * 0.08, h * 0.25, w * 0.56, h * 0.58)
-        cr.stroke()
-        cr.set_source_rgb(*hex_rgb(pal["accent"]))
-        cr.rectangle(w * 0.12, h * 0.34, w * 0.20, h * 0.08)
-        cr.fill()
-        cr.rectangle(w * 0.12, h * 0.48, w * 0.40, h * 0.05)
-        cr.fill()
-        cr.set_source_rgb(*hex_rgb(pal["fg"]))
-        cr.rectangle(w * 0.12, h * 0.58, w * 0.34, h * 0.05)
-        cr.fill()
-        cr.set_source_rgb(*hex_rgb(pal["bg_alt"]))
-        cr.rectangle(0, h * 0.86, w, h * 0.14)
-        cr.fill()
-        cr.set_source_rgb(*hex_rgb(pal["accent"]))
-        cr.arc(w * 0.08, h * 0.93, 6, 0, 6.283)
-        cr.fill()
-        return False
+    # Preview images are built as SVG and loaded through GdkPixbuf, so they
+    # work without the python3-gi-cairo drawing bridge.
+    PREVIEW_W, PREVIEW_H = 220, 120
 
-    def draw_layout_preview(area, cr, key, theme_key):
-        pal = PALETTES.get(theme_key, PALETTE_FALLBACK["light"])
-        w = area.get_allocated_width()
-        h = area.get_allocated_height()
+    def palette_for(key):
+        return PALETTES.get(key, PALETTE_FALLBACK["light"])
+
+    def preview_image(svg, fallback_icon):
+        img = None
+        try:
+            loader = GdkPixbuf.PixbufLoader()
+            loader.write(svg.encode("utf-8"))
+            loader.close()
+            pix = loader.get_pixbuf()
+            if pix is not None:
+                img = Gtk.Image.new_from_pixbuf(pix)
+        except Exception:
+            pass
+        if img is None:
+            img = Gtk.Image.new_from_icon_name(icon_name(fallback_icon), Gtk.IconSize.DIALOG)
+        img.set_size_request(PREVIEW_W, PREVIEW_H)
+        return img
+
+    def theme_preview_svg(key):
+        pal = palette_for(key)
+        w, h = PREVIEW_W, PREVIEW_H
+        return (
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}">'
+            f'<rect width="{w}" height="{h}" fill="{pal["bg"]}"/>'
+            f'<rect width="{w}" height="{max(18, h * 0.16):.1f}" fill="{pal["bg_alt"]}"/>'
+            f'<rect x="{w * 0.08:.1f}" y="{h * 0.25:.1f}" width="{w * 0.56:.1f}" '
+            f'height="{h * 0.58:.1f}" fill="{pal["base"]}" stroke="{pal["border"]}" stroke-width="1"/>'
+            f'<rect x="{w * 0.12:.1f}" y="{h * 0.34:.1f}" width="{w * 0.20:.1f}" '
+            f'height="{h * 0.08:.1f}" fill="{pal["accent"]}"/>'
+            f'<rect x="{w * 0.12:.1f}" y="{h * 0.48:.1f}" width="{w * 0.40:.1f}" '
+            f'height="{h * 0.05:.1f}" fill="{pal["accent"]}"/>'
+            f'<rect x="{w * 0.12:.1f}" y="{h * 0.58:.1f}" width="{w * 0.34:.1f}" '
+            f'height="{h * 0.05:.1f}" fill="{pal["fg"]}"/>'
+            f'<rect y="{h * 0.86:.1f}" width="{w}" height="{h * 0.14:.1f}" fill="{pal["bg_alt"]}"/>'
+            f'<circle cx="{w * 0.08:.1f}" cy="{h * 0.93:.1f}" r="6" fill="{pal["accent"]}"/>'
+            '</svg>'
+        )
+
+    def layout_preview_svg(key, theme_key):
+        pal = palette_for(theme_key)
         layout = LAYOUTS[key]
-        cr.set_source_rgb(*hex_rgb(pal["bg"]))
-        cr.rectangle(0, 0, w, h)
-        cr.fill()
-        cr.set_source_rgb(*hex_rgb(pal["accent_alt"]))
-        cr.rectangle(0, 0, w, h * 0.62)
-        cr.fill()
-        cr.set_source_rgb(*hex_rgb(pal["base"]))
-        cr.rectangle(w * 0.18, h * 0.14, w * 0.42, h * 0.46)
-        cr.fill()
-        cr.set_source_rgb(*hex_rgb(pal["border"]))
-        cr.rectangle(w * 0.18, h * 0.14, w * 0.42, h * 0.46)
-        cr.stroke()
+        w, h = PREVIEW_W, PREVIEW_H
         ph = max(8.0, min(h * 0.28, layout["height"] * 0.30))
         margin = 8.0 if layout["floating"] else 0.0
-        if layout["hiding"] == "autoHide":
-            py = h - ph - 2
-        else:
-            py = h - ph - margin
-        cr.set_source_rgb(*hex_rgb(pal["bg_alt"] if layout["opacity"] != "opaque" else pal["border"]))
-        cr.rectangle(margin, py, w - margin * 2, ph)
-        cr.fill()
-        cr.set_source_rgb(*hex_rgb(pal["accent"]))
-        cr.arc(margin + 12, py + ph / 2, 5, 0, 6.283)
-        cr.fill()
-        return False
+        py = h - ph - margin
+        panel_color = pal["bg_alt"] if layout["opacity"] != "opaque" else pal["border"]
+        return (
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}">'
+            f'<rect width="{w}" height="{h}" fill="{pal["bg"]}"/>'
+            f'<rect width="{w}" height="{h * 0.62:.1f}" fill="{pal["accent_alt"]}"/>'
+            f'<rect x="{w * 0.18:.1f}" y="{h * 0.14:.1f}" width="{w * 0.42:.1f}" '
+            f'height="{h * 0.46:.1f}" fill="{pal["base"]}" stroke="{pal["border"]}" stroke-width="1"/>'
+            f'<rect x="{margin:.1f}" y="{py:.1f}" width="{w - margin * 2:.1f}" height="{ph:.1f}" fill="{panel_color}"/>'
+            f'<circle cx="{margin + 12:.1f}" cy="{py + ph / 2:.1f}" r="5" fill="{pal["accent"]}"/>'
+            '</svg>'
+        )
 
-    state = {"refreshing": False, "wallpapers": {}}
+    state = {"refreshing": False, "wallpapers": {}, "wall_buttons": {},
+             "pending_wall": None, "wall_busy": False}
 
     def run_async(label, task, done_text):
         set_status(label)
@@ -833,8 +872,53 @@ def run_gui():
                 else:
                     set_status(tr("Finished with warnings.", "Concluido com avisos."))
                 refresh_status_only()
+                try:
+                    refresh_wallpaper_buttons()
+                except Exception:
+                    pass
                 return False
             GLib.idle_add(finish)
+        threading.Thread(target=worker, daemon=True).start()
+
+    def refresh_wallpaper_buttons():
+        current = read_json(state_path(), {}).get("wallpaper", "")
+        for key, btn in state["wall_buttons"].items():
+            active = key == current
+            btn.set_label(tr("Active", "Ativo") if active else tr("Use", "Usar"))
+            ctx = btn.get_style_context()
+            if active:
+                ctx.remove_class("suggested-action")
+            else:
+                ctx.add_class("suggested-action")
+
+    def apply_wallpaper_async(key):
+        # Rapid clicks are coalesced: only the latest wallpaper is applied and
+        # Plasma/TDE never receive overlapping requests.
+        state["pending_wall"] = key
+        if state["wall_busy"]:
+            return
+        state["wall_busy"] = True
+
+        def worker():
+            while True:
+                key_now = state["pending_wall"]
+                state["pending_wall"] = None
+                if key_now is None:
+                    break
+                GLib.idle_add(set_status, tr("Applying wallpaper...", "Aplicando papel de parede..."))
+                msg, rc = apply_wallpaper(key_now, dry=False)
+
+                def finish(m=msg, c=rc):
+                    if m:
+                        set_status(m)
+                    elif c == 0:
+                        refresh_wallpaper_buttons()
+                        set_status(tr("Wallpaper applied.", "Papel de parede aplicado."))
+                    else:
+                        set_status(tr("Finished with warnings.", "Concluido com avisos."))
+                    return False
+                GLib.idle_add(finish)
+            state["wall_busy"] = False
         threading.Thread(target=worker, daemon=True).start()
 
     # Themes tab
@@ -935,9 +1019,7 @@ def run_gui():
             frame.set_shadow_type(Gtk.ShadowType.IN)
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
             box.set_border_width(12)
-            preview = Gtk.DrawingArea()
-            preview.set_size_request(220, 120)
-            preview.connect("draw", draw_theme_preview, key)
+            preview = preview_image(theme_preview_svg(key), "preferences-desktop-theme")
             box.pack_start(preview, False, False, 0)
             head = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
             title = Gtk.Label()
@@ -985,9 +1067,7 @@ def run_gui():
             frame.set_shadow_type(Gtk.ShadowType.IN)
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
             box.set_border_width(12)
-            preview = Gtk.DrawingArea()
-            preview.set_size_request(220, 120)
-            preview.connect("draw", draw_layout_preview, key, info["theme"])
+            preview = preview_image(layout_preview_svg(key, info["theme"]), "preferences-desktop")
             box.pack_start(preview, False, False, 0)
             head = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
             title = Gtk.Label()
@@ -1021,89 +1101,61 @@ def run_gui():
             layouts_flow.add(fc)
         layouts_flow.show_all()
 
-    def add_wallpaper_cards(walls):
-        clear(walls_flow)
-        state["wallpapers"] = walls
-        current = read_json(state_path(), {}).get("wallpaper", "")
-        for key in sorted(walls):
-            item = walls[key]
-            frame = Gtk.Frame()
-            frame.set_shadow_type(Gtk.ShadowType.IN)
-            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-            box.set_border_width(8)
-            try:
-                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(item["path"], 200, 118, True)
-                img = Gtk.Image.new_from_pixbuf(pix)
-            except Exception:
-                img = Gtk.Image.new_from_icon_name(icon_name("preferences-desktop-wallpaper"), Gtk.IconSize.DIALOG)
-            box.pack_start(img, False, False, 0)
-            name = Gtk.Label(label=item["name"])
-            name.set_xalign(0)
-            clamp(name, 1)
-            box.pack_start(name, False, False, 0)
-            btn = Gtk.Button(label=tr("Use", "Usar") if key != current else tr("Active", "Ativo"))
-            btn.set_image(make_icon("preferences-desktop-wallpaper", 16))
-            btn.set_always_show_image(True)
-            if key != current:
-                btn.get_style_context().add_class("suggested-action")
-            btn.connect("clicked", lambda _b, k=key: run_async(
-                tr("Applying wallpaper...", "Aplicando papel de parede..."),
-                lambda k=k: apply_wallpaper(k, dry=False),
-                tr("Wallpaper applied.", "Papel de parede aplicado.")))
-            box.pack_end(btn, False, False, 0)
-            frame.add(box)
-            fc = Gtk.FlowBoxChild()
-            fc.add(frame)
-            walls_flow.add(fc)
-        walls_flow.show_all()
+    WALL_THUMB_W = 220
+    WALL_THUMB_H = 124
+
+    def make_wallpaper_card(item, pix, current):
+        key = item["id"]
+        frame = Gtk.Frame()
+        frame.set_shadow_type(Gtk.ShadowType.IN)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        box.set_border_width(8)
+        box.set_size_request(WALL_THUMB_W + 16, -1)
+        if pix is not None:
+            img = Gtk.Image.new_from_pixbuf(pix)
+        else:
+            img = Gtk.Image.new_from_icon_name(icon_name("preferences-desktop-wallpaper"), Gtk.IconSize.DIALOG)
+        img.set_size_request(WALL_THUMB_W, WALL_THUMB_H)
+        box.pack_start(img, False, False, 0)
+        name = Gtk.Label(label=item["name"])
+        name.set_xalign(0)
+        clamp(name, 1)
+        box.pack_start(name, False, False, 0)
+        btn = Gtk.Button(label=tr("Use", "Usar") if key != current else tr("Active", "Ativo"))
+        btn.set_image(make_icon("preferences-desktop-wallpaper", 16))
+        btn.set_always_show_image(True)
+        if key != current:
+            btn.get_style_context().add_class("suggested-action")
+        btn.connect("clicked", lambda _b, k=key: apply_wallpaper_async(k))
+        box.pack_end(btn, False, False, 0)
+        state["wall_buttons"][key] = btn
+        frame.add(box)
+        fc = Gtk.FlowBoxChild()
+        fc.add(frame)
+        return fc
 
     def load_wallpapers_async():
         set_status(tr("Loading wallpapers...", "Carregando papeis de parede..."))
         walls = scan_wallpapers()
         state["wallpapers"] = walls
+        state["seq_walls"] = state.get("seq_walls", 0) + 1
+        seq_walls = state["seq_walls"]
 
         def worker():
             items = [walls[k] for k in sorted(walls)]
             cached = []
             for item in items:
-                try:
-                    pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(item["path"], 200, 118, True)
-                    cached.append((item, pix))
-                except Exception:
-                    cached.append((item, None))
+                pix = load_wallpaper_thumb(GdkPixbuf, item["path"], WALL_THUMB_W, WALL_THUMB_H)
+                cached.append((item, pix))
 
             def finish():
+                if seq_walls != state.get("seq_walls"):
+                    return False
                 clear(walls_flow)
+                state["wall_buttons"] = {}
                 current = read_json(state_path(), {}).get("wallpaper", "")
                 for item, pix in cached:
-                    frame = Gtk.Frame()
-                    frame.set_shadow_type(Gtk.ShadowType.IN)
-                    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-                    box.set_border_width(8)
-                    if pix is not None:
-                        img = Gtk.Image.new_from_pixbuf(pix)
-                    else:
-                        img = Gtk.Image.new_from_icon_name(icon_name("preferences-desktop-wallpaper"), Gtk.IconSize.DIALOG)
-                    box.pack_start(img, False, False, 0)
-                    name = Gtk.Label(label=item["name"])
-                    name.set_xalign(0)
-                    clamp(name, 1)
-                    box.pack_start(name, False, False, 0)
-                    key = item["id"]
-                    btn = Gtk.Button(label=tr("Use", "Usar") if key != current else tr("Active", "Ativo"))
-                    btn.set_image(make_icon("preferences-desktop-wallpaper", 16))
-                    btn.set_always_show_image(True)
-                    if key != current:
-                        btn.get_style_context().add_class("suggested-action")
-                    btn.connect("clicked", lambda _b, k=key: run_async(
-                        tr("Applying wallpaper...", "Aplicando papel de parede..."),
-                        lambda k=k: apply_wallpaper(k, dry=False),
-                        tr("Wallpaper applied.", "Papel de parede aplicado.")))
-                    box.pack_end(btn, False, False, 0)
-                    frame.add(box)
-                    fc = Gtk.FlowBoxChild()
-                    fc.add(frame)
-                    walls_flow.add(fc)
+                    walls_flow.add(make_wallpaper_card(item, pix, current))
                 walls_flow.show_all()
                 set_status(tr(f"{len(cached)} wallpapers available.", f"{len(cached)} papeis de parede disponiveis."))
                 return False

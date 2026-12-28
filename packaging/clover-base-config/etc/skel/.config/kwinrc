@@ -2,3 +2,12 @@
 [org.kde.kdecoration2]
 library=org.kde.breeze
 theme=Breeze
+# Minimizar, maximizar e fechar sempre visiveis, na ordem classica do KDE.
+ButtonsOnLeft=
+ButtonsOnRight=IAX
+
+# Clover GNU/Linux - acoes uteis nos cantos da tela.
+# Sem isto o KDE 6 deixa todos os cantos como None e as bordas nao fazem nada.
+[ElectricBorders]
+TopLeft=ShowDesktop
+TopRight=ApplicationLauncher

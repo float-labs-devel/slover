@@ -2,7 +2,7 @@
 
 - [Propósito e filosofia](proposito.md)
 - [Recursos](features.md)
-- [Versões (26.12.30, esquema AA.MM.x)](versoes.md)
+- [Versões (26.12.31, esquema AA.MM.x)](versoes.md)
 - [Plano 27.01, série 26.12 ativa e próximo LTS 27.06](roadmap-27.01.md)
 - [Equipe e créditos](creditos.md)
 - [Arquitetura e pacotes](arquitetura.md)

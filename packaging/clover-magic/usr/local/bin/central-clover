@@ -64,7 +64,7 @@ except Exception:  # pragma: no cover - clover-ui is a hard dependency
     clover_ui = None
 
 APP_NAME = "Sucuri"
-APP_VERSION = "26.12.30"
+APP_VERSION = "26.12.31"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 DOCTOR = "/usr/local/bin/clover-doctor"
 SERVICES = "/usr/local/bin/clover-services"
@@ -2389,7 +2389,7 @@ def run_gui():
             flow.set_selection_mode(Gtk.SelectionMode.NONE)
             flow.set_homogeneous(True)
             flow.set_min_children_per_line(2)
-            flow.set_max_children_per_line(4)
+            flow.set_max_children_per_line(max(2, len(items)))
             flow.set_row_spacing(8)
             flow.set_column_spacing(8)
             for icon_name, label, value in items:

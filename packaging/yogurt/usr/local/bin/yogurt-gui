@@ -23,6 +23,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -691,6 +692,8 @@ def run_gui(initial_search=None):
         "search_timer": 0,
         "syncing_cat": False,
         "clearing": False,
+        "source_timer": 0,
+        "last_action": 0.0,
     }
 
     def lang_pt():
@@ -698,6 +701,15 @@ def run_gui(initial_search=None):
 
     def ctext(en, pt):
         return pt if lang_pt() else en
+
+    def make_scroll(hpolicy, vpolicy):
+        sw = Gtk.ScrolledWindow()
+        try:
+            sw.set_overlay_scrolling(True)
+        except Exception:
+            pass
+        sw.set_policy(hpolicy, vpolicy)
+        return sw
 
     def category_title(cid):
         for c, en, pt, _ic in core.CATEGORIES:
@@ -788,6 +800,8 @@ def run_gui(initial_search=None):
 
     def filtered_rows(page_id):
         rows = state["base_rows"].get(page_id, [])
+        allowed = set(selected_sources())
+        rows = [p for p in rows if p.source in allowed]
         cat = state["category"]
         if cat == "all":
             return list(rows)
@@ -1263,6 +1277,11 @@ def run_gui(initial_search=None):
         threading.Thread(target=worker, daemon=True).start()
 
     def do_action(title, command):
+        now = time.monotonic()
+        if now - state.get("last_action", 0.0) < 0.8:
+            # Ignore repeated clicks on admin buttons: one helper at a time.
+            return
+        state["last_action"] = now
         if run_action(title, command):
             set_status(ctext("Opened in terminal: ", "Aberto no terminal: ") + command)
         else:
@@ -1345,15 +1364,15 @@ def run_gui(initial_search=None):
             return
         state["category"] = row.cat_id
         restyle_categories()
-        if state["page"] == "installed":
-            shown = apply_rows("installed")
-            set_status(ctext("Installed packages in category: ", "Pacotes instalados na categoria: ") + str(len(shown)))
-        else:
-            if state["base_rows"]["explore"]:
-                shown = apply_rows("explore")
-                set_status(ctext("Results in category: ", "Resultados na categoria: ") + str(len(shown)))
+        page = state.get("page")
+        if page in ("explore", "installed", "updates"):
+            shown = apply_rows(page)
+            if page == "installed":
+                set_status(ctext("Installed packages in category: ", "Pacotes instalados na categoria: ") + str(len(shown)))
+            elif page == "updates":
+                set_status(ctext("Updates in category: ", "Atualizações na categoria: ") + str(len(shown)))
             else:
-                apply_rows("installed")
+                set_status(ctext("Results in category: ", "Resultados na categoria: ") + str(len(shown)))
 
     def sync_source_checks(sid, active):
         state["syncing"] = True
@@ -1378,23 +1397,44 @@ def run_gui(initial_search=None):
         state["syncing_filter"] = False
 
     def refresh_after_source_change(only_apt_toggle=False):
+        # Filter the rows already loaded right away, then refresh the lists
+        # once after a short pause so spamming source toggles cannot spawn a
+        # burst of package manager processes or freeze the window.
+        page = state.get("page")
+        if page in ("explore", "installed", "updates") and state["base_rows"].get(page):
+            apply_rows(page)
+        if state.get("source_timer"):
+            try:
+                GLib.source_remove(state["source_timer"])
+            except Exception:
+                pass
+            state["source_timer"] = 0
+        state["source_timer"] = GLib.timeout_add(220, run_source_refresh)
+        return False
+
+    def run_source_refresh():
+        state["source_timer"] = 0
         if search_entry.get_text().strip():
             do_search()
-            return
-        if state.get("page") == "explore":
+            return False
+        page = state.get("page")
+        if page == "explore":
             if state["sources"].get("apt"):
                 if state.get("browse_loaded"):
                     state["base_rows"]["explore"] = state.get("catalog_rows") or []
                     apply_rows("explore")
+                else:
+                    do_browse()
             else:
                 state["base_rows"]["explore"] = []
                 apply_rows("explore")
                 set_status(ctext("APT catalog hidden. Search to list apps from the selected managers.",
                                  "Catálogo APT oculto. Busque para listar apps dos gerenciadores selecionados."))
-        if state.get("page") == "updates":
+        if page == "updates":
             do_updates()
-        if state.get("installed_loaded"):
+        if page == "installed" or state.get("installed_loaded"):
             do_installed()
+        return False
 
     def on_source_toggle(sid, button):
         if state.get("syncing"):
@@ -1428,7 +1468,10 @@ def run_gui(initial_search=None):
         is_pkg = name in ("explore", "installed", "updates")
         toolbar.set_visible(is_pkg)
         detail.set_visible(is_pkg)
-        update_all_btn.set_visible(name == "updates")
+        if name == "updates":
+            updates_bar.show_all()
+        else:
+            updates_bar.hide()
         if name in ("installed", "updates") and state.get("category") == "home":
             state["category"] = "all"
             select_category("all")
@@ -1487,10 +1530,9 @@ def run_gui(initial_search=None):
             tree.append_column(col)
         tree.get_selection().connect("changed", lambda _sel, s=store, pid=page_id: on_tree_select(s, pid))
         tree.connect("row-activated", lambda _t, path, _c, pid=page_id: on_tree_activated(_t, path, _c, pid))
-        sw_list = Gtk.ScrolledWindow()
+        sw_list = make_scroll(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
         sw_list.set_hexpand(True)
         sw_list.set_vexpand(True)
-        sw_list.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
         sw_list.add(tree)
 
         flow = Gtk.FlowBox()
@@ -1502,10 +1544,9 @@ def run_gui(initial_search=None):
         flow.set_column_spacing(10)
         flow.set_valign(Gtk.Align.START)
         flow.set_halign(Gtk.Align.FILL)
-        sw_grid = Gtk.ScrolledWindow()
+        sw_grid = make_scroll(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         sw_grid.set_hexpand(True)
         sw_grid.set_vexpand(True)
-        sw_grid.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
         sw_grid.add(flow)
 
         view_stack.add_named(sw_grid, "grid")
@@ -1621,8 +1662,7 @@ def run_gui(initial_search=None):
         category_list.add(row)
         category_count_labels[cid] = cnt
     category_list.connect("row-selected", on_category)
-    cat_scroll = Gtk.ScrolledWindow()
-    cat_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    cat_scroll = make_scroll(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
     cat_scroll.set_min_content_height(170)
     cat_scroll.add(category_list)
     sidebar.pack_start(cat_scroll, False, True, 0)
@@ -1813,9 +1853,11 @@ def run_gui(initial_search=None):
         quoted = " ".join(shlex.quote(r) for r in refs)
         if state.get("page") == "updates":
             title = "Yogurt - " + ctext("Upgrade selected", "Atualizar selecionados")
+            command = f"{YOGURT} upgrade {quoted}"
         else:
             title = "Yogurt - " + ctext("Install selected", "Instalar selecionados")
-        do_action(title, f"{YOGURT} install {quoted}")
+            command = f"{YOGURT} install {quoted}"
+        do_action(title, command)
         clear_selection()
 
     def on_select_all():
@@ -1844,9 +1886,11 @@ def run_gui(initial_search=None):
     update_all_btn.set_always_show_image(True)
     update_all_btn.set_tooltip_text(ctext("Install all available updates", "Instalar todas as atualizações disponíveis"))
     update_all_btn.connect("clicked", lambda _b: on_upgrade())
-    update_all_btn.set_no_show_all(True)
-    update_all_btn.hide()
-    toolbar.pack_start(update_all_btn, False, False, 0)
+    updates_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+    updates_bar.set_border_width(10)
+    updates_bar.set_margin_top(0)
+    updates_bar.pack_start(update_all_btn, False, False, 0)
+    main.pack_start(updates_bar, False, False, 0)
     view_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
     view_box.get_style_context().add_class("linked")
     list_btn = Gtk.ToggleButton()
@@ -1940,8 +1984,7 @@ def run_gui(initial_search=None):
             fc = Gtk.FlowBoxChild()
             fc.add(frame)
             s_flow.add(fc)
-    s_scroll = Gtk.ScrolledWindow()
-    s_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    s_scroll = make_scroll(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
     s_scroll.set_vexpand(True)
     s_scroll.add(s_flow)
     sources_page.pack_start(s_scroll, True, True, 0)
@@ -2032,9 +2075,8 @@ def run_gui(initial_search=None):
     detail_sub.get_style_context().add_class("dim-label")
     title_box.pack_start(detail_sub, False, False, 0)
     detail.pack_start(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL), False, False, 2)
-    detail_scroll = Gtk.ScrolledWindow()
+    detail_scroll = make_scroll(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
     detail_scroll.set_vexpand(True)
-    detail_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
     detail_body = Gtk.Label()
     detail_body.set_line_wrap(True)
     detail_body.set_xalign(0)
@@ -2112,6 +2154,7 @@ def run_gui(initial_search=None):
     stack.connect("notify::visible-child", on_page_changed)
     win.connect("destroy", Gtk.main_quit)
     win.show_all()
+    updates_bar.hide()
     set_view(state["view"])
     category_list.select_row(category_list.get_row_at_index(0))
     detail_reset()
