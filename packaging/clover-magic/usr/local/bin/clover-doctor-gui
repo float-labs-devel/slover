@@ -50,7 +50,7 @@ except Exception:  # pragma: no cover - clover-ui is a hard dependency
     clover_ui = None
 
 APP_NAME = "Medictwo"
-APP_VERSION = "27.01.2~alfa"
+APP_VERSION = "27.01.3~alfa"
 
 
 def doctor_script():

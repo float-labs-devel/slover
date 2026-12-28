@@ -37,8 +37,9 @@ Image {
         y: root.height
         source: "images/rectangle.svg"
         Image {
-            source: "images/kde.svg"
+            source: "images/clover-logo.png"
             anchors.centerIn: parent
+            sourceSize.height: 120
         }
         Rectangle {
             radius: 3

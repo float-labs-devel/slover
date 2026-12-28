@@ -22,7 +22,7 @@ import subprocess
 import sys
 
 APP_NAME = "Clover Power"
-APP_VERSION = "27.01.2~alfa"
+APP_VERSION = "27.01.3~alfa"
 PPDCTL = "/usr/bin/powerprofilesctl"
 THERMAL = "/usr/local/bin/clover-thermal"
 if not os.path.exists(THERMAL):

@@ -30,7 +30,7 @@ import tempfile
 from pathlib import Path
 
 APP_NAME = "Clover Snapshot"
-APP_VERSION = "27.01.2~alfa"
+APP_VERSION = "27.01.3~alfa"
 DEFAULT_OUT_DIR = Path.home() / "Clover-Snapshots"
 REQUIRED_TOOLS = (
     "rsync", "mksquashfs", "grub-mkrescue", "xorriso", "sha256sum",

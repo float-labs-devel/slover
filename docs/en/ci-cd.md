@@ -8,11 +8,11 @@ All workflows live in `.github/workflows/`. Each ISO workflow installs validatio
 
 - Triggered on push to `main`, pull requests touching config/packaging/scripts/Makefile and workflow, manual dispatch, and tags `v*`.
 - Jobs: `verify`, `build-iso` (Desktop ISO), `smoke-iso` (QEMU optional) and release upload. Similar workflows exist for Summit, Server, Lite Trinity, Summit Lite Trinity, Lite OpenBox, Summit Lite OpenBox and Netinstall.
-- Desktop and Lite workflows also accept the `27.01.2-alfa` tag to publish the Desktop/Lite alpha line.
+- Desktop and Lite workflows also accept the `27.01.3-alfa` tag to publish the Desktop/Lite alpha line.
 
 ## `.github/workflows/build-repo.yml`
 
-- Triggered on push to `main` and `alfa-27.01`, on tag `27.01.2-alfa`, and manual dispatch.
+- Triggered on push to `main` and `alfa-27.01`, on tag `27.01.3-alfa`, and manual dispatch.
 - Jobs: `verify` (main branch), `upstream` (rebuilds packages from `upstream/rebuild.conf` with `+cloverN`) and `publish`.
 - `publish` checks out `main` at the root and `alfa-27.01` into `alfa-tree`, builds both components with:
   `bash scripts/build-repo.sh --out public --pool-extra upstream-pool --extra-tree alfa-tree --extra-component alfa --gpg-key "$KEYID"`

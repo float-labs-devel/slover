@@ -38,7 +38,7 @@ except Exception:
 from clover_i18n import get_language, has_language_choice, set_language, tr
 
 APP_NAME = "Welcome"
-APP_VERSION = "27.01.2~alfa"
+APP_VERSION = "27.01.3~alfa"
 RELEASE = "27.01"
 
 CENTRAL = "/usr/local/bin/central-clover"
