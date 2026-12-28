@@ -1,0 +1,11 @@
+#!/bin/sh
+# Floatix GNU/Linux - start Picom once per user session.
+# Uses ~/.config/picom/picom.conf when present, else the Floatix default.
+command -v picom >/dev/null 2>&1 || exit 0
+if pgrep -u "$(id -u)" -x picom >/dev/null 2>&1; then
+    exit 0
+fi
+CONF="$HOME/.config/picom/picom.conf"
+[ -r "$CONF" ] || CONF="/usr/share/floatix/dotfiles/picom.conf"
+[ -r "$CONF" ] || exit 0
+exec picom -b --config "$CONF"

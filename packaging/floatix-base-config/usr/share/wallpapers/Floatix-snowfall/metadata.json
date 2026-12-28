@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Floatix GNU/Linux"
+            }
+        ],
+        "Description": "Snowfall - Floatix wallpaper",
+        "Id": "Floatix-snowfall",
+        "License": "Floatix Project",
+        "Name": "Snowfall"
+    },
+    "X-KDE-PluginInfo-Name": "Floatix-snowfall"
+}

@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Clonky
+Name[pt_BR]=Clonky
+GenericName=Desktop widgets
+GenericName[pt_BR]=Widgets da área de trabalho
+Comment=Choose and start Clonky presets: system, network, clock, processes, power and storage.
+Comment[pt_BR]=Escolha e inicie presets Clonky: sistema, rede, relógio, processos, energia e armazenamento.
+Exec=/usr/local/bin/floatix-conky
+Icon=utilities-system-monitor
+Terminal=false
+Categories=Utility;System;Monitor;
+Keywords=conky;widgets;monitor;system;network;clock;battery;
+StartupNotify=true

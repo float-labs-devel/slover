@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "floatix@localhost",
+                "Name": "Floatix Project"
+            }
+        ],
+        "Id": "Floatix-gradienta-l7",
+        "License": "Unsplash License",
+        "Name": "Gradienta L7"
+    }
+}

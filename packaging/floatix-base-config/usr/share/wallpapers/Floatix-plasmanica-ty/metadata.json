@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "floatix@localhost",
+                "Name": "Floatix Project"
+            }
+        ],
+        "Id": "Floatix-plasmanica-ty",
+        "License": "Unsplash License",
+        "Name": "Plasmanica TY"
+    }
+}

@@ -1,4 +1,4 @@
-name: Build Clover Server ISO
+name: Build Floatix Server ISO
 
 on:
   workflow_dispatch:
@@ -38,7 +38,7 @@ jobs:
         run: bash scripts/verify-repo.sh --no-iso
 
   build-iso-server:
-    name: Build Clover Server ISO amd64 (sem DE, SSH, SysVinit, kernel LTS)
+    name: Build Floatix Server ISO amd64 (sem DE, SSH, SysVinit, kernel LTS)
     needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 240
@@ -58,19 +58,19 @@ jobs:
       - name: Cache do debootstrap e dos pacotes
         uses: actions/cache@v4
         with:
-          path: ${{ runner.temp }}/clover-build-server/cache
-          key: clover-server-debootstrap-${{ hashFiles('config/editions/server.env', 'config/sources.list', 'config/packages-server.list') }}
-          restore-keys: clover-server-debootstrap-
+          path: ${{ runner.temp }}/floatix-build-server/cache
+          key: floatix-server-debootstrap-${{ hashFiles('config/editions/server.env', 'config/sources.list', 'config/packages-server.list') }}
+          restore-keys: floatix-server-debootstrap-
 
-      - name: Construir a ISO Clover Server
+      - name: Construir a ISO Floatix Server
         env:
           CLOVER_EDITION: server
           CLOVER_SQUASH_COMP: ${{ inputs.squash_comp || 'zstd' }}
           CLOVER_ZSTD_LEVEL: ${{ inputs.zstd_level || '19' }}
-          CLOVER_WORK: ${{ runner.temp }}/clover-build-server
+          CLOVER_WORK: ${{ runner.temp }}/floatix-build-server
           CLOVER_DIST: ${{ github.workspace }}/dist
         run: |
-          sudo -E env CLOVER_EDITION=server CLOVER_ISO_NAME=clover-server-amd64.iso \
+          sudo -E env CLOVER_EDITION=server CLOVER_ISO_NAME=floatix-server-amd64.iso \
             CLOVER_WORK="$CLOVER_WORK" CLOVER_DIST="$CLOVER_DIST" \
             CLOVER_SQUASH_COMP="$CLOVER_SQUASH_COMP" \
             CLOVER_ZSTD_LEVEL="$CLOVER_ZSTD_LEVEL" \
@@ -78,26 +78,26 @@ jobs:
             bash scripts/build.sh
 
       - name: Verificar tamanho (<= 1200 MB) e SHA256SUMS
-        run: make check-size ISO_NAME=clover-server-amd64.iso MAX_ISO_MB=1200
+        run: make check-size ISO_NAME=floatix-server-amd64.iso MAX_ISO_MB=1200
 
       - name: Smoke test estrutural da ISO (BIOS+UEFI, kernel, initrd, squashfs)
-        run: bash scripts/verify-repo.sh --iso dist/clover-server-amd64.iso
+        run: bash scripts/verify-repo.sh --iso dist/floatix-server-amd64.iso
 
       - name: Salvar logs do build
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: build-logs-server
-          path: ${{ runner.temp }}/clover-build-server/logs/*.log
+          path: ${{ runner.temp }}/floatix-build-server/logs/*.log
           if-no-files-found: ignore
           retention-days: 14
 
       - name: Publicar ISO e artefatos
         uses: actions/upload-artifact@v4
         with:
-          name: clover-server-iso
+          name: floatix-server-iso
           path: |
-            dist/clover-server-amd64.iso
+            dist/floatix-server-amd64.iso
             dist/SHA256SUMS
             dist/packages.manifest
             dist/backports.policy
@@ -118,16 +118,16 @@ jobs:
         run: |
           source VERSION
           {
-            echo "## Clover Server ${CLOVER_VERSION}"
+            echo "## Floatix Server ${CLOVER_VERSION}"
             echo ""
             echo "- Versão: ${CLOVER_VERSION}"
-            echo "- Edição: Clover Server, sem ambiente gráfico, SSH, helpers de sysadmin/homelab/enterprise"
+            echo "- Edição: Floatix Server, sem ambiente gráfico, SSH, helpers de sysadmin/homelab/enterprise"
             echo "- Data e hora do build (UTC): $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
             echo "- Commit: \`${GITHUB_SHA}\`"
             echo ""
             echo "### Arquivos"
             echo ""
-            echo "- \`clover-server-amd64.iso\`: live e instalação (Calamares), SysVinit, BIOS e UEFI"
+            echo "- \`floatix-server-amd64.iso\`: live e instalação (Calamares), SysVinit, BIOS e UEFI"
           } > release-body-server.md
 
       - name: Release (tags v*)
@@ -136,7 +136,7 @@ jobs:
         with:
           body_path: release-body-server.md
           files: |
-            dist/clover-server-amd64.iso
+            dist/floatix-server-amd64.iso
             dist/SHA256SUMS-server
             dist/packages.manifest-server
             dist/backports.policy-server

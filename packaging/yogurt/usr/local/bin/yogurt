@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Clover GNU/Linux - yogurt (CLI)
+Floatix GNU/Linux - yogurt (CLI)
 =====================================================================
-Unified package manager for Clover GNU/Linux.
+Unified package manager for Floatix GNU/Linux.
 
 Sources parsed by one interface:
-  apt      APT / dpkg (Clover, Devuan, Debian and Clover repositories)
+  apt      APT / dpkg (Floatix, Devuan, Debian and Floatix repositories)
   flatpak  Flatpak applications and remotes
   brew     Homebrew / Linuxbrew formulas and casks
   appimage Local AppImage files
@@ -44,8 +44,8 @@ from pathlib import Path
 def _load_core():
     here = Path(__file__).resolve()
     candidates = [
-        here.parents[2] / "lib" / "clover" / "yogurt" if len(here.parents) > 2 else None,
-        Path("/usr/lib/clover/yogurt"),
+        here.parents[2] / "lib" / "floatix" / "yogurt" if len(here.parents) > 2 else None,
+        Path("/usr/lib/floatix/yogurt"),
     ]
     for cand in candidates:
         if cand and (cand / "yogurt_core.py").is_file():

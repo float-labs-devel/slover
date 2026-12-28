@@ -1,0 +1,4 @@
+# Floatix GNU/Linux - papel de parede do tema Breeze do SDDM (Coast of Emerald, padrao do Floatix)
+[General]
+type=image
+background=/usr/share/sddm/themes/breeze/Coast-of-Emerald.jpg

@@ -1,0 +1,16 @@
+Package: floatix-vscodium
+Version: 26.12.34
+Architecture: all
+Maintainer: Floatix GNU/Linux <floatix@localhost>
+Installed-Size: 1
+Depends: apt, ca-certificates
+Section: devel
+Priority: optional
+Description: Repositorio oficial do VSCodium para o Floatix
+ Adiciona a chave do VSCodium e a fonte APT assinada (deb822) do VSCodium
+ em /etc/apt/sources.list.d/vscodium.sources, com Signed-By em
+ /usr/share/keyrings/vscodium.gpg, e atualiza as listas do APT. Depois,
+ instale o editor com: sudo apt install codium (ou pela Sucuri, acao
+ VSCodium). O VSCodium e um VS Code livre, sem telemetria da Microsoft, e as
+ atualizacoes vem pelo APT. O repositorio do Floatix nao hospeda o .deb do
+ editor: o APT baixa direto do repositorio oficial do VSCodium.

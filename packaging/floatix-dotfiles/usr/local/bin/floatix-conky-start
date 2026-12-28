@@ -1,0 +1,11 @@
+#!/bin/sh
+# Floatix GNU/Linux - start the Conky sidebar once per user session.
+# Uses ~/.config/conky/conky.conf when present, else the Floatix default.
+command -v conky >/dev/null 2>&1 || exit 0
+if pgrep -u "$(id -u)" -x conky >/dev/null 2>&1; then
+    exit 0
+fi
+CONF="$HOME/.config/conky/conky.conf"
+[ -r "$CONF" ] || CONF="/usr/share/floatix/dotfiles/conky.conf"
+[ -r "$CONF" ] || exit 0
+exec conky -c "$CONF" -d

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Clover (clover) - 01-debootstrap.sh
+# Floatix (floatix) - 01-debootstrap.sh
 # ---------------------------------------------------------------------------
 # Cria a raiz do sistema Devuan Excalibur (= Debian 13 Trixie sem systemd,
 # SysVinit por padrão) do zero com debootstrap --variant=minbase.
@@ -11,7 +11,7 @@
 #   e o executa sem precisar instalar nada no host.
 #
 # Também injeta a configuração do APT (fontes, backports, pinning).
-# As customizações do Clover NÃO são copiadas para o chroot aqui: elas viram
+# As customizações do Floatix NÃO são copiadas para o chroot aqui: elas viram
 # pacotes .deb locais (packaging/) instalados pela etapa 02 via dpkg.
 # Deve ser executado como root.
 # ---------------------------------------------------------------------------
@@ -22,9 +22,9 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 # shellcheck source=scripts/edition.sh
 . "$SCRIPT_DIR/edition.sh"
-clover_load_edition "$REPO_ROOT" || exit 1
+floatix_load_edition "$REPO_ROOT" || exit 1
 
-WORK_DIR="${CLOVER_WORK:-/tmp/clover-build}"
+WORK_DIR="${CLOVER_WORK:-/tmp/floatix-build}"
 CHROOT_DIR="$WORK_DIR/chroot"
 CACHE_DIR="$WORK_DIR/cache"
 DB_DIR="$WORK_DIR/devuan-debootstrap"
@@ -37,7 +37,7 @@ ARCH="${DEBIAN_ARCH:-amd64}"
 HOST_KEYRING="/usr/share/keyrings/devuan-archive-keyring.gpg"
 ADDED_KEYRING=0
 
-log() { printf '\033[1;34m[clover]\033[0m %s\n' "$*"; }
+log() { printf '\033[1;34m[floatix]\033[0m %s\n' "$*"; }
 die() { echo "ERRO: $*" >&2; exit 1; }
 
 if [ "$(id -u)" -ne 0 ]; then
@@ -193,13 +193,13 @@ install -m 0644 "$REPO_ROOT/config/excalibur-backports.list" "$CHROOT_DIR/etc/ap
 install -m 0644 "$REPO_ROOT/config/apt-preferences"          "$CHROOT_DIR/etc/apt/preferences.d/99-backports"
 
 # Trinity Desktop (TDE): repositorio proprio assinado nas edicoes Trinity e na
-# ISO Netinstall (para o alvo conseguir instalar os grupos Clover Lite Trinity).
+# ISO Netinstall (para o alvo conseguir instalar os grupos Floatix Lite Trinity).
 if [ "${CLOVER_DESKTOP_ENV:-}" = "trinity" ] || [ "$CLOVER_EDITION" = "netinstall" ]; then
     log "Configurando o repositorio assinado do Trinity Desktop (TDE R14.1.x)..."
     mkdir -p "$CHROOT_DIR/usr/share/keyrings"
-    install -m 0644 "$REPO_ROOT/packaging/clover-trinity/etc/apt/sources.list.d/trinity.list" \
+    install -m 0644 "$REPO_ROOT/packaging/floatix-trinity/etc/apt/sources.list.d/trinity.list" \
         "$CHROOT_DIR/etc/apt/sources.list.d/trinity.list"
-    install -m 0644 "$REPO_ROOT/packaging/clover-trinity/usr/share/keyrings/trinity-archive-keyring.gpg" \
+    install -m 0644 "$REPO_ROOT/packaging/floatix-trinity/usr/share/keyrings/trinity-archive-keyring.gpg" \
         "$CHROOT_DIR/usr/share/keyrings/trinity-archive-keyring.gpg"
 fi
 
@@ -207,7 +207,7 @@ fi
 cp /etc/resolv.conf "$CHROOT_DIR/etc/resolv.conf"
 
 # Lista de pacotes da edição para a etapa 02.
-install -m 0644 "$CLOVER_PACKAGES_LIST" "$CHROOT_DIR/tmp/clover-packages.list"
+install -m 0644 "$CLOVER_PACKAGES_LIST" "$CHROOT_DIR/tmp/floatix-packages.list"
 
 log "Edição: $CLOVER_EDITION_NAME ($CLOVER_EDITION_KIND)"
 log "Etapa 01 concluída: $CHROOT_DIR"

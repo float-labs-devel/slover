@@ -1,0 +1,14 @@
+Package: floatix-server
+Version: 26.12.34
+Architecture: all
+Maintainer: Floatix GNU/Linux <floatix@localhost>
+Installed-Size: 1
+Depends: bash, python3, openssh-server, ufw, cron, adduser
+Recommends: fail2ban, unattended-upgrades, borgbackup, tmux, htop, ncdu
+Section: admin
+Priority: optional
+Description: Floatix Server admin helpers (sysadmin, homelab and enterprise)
+ Command line helpers for Floatix Server: floatix-server with status,
+ doctor, service, ssh, firewall, user, share, homelab, enterprise check and
+ enterprise harden; floatix-server-install starts the Calamares installer from
+ the live console. No desktop environment, SysVinit only, no systemd.

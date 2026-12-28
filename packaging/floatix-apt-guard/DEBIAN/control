@@ -1,0 +1,14 @@
+Package: floatix-apt-guard
+Version: 26.12.34
+Architecture: all
+Maintainer: Floatix GNU/Linux <floatix@localhost>
+Installed-Size: 1
+Depends: apt, dpkg
+Section: admin
+Priority: optional
+Description: APT and shell safety guards against system breakage
+ APT pre-install hook that blocks installing systemd/snapd and blocks
+ removing/core-destroying the SysVinit base and Floatix packages, plus the
+ floatix-safety checker, the /usr/local/bin/rm wrapper and interactive shell
+ guards for rm, dd, mkfs, wipefs, fdisk, parted, chmod, chown and sudo.
+ Override with CLOVER_ALLOW_BREAK=1 or CLOVER_ALLOW_DESTRUCTIVE=1.

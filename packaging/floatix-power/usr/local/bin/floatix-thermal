@@ -1,0 +1,398 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Floatix GNU/Linux - floatix-thermal
+=====================================================================
+Thermal tuning for laptops, MacBooks and Broadcom Wi-Fi without systemd.
+It turns on HD audio power save, enables Wi-Fi power save with iw, keeps a
+safe minimum fan speed on MacBooks (applesmc) and reports temperatures.
+
+Usage:
+  floatix-thermal status          show mode, temperatures, fans and Wi-Fi
+  floatix-thermal --text          same as status in text form
+  sudo floatix-thermal apply      apply the saved mode (auto/cool/off)
+  sudo floatix-thermal cool       apply cooling: fans, audio and Wi-Fi savings
+  sudo floatix-thermal off        restore automatic MacBook fans and defaults
+  floatix-thermal --dry-run apply show actions, change nothing
+  floatix-thermal --version
+"""
+import glob
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+APP_NAME = "Floatix Thermal"
+APP_VERSION = "26.12.34"
+CONF = Path("/etc/default/floatix-thermal")
+STATE = Path("/var/lib/floatix/thermal-mode")
+DEFAULTS = {
+    "THERMAL_MODE": "auto",
+    "FAN_MIN_RPM": "3500",
+    "HDA_POWER_SAVE": "1",
+    "WIFI_POWER_SAVE": "1",
+}
+
+
+def lang_is_pt():
+    lang = os.environ.get("CLOVER_LANG", "")
+    if not lang:
+        cfg = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "floatix" / "language"
+        try:
+            lang = cfg.read_text(encoding="utf-8").strip()
+        except OSError:
+            lang = ""
+    if not lang:
+        for name in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
+            value = os.environ.get(name, "")
+            if value and not value.lower().startswith(("c", "posix")):
+                lang = value.split(":", 1)[0]
+                break
+    return lang.lower().startswith("pt")
+
+
+def t(en, pt):
+    return pt if lang_is_pt() else en
+
+
+def load_conf():
+    data = dict(DEFAULTS)
+    try:
+        for raw in CONF.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            data[key.strip()] = value.strip().strip('"').strip("'")
+    except OSError:
+        pass
+    return data
+
+
+def read_text(path):
+    try:
+        return Path(path).read_text(encoding="utf-8", errors="replace").strip()
+    except OSError:
+        return ""
+
+
+def read_int(path):
+    text = read_text(path)
+    try:
+        return int(text)
+    except (TypeError, ValueError):
+        return None
+
+
+def current_mode():
+    state = read_text(STATE)
+    if state in ("auto", "cool", "off"):
+        return state
+    mode = load_conf().get("THERMAL_MODE", "auto").lower()
+    if mode in ("on", "cool", "auto", "off"):
+        return "cool" if mode == "on" else mode
+    return "auto"
+
+
+def write_state(mode):
+    try:
+        STATE.parent.mkdir(parents=True, exist_ok=True)
+        STATE.write_text(mode + "\n", encoding="utf-8")
+    except OSError:
+        pass
+
+
+def write_sys(path, value, dry_run, actions):
+    path = Path(path)
+    if not path.exists():
+        return False
+    actions.append(f"write {path} = {value}")
+    if dry_run:
+        return True
+    try:
+        path.write_text(str(value) + "\n", encoding="utf-8")
+        return True
+    except OSError:
+        return False
+
+
+def wifi_interfaces():
+    ifaces = []
+    net = Path("/sys/class/net")
+    if not net.is_dir():
+        return ifaces
+    for item in sorted(net.iterdir()):
+        if (item / "wireless").exists() or (item / "phy80211").exists():
+            ifaces.append(item.name)
+    return ifaces
+
+
+def read_temps():
+    rows = []
+    seen = set()
+    for zone in sorted(Path("/sys/class/thermal").glob("thermal_zone*")):
+        val = read_int(zone / "temp")
+        label = read_text(zone / "type") or zone.name
+        if val is not None:
+            rows.append((label, val / 1000.0))
+    for hw in sorted(Path("/sys/class/hwmon").glob("hwmon*")):
+        name = read_text(hw / "name") or hw.name
+        for sensor in sorted(hw.glob("temp*_input")):
+            val = read_int(sensor)
+            if val is None:
+                continue
+            label = f"{name}:{sensor.name.replace('_input', '')}"
+            if label in seen:
+                continue
+            seen.add(label)
+            rows.append((label, val / 1000.0))
+    return rows
+
+
+def fan_status():
+    fans = []
+    for manual in sorted(glob.glob("/sys/devices/platform/applesmc.*/fan*_manual")):
+        base = Path(manual)
+        prefix = base.name[:-len("_manual")]
+        parent = base.parent
+        fans.append({
+            "name": prefix,
+            "rpm": read_int(parent / f"{prefix}_input"),
+            "min": read_int(parent / f"{prefix}_min"),
+            "max": read_int(parent / f"{prefix}_max"),
+            "output": read_int(parent / f"{prefix}_output"),
+            "manual": read_int(parent / f"{prefix}_manual"),
+        })
+    return fans
+
+
+def power_source():
+    base = Path("/sys/class/power_supply")
+    if not base.is_dir():
+        return "unknown"
+    has_battery = False
+    discharging = False
+    ac_online = False
+    for item in sorted(base.iterdir()):
+        kind = read_text(item / "type").lower()
+        status = read_text(item / "status").lower()
+        online = read_text(item / "online")
+        if kind == "battery":
+            has_battery = True
+            if status == "discharging":
+                discharging = True
+        elif kind in ("mains", "usb", "ac") and online == "1":
+            ac_online = True
+    if has_battery:
+        return "battery" if discharging and not ac_online else "ac"
+    return "ac" if ac_online else "unknown"
+
+
+def max_temp():
+    temps = read_temps()
+    if not temps:
+        return None
+    return max(value for _name, value in temps)
+
+
+def wifi_power_state():
+    states = []
+    iw = shutil.which("iw")
+    for iface in wifi_interfaces():
+        if iw:
+            res = subprocess.run([iw, "dev", iface, "get", "power_save"],
+                                 capture_output=True, text=True, check=False)
+            text = (res.stdout + " " + res.stderr).lower()
+            if "off" in text:
+                states.append(f"{iface}:off")
+            elif "on" in text:
+                states.append(f"{iface}:on")
+            else:
+                states.append(f"{iface}:unknown")
+        else:
+            states.append(f"{iface}:unknown")
+    return states
+
+
+def status_lines():
+    conf = load_conf()
+    lines = [f"thermal_mode={current_mode()}"]
+    lines.append(f"power_source={power_source()}")
+    hda = read_text("/sys/module/snd_hda_intel/parameters/power_save")
+    lines.append(f"hda_power_save={hda or conf.get('HDA_POWER_SAVE', '1')}")
+    lines.append("wifi_power_save=" + (",".join(wifi_power_state()) or "none"))
+    fans = fan_status()
+    if fans:
+        parts = []
+        for fan in fans:
+            parts.append(
+                f"{fan['name']}={fan['rpm'] if fan['rpm'] is not None else '?'}rpm"
+                f"(min={fan['min']},max={fan['max']},manual={fan['manual']})"
+            )
+        lines.append("fans=" + ";".join(parts))
+    else:
+        lines.append("fans=none")
+    temps = read_temps()
+    if temps:
+        lines.append("temperatures=" + ";".join(f"{name}={value:.1f}C" for name, value in temps[:8]))
+    else:
+        lines.append("temperatures=none")
+    return lines
+
+
+def apply_mode(requested, dry_run=False, quiet=False):
+    conf = load_conf()
+    mode = (requested or current_mode()).lower()
+    if mode == "on":
+        mode = "cool"
+    if mode not in ("auto", "cool", "off"):
+        print(t("ERROR: use: floatix-thermal apply|auto|cool|off",
+                "ERRO: use: floatix-thermal apply|auto|cool|off"), file=sys.stderr)
+        return 2
+    source = power_source()
+    hottest = max_temp()
+    active = mode != "off"
+    actions = []
+    fan_floor = 3500
+    if active:
+        hda_on = conf.get("HDA_POWER_SAVE", "1") != "0"
+        wifi_on = conf.get("WIFI_POWER_SAVE", "1") != "0"
+        if mode == "auto":
+            hda_on = True
+            if source == "ac":
+                wifi_on = False
+            elif source == "battery":
+                wifi_on = conf.get("WIFI_POWER_SAVE", "1") != "0"
+        elif mode == "cool":
+            hda_on = True
+            wifi_on = True
+        write_sys("/sys/module/snd_hda_intel/parameters/power_save", "1" if hda_on else "0", dry_run, actions)
+        write_sys("/sys/module/snd_hda_intel/parameters/power_save_controller", "Y" if hda_on else "N", dry_run, actions)
+        iw = shutil.which("iw")
+        if iw:
+            for iface in wifi_interfaces():
+                cmd = [iw, "dev", iface, "set", "power_save", "on" if wifi_on else "off"]
+                actions.append("run: " + " ".join(cmd))
+                if not dry_run:
+                    subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        try:
+            fan_min = int(conf.get("FAN_MIN_RPM", "3500") or 3500)
+        except ValueError:
+            fan_min = 3500
+        fan_floor = fan_min
+        if mode == "auto" and hottest is not None and hottest >= 72.0:
+            fan_floor = fan_min + 1200
+        for manual in sorted(glob.glob("/sys/devices/platform/applesmc.*/fan*_manual")):
+            base = Path(manual)
+            parent = base.parent
+            prefix = base.name[:-len("_manual")]
+            minv = read_int(parent / f"{prefix}_min") or 0
+            maxv = read_int(parent / f"{prefix}_max") or 0
+            target = max(minv, fan_floor)
+            if maxv > 0:
+                target = min(target, maxv)
+            write_sys(base, "1", dry_run, actions)
+            write_sys(parent / f"{prefix}_output", str(target), dry_run, actions)
+    else:
+        write_sys("/sys/module/snd_hda_intel/parameters/power_save", "0", dry_run, actions)
+        iw = shutil.which("iw")
+        if iw:
+            for iface in wifi_interfaces():
+                cmd = [iw, "dev", iface, "set", "power_save", "off"]
+                actions.append("run: " + " ".join(cmd))
+                if not dry_run:
+                    subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        for manual in sorted(glob.glob("/sys/devices/platform/applesmc.*/fan*_manual")):
+            write_sys(manual, "0", dry_run, actions)
+    if dry_run:
+        print(f"thermal_mode={mode}")
+        print(f"power_source={source}")
+        if active:
+            print(f"fan_floor={fan_floor}")
+        for action in actions:
+            print(action)
+        if not actions:
+            print("no supported thermal control found")
+        return 0
+    write_state(mode)
+    if not quiet:
+        if active:
+            print(t(f"Thermal tuning active ({mode}, power source {source}): audio and Wi-Fi power save, MacBook fan floor {fan_floor} RPM.",
+                    f"Ajuste termico ativo ({mode}, fonte {source}): economia de energia no audio e Wi-Fi, piso de ventoinha {fan_floor} RPM em MacBooks."))
+        else:
+            print(t("Thermal tuning off: MacBook fans back to automatic, audio and Wi-Fi defaults.",
+                    "Ajuste termico desligado: ventoinhas do MacBook voltam ao automatico e audio/Wi-Fi aos padroes."))
+    return 0
+
+
+def print_status():
+    for line in status_lines():
+        print(line)
+    return 0
+
+
+def print_text():
+    lines = status_lines()
+    print(f"{APP_NAME} {APP_VERSION}")
+    print(t("Thermal mode", "Modo termico") + f": {lines[0].split('=', 1)[1]}")
+    for line in lines[1:]:
+        key, _, value = line.partition("=")
+        labels = {
+            "power_source": t("Power source", "Fonte de energia"),
+            "hda_power_save": t("HD audio power save", "Audio HD power save"),
+            "wifi_power_save": t("Wi-Fi power save", "Wi-Fi power save"),
+            "fans": t("Fans", "Ventoinhas"),
+            "temperatures": t("Temperatures", "Temperaturas"),
+        }
+        print(f"{labels.get(key, key)}: {value}")
+    return 0
+
+
+def need_root(dry_run):
+    if os.geteuid() == 0 or dry_run:
+        return True
+    if shutil.which("pkexec"):
+        os.execvp("pkexec", ["pkexec", sys.executable, os.path.abspath(__file__)] + sys.argv[1:])
+    print(t("ERROR: apply needs root. Run with sudo or pkexec.",
+            "ERRO: aplicar precisa de root. Rode com sudo ou pkexec."), file=sys.stderr)
+    return False
+
+
+def main(argv):
+    args = list(argv[1:])
+    dry_run = False
+    quiet = False
+    text_mode = False
+    rest = []
+    for arg in args:
+        if arg == "--dry-run":
+            dry_run = True
+        elif arg == "--quiet":
+            quiet = True
+        elif arg == "--text":
+            text_mode = True
+        else:
+            rest.append(arg)
+    if rest and rest[0] in ("--version",):
+        print(f"{APP_NAME} {APP_VERSION}")
+        return 0
+    if rest and rest[0] in ("--help", "-h"):
+        print(__doc__.strip())
+        return 0
+    cmd = rest[0] if rest else "status"
+    if cmd in ("status", "show"):
+        return print_text() if text_mode else print_status()
+    if cmd in ("apply", "auto", "cool", "on", "off"):
+        if text_mode:
+            return print_text()
+        requested = rest[1] if cmd == "apply" and len(rest) > 1 else (cmd if cmd != "apply" else "")
+        if not need_root(dry_run):
+            return 1
+        return apply_mode(requested, dry_run=dry_run, quiet=quiet)
+    print(t(f"Unknown command: {cmd}", f"Comando desconhecido: {cmd}"), file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Floatix GNU/Linux"
+            }
+        ],
+        "Description": "Candyland - Floatix wallpaper",
+        "Id": "Floatix-candyland",
+        "License": "Floatix Project",
+        "Name": "Candyland"
+    },
+    "X-KDE-PluginInfo-Name": "Floatix-candyland"
+}

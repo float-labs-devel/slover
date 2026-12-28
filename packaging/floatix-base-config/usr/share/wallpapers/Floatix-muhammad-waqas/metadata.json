@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "floatix@localhost",
+                "Name": "Muhammad Waqas"
+            }
+        ],
+        "Id": "Floatix-muhammad-waqas",
+        "License": "Unsplash License",
+        "Name": "Muhammad Waqas"
+    }
+}

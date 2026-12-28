@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Clover Conky sidebar
-Comment=Start the Conky system monitor for Trinity and OpenBox
-Exec=/usr/local/bin/clover-conky-start
-TryExec=/usr/local/bin/clover-conky-start
-NoDisplay=true
-OnlyShowIn=Trinity;TDE;openbox;OPENBOX;
-X-GNOME-Autostart-enabled=true

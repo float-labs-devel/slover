@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Clover GNU/Linux - check-release.sh
+# Floatix GNU/Linux - check-release.sh
 # ---------------------------------------------------------------------------
 # Read-only check of the mechanical release state (for example before 27.01.0).
 # It does not change files. It checks:
@@ -54,19 +54,19 @@ while IFS= read -r line; do
 done < <(grep -rn 'APP_VERSION *= *"' packaging --include='*' 2>/dev/null | grep -v '__pycache__')
 [ "$bad" -eq 0 ] && ok "all APP_VERSION values are $CUR"
 
-for f in packaging/clover-base-config/etc/os-release packaging/clover-base-config/usr/lib/os-release; do
+for f in packaging/floatix-base-config/etc/os-release packaging/floatix-base-config/usr/lib/os-release; do
     grep -qx "CLOVER_VERSION=\"$CUR\"" "$f" && grep -qx "CLOVER_NEXT_VERSION=\"$NEXT\"" "$f" \
         && ok "$f: current and next version" || fail "$f: version mismatch"
 done
-cmp -s packaging/clover-base-config/etc/os-release packaging/clover-base-config/usr/lib/os-release \
+cmp -s packaging/floatix-base-config/etc/os-release packaging/floatix-base-config/usr/lib/os-release \
     && ok "os-release copies are identical" || fail "etc/os-release and usr/lib/os-release differ"
 
-grep -q "Clover GNU/Linux $SERIES" packaging/clover-base-config/etc/motd \
-    && ok "motd shows Clover GNU/Linux $SERIES" || fail "motd does not show Clover GNU/Linux $SERIES"
-grep -q "Clover GNU/Linux $SERIES" packaging/clover-base-config/etc/issue \
-    && ok "issue shows Clover GNU/Linux $SERIES" || fail "issue does not show Clover GNU/Linux $SERIES"
+grep -q "Floatix GNU/Linux $SERIES" packaging/floatix-base-config/etc/motd \
+    && ok "motd shows Floatix GNU/Linux $SERIES" || fail "motd does not show Floatix GNU/Linux $SERIES"
+grep -q "Floatix GNU/Linux $SERIES" packaging/floatix-base-config/etc/issue \
+    && ok "issue shows Floatix GNU/Linux $SERIES" || fail "issue does not show Floatix GNU/Linux $SERIES"
 
-grep -qE "^    version:[[:space:]]+$CUR$" packaging/clover-calamares/etc/calamares/branding/clover/branding.desc \
+grep -qE "^    version:[[:space:]]+$CUR$" packaging/floatix-calamares/etc/calamares/branding/floatix/branding.desc \
     && ok "Calamares branding version: $CUR" || fail "Calamares branding version is not $CUR"
 
 for f in site/index.html site/en/index.html; do
@@ -81,5 +81,5 @@ else
 fi
 
 echo
-echo "Clover check-release - OK: $OK | FAIL: $FAIL"
+echo "Floatix check-release - OK: $OK | FAIL: $FAIL"
 [ "$FAIL" -eq 0 ]

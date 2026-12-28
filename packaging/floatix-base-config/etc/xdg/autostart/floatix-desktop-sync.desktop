@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Floatix Desktop Sync
+Comment=Creates or removes the installer shortcut for Live or installed systems.
+Exec=/usr/local/bin/floatix-desktop-sync
+Icon=floatix-tux
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

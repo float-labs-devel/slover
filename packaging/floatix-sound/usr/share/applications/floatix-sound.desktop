@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Floatix Sound
+Name[pt_BR]=Floatix Sound
+Comment=Outputs, microphone, programs, sound modes, equalizer and noise reduction.
+Comment[pt_BR]=Saídas, microfone, programas, modos de som, equalizador e redução de ruído.
+Exec=/usr/local/bin/floatix-sound
+Icon=floatix-sound
+Terminal=false
+Categories=AudioVideo;Audio;Settings;
+Keywords=floatix;sound;audio;pipewire;equalizer;volume;microphone;mixer;noise;denoise;gate;
+StartupNotify=true

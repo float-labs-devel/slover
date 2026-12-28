@@ -1,0 +1,11 @@
+#!/bin/sh
+# Floatix Desktop release - postinst
+set -e
+
+if [ "$1" = "configure" ]; then
+    if [ -x /usr/lib/floatix/apply-release ]; then
+        /usr/lib/floatix/apply-release || true
+    fi
+fi
+
+exit 0

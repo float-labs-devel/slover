@@ -1,0 +1,18 @@
+Package: floatix-gaming
+Version: 26.12.34
+Architecture: all
+Maintainer: Floatix GNU/Linux <floatix@localhost>
+Installed-Size: 1
+Depends: gamemode, mangohud, goverlay, vkbasalt, vulkan-tools, mesa-vulkan-drivers, libvulkan1, vulkan-validationlayers, wine, wine64, winetricks, mesa-utils
+Section: metapackages
+Priority: optional
+Description: Otimizacao para jogos no Floatix (metapacote, estilo MX Linux)
+ Pilha de jogos do Floatix: GameMode (gamemoderun), MangoHud e GOverlay
+ (desempenho na tela), vkBasalt, Vulkan/Mesa (radv/ANV), ferramentas Vulkan,
+ validacao Vulkan, Wine 10, Winetricks e utilitarios Mesa. O comando
+ floatix-gaming aplica vm.max_map_count alto, limites altos de descritores
+ para Wine/Proton, adiciona o usuario aos grupos input/video/render e traz
+ MangoHud padrao em /etc/skel. Usa SysVinit, sem systemd. Junto com o
+ Steam/Lutris via Flatpak (acao Jogos da Central), deixa o sistema pronto
+ para Proton, Wine e emuladores. Para NVIDIA, instale tambem o driver pela
+ acao Drivers NVIDIA.

@@ -1,4 +1,4 @@
-# Documentação do Clover GNU/Linux / Clover GNU/Linux documentation
+# Documentação do Floatix GNU/Linux / Floatix GNU/Linux documentation
 
 **Português** | [English](en/README.md)
 
@@ -12,9 +12,9 @@ Current release line: **26.12.34** (Summit LTS, branch `main`, APT component `ma
 |---|---|---|
 | Propósito e filosofia / Purpose and philosophy | [proposito.md](proposito.md) | [en/proposito.md](en/proposito.md) |
 | Recursos / Features | [features.md](features.md) | [en/features.md](en/features.md) |
-| Perfis e edições / Profiles and editions | [clover-for-everyone.md](clover-for-everyone.md) | [en/clover-for-everyone.md](en/clover-for-everyone.md) |
+| Perfis e edições / Profiles and editions | [floatix-for-everyone.md](floatix-for-everyone.md) | [en/floatix-for-everyone.md](en/floatix-for-everyone.md) |
 | Summit LTS | [lts.md](lts.md) | [en/lts.md](en/lts.md) |
-| Clover Server | [servidor.md](servidor.md) | [en/servidor.md](en/servidor.md) |
+| Floatix Server | [servidor.md](servidor.md) | [en/servidor.md](en/servidor.md) |
 | Versões / Versions | [versoes.md](versoes.md) | [en/versoes.md](en/versoes.md) |
 | Plano 27.01 / 27.01 roadmap | [roadmap-27.01.md](roadmap-27.01.md) | [en/roadmap-27.01.md](en/roadmap-27.01.md) |
 | Arquitetura e pacotes / Architecture and packages | [arquitetura.md](arquitetura.md) | [en/arquitetura.md](en/arquitetura.md) |
@@ -23,39 +23,39 @@ Current release line: **26.12.34** (Summit LTS, branch `main`, APT component `ma
 | CI/CD (GitHub Actions) | [ci-cd.md](ci-cd.md) | [en/ci-cd.md](en/ci-cd.md) |
 | Solução de problemas / Troubleshooting | [solucao-de-problemas.md](solucao-de-problemas.md) | [en/solucao-de-problemas.md](en/solucao-de-problemas.md) |
 | Equipe e créditos / Team and credits | [creditos.md](creditos.md) | [en/creditos.md](en/creditos.md) |
-| Design do flagship: Clover Fluent / Flagship design: Clover Fluent | [design-clover-fluent.md](design-clover-fluent.md) | [en/design-clover-fluent.md](en/design-clover-fluent.md) |
+| Design do flagship: Floatix Fluent / Flagship design: Floatix Fluent | [design-floatix-fluent.md](design-floatix-fluent.md) | [en/design-floatix-fluent.md](en/design-floatix-fluent.md) |
 | Como contribuir / Contributing | [contribuindo.md](contribuindo.md) | [en/contributing.md](en/contributing.md) |
 
 Outros recursos / Other resources:
 
-- [Perfil da organização clover-devel / clover-devel organization profile](../org-profile/profile/README.md)
+- [Perfil da organização floatix-devel / floatix-devel organization profile](../org-profile/profile/README.md)
 - [Guia rápido de contribuição / Quick contributing guide](../CONTRIBUTING.md)
-- Site oficial / Official site: https://clover-devel.github.io/site/
-- Repositório APT / APT repository: https://clover-devel.github.io/clover/debian
+- Site oficial / Official site: https://floatix-devel.github.io/site/
+- Repositório APT / APT repository: https://floatix-devel.github.io/floatix/debian
 
 ## Comandos rápidos / Quick commands
 
 ```bash
-central-clover                 # Sucuri (Python + GTK 3)
-clover-look light|dark|fluent|fluent-dark|breeze|breeze-dark
-clover-init status|list|set sysvinit|runit
-clover-wallpaper-sync          # papel de parede do Plasma no SDDM
-clover-migrate --check         # versão atual e estado do repositório
-clover-doctor --text
+central-floatix                 # Sucuri (Python + GTK 3)
+floatix-look light|dark|fluent|fluent-dark|breeze|breeze-dark
+floatix-init status|list|set sysvinit|runit
+floatix-wallpaper-sync          # papel de parede do Plasma no SDDM
+floatix-migrate --check         # versão atual e estado do repositório
+floatix-doctor --text
 scripts/check-release.sh       # confere a versao antes de lancar
-clover-services
-clover-rescue
-clover-help
-clover-conky list             # presets Conky e Clonky (wrapper: conky-manager2)
-clover-snapshot --text        # resumo do Clover Snapshot
-clover-snapshot --dry-run     # plano da ISO personalizada
-clover-liquorix status        # estado do repositorio/kernel Liquorix
-clover-power status           # perfis de energia (power-profiles-daemon)
-clover-power set power-saver  # balanced | power-saver | performance
-clover-thermal status         # temperatura, ventoinhas e Wi-Fi (MacBook/Broadcom)
-sudo clover-thermal apply     # aplica o ajuste termico
-clover-install
-clover-update
+floatix-services
+floatix-rescue
+floatix-help
+floatix-conky list             # presets Conky e Clonky (wrapper: conky-manager2)
+floatix-snapshot --text        # resumo do Floatix Snapshot
+floatix-snapshot --dry-run     # plano da ISO personalizada
+floatix-liquorix status        # estado do repositorio/kernel Liquorix
+floatix-power status           # perfis de energia (power-profiles-daemon)
+floatix-power set power-saver  # balanced | power-saver | performance
+floatix-thermal status         # temperatura, ventoinhas e Wi-Fi (MacBook/Broadcom)
+sudo floatix-thermal apply     # aplica o ajuste termico
+floatix-install
+floatix-update
 yogurt search app              # Yogurt: APT + Flatpak + Homebrew + AM
 yogurt install gh:owner/repo   # release GitHub/GitLab -> .deb -> APT
 yogurt-gui                     # Yogurt GUI (GTK 3, Pamac/Shelly style)

@@ -16,43 +16,43 @@ sudo apt-get install -y ca-certificates curl wget xz-utils gpgv dpkg-dev \
 
 - About 10 GB free in `/tmp` and internet access to `deb.devuan.org`.
 
-Step 01 downloads and extracts `debootstrap` and `devuan-keyring` into `/tmp/clover-build/`. The Devuan key is copied temporarily to `/usr/share/keyrings` and removed at the end of the step.
+Step 01 downloads and extracts `debootstrap` and `devuan-keyring` into `/tmp/floatix-build/`. The Devuan key is copied temporarily to `/usr/share/keyrings` and removed at the end of the step.
 
 ## Commands
 
 ```bash
-sudo make build                # verify + Desktop ISO (clover-amd64.iso) + check-size
-sudo make build-summit         # verify + Clover Summit ISO
-sudo make build-trinity        # verify + Clover Lite Trinity ISO
-sudo make build-summit-trinity # verify + Clover Summit Lite Trinity ISO
-sudo make build-openbox        # verify + Clover Lite OpenBox ISO
-sudo make build-summit-openbox # verify + Clover Summit Lite OpenBox ISO
-sudo make build-server         # verify + Clover Server ISO
+sudo make build                # verify + Desktop ISO (floatix-amd64.iso) + check-size
+sudo make build-summit         # verify + Floatix Summit ISO
+sudo make build-trinity        # verify + Floatix Lite Trinity ISO
+sudo make build-summit-trinity # verify + Floatix Summit Lite Trinity ISO
+sudo make build-openbox        # verify + Floatix Lite OpenBox ISO
+sudo make build-summit-openbox # verify + Floatix Summit Lite OpenBox ISO
+sudo make build-server         # verify + Floatix Server ISO
 sudo make build-all            # all ISOs in sequence
 sudo bash scripts/build.sh     # same as make build (desktop edition)
 sudo CLOVER_EDITION=server bash scripts/build.sh
 make verify                    # verify-repo.sh (lint, .deb, policies, dry-run, ISO if present)
-make check-size ISO_NAME=clover-server-amd64.iso MAX_ISO_MB=1200
-make smoke-iso ISO_NAME=clover-summit-amd64.iso
+make check-size ISO_NAME=floatix-server-amd64.iso MAX_ISO_MB=1200
+make smoke-iso ISO_NAME=floatix-summit-amd64.iso
 make clean                     # unmount chroots and remove temporary files
 ```
 
-Editions live in `config/editions/{desktop,summit,server,trinity,summit-trinity,openbox,summit-openbox}.env` (`CLOVER_EDITION_NAME`, `CLOVER_ISO_NAME`, `CLOVER_PACKAGES_LIST`, `CLOVER_KERNEL=backports|lts`, `CLOVER_DESKTOP`, `CLOVER_SERVER`, `CLOVER_LTS`, `CLOVER_DESKTOP_ENV`, `CLOVER_MAX_ISO_MB`). Desktop gets the current backports kernel plus LTS; Summit and Server stay on the stable Devuan LTS kernel. Server installs no KDE, no GTK Central and no Yogurt; it gets `clover-server-release`, `clover-server`, `clover-edition` and Calamares with minimal X11 (openbox). Desktop and Summit get `clover-desktop-release` or `clover-summit-release`.
+Editions live in `config/editions/{desktop,summit,server,trinity,summit-trinity,openbox,summit-openbox}.env` (`CLOVER_EDITION_NAME`, `CLOVER_ISO_NAME`, `CLOVER_PACKAGES_LIST`, `CLOVER_KERNEL=backports|lts`, `CLOVER_DESKTOP`, `CLOVER_SERVER`, `CLOVER_LTS`, `CLOVER_DESKTOP_ENV`, `CLOVER_MAX_ISO_MB`). Desktop gets the current backports kernel plus LTS; Summit and Server stay on the stable Devuan LTS kernel. Server installs no KDE, no GTK Central and no Yogurt; it gets `floatix-server-release`, `floatix-server`, `floatix-edition` and Calamares with minimal X11 (openbox). Desktop and Summit get `floatix-desktop-release` or `floatix-summit-release`.
 
 | Edition | Name | ISO | Desktop | Kernel |
 |---|---|---|---|---|
-| `trinity` | Clover Lite Trinity | `clover-lite-trinity-amd64.iso` | Trinity Desktop (TDE R14.1.x) with Clover Breath, trinity-clover-logo, clover-wave, Picom and Conky | backports + LTS |
-| `summit-trinity` | Clover Summit Lite Trinity | `clover-summit-lite-trinity-amd64.iso` | Trinity, Picom and Conky, LibreOffice Fresh | LTS |
-| `openbox` | Clover Lite OpenBox | `clover-lite-openbox-amd64.iso` | Pure OpenBox with Clover Breath, Polybar, Rofi, Dunst, Picom and Conky | backports + LTS |
-| `summit-openbox` | Clover Summit Lite OpenBox | `clover-summit-lite-openbox-amd64.iso` | OpenBox + Polybar, Picom and Conky, LibreOffice Fresh | LTS |
+| `trinity` | Floatix Lite Trinity | `floatix-lite-trinity-amd64.iso` | Trinity Desktop (TDE R14.1.x) with Floatix Breath, trinity-floatix-logo, floatix-wave, Picom and Conky | backports + LTS |
+| `summit-trinity` | Floatix Summit Lite Trinity | `floatix-summit-lite-trinity-amd64.iso` | Trinity, Picom and Conky, LibreOffice Fresh | LTS |
+| `openbox` | Floatix Lite OpenBox | `floatix-lite-openbox-amd64.iso` | Pure OpenBox with Floatix Breath, Polybar, Rofi, Dunst, Picom and Conky | backports + LTS |
+| `summit-openbox` | Floatix Summit Lite OpenBox | `floatix-summit-lite-openbox-amd64.iso` | OpenBox + Polybar, Picom and Conky, LibreOffice Fresh | LTS |
 
 ### Variables
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `CLOVER_WORK` | `/tmp/clover-build` | Work directory (chroot, logs, `pkgs/`) |
+| `CLOVER_WORK` | `/tmp/floatix-build` | Work directory (chroot, logs, `pkgs/`) |
 | `CLOVER_DIST` | `./dist` | Output directory |
-| `CLOVER_MAX_ISO_MB` | `2050` | ISO size limit in decimal MB. The default ISO is around 1.0 to 1.1 GB; heavy extras stay in `clover-extras` |
+| `CLOVER_MAX_ISO_MB` | `2050` | ISO size limit in decimal MB. The default ISO is around 1.0 to 1.1 GB; heavy extras stay in `floatix-extras` |
 | `CLOVER_SQUASH_COMP` | `zstd` | `zstd` or `xz` (with x86 BCJ) |
 | `CLOVER_ZSTD_LEVEL` | `19` | zstd compression level |
 | `CLOVER_SQUASH_BLOCK` | `1M` | SquashFS block size |
@@ -72,12 +72,12 @@ Editions live in `config/editions/{desktop,summit,server,trinity,summit-trinity,
 ### `scripts/02-chroot-setup.sh`
 
 1. Mounts `/proc`, `/sys`, `/dev`, `/dev/pts` and `/run` with a trap that unmounts in reverse order, using `umount` and `umount -l`.
-2. Installs packages from `config/packages.list` with `--no-install-recommends` (Plasma 6, Calamares, recovery, `fastfetch`, LTS kernel). LibreOffice Fresh, GIMP, Inkscape and development tools stay in `clover-extras`.
+2. Installs packages from `config/packages.list` with `--no-install-recommends` (Plasma 6, Calamares, recovery, `fastfetch`, LTS kernel). LibreOffice Fresh, GIMP, Inkscape and development tools stay in `floatix-extras`.
 3. Installs the current backports kernel (`-t excalibur-backports`) and keeps the LTS kernel, checking at least 2 kernels in `/boot`.
-4. Builds local `.deb` packages (`make-local-pkgs.sh`) and installs `clover-base-config`, `clover-magic` and `clover-calamares` with `dpkg -i`; checks `dpkg --audit` and `clover-*` packages.
+4. Builds local `.deb` packages (`make-local-pkgs.sh`) and installs `floatix-base-config`, `floatix-magic` and `floatix-calamares` with `dpkg -i`; checks `dpkg --audit` and `floatix-*` packages.
 5. Checks the init: aborts if `systemd` exists or `sysvinit-core`/`live-config-sysvinit` is missing.
 6. Locales only `pt_BR.UTF-8` and `en_US.UTF-8`; keyboard `br`.
-7. Services: `update-rc.d` for `network-manager`, `sddm`, `zramswap`, `clover-bootcheck`, `live-config`, `cron`, `cups`, `elogind` and `dbus`; removes `networking`. Writes `/etc/clover-init.conf` (`INIT=sysvinit`); `clover-init` can choose runit later.
+7. Services: `update-rc.d` for `network-manager`, `sddm`, `zramswap`, `floatix-bootcheck`, `live-config`, `cron`, `cups`, `elogind` and `dbus`; removes `networking`. Writes `/etc/floatix-init.conf` (`INIT=sysvinit`); `floatix-init` can choose runit later.
 8. Cleanup (APT, docs, man, extra locales, `machine-id`).
 
 ### `scripts/03-build-iso.sh`
@@ -97,7 +97,7 @@ Runs steps 01, 02 and 03 in order with logs in `$CLOVER_WORK/logs/`.
 ## QEMU boot smoke test (`scripts/smoke-iso.sh`)
 
 ```bash
-make smoke-iso ISO_NAME=clover-summit-amd64.iso
+make smoke-iso ISO_NAME=floatix-summit-amd64.iso
 ```
 
 Boots the ISO in QEMU with OVMF (BIOS and UEFI) and waits for `CLOVER_BOOT_OK`.
@@ -106,7 +106,7 @@ Boots the ISO in QEMU with OVMF (BIOS and UEFI) and waits for `CLOVER_BOOT_OK`.
 
 ```bash
 # on the live system:
-clover-doctor --text
-clover-services
+floatix-doctor --text
+floatix-services
 ps -p 1 -o comm=
 ```

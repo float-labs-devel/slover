@@ -1,0 +1,17 @@
+# Floatix GNU/Linux - tema padrao Floatix Fluent (Fluent com as cores do Floatix Breath).
+# Cores do esquema Floatix Fluent, icones FloatixFluent (com o logo do Floatix nos menus)
+# e tipografia alinhada (Noto Sans 10, 96 DPI, hinting leve, RGB).
+[KDE]
+widgetStyle=kvantum
+
+[General]
+ColorScheme=FloatixFluent
+font=Noto Sans,10,-1,5,50,0,0,0,0,0
+fixed=DejaVu Sans Mono,10,-1,5,50,0,0,0,0,0
+XftAntialias=true
+XftHintStyle=hintslight
+XftSubPixel=rgb
+forceFontDPI=96
+
+[Icons]
+Theme=FloatixFluent

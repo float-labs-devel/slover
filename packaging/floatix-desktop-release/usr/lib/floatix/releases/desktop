@@ -1,0 +1,9 @@
+# Floatix Desktop release identity
+EDITION="desktop"
+EDITION_NAME="Floatix GNU/Linux"
+EDITION_KIND="Desktop"
+PROFILE="desktop"
+DISTRIB_ID="Floatix"
+DESKTOP="1"
+SERVER="0"
+LTS="0"

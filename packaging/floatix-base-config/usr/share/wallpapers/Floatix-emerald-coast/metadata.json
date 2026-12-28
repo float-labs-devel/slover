@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Floatix GNU/Linux"
+            }
+        ],
+        "Description": "Emerald Coast - Floatix wallpaper",
+        "Id": "Floatix-emerald-coast",
+        "License": "Floatix Project",
+        "Name": "Emerald Coast"
+    },
+    "X-KDE-PluginInfo-Name": "Floatix-emerald-coast"
+}

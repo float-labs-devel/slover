@@ -1,4 +1,4 @@
-# Clover Server - Lista enxuta de pacotes APT (sem ambiente grafico/DE)
+# Floatix Server - Lista enxuta de pacotes APT (sem ambiente grafico/DE)
 # Base: Devuan Excalibur estavel (Debian 13 Trixie sem systemd), SysVinit.
 # SEM systemd, snap, flatpak ou PIM. Instalacao com --no-install-recommends.
 

@@ -1,0 +1,16 @@
+Package: floatix-desktop
+Version: 26.12.34
+Architecture: all
+Maintainer: Floatix GNU/Linux <floatix@localhost>
+Installed-Size: 1
+Depends: floatix-base-config, floatix-edition (>= 26.12.27), floatix-ui, floatix-magic, floatix-conky, floatix-snapshot, floatix-power, floatix-sound, floatix-themes, yogurt, floatix-repo, floatix-archive-keyring, floatix-apt-guard, plasma-desktop, plasma-workspace, kwin-x11, sddm, sddm-theme-breeze, systemsettings, qt-style-kvantum, breeze-icon-theme, breeze-gtk-theme, xserver-xorg, xserver-xorg-input-libinput, xserver-xorg-video-intel, xserver-xorg-video-amdgpu, xserver-xorg-video-nouveau, xserver-xorg-video-radeon, xserver-xorg-video-vesa, xserver-xorg-video-fbdev, dolphin, konsole, kate, kde-config-sddm, packagekit-tools, kde-config-updates, apt-config-icons-large, apt-config-icons-hidpi, apt-config-icons-large-hidpi
+Section: metapackages
+Priority: optional
+Description: Floatix desktop package set (meta package)
+ Pulls the Floatix desktop: identity and release helper, Sucuri
+ (Python + GTK 3), Conky presets with Clonky, Floatix Snapshot
+ (create a live ISO of this system), power profiles and thermal tuning
+ without systemd, Yogurt (CLI + GUI) and the Floatix
+ Store, the signed APT repository, the safety guard, KDE Plasma 6 (X11,
+ SDDM login), X11 drivers, Breeze icons/GTK theme and Discover (legacy
+ optional store).

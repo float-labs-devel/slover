@@ -1,0 +1,14 @@
+Package: floatix-sound-models
+Version: 26.12.34
+Architecture: amd64
+Maintainer: Floatix GNU/Linux <floatix@localhost>
+Installed-Size: 18000
+Section: sound
+Priority: optional
+Recommends: floatix-sound
+Description: Floatix Sound native noise reduction models (DFN3 and DPDFNet)
+ LADSPA plugins built from biglinux/speech-enhancement-native for the
+ Floatix Sound microphone and sound output noise reduction. Includes
+ DeepFilterNet3 (libdfn3_ladspa.so), DPDFNet (libdpdfnet_native.so) and
+ the BigLinux look-ahead limiter (liblimiter_ladspa.so). Upstream code is
+ Apache-2.0/MIT; model notices are in /usr/share/doc/floatix-sound-models.

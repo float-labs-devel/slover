@@ -1,0 +1,22 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Manjaro Team"
+      },
+      {
+        "Name": "Floatix Project (adaptation)"
+      }
+    ],
+    "Category": "Plasma Theme",
+    "Description": "Floatix Branded Theme based on Manjaro Breath (Light Variant)",
+    "EnabledByDefault": true,
+    "Id": "FloatixBreathLight",
+    "License": "CC-BY-SA-4.0",
+    "Name": "Floatix Breath Light",
+    "Name[de_DE.utf8]": "Breath Light",
+    "Version": "0.2.0",
+    "Website": "https://github.com/floatix-devel/floatix"
+  },
+  "X-Plasma-API": "5.0"
+}

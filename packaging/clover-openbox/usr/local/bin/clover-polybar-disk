@@ -1,6 +1,0 @@
-#!/bin/sh
-# Clover GNU/Linux - root filesystem usage for Polybar.
-use="$(df -P / 2>/dev/null | awk 'NR == 2 { gsub(/%/, "", $5); print $5 }')"
-[ -n "$use" ] || exit 0
-printf '%s%%\n' "$use"
-exit 0

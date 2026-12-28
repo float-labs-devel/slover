@@ -1,0 +1,185 @@
+#!/usr/bin/env bash
+# Floatix (floatix) - floatix-backup
+# ---------------------------------------------------------------------------
+# Backup simples da pasta pessoal do usuario: gera um .tar.gz em
+# ~/Floatix-Backups sem caches, lixeira, jogos e o proprio diretorio de backup.
+# Tambem lista os backups e restaura um deles para a pasta pessoal.
+# Uso:
+#   floatix-backup                 cria o backup em ~/Floatix-Backups
+#   floatix-backup --list          lista os backups em ~/Floatix-Backups
+#   floatix-backup --restore [ARQ] restaura o backup escolhido (ou o mais novo)
+#   floatix-backup --dest DIR      escolhe outro diretorio de destino
+#   floatix-backup --yes           nao pergunta antes de restaurar
+#   floatix-backup --dry-run       mostra o comando, sem criar o arquivo
+#   floatix-backup --help
+# ---------------------------------------------------------------------------
+set -u
+
+MODE="create"
+DEST="${HOME:-/root}/Floatix-Backups"
+DRY=0
+YES=0
+RESTORE_FILE=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --dest) DEST="${2:?--dest precisa de um diretorio}"; shift 2 ;;
+        --list) MODE="list"; shift ;;
+        --restore)
+            MODE="restore"; shift
+            if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then RESTORE_FILE="$1"; shift; fi ;;
+        --yes|-y) YES=1; shift ;;
+        --dry-run) DRY=1; shift ;;
+        --text) shift ;;
+        -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+        *) err "opcao desconhecida: $1 (use --list, --restore, --dest, --dry-run ou --help)" "unknown option: $1 (use --list, --restore, --dest, --dry-run or --help)"; exit 2 ;;
+    esac
+done
+
+lang_is_pt() {
+    local cfg="${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/floatix/language"
+    local lang="${CLOVER_LANG:-}" name value
+    [ -n "$lang" ] || lang="$(cat "$cfg" 2>/dev/null || true)"
+    if [ -z "$lang" ]; then
+        for name in LANGUAGE LC_ALL LC_MESSAGES LANG; do
+            value="${!name:-}"
+            [ -n "$value" ] || continue
+            value="${value%%:*}"
+            case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" in
+                c|posix|c.utf-8|c.utf8) continue ;;
+                *) lang="$value"; break ;;
+            esac
+        done
+    fi
+    case "$(printf '%s' "$lang" | tr '[:upper:]' '[:lower:]')" in
+        pt*) return 0 ;;
+    esac
+    return 1
+}
+
+say() {
+    if lang_is_pt; then echo "$1"; else echo "$2"; fi
+}
+err() {
+    if lang_is_pt; then echo "ERRO: ${2:-$1}" >&2; else echo "ERROR: ${2:-$1}" >&2; fi
+}
+# Usage: err "mensagem em portugues" "english message"
+
+latest_backup() {
+    find "$DEST" -maxdepth 1 -type f -name 'floatix-backup-*.tar.gz' -printf '%T@ %p\n' 2>/dev/null \
+        | sort -nr | head -1 | cut -d' ' -f2-
+}
+
+if [ "$MODE" = "list" ]; then
+    FOUND=0
+    if lang_is_pt; then echo "Backups em $DEST:"; else echo "Backups in $DEST:"; fi
+    while IFS= read -r f; do
+        [ -n "$f" ] && [ -f "$f" ] || continue
+        FOUND=1
+        printf '  %s  %s  %s\n' "$(date -r "$f" '+%Y-%m-%d %H:%M' 2>/dev/null || echo '?')" "$(du -h "$f" 2>/dev/null | cut -f1)" "$f"
+    done < <(find "$DEST" -maxdepth 1 -type f -name 'floatix-backup-*.tar.gz' -printf '%T@ %p\n' 2>/dev/null | sort -nr | cut -d' ' -f2-)
+    if [ "$FOUND" -eq 0 ]; then
+        say "Nenhum backup encontrado." "No backups found."
+    fi
+    exit 0
+fi
+
+if [ "$MODE" = "restore" ]; then
+    if [ -n "$RESTORE_FILE" ]; then
+        if [ -f "$RESTORE_FILE" ]; then
+            BACKUP="$RESTORE_FILE"
+        elif [ -f "$DEST/$RESTORE_FILE" ]; then
+            BACKUP="$DEST/$RESTORE_FILE"
+        else
+            BACKUP="$RESTORE_FILE"
+        fi
+        if [ ! -f "$BACKUP" ]; then
+            err "arquivo de backup nao encontrado: $BACKUP" "backup file not found: $BACKUP"
+            exit 1
+        fi
+    else
+        BACKUP="$(latest_backup)"
+        if [ -z "$BACKUP" ] || [ ! -f "$BACKUP" ]; then
+            err "nenhum backup encontrado em $DEST (rode floatix-backup antes)." "no backup found in $DEST (run floatix-backup first)."
+            exit 1
+        fi
+    fi
+    if ! LISTING="$(tar -tzf "$BACKUP" 2>/dev/null)"; then
+        err "arquivo de backup invalido ou corrompido: $BACKUP" "invalid or corrupted backup file: $BACKUP"
+        exit 1
+    fi
+    if printf '%s\n' "$LISTING" | grep -qE '(^/|(^|/)\.\.(/|$))'; then
+        err "backup contem caminhos inseguros (absolutos ou ..): $BACKUP" "backup contains unsafe paths (absolute or ..): $BACKUP"
+        exit 1
+    fi
+    if [ "$DRY" -eq 1 ]; then
+        echo "# Floatix: restauracao do backup da pasta pessoal"
+        echo "tar -xzf \"$BACKUP\" -C \"${HOME:-/root}\" --no-same-owner"
+        echo "echo \"Backup restaurado: $BACKUP\""
+        exit 0
+    fi
+    if [ "$YES" -ne 1 ]; then
+        if [ -t 0 ]; then
+            if lang_is_pt; then
+                printf 'Restaurar %s em %s? Arquivos com o mesmo nome serao sobrescritos. [s/N] ' "$BACKUP" "${HOME:-/root}"
+            else
+                printf 'Restore %s into %s? Files with the same name will be overwritten. [y/N] ' "$BACKUP" "${HOME:-/root}"
+            fi
+            read -r ANSWER
+            case "$(printf '%s' "$ANSWER" | tr '[:upper:]' '[:lower:]')" in
+                s|sim|y|yes) ;;
+                *) say "Restauracao cancelada." "Restore cancelled."; exit 0 ;;
+            esac
+        else
+            err "use --yes para restaurar sem confirmacao." "use --yes to restore without confirmation."
+            exit 1
+        fi
+    fi
+    if ! tar -xzf "$BACKUP" -C "${HOME:-/root}" --no-same-owner; then
+        err "falha ao restaurar o backup." "failed to restore the backup."
+        exit 1
+    fi
+    say "Backup restaurado: $BACKUP" "Backup restored: $BACKUP"
+    exit 0
+fi
+
+HOME_DIR="${HOME:-/root}"
+STAMP="$(date +%Y%m%d-%H%M%S)"
+OUT="$DEST/floatix-backup-$STAMP.tar.gz"
+EXCLUDES=(--exclude='./.cache' --exclude='./.local/share/Trash' --exclude='./.var/app' --exclude='./snap' --exclude='./.steam' --exclude='./.wine' --exclude='./Floatix-Backups')
+HOME_REAL="$(realpath -m -- "$HOME_DIR" 2>/dev/null || printf '%s' "$HOME_DIR")"
+DEST_REAL="$(realpath -m -- "$DEST" 2>/dev/null || printf '%s' "$DEST")"
+case "$DEST_REAL" in
+    "$HOME_REAL"/*) EXCLUDES+=("--exclude=./${DEST_REAL#"$HOME_REAL"/}") ;;
+esac
+
+if [ "$DRY" -eq 1 ]; then
+    echo "# Floatix: backup da pasta pessoal"
+    echo "mkdir -p \"$DEST\""
+    echo "tar -C \"$HOME_DIR\" ${EXCLUDES[*]} -czf \"$OUT\" ."
+    echo "echo \"Backup criado: $OUT\""
+    exit 0
+fi
+
+if [ ! -d "$HOME_DIR" ]; then
+    err "pasta pessoal nao encontrada: $HOME_DIR" "home folder not found: $HOME_DIR"
+    exit 1
+fi
+mkdir -p "$DEST" || {
+    err "nao foi possivel criar $DEST" "could not create $DEST"
+    exit 1
+}
+if ! tar -C "$HOME_DIR" "${EXCLUDES[@]}" -czf "$OUT" .; then
+    err "o backup falhou." "the backup failed."
+    exit 1
+fi
+SIZE="$(du -h "$OUT" 2>/dev/null | cut -f1)"
+if lang_is_pt; then
+    MSG="Backup criado: $OUT ($SIZE). Para restaurar: floatix-backup --restore. Para listar: floatix-backup --list."
+else
+    MSG="Backup created: $OUT ($SIZE). To restore: floatix-backup --restore. To list: floatix-backup --list."
+fi
+echo "$MSG"
+if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v notify-send >/dev/null 2>&1; then
+    notify-send -i document-save "Floatix" "$MSG" >/dev/null 2>&1 || true
+fi
+exit 0

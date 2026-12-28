@@ -1,0 +1,2 @@
+/etc/apt/sources.list.d/floatix.list
+/etc/apt/preferences.d/99-floatix-repo

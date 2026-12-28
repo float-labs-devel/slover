@@ -1,0 +1,19 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Vince Liuice"
+      },
+      {
+        "Name": "Floatix GNU/Linux"
+      }
+    ],
+    "Description": "Floatix Fluent Dark - Fluent KDE theme with Floatix Breath colours",
+    "Id": "org.floatix.fluent-dark.desktop",
+    "License": "GPL-3.0",
+    "Name": "Floatix Fluent Dark",
+    "Version": "1.0.0",
+    "Website": "https://github.com/vinceliuice/Fluent-kde"
+  }
+}

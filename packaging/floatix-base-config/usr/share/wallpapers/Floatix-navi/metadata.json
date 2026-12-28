@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "floatix@localhost",
+                "Name": "Floatix Project"
+            }
+        ],
+        "Id": "Floatix-navi",
+        "License": "Unsplash License",
+        "Name": "Navi"
+    }
+}

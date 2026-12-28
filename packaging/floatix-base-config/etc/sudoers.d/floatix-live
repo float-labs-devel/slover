@@ -1,0 +1,3 @@
+# Floatix live user: passwordless sudo.
+# The installer removes this file from the installed system.
+floatix ALL=(ALL:ALL) NOPASSWD: ALL

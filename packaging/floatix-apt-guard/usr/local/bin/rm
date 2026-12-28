@@ -1,0 +1,7 @@
+#!/bin/sh
+# Floatix wrapper for rm: blocks rm -rf / and essential directories first.
+GUARD=/usr/local/bin/floatix-safety
+if [ -x "$GUARD" ]; then
+    "$GUARD" check rm "$@" || exit $?
+fi
+exec /bin/rm "$@"

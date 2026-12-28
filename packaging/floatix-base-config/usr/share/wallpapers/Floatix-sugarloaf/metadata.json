@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Floatix GNU/Linux"
+            }
+        ],
+        "Description": "Sugarloaf - Floatix wallpaper",
+        "Id": "Floatix-sugarloaf",
+        "License": "Floatix Project",
+        "Name": "Sugarloaf"
+    },
+    "X-KDE-PluginInfo-Name": "Floatix-sugarloaf"
+}

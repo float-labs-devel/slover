@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Floatix Enterprise
+Name[pt_BR]=Floatix Enterprise
+Comment=Overview, audit and profiles for companies, offices, servers and homelabs.
+Comment[pt_BR]=Visão geral, auditoria e perfis para empresas, escritórios, servidores e homelabs.
+Exec=/usr/local/bin/floatix-enterprise-gui
+Icon=network-server
+Terminal=false
+Categories=System;Settings;
+Keywords=floatix;enterprise;server;homelab;office;audit;firewall;ssh;
+StartupNotify=true

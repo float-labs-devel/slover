@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Floatix GNU/Linux"
+            }
+        ],
+        "Description": "Foxy - Floatix wallpaper",
+        "Id": "Floatix-foxy",
+        "License": "Floatix Project",
+        "Name": "Foxy"
+    },
+    "X-KDE-PluginInfo-Name": "Floatix-foxy"
+}

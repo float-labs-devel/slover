@@ -1,0 +1,496 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Floatix GNU/Linux - floatix-services (Python 3 + GTK 3)
+=====================================================================
+Friendly service manager for SysVinit (runit compatible). Lists the scripts
+in /etc/init.d, shows if each service is enabled at boot, lets you see the
+status, start, stop, restart, reload, enable or disable it, and repairs boot
+links and init script permissions. Root actions open through floatix-magic-cmd
+so you always see the exact command first.
+Uses the native GTK 3 theme (no custom CSS).
+
+Usage:
+  floatix-services            open the window (text mode without display)
+  floatix-services --text     list services and boot state
+  floatix-services status [NAME]  show the running and boot state
+  floatix-services repair         fix init script permissions and rc*.d links
+  floatix-services --dry-run  list service actions and commands
+  floatix-services --version
+"""
+import os
+import re
+import signal
+import subprocess
+import sys
+from pathlib import Path
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+if os.path.isdir("/usr/lib/floatix/ui") and "/usr/lib/floatix/ui" not in sys.path:
+    sys.path.insert(0, "/usr/lib/floatix/ui")
+try:
+    import floatix_ui
+except Exception:
+    floatix_ui = None
+from floatix_i18n import get_language, tr
+
+
+def t(en, pt):
+    return pt if get_language() == "pt-BR" else en
+
+APP_NAME = "Serviceman"
+APP_VERSION = "26.12.34"
+MAGIC = "/usr/local/bin/floatix-magic-cmd"
+INIT_D = Path("/etc/init.d")
+
+
+RUNLEVELS = ("2", "3", "4", "5")
+
+
+def service_names():
+    names = []
+    if not INIT_D.is_dir():
+        return names
+    for p in sorted(INIT_D.iterdir()):
+        if not p.is_file():
+            continue
+        name = p.name
+        if name in ("README", "skeleton"):
+            continue
+        if not re.match(r"^[A-Za-z0-9][A-Za-z0-9._-]*$", name):
+            continue
+        names.append(name)
+    return names
+
+
+def boot_link(directory, prefix, name):
+    pattern = re.compile(rf"^{prefix}\d{{2}}{re.escape(name)}$")
+    d = Path(directory)
+    if not d.is_dir():
+        return None
+    for entry in d.iterdir():
+        if pattern.match(entry.name):
+            return entry
+    return None
+
+
+def boot_enabled(name):
+    for rl in RUNLEVELS:
+        if boot_link(f"/etc/rc{rl}.d", "S", name):
+            return True
+    return False
+
+
+def list_services():
+    out = []
+    for name in service_names():
+        out.append((name, boot_enabled(name)))
+    return out
+
+
+def current_init():
+    try:
+        return Path("/proc/1/comm").read_text(encoding="utf-8").strip()
+    except OSError:
+        return "unknown"
+
+
+def runit_service_names():
+    service_dir = Path("/etc/service")
+    if not service_dir.is_dir():
+        return []
+    return sorted(p.name for p in service_dir.iterdir() if p.name and not p.name.startswith("."))
+
+
+def is_runit():
+    comm = current_init()
+    return comm in ("runit", "runit-init")
+
+
+def service_status(name):
+    if is_runit() and (Path("/etc/service") / name).exists() and subprocess.run(["sh", "-c", "command -v sv"], capture_output=True).returncode == 0:
+        try:
+            res = subprocess.run(["sv", "status", f"/etc/service/{name}"], capture_output=True, text=True, timeout=4)
+            text = ((res.stdout or "") + (res.stderr or "")).strip()
+            return text.startswith("run:"), text or "runit service"
+        except Exception as exc:
+            return False, str(exc)
+    script = INIT_D / name
+    if not script.is_file():
+        return False, "missing"
+    if not os.access(script, os.X_OK):
+        return False, "not executable"
+    try:
+        res = subprocess.run([str(script), "status"], capture_output=True,
+                             text=True, timeout=4)
+        text = ((res.stdout or "") + (res.stderr or "")).strip()
+        low = text.lower()
+        stopped = ("not running" in low or "stopped" in low or "is not" in low
+                   or "parado" in low or "inativo" in low or "no such process" in low)
+        if res.returncode == 0 and not stopped:
+            return True, text or "running"
+        if res.returncode == 3 or stopped:
+            return False, text or "stopped"
+        if "running" in low or "ativo" in low:
+            return True, text
+        return False, text or f"exit code {res.returncode}"
+    except Exception as exc:
+        return False, str(exc)
+
+
+ACTIONS = {
+    "status": ("Status of {s}", "/etc/init.d/{s} status"),
+    "start": ("Start {s}", "/etc/init.d/{s} start"),
+    "stop": ("Stop {s}", "/etc/init.d/{s} stop"),
+    "restart": ("Restart {s}", "/etc/init.d/{s} restart"),
+    "reload": ("Reload {s}", "/etc/init.d/{s} reload 2>/dev/null || /etc/init.d/{s} restart"),
+    "enable": ("Enable {s} at boot", "update-rc.d {s} defaults"),
+    "disable": ("Disable {s} at boot", "update-rc.d -f {s} remove"),
+}
+
+
+ACTIONS = {k: (tr(v[0]), v[1]) for k, v in ACTIONS.items()}
+
+
+def repair_commands(dry_run=False):
+    """Fix executable bits, broken rc*.d links and refresh enabled services."""
+    messages = []
+    for name in service_names():
+        script = INIT_D / name
+        if not os.access(script, os.X_OK):
+            messages.append(f"chmod +x {script}")
+            if not dry_run:
+                try:
+                    script.chmod(script.stat().st_mode | 0o111)
+                except OSError:
+                    pass
+    for rc in ("/etc/rc0.d", "/etc/rc1.d", "/etc/rc2.d", "/etc/rc3.d",
+               "/etc/rc4.d", "/etc/rc5.d", "/etc/rc6.d", "/etc/rcS.d"):
+        d = Path(rc)
+        if not d.is_dir():
+            continue
+        for entry in sorted(d.iterdir()):
+            m = re.match(r"^[SK]\d{2}(.+)$", entry.name)
+            if not m:
+                continue
+            target = entry.resolve() if entry.is_symlink() else None
+            if entry.is_symlink() and not target.exists():
+                messages.append(f"rm -f {entry}")
+                if not dry_run:
+                    try:
+                        entry.unlink()
+                    except OSError:
+                        pass
+            elif entry.is_symlink() and target and not target.name in service_names():
+                messages.append(f"rm -f {entry}")
+                if not dry_run:
+                    try:
+                        entry.unlink()
+                    except OSError:
+                        pass
+    # Recreate the standard links for services that are enabled at boot.
+    for name in service_names():
+        if boot_enabled(name):
+            messages.append(f"update-rc.d {name} defaults")
+            if not dry_run:
+                subprocess.run(["update-rc.d", name, "defaults"], capture_output=True)
+    # Stale live links must never survive on an installed system.
+    for rc in Path("/etc").glob("rc*.d"):
+        for entry in rc.glob("*live-*"):
+            messages.append(f"rm -f {entry}")
+            if not dry_run:
+                try:
+                    entry.unlink()
+                except OSError:
+                    pass
+    return messages
+
+
+def print_text():
+    print(f"{APP_NAME} {APP_VERSION} - /etc/init.d services")
+    print(f"init: PID 1 = {current_init()}")
+    print(tr("SysVinit services: scripts in /etc/init.d (runit also uses /etc/init.d on Devuan)."))
+    runit = runit_service_names()
+    if runit:
+        print(tr("Runit services (/etc/service, managed with sv): ") + ", ".join(runit))
+        if is_runit():
+            print(tr("PID 1 is runit: service status reads sv for /etc/service entries and /etc/init.d otherwise."))
+    services = list_services()
+    enabled_count = sum(1 for _name, enabled in services if enabled)
+    print(t(f"{len(services)} services, {enabled_count} enabled at boot",
+            f"{len(services)} servicos, {enabled_count} habilitados no boot"))
+    for name, enabled in services:
+        state = tr("boot: yes") if enabled else tr("boot: no")
+        print(f"  {name:<28} {state}")
+    return 0
+
+
+def print_service_status(name=None):
+    names = [name] if name else [n for n, _ in list_services()]
+    for svc in names:
+        if not (INIT_D / svc).is_file():
+            print(f"{svc}: {t('service not found', 'servico nao encontrado')}")
+            continue
+        running, detail = service_status(svc)
+        state = t("running", "rodando") if running else t("stopped", "parado")
+        boot = t("enabled at boot", "habilitado no boot") if boot_enabled(svc) else t("disabled at boot", "desabilitado no boot")
+        print(f"{svc}: {state}, {boot}")
+        if detail and detail not in ("running", "stopped"):
+            first = detail.splitlines()[0][:160]
+            print(f"  {first}")
+    return 0
+
+
+def print_dry_run():
+    print(f"{APP_NAME} {APP_VERSION} - actions")
+    for key, (title, cmd) in ACTIONS.items():
+        print(f"{key:<8} {cmd.format(s='SERVICE')}")
+    print("repair   " + "; ".join(repair_commands(dry_run=True)[:4]) + " ...")
+    return 0
+
+
+def run_gui():
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        gi.require_version("Gdk", "3.0")
+        from gi.repository import Gdk, GLib, Gtk
+    except Exception:
+        return None
+
+    def run_magic(title, cmd):
+        if os.path.isfile(MAGIC) and os.access(MAGIC, os.X_OK):
+            subprocess.Popen([MAGIC, title, cmd], start_new_session=True,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
+        else:
+            subprocess.Popen(["pkexec", "bash", "-c", cmd], start_new_session=True,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
+
+    def show_status(name):
+        try:
+            res = subprocess.run(["/etc/init.d/" + name, "status"],
+                                 capture_output=True, text=True, timeout=8)
+            text = (res.stdout or "") + (res.stderr or "")
+            if not text.strip():
+                text = f"/etc/init.d/{name} status returned code {res.returncode}"
+        except Exception as exc:
+            text = str(exc)
+        running, _detail = service_status(name)
+        boot = tr("enabled at boot") if boot_enabled(name) else tr("disabled at boot")
+        state = tr("running") if running else tr("stopped")
+        text = f"{tr('State')}: {state} | {tr('Boot')}: {boot}\n\n{text}"
+        dlg = Gtk.MessageDialog(transient_for=win, modal=True,
+                                message_type=Gtk.MessageType.INFO,
+                                buttons=Gtk.ButtonsType.CLOSE,
+                                text=f"Status: {name}")
+        dlg.format_secondary_text(text[:2000])
+        dlg.run()
+        dlg.destroy()
+
+    win = Gtk.Window(title=APP_NAME)
+    for icon_path in ("/usr/share/pixmaps/floatix-services.png",
+                      "/usr/share/icons/hicolor/256x256/apps/floatix-services.png",
+                      "/usr/share/pixmaps/floatix-logo.png"):
+        if os.path.isfile(icon_path):
+            try:
+                win.set_icon_from_file(icon_path)
+            except Exception:
+                pass
+            break
+    sw, sh = floatix_ui.adaptive_window_size(760, 560) if floatix_ui else (760, 560)
+    win.set_default_size(sw, sh)
+    win.set_size_request(min(600, sw), min(420, sh))
+    header = Gtk.HeaderBar()
+    header.set_show_close_button(True)
+    header.set_title(APP_NAME)
+    header.set_subtitle(tr("Start, stop and enable services - works with SysVinit (runit optional)"))
+    win.set_titlebar(header)
+    refresh_btn = Gtk.Button.new_from_icon_name("view-refresh-symbolic", Gtk.IconSize.BUTTON)
+    refresh_btn.set_tooltip_text(tr("Refresh"))
+    header.pack_start(refresh_btn)
+    repair_btn = Gtk.Button.new_from_icon_name("emblem-system-symbolic", Gtk.IconSize.BUTTON)
+    repair_btn.set_tooltip_text(tr("Repair boot links and init script permissions"))
+    header.pack_end(repair_btn)
+
+    root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+    win.add(root)
+
+    search = Gtk.SearchEntry()
+    search.set_placeholder_text(tr("Filter services..."))
+    search.set_tooltip_text(tr("Press Enter to show the status of the first service"))
+    search.set_margin_start(10)
+    search.set_margin_end(10)
+    search.set_margin_top(8)
+    search.set_margin_bottom(8)
+    root.pack_start(search, False, False, 0)
+
+    sc = Gtk.ScrolledWindow()
+    sc.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+    listbox = Gtk.ListBox()
+    listbox.set_selection_mode(Gtk.SelectionMode.SINGLE)
+    sc.add(listbox)
+    root.pack_start(sc, True, True, 0)
+
+    buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+    buttons.set_border_width(10)
+    btn_status = Gtk.Button(label=tr("Status"))
+    btn_start = Gtk.Button(label=tr("Start"))
+    btn_stop = Gtk.Button(label=tr("Stop"))
+    btn_restart = Gtk.Button(label=tr("Restart"))
+    btn_reload = Gtk.Button(label=tr("Reload"))
+    btn_enable = Gtk.Button(label=tr("Enable at boot"))
+    btn_disable = Gtk.Button(label=tr("Disable at boot"))
+    for b in (btn_status, btn_start, btn_stop, btn_restart, btn_reload, btn_enable, btn_disable):
+        buttons.pack_start(b, False, False, 0)
+    root.pack_start(buttons, False, False, 0)
+
+    selected = {"name": None}
+    rows = {}
+
+    def update_sensitivity():
+        active = selected["name"] is not None
+        for b in (btn_status, btn_start, btn_stop, btn_restart, btn_reload, btn_enable, btn_disable):
+            b.set_sensitive(active)
+
+    def populate(flt=""):
+        keep = selected["name"]
+        for r in listbox.get_children():
+            listbox.remove(r)
+        rows.clear()
+        flt = flt.strip().lower()
+        first = None
+        target = None
+        for name, enabled in list_services():
+            if flt and flt not in name.lower():
+                continue
+            row = Gtk.ListBoxRow()
+            box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+            box.set_border_width(8)
+            lbl = Gtk.Label(label=name)
+            lbl.set_xalign(0)
+            state = Gtk.Label(label=tr("enabled at boot") if enabled else tr("disabled at boot"))
+            state.get_style_context().add_class("dim-label")
+            box.pack_start(lbl, True, True, 0)
+            box.pack_end(state, False, False, 0)
+            row.add(box)
+            row.svc_name = name
+            listbox.add(row)
+            rows[name] = row
+            if first is None:
+                first = row
+            if keep and name == keep:
+                target = row
+        listbox.show_all()
+        chosen = target or first
+        if chosen:
+            listbox.select_row(chosen)
+            selected["name"] = chosen.svc_name
+            update_sensitivity()
+        else:
+            selected["name"] = None
+            update_sensitivity()
+
+    def on_select(_lb, row):
+        selected["name"] = row.svc_name if row is not None else None
+        update_sensitivity()
+
+    def do_action(key):
+        name = selected["name"]
+        if not name:
+            return
+        if key == "status":
+            show_status(name)
+            return
+        title, tmpl = ACTIONS[key]
+        run_magic(title.format(s=name) + " (Serviceman)", tmpl.format(s=name))
+        # Refresh boot state shortly after enable/disable.
+        if key in ("enable", "disable"):
+            def reload_later():
+                populate(search.get_text())
+                return False
+            GLib.timeout_add_seconds(2, reload_later)
+
+    listbox.connect("row-selected", on_select)
+    listbox.connect("row-activated", lambda _lb, _row: do_action("status"))
+    search.connect("search-changed", lambda e: populate(e.get_text()))
+    search.connect("activate", lambda _e: do_action("status"))
+    refresh_btn.connect("clicked", lambda *_: populate(search.get_text()))
+    btn_status.connect("clicked", lambda *_: do_action("status"))
+    btn_start.connect("clicked", lambda *_: do_action("start"))
+    btn_stop.connect("clicked", lambda *_: do_action("stop"))
+    btn_restart.connect("clicked", lambda *_: do_action("restart"))
+    btn_reload.connect("clicked", lambda *_: do_action("reload"))
+    btn_enable.connect("clicked", lambda *_: do_action("enable"))
+    btn_disable.connect("clicked", lambda *_: do_action("disable"))
+
+    def on_key(_widget, event):
+        ctrl = bool(event.state & Gdk.ModifierType.CONTROL_MASK)
+        keyval = Gdk.keyval_to_lower(event.keyval)
+        if ctrl and keyval == Gdk.KEY_f:
+            search.grab_focus()
+            return True
+        if event.keyval == Gdk.KEY_F5 or (ctrl and keyval == Gdk.KEY_r):
+            populate(search.get_text())
+            return True
+        if event.keyval == Gdk.KEY_Escape and search.get_text():
+            search.set_text("")
+            return True
+        return False
+
+    repair_btn.connect("clicked", lambda *_: run_magic(tr("Repair boot links"), "/usr/local/bin/floatix-services repair"))
+    win.connect("key-press-event", on_key)
+    populate()
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    # Logout/shutdown: KDE sends SIGTERM; close the window and exit cleanly.
+    for _sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, _sig, lambda: (Gtk.main_quit(), False)[1])
+    Gtk.main()
+    return 0
+
+
+def main():
+    args = sys.argv[1:]
+    if "--version" in args:
+        print(f"{APP_NAME} {APP_VERSION}")
+        return 0
+    if "repair" in args:
+        dry = "--dry-run" in args
+        if not dry and os.geteuid() != 0:
+            cmd = ["pkexec", "/usr/local/bin/floatix-services", "repair"]
+            if os.path.exists("/usr/bin/sudo"):
+                cmd = ["sudo", "/usr/local/bin/floatix-services", "repair"]
+            try:
+                return subprocess.call(cmd)
+            except Exception:
+                return 1
+        msgs = repair_commands(dry_run=dry)
+        if dry:
+            print("\n".join(msgs) or t("Nothing to repair.", "Nada para reparar."))
+        else:
+            print(t(f"Boot links repaired ({len(msgs)} change(s)).",
+                    f"Links de boot reparados ({len(msgs)} alteracao(oes))."))
+        return 0
+    if "--dry-run" in args:
+        return print_dry_run()
+    if "-h" in args or "--help" in args:
+        print(__doc__.strip())
+        return 0
+    if "status" in args:
+        rest = [a for a in args if a != "status"]
+        return print_service_status(rest[0] if rest else None)
+    if "--text" in args or not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        return print_text()
+    try:
+        rc = run_gui()
+    except Exception:
+        rc = None
+    if rc is None:
+        return print_text()
+    return int(rc or 0)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,17 @@
+Package: floatix-summit-release
+Version: 26.12.34
+Architecture: all
+Maintainer: Floatix GNU/Linux <floatix@localhost>
+Installed-Size: 1
+Depends: floatix-base-config, floatix-edition (>= 26.12.27), floatix-desktop, libreoffice-writer (>= 4:26~), libreoffice-calc (>= 4:26~), libreoffice-impress (>= 4:26~), libreoffice-draw (>= 4:26~), libreoffice-gtk3 (>= 4:26~), libreoffice-l10n-pt-br, fonts-crosextra-carlito, fonts-crosextra-caladea, fonts-liberation
+Conflicts: floatix-desktop-release, floatix-server-release, floatix-trinity-release, floatix-summit-trinity-release, floatix-openbox-release, floatix-summit-openbox-release
+Replaces: floatix-desktop-release, floatix-server-release, floatix-trinity-release, floatix-summit-trinity-release, floatix-openbox-release, floatix-summit-openbox-release
+Provides: floatix-release
+Section: admin
+Priority: optional
+Description: Floatix Summit release identity and packages
+ Marks the system as Floatix Summit (LTS), pulls the desktop package set and
+ LibreOffice Fresh, and writes the identity to /etc/os-release,
+ /usr/lib/os-release, /etc/lsb-release, /etc/issue, /etc/motd, GRUB and
+ /etc/floatix-release. Cannot be installed with floatix-desktop-release or
+ floatix-server-release.

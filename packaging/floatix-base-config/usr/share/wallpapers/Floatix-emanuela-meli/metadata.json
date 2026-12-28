@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "floatix@localhost",
+                "Name": "Emanuela Meli"
+            }
+        ],
+        "Id": "Floatix-emanuela-meli",
+        "License": "Unsplash License",
+        "Name": "Emanuela Meli"
+    }
+}

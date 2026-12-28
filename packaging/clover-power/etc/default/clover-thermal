@@ -1,8 +1,0 @@
-# Clover thermal tuning (MacBooks, Broadcom Wi-Fi and laptops)
-# THERMAL_MODE: auto (apply on boot), cool (also raise MacBook fan floor), off.
-THERMAL_MODE=auto
-# Minimum MacBook fan speed in RPM when cooling is active.
-FAN_MIN_RPM=3500
-# Save power on HD audio and Wi-Fi (1 = on, 0 = off).
-HDA_POWER_SAVE=1
-WIFI_POWER_SAVE=1

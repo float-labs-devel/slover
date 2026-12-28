@@ -1,0 +1,647 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Floatix GNU/Linux - floatix-snapshot
+=====================================================================
+Turns the current Floatix system into a bootable live ISO (BIOS + UEFI),
+like MX Snapshot. It copies the installed system (packages, settings and
+optional home folders), creates a SquashFS, adds the Floatix kernel, initrd,
+GRUB theme and menu, and writes the ISO and a SHA256 checksum.
+
+Usage:
+  floatix-snapshot                         open the GTK 3 window (or show text)
+  floatix-snapshot --text                  show system summary and examples
+  floatix-snapshot --dry-run               show the exact build plan
+  sudo floatix-snapshot --build             build the ISO
+  sudo floatix-snapshot --build --no-home --name "My Floatix" \
+       --distro-version 26.12 --output ~/Floatix-Snapshots/my-floatix.iso
+  floatix-snapshot --version
+"""
+import argparse
+import datetime as _dt
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+APP_NAME = "Floatix Snapshot"
+APP_VERSION = "26.12.34"
+DEFAULT_OUT_DIR = Path.home() / "Floatix-Snapshots"
+REQUIRED_TOOLS = (
+    "rsync", "mksquashfs", "grub-mkrescue", "xorriso", "sha256sum",
+)
+
+
+def lang_is_pt():
+    lang = os.environ.get("CLOVER_LANG", "")
+    if not lang:
+        cfg = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "floatix" / "language"
+        try:
+            lang = cfg.read_text(encoding="utf-8").strip()
+        except OSError:
+            lang = ""
+    if not lang:
+        for name in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
+            value = os.environ.get(name, "")
+            if value and not value.lower().startswith(("c", "posix")):
+                lang = value.split(":", 1)[0]
+                break
+    return lang.lower().startswith("pt")
+
+
+def t(en, pt):
+    return pt if lang_is_pt() else en
+
+
+def say(text):
+    print(text, flush=True)
+
+
+def os_release_value(key, default=""):
+    try:
+        for line in Path("/etc/os-release").read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith(key + "="):
+                return line.split("=", 1)[1].strip().strip('"')
+    except OSError:
+        pass
+    return default
+
+
+def default_version():
+    series = os_release_value("VERSION_ID", "26.12")
+    return f"{series} snapshot"
+
+
+def default_output():
+    stamp = _dt.datetime.now().strftime("%Y%m%d-%H%M")
+    return str(DEFAULT_OUT_DIR / f"floatix-snapshot-{stamp}.iso")
+
+
+def version_key(path):
+    nums = [int(n) for n in re.findall(r"\d+", path.name)]
+    return nums or [0]
+
+
+def find_kernel_and_initrd(source):
+    boot = source / "boot"
+    kernels = sorted(boot.glob("vmlinuz-*"), key=version_key) if boot.is_dir() else []
+    for kernel in reversed(kernels):
+        suffix = kernel.name[len("vmlinuz-"):]
+        initrd = boot / f"initrd.img-{suffix}"
+        if initrd.is_file():
+            return kernel, initrd
+    return None, None
+
+
+def build_excludes(opts, source, output, work):
+    excludes = [
+        "/proc/*", "/sys/*", "/dev/*", "/run/*", "/tmp/*", "/var/tmp/*",
+        "/media/*", "/mnt/*", "/lost+found", "/swapfile", "/swap.img",
+        "/live/*", "/cdrom/*", "/var/cache/apt/*", "/var/cache/debconf/*-old",
+        "/var/cache/fontconfig/*", "/var/cache/ldconfig/*", "/var/log/*",
+        "/var/lib/apt/lists/*", "/home/*/.cache/*",
+        "/home/*/.local/share/Trash/*", "/root/.cache/*",
+    ]
+    if opts.no_home:
+        excludes.extend(["/home/*", "/root/*"])
+    for item in opts.exclude:
+        if item:
+            excludes.append(item if item.startswith("/") else "/" + item)
+    for path in (output, work):
+        try:
+            rel = Path(path).resolve().relative_to(source.resolve())
+        except ValueError:
+            continue
+        if str(rel) != ".":
+            excludes.append("/" + rel.as_posix())
+            excludes.append("/" + rel.as_posix() + "/*")
+    return excludes
+
+
+def rsync_command(opts, source, rootfs, excludes):
+    cmd = ["rsync", "-aHAX", "--numeric-ids"]
+    for item in excludes:
+        cmd.extend(["--exclude", item])
+    src = str(source)
+    if not src.endswith("/"):
+        src += "/"
+    cmd.extend([src, str(rootfs) + "/"])
+    return cmd
+
+
+def squash_command(opts, rootfs, squashfs):
+    if opts.compression == "xz":
+        return ["mksquashfs", str(rootfs), str(squashfs), "-comp", "xz",
+                "-Xbcj", "x86", "-b", "1M", "-noappend", "-no-progress"]
+    return ["mksquashfs", str(rootfs), str(squashfs), "-comp", "zstd",
+            "-Xcompression-level", str(opts.level), "-b", "1M",
+            "-noappend", "-no-progress"]
+
+
+def grub_mkrescue_command(output, iso_dir, volid):
+    return ["grub-mkrescue", "-o", str(output), str(iso_dir), "--",
+            "-volid", volid, "-compliance", "iso_9660_level=3"]
+
+
+def safe_volid(name):
+    text = re.sub(r"[^A-Za-z0-9_]", "_", name.upper())
+    return (text[:30] or "CLOVER_SNAPSHOT")
+
+
+def grub_cfg_text(name, version, graphical, has_theme):
+    clean_name = name.replace('"', "").replace("\n", " ").strip()
+    clean_version = version.replace('"', "").replace("\n", " ").strip()
+    lines = [
+        "# Floatix Snapshot live boot menu (SysVinit)",
+        "set default=0",
+        "set timeout=5",
+        "insmod all_video",
+        "insmod gfxterm",
+        "insmod gfxmenu",
+        "insmod jpeg",
+        "insmod png",
+        "set gfxmode=1920x1080,1280x1024,1024x768,auto",
+        "terminal_output gfxterm",
+    ]
+    if has_theme:
+        lines.extend([
+            "loadfont ($root)/boot/grub/themes/floatix/zilla-regular-14.pf2",
+            "loadfont ($root)/boot/grub/themes/floatix/zilla-regular-18.pf2",
+            "loadfont ($root)/boot/grub/themes/floatix/zilla-bold-18.pf2",
+            "loadfont ($root)/boot/grub/themes/floatix/zilla-bold-24.pf2",
+            "set theme=($root)/boot/grub/themes/floatix/theme.txt",
+        ])
+    if graphical:
+        lines.extend([
+            "",
+            f'menuentry "{clean_name} {clean_version} - start" --class floatix --class linux {{',
+            "    linux /live/vmlinuz boot=live components username=floatix quiet splash zswap.enabled=0 nowatchdog",
+            "    initrd /live/initrd.img",
+            "}",
+            "",
+            f'menuentry "{clean_name} - compatibility mode (nomodeset)" --class linux {{',
+            "    linux /live/vmlinuz boot=live components username=floatix nomodeset zswap.enabled=0 nowatchdog",
+            "    initrd /live/initrd.img",
+            "}",
+            "",
+            f'menuentry "{clean_name} - serial diagnosis (ttyS0)" --class linux {{',
+            "    linux /live/vmlinuz boot=live components username=floatix console=ttyS0,115200n8 nosplash zswap.enabled=0 nowatchdog",
+            "    initrd /live/initrd.img",
+            "}",
+        ])
+    else:
+        lines.extend([
+            "",
+            f'menuentry "{clean_name} {clean_version} - start (console)" --class floatix --class linux {{',
+            "    linux /live/vmlinuz boot=live components username=floatix quiet console=tty0 zswap.enabled=0 nowatchdog",
+            "    initrd /live/initrd.img",
+            "}",
+            "",
+            f'menuentry "{clean_name} - compatibility mode (nomodeset)" --class linux {{',
+            "    linux /live/vmlinuz boot=live components username=floatix nomodeset console=tty0 zswap.enabled=0 nowatchdog",
+            "    initrd /live/initrd.img",
+            "}",
+            "",
+            f'menuentry "{clean_name} - serial console (ttyS0)" --class linux {{',
+            "    linux /live/vmlinuz boot=live components username=floatix console=ttyS0,115200n8 nosplash zswap.enabled=0 nowatchdog",
+            "    initrd /live/initrd.img",
+            "}",
+        ])
+    lines.extend([
+        "",
+        'menuentry "Restart" {',
+        "    reboot",
+        "}",
+        "",
+        'menuentry "Shut down" {',
+        "    halt",
+        "}",
+    ])
+    return "\n".join(lines) + "\n"
+
+
+def package_manifest(rootfs):
+    admindir = rootfs / "var" / "lib" / "dpkg"
+    try:
+        res = subprocess.run(
+            ["dpkg-query", f"--admindir={admindir}", "-W",
+             "-f=${Package}\t${Version}\t${Architecture}\n"],
+            capture_output=True, text=True, check=False,
+        )
+        if res.returncode == 0:
+            return "".join(sorted(res.stdout.splitlines(keepends=True)))
+    except OSError:
+        pass
+    status = admindir / "status"
+    rows = []
+    if status.is_file():
+        pkg = ver = arch = ""
+        for line in status.read_text(encoding="utf-8", errors="replace").splitlines() + [""]:
+            if line.startswith("Package: "):
+                pkg = line.split(":", 1)[1].strip()
+            elif line.startswith("Version: "):
+                ver = line.split(":", 1)[1].strip()
+            elif line.startswith("Architecture: "):
+                arch = line.split(":", 1)[1].strip()
+            elif not line.strip() and pkg:
+                rows.append(f"{pkg}\t{ver}\t{arch}\n")
+                pkg = ver = arch = ""
+        rows.sort()
+    return "".join(rows)
+
+
+def missing_tools():
+    return [tool for tool in REQUIRED_TOOLS if shutil.which(tool) is None]
+
+
+def validate_source(opts, source, require_live=True):
+    kernel, initrd = find_kernel_and_initrd(source)
+    if require_live:
+        if kernel is None or initrd is None:
+            raise RuntimeError(t(
+                f"Kernel or initrd not found in {source}/boot (vmlinuz-* and matching initrd.img-*).",
+                f"Kernel ou initrd nao encontrado em {source}/boot (vmlinuz-* e initrd.img-* correspondente).",
+            ))
+        live_marker = source / "usr/share/initramfs-tools/scripts/live"
+        if not live_marker.exists():
+            raise RuntimeError(t(
+                "live-boot is missing in the source system. Install live-boot and floatix-snapshot first.",
+                "live-boot esta ausente no sistema de origem. Instale live-boot e floatix-snapshot primeiro.",
+            ))
+        live_user = source / "usr/lib/live/config/0035-floatix-user"
+        if not live_user.exists():
+            raise RuntimeError(t(
+                "Floatix live user hook is missing in the source system (reinstall floatix-base-config).",
+                "O hook do usuario live do Floatix esta ausente na origem (reinstale floatix-base-config).",
+            ))
+    return kernel, initrd
+
+
+def plan_lines(opts):
+    source = Path(opts.source).resolve()
+    output = Path(opts.output).expanduser().resolve()
+    work = Path(opts.work_dir).expanduser().resolve() if opts.work_dir else Path("/var/tmp/floatix-snapshot-WORK")
+    excludes = build_excludes(opts, source, output, work)
+    kernel, initrd = find_kernel_and_initrd(source)
+    lines = [
+        f"{APP_NAME} {APP_VERSION} - {t('build plan', 'plano de build')}",
+        f"source: {source}",
+        f"output: {output}",
+        f"name: {opts.name} {opts.distro_version}",
+        f"compression: {opts.compression} (level {opts.level})",
+        f"home: {'excluded' if opts.no_home else 'included'}",
+        f"kernel: {kernel.name if kernel else 'not found'}",
+        f"initrd: {initrd.name if initrd else 'not found'}",
+        "work dir: /var/tmp/floatix-snapshot-*",
+        f"rsync excludes: {len(excludes)}",
+        "commands:",
+        "  " + shlex.join(rsync_command(opts, source, Path("<work>/rootfs"), excludes)),
+        "  " + shlex.join(squash_command(opts, Path("<work>/rootfs"), Path("<work>/iso/live/filesystem.squashfs"))),
+        f"  cp {kernel or Path('<boot>/vmlinuz-*')} <iso>/live/vmlinuz",
+        f"  cp {initrd or Path('<boot>/initrd.img-*')} <iso>/live/initrd.img",
+        "  write <iso>/boot/grub/grub.cfg and /boot/grub/themes/floatix",
+        "  write <iso>/.disk/info and packages.manifest",
+        "  " + shlex.join(grub_mkrescue_command(output, Path("<work>/iso"), safe_volid(opts.name))),
+        f"  sha256sum {output} > {output}.sha256",
+    ]
+    return lines
+
+
+def rootfs_prepare(rootfs, opts, source):
+    for rel in ("etc/resolv.conf", "etc/floatix/installed"):
+        target = rootfs / rel
+        try:
+            target.unlink()
+        except FileNotFoundError:
+            pass
+    sudoers = rootfs / "etc/sudoers.d/floatix-live"
+    sudoers.parent.mkdir(parents=True, exist_ok=True)
+    sudoers.write_text("# Floatix Snapshot live user: passwordless sudo.\nfloatix ALL=(ALL:ALL) NOPASSWD: ALL\n",
+                       encoding="utf-8")
+    os.chmod(sudoers, 0o440)
+    meta_dir = rootfs / "etc/floatix"
+    meta_dir.mkdir(parents=True, exist_ok=True)
+    (meta_dir / "snapshot-info").write_text(
+        f"NAME={opts.name}\nVERSION={opts.distro_version}\n"
+        f"CREATED={_dt.datetime.now().isoformat(timespec='seconds')}\n"
+        f"SOURCE={source}\nHOME_INCLUDED={0 if opts.no_home else 1}\n",
+        encoding="utf-8",
+    )
+    live_user = rootfs / "usr/lib/live/config/0035-floatix-user"
+    if not live_user.exists():
+        host_hook = Path("/usr/lib/live/config/0035-floatix-user")
+        if host_hook.is_file():
+            live_user.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(host_hook, live_user)
+            os.chmod(live_user, 0o755)
+
+
+def build_iso(opts):
+    if os.geteuid() != 0:
+        if os.environ.get("CLOVER_SNAPSHOT_NO_ELEVATE") != "1" and shutil.which("pkexec"):
+            os.execvp("pkexec", ["pkexec", sys.executable, os.path.abspath(__file__)] + sys.argv[1:])
+        say(t("ERROR: build needs root. Run with sudo or pkexec.",
+              "ERRO: o build precisa de root. Rode com sudo ou pkexec."))
+        return 1
+    missing = missing_tools()
+    if missing:
+        say(t("ERROR: missing tools: ", "ERRO: ferramentas ausentes: ") + ", ".join(missing))
+        return 1
+    source = Path(opts.source).resolve()
+    output = Path(opts.output).expanduser().resolve()
+    try:
+        kernel, initrd = validate_source(opts, source, require_live=True)
+    except RuntimeError as exc:
+        say("ERROR: " + str(exc))
+        return 1
+    output.parent.mkdir(parents=True, exist_ok=True)
+    work_base = Path(opts.work_dir).expanduser() if opts.work_dir else Path("/var/tmp")
+    work_base.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix="floatix-snapshot-", dir=str(work_base)))
+    rootfs = work / "rootfs"
+    iso_dir = work / "iso"
+    success = False
+    try:
+        rootfs.mkdir()
+        (iso_dir / "live").mkdir(parents=True)
+        (iso_dir / "boot" / "grub").mkdir(parents=True)
+        (iso_dir / ".disk").mkdir(parents=True)
+        excludes = build_excludes(opts, source, output, work)
+        say(t("[1/6] Copying the system tree...", "[1/6] Copiando a arvore do sistema..."))
+        subprocess.run(rsync_command(opts, source, rootfs, excludes), check=True)
+        say(t("[2/6] Preparing live metadata...", "[2/6] Preparando metadados live..."))
+        rootfs_prepare(rootfs, opts, source)
+        manifest = package_manifest(rootfs)
+        (iso_dir / ".disk" / "packages.manifest").write_text(manifest, encoding="utf-8")
+        (iso_dir / ".disk" / "base_installable").write_text("floatix\n", encoding="utf-8")
+        (iso_dir / ".disk" / "info").write_text(
+            f"{opts.name} {opts.distro_version} - Floatix Snapshot ({os_release_value('PRETTY_NAME', 'Floatix GNU/Linux')})\n",
+            encoding="utf-8",
+        )
+        say(t("[3/6] Building SquashFS...", "[3/6] Gerando SquashFS..."))
+        squashfs = iso_dir / "live" / "filesystem.squashfs"
+        subprocess.run(squash_command(opts, rootfs, squashfs), check=True)
+        shutil.copyfile(kernel, iso_dir / "live" / "vmlinuz")
+        shutil.copyfile(initrd, iso_dir / "live" / "initrd.img")
+        say(t("[4/6] Adding the Floatix GRUB theme and menu...", "[4/6] Adicionando tema e menu GRUB do Floatix..."))
+        theme_candidates = [
+            source / "boot/grub/themes/floatix",
+            source / "usr/share/grub/themes/floatix",
+            Path("/boot/grub/themes/floatix"),
+        ]
+        has_theme = False
+        for theme in theme_candidates:
+            if (theme / "theme.txt").is_file():
+                shutil.copytree(theme, iso_dir / "boot/grub/themes/floatix")
+                has_theme = True
+                break
+        graphical = any((rootfs / p).exists() for p in ("usr/bin/startplasma-x11", "usr/bin/plasmashell"))
+        (iso_dir / "boot/grub/grub.cfg").write_text(
+            grub_cfg_text(opts.name, opts.distro_version, graphical, has_theme),
+            encoding="utf-8",
+        )
+        say(t("[5/6] Creating the hybrid ISO (BIOS + UEFI)...", "[5/6] Criando a ISO hibrida (BIOS + UEFI)..."))
+        if output.exists():
+            output.unlink()
+        subprocess.run(grub_mkrescue_command(output, iso_dir, safe_volid(opts.name)), check=True)
+        say(t("[6/6] Writing checksum...", "[6/6] Gravando checksum..."))
+        digest = subprocess.run(["sha256sum", str(output)], capture_output=True, text=True, check=True)
+        checksum = digest.stdout.split()[0]
+        (output.parent / (output.name + ".sha256")).write_text(
+            f"{checksum}  {output.name}\n", encoding="utf-8")
+        size_mb = output.stat().st_size / 1000000
+        say(t(f"ISO created: {output} ({size_mb:.1f} MB)", f"ISO criada: {output} ({size_mb:.1f} MB)"))
+        say(t(f"SHA256: {checksum}", f"SHA256: {checksum}"))
+        say(t("Write to a USB drive with: sudo dd if=ISO of=/dev/sdX bs=4M status=progress oflag=sync",
+              "Grave em um pendrive com: sudo dd if=ISO of=/dev/sdX bs=4M status=progress oflag=sync"))
+        success = True
+        return 0
+    except subprocess.CalledProcessError as exc:
+        say(t(f"ERROR: command failed: {exc}", f"ERRO: comando falhou: {exc}"))
+        return 1
+    except Exception as exc:
+        say("ERROR: " + str(exc))
+        return 1
+    finally:
+        if success and not opts.keep_work:
+            shutil.rmtree(work, ignore_errors=True)
+        elif success:
+            say(t(f"Work directory kept: {work}", f"Diretorio de trabalho mantido: {work}"))
+        else:
+            say(t(f"Work directory kept for diagnosis: {work}",
+                  f"Diretorio de trabalho mantido para diagnostico: {work}"))
+
+
+def print_text(opts):
+    source = Path(opts.source).resolve()
+    kernel, initrd = find_kernel_and_initrd(source)
+    try:
+        pkg_count = len([line for line in package_manifest(source).splitlines() if line.strip()])
+    except Exception:
+        pkg_count = 0
+    missing = missing_tools()
+    say(f"{APP_NAME} {APP_VERSION}")
+    say(f"{t('Source', 'Origem')}: {source}")
+    say(f"{t('System', 'Sistema')}: {os_release_value('PRETTY_NAME', 'Floatix GNU/Linux')}")
+    say(f"{t('Kernel', 'Kernel')}: {kernel.name if kernel else t('not found', 'nao encontrado')}")
+    say(f"{t('Initrd', 'Initrd')}: {initrd.name if initrd else t('not found', 'nao encontrado')}")
+    say(f"{t('Packages', 'Pacotes')}: {pkg_count}")
+    say(f"{t('Output', 'Saida')}: {Path(opts.output).expanduser()}")
+    say(f"{t('Tools', 'Ferramentas')}: " + (t("all available", "todas disponiveis") if not missing else t("missing: ", "ausentes: ") + ", ".join(missing)))
+    say("")
+    say(t("Examples:", "Exemplos:"))
+    say("  floatix-snapshot --dry-run")
+    say("  sudo floatix-snapshot --build --name \"My Floatix\" --distro-version 26.12 --output ~/Floatix-Snapshots/my-floatix.iso")
+    say("  sudo floatix-snapshot --build --no-home --compression xz")
+    return 0
+
+
+def gui(opts):
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import GLib, Gtk
+    except Exception:
+        return print_text(opts)
+    floatix_ui = None
+    try:
+        if "/usr/lib/floatix/ui" not in sys.path:
+            sys.path.insert(0, "/usr/lib/floatix/ui")
+        import floatix_ui
+    except Exception:
+        floatix_ui = None
+
+    class Window(Gtk.ApplicationWindow):
+        def __init__(self, application):
+            super().__init__(application=application)
+            self.set_title(APP_NAME)
+            sw, sh = floatix_ui.adaptive_window_size(720, 560) if floatix_ui else (720, 560)
+            self.set_default_size(sw, sh)
+            self.set_size_request(min(560, sw), min(420, sh))
+            self.set_icon_name("media-record")
+            self.proc = None
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            box.set_border_width(16)
+            self.add(box)
+            title = Gtk.Label()
+            title.set_markup(f"<span size='large' weight='bold'>{APP_NAME}</span>")
+            title.set_xalign(0)
+            box.pack_start(title, False, False, 0)
+            sub = Gtk.Label(label=t(
+                "Create a bootable Floatix live ISO from this system, like MX Snapshot. You choose the name, version, output, compression and whether /home goes in.",
+                "Crie uma ISO live do Floatix a partir deste sistema, como o MX Snapshot. Voce escolhe nome, versao, saida, compressao e se /home entra.",
+            ))
+            sub.set_xalign(0)
+            sub.set_line_wrap(True)
+            sub.get_style_context().add_class("dim-label")
+            box.pack_start(sub, False, False, 0)
+            grid = Gtk.Grid(column_spacing=10, row_spacing=8)
+            box.pack_start(grid, False, False, 0)
+            def add_row(row, label, widget):
+                lbl = Gtk.Label(label=label)
+                lbl.set_xalign(0)
+                grid.attach(lbl, 0, row, 1, 1)
+                grid.attach(widget, 1, row, 1, 1)
+            self.name = Gtk.Entry()
+            self.name.set_text("Floatix Snapshot")
+            add_row(0, t("Distro name", "Nome da distro"), self.name)
+            self.version = Gtk.Entry()
+            self.version.set_text(opts.distro_version)
+            add_row(1, t("Version", "Versao"), self.version)
+            self.output = Gtk.Entry()
+            self.output.set_text(default_output())
+            self.output.set_width_chars(52)
+            add_row(2, t("ISO file", "Arquivo ISO"), self.output)
+            self.compression = Gtk.ComboBoxText()
+            self.compression.append("zstd", "zstd (fast, small)")
+            self.compression.append("xz", "xz (smaller, slower)")
+            self.compression.set_active_id("zstd")
+            add_row(3, t("Compression", "Compressao"), self.compression)
+            self.no_home = Gtk.CheckButton(label=t("Exclude /home (do not include personal files)", "Excluir /home (nao incluir arquivos pessoais)"))
+            self.no_home.set_active(opts.no_home)
+            box.pack_start(self.no_home, False, False, 0)
+            self.log = Gtk.TextView()
+            self.log.set_editable(False)
+            self.log.set_monospace(True)
+            self.log.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+            sc = Gtk.ScrolledWindow()
+            sc.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+            sc.add(self.log)
+            box.pack_start(sc, True, True, 0)
+            self.button = Gtk.Button(label=t("Create ISO", "Criar ISO"))
+            self.button.get_style_context().add_class("suggested-action")
+            self.button.connect("clicked", self.on_build)
+            box.pack_start(self.button, False, False, 0)
+            self.note = Gtk.Label(label=t(
+                "An administrator password is requested with polkit. The system keeps working normally while the ISO is built.",
+                "Uma senha de administrador e pedida pelo polkit. O sistema continua funcionando normalmente enquanto a ISO e criada.",
+            ))
+            self.note.set_xalign(0)
+            self.note.set_line_wrap(True)
+            self.note.get_style_context().add_class("dim-label")
+            box.pack_start(self.note, False, False, 0)
+
+        def append(self, text):
+            buf = self.log.get_buffer()
+            buf.insert(buf.get_end_iter(), text)
+            self.log.scroll_to_mark(buf.get_insert(), 0.0, True, 0.0, 1.0)
+
+        def on_build(self, _button):
+            if self.proc is not None:
+                return
+            output = self.output.get_text().strip()
+            if not output:
+                return
+            cmd = [
+                "pkexec", sys.executable, os.path.abspath(__file__), "--build",
+                "--name", self.name.get_text().strip() or "Floatix Snapshot",
+                "--distro-version", self.version.get_text().strip() or default_version(),
+                "--output", output,
+                "--compression", self.compression.get_active_id() or "zstd",
+            ]
+            if self.no_home.get_active():
+                cmd.append("--no-home")
+            self.button.set_sensitive(False)
+            self.append("$ " + " ".join(shlex.quote(x) for x in cmd) + "\n")
+            try:
+                self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                             stdin=subprocess.DEVNULL, text=True, bufsize=1)
+            except OSError as exc:
+                self.proc = None
+                self.button.set_sensitive(True)
+                self.append("ERROR: " + str(exc) + "\n")
+                return
+            GLib.io_add_watch(self.proc.stdout, GLib.PRIORITY_DEFAULT, GLib.IOCondition.IN,
+                              self.on_output)
+            GLib.child_watch_add(GLib.PRIORITY_DEFAULT, self.proc.pid, self.on_done)
+
+        def on_output(self, stream, condition):
+            line = stream.readline()
+            if line:
+                self.append(line)
+                return True
+            return False
+
+        def on_done(self, _pid, status):
+            self.proc = None
+            self.button.set_sensitive(True)
+            if status == 0:
+                self.append("\n" + t("ISO created successfully.", "ISO criada com sucesso.") + "\n")
+            else:
+                self.append("\n" + t(f"Build failed (exit {status}).", f"Falha no build (saida {status}).") + "\n")
+
+    app = Gtk.Application(application_id="org.floatix.Snapshot")
+
+    def on_activate(application):
+        win = Window(application)
+        win.show_all()
+
+    app.connect("activate", on_activate)
+    return app.run([sys.argv[0]])
+
+
+def main():
+    parser = argparse.ArgumentParser(add_help=True, description="Create a live ISO from this Floatix system.")
+    parser.add_argument("--build", action="store_true", help="build the ISO (needs root)")
+    parser.add_argument("--dry-run", action="store_true", help="show the exact plan and commands")
+    parser.add_argument("--text", action="store_true", help="show a text summary")
+    parser.add_argument("--name", default="Floatix Snapshot", help="distro name in the boot menu")
+    parser.add_argument("--distro-version", default=default_version(), help="distro version text")
+    parser.add_argument("--output", default=default_output(), help="output ISO path")
+    parser.add_argument("--compression", choices=("zstd", "xz"), default="zstd")
+    parser.add_argument("--level", type=int, default=15, help="zstd level (1-19)")
+    parser.add_argument("--no-home", action="store_true", help="exclude /home from the snapshot")
+    parser.add_argument("--exclude", action="append", default=[], help="extra rsync exclude")
+    parser.add_argument("--source", default="/", help="source root (default /)")
+    parser.add_argument("--work-dir", default="", help="folder for temporary files")
+    parser.add_argument("--keep-work", action="store_true", help="keep temporary files after build")
+    parser.add_argument("--version", action="version", version=f"{APP_NAME} {APP_VERSION}")
+    opts = parser.parse_args()
+    if opts.build and opts.dry_run:
+        for line in plan_lines(opts):
+            say(line)
+        return 0
+    if opts.build:
+        return build_iso(opts)
+    if opts.dry_run:
+        for line in plan_lines(opts):
+            say(line)
+        return 0
+    if opts.text:
+        return print_text(opts)
+    if os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"):
+        try:
+            import gi  # noqa: F401
+            return gui(opts)
+        except Exception:
+            pass
+    return print_text(opts)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

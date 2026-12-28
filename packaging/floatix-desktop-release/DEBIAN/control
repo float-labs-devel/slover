@@ -1,0 +1,16 @@
+Package: floatix-desktop-release
+Version: 26.12.34
+Architecture: all
+Maintainer: Floatix GNU/Linux <floatix@localhost>
+Installed-Size: 1
+Depends: floatix-base-config, floatix-edition (>= 26.12.27), floatix-desktop
+Conflicts: floatix-summit-release, floatix-server-release, floatix-trinity-release, floatix-summit-trinity-release, floatix-openbox-release, floatix-summit-openbox-release
+Replaces: floatix-summit-release, floatix-server-release, floatix-trinity-release, floatix-summit-trinity-release, floatix-openbox-release, floatix-summit-openbox-release
+Provides: floatix-release
+Section: admin
+Priority: optional
+Description: Floatix Desktop release identity and packages
+ Marks the system as Floatix Desktop (Floatix GNU/Linux), pulls the desktop
+ package set and writes the identity to /etc/os-release, /usr/lib/os-release,
+ /etc/lsb-release, /etc/issue, /etc/motd, GRUB and /etc/floatix-release.
+ Cannot be installed with floatix-summit-release or floatix-server-release.

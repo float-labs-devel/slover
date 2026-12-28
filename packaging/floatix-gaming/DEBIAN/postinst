@@ -1,0 +1,10 @@
+#!/bin/sh
+# Floatix - postinst do floatix-gaming
+# Aplica os ajustes nativos (sysctl e grupos do usuario) sem systemd.
+set -e
+
+if [ -x /usr/local/bin/floatix-gaming ]; then
+    /usr/local/bin/floatix-gaming apply --quiet || true
+fi
+
+exit 0

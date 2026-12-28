@@ -1,0 +1,17 @@
+#!/bin/sh
+# Floatix release helper - postinst
+# Applies the installed release identity to the system files.
+set -e
+
+if [ "$1" = "configure" ]; then
+    if [ -x /usr/lib/floatix/apply-release ]; then
+        /usr/lib/floatix/apply-release || true
+    fi
+    # Server has no display manager: remove it from the Calamares sequence.
+    if [ -r /etc/floatix/edition ] && [ "$(cat /etc/floatix/edition 2>/dev/null || true)" = "server" ] \
+        && [ -f /etc/calamares/settings.conf ]; then
+        sed -i '/^[[:space:]]*- displaymanager$/d' /etc/calamares/settings.conf || true
+    fi
+fi
+
+exit 0

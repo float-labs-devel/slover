@@ -1,0 +1,57 @@
+# Floatix GNU/Linux - Breeze Dark OpenBox decorations
+window.label.text.justify: center
+
+border.width: 1
+border.color: #3daee9
+padding.width: 4
+padding.height: 4
+
+window.handle.width: 0
+
+window.active.title.bg: flat solid
+window.active.title.bg.color: #232629
+window.active.label.text.color: #eff0f1
+window.active.label.text.font: Noto Sans Bold 10
+
+window.inactive.title.bg: flat solid
+window.inactive.title.bg.color: #1b1e20
+window.inactive.label.text.color: #a0a6ab
+window.inactive.label.text.font: Noto Sans 10
+
+window.active.client.color: #2a2e32
+window.inactive.client.color: #232629
+
+window.active.button.unpressed.image.color: #eff0f1
+window.active.button.hover.image.color: #3daee9
+window.active.button.pressed.image.color: #2980b9
+window.active.button.disabled.image.color: #a0a6ab
+
+window.inactive.button.unpressed.image.color: #a0a6ab
+window.inactive.button.hover.image.color: #3daee9
+window.inactive.button.pressed.image.color: #2980b9
+window.inactive.button.disabled.image.color: #a0a6ab
+
+menu.title.bg: flat solid
+menu.title.bg.color: #1b1e20
+menu.title.text.color: #3daee9
+menu.title.text.justify: center
+menu.title.text.font: Noto Sans Bold 10
+
+menu.items.bg: flat solid
+menu.items.bg.color: #2a2e32
+menu.items.text.color: #eff0f1
+menu.items.disabled.text.color: #a0a6ab
+menu.items.active.bg: flat solid
+menu.items.active.bg.color: #3daee9
+menu.items.active.text.color: #ffffff
+menu.items.font: Noto Sans 10
+
+menu.separator.width: 1
+menu.separator.padding.width: 2
+menu.separator.padding.height: 2
+menu.separator.color: #4d4f53
+
+osd.bg: flat solid
+osd.bg.color: #232629
+osd.label.text.color: #eff0f1
+osd.label.text.font: Noto Sans Bold 10

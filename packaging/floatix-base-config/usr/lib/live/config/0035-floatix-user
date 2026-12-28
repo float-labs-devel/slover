@@ -1,0 +1,52 @@
+#!/bin/sh
+# Floatix GNU/Linux - live-config component
+# Sets a known password for the live user (login: floatix / password: floatix)
+# and prints the live login hint on the console (/etc/issue).
+# Runs after 0030-user-setup created the live user.
+
+. /usr/lib/live/config.sh
+
+Cmdline()
+{
+    for _PARAMETER in ${LIVE_CONFIG_CMDLINE}
+    do
+        case "${_PARAMETER}" in
+            live-config.user-password=*|user-password=*)
+                LIVE_USER_PASSWORD="${_PARAMETER#*user-password=}"
+                ;;
+        esac
+    done
+}
+
+Init()
+{
+    if ! pkg_is_installed "user-setup" || component_was_executed "floatix-user"; then
+        exit 0
+    fi
+    echo -n " floatix-user"
+}
+
+Config()
+{
+    [ -f /var/lib/live/config/user-setup ] || exit 0
+    user="${LIVE_USERNAME:-floatix}"
+    pass="${LIVE_USER_PASSWORD:-floatix}"
+    printf '%s:%s\n' "$user" "$pass" | chpasswd >/dev/null 2>&1 || true
+    if [ -w /etc/issue ] && ! grep -q 'Floatix Live login' /etc/issue 2>/dev/null; then
+        hint=""
+        case "$(cat /etc/floatix/edition 2>/dev/null || true)" in
+            server) hint='sudo floatix-server-install' ;;
+            netinstall) hint='sudo floatix-netinstall' ;;
+        esac
+        if [ -n "$hint" ]; then
+            printf '\nFloatix Live login: %s / %s\nInstaller: %s\n' "$user" "$pass" "$hint" >> /etc/issue
+        else
+            printf '\nFloatix Live login: %s / %s\n' "$user" "$pass" >> /etc/issue
+        fi
+    fi
+    touch /var/lib/live/config/floatix-user 2>/dev/null || true
+}
+
+Cmdline
+Init
+Config

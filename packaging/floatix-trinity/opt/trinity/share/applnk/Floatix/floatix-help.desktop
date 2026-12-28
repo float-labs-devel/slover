@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Help
+Name[pt_BR]=Ajuda
+Comment=Floatix offline help
+Exec=floatix-help
+Icon=/usr/share/pixmaps/floatix-help.png
+Terminal=0
+Categories=TDE;Settings;

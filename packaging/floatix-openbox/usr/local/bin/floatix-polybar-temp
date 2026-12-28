@@ -1,0 +1,20 @@
+#!/bin/sh
+# Floatix GNU/Linux - CPU temperature label for Polybar (empty if no sensor).
+# --present exits 0 only when a readable temperature sensor exists.
+present=0
+[ "${1:-}" = "--present" ] && present=1
+max=""
+for f in /sys/class/thermal/thermal_zone*/temp /sys/class/hwmon/hwmon*/temp1_input; do
+    [ -r "$f" ] || continue
+    t="$(cat "$f" 2>/dev/null)" || continue
+    case "$t" in ''|*[!0-9]*) continue ;; esac
+    # Most kernels report millidegrees Celsius.
+    [ "$t" -gt 200 ] && t=$((t / 1000))
+    if [ -z "$max" ] || [ "$t" -gt "$max" ]; then
+        max="$t"
+    fi
+done
+[ -n "$max" ] || exit 1
+[ "$present" -eq 1 ] && exit 0
+printf '%s°C\n' "$max"
+exit 0

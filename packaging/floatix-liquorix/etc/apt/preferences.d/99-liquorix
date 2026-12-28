@@ -1,0 +1,5 @@
+# Floatix (floatix) - Liquorix upstream kernel pinning
+# Only the Liquorix packages are taken from liquorix.net, at normal priority.
+Package: linux-image-liquorix-amd64 linux-headers-liquorix-amd64 linux-image-*-liquorix-amd64 linux-headers-*-liquorix-amd64
+Pin: origin liquorix.net
+Pin-Priority: 500

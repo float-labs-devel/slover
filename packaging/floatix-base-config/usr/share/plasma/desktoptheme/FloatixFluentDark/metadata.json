@@ -1,0 +1,21 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Vince Liuice"
+      },
+      {
+        "Name": "Floatix GNU/Linux"
+      }
+    ],
+    "Category": "Plasma Theme",
+    "Description": "Floatix Fluent Dark - Fluent Plasma style recoloured with Floatix Breath Dark palette",
+    "EnabledByDefault": true,
+    "Id": "FloatixFluentDark",
+    "License": "GPL-3.0",
+    "Name": "Floatix Fluent Dark",
+    "Version": "1.0.0",
+    "Website": "https://github.com/vinceliuice/Fluent-kde"
+  },
+  "X-Plasma-API": "5.0"
+}

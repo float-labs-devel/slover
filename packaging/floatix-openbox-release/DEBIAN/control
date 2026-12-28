@@ -1,0 +1,15 @@
+Package: floatix-openbox-release
+Version: 26.12.34
+Architecture: all
+Maintainer: Floatix GNU/Linux <floatix@localhost>
+Installed-Size: 1
+Depends: floatix-base-config, floatix-edition (>= 26.12.27), floatix-openbox, floatix-dotfiles
+Conflicts: floatix-desktop-release, floatix-summit-release, floatix-server-release, floatix-trinity-release, floatix-summit-trinity-release, floatix-summit-openbox-release
+Replaces: floatix-desktop-release, floatix-summit-release, floatix-server-release, floatix-trinity-release, floatix-summit-trinity-release, floatix-summit-openbox-release
+Provides: floatix-release
+Section: admin
+Priority: optional
+Description: Floatix Lite OpenBox release identity
+ Marks the system as Floatix Lite OpenBox (Lite), pulls pure OpenBox with
+ Polybar and writes the identity to /etc/os-release, /usr/lib/os-release,
+ /etc/lsb-release, /etc/issue, /etc/motd, GRUB and /etc/floatix-release.

@@ -1,0 +1,13 @@
+Package: floatix-liquorix
+Version: 26.12.34
+Architecture: all
+Maintainer: Floatix GNU/Linux <floatix@localhost>
+Installed-Size: 1
+Depends: apt, ca-certificates, curl, gnupg, floatix-magic
+Section: kernel
+Priority: optional
+Description: Liquorix kernel upstream repository for Floatix
+ Adds the signed Liquorix upstream APT repository (liquorix.net, Debian
+ trixie/amd64), its keyring and an opt-in pin, plus the floatix-liquorix
+ helper to install, remove and check the low-latency Liquorix kernel.
+ The default Floatix LTS and backports kernels stay installed in GRUB.

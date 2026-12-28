@@ -1,0 +1,31 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:          floatix-shutdown
+# Required-Start:    $local_fs
+# Required-Stop:     $local_fs
+# Default-Start:     2 3 4 5
+# Default-Stop:      0 1 6
+# Short-Description: Sincroniza discos e encerra helpers de midia no desligamento
+# Description:       No stop (desligar/reiniciar) forca sync e encerra com
+#                    SIGTERM os helpers de audio do usuario, evitando que
+#                    segurem o desligamento. Nao usa systemd.
+### END INIT INFO
+
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+stop() {
+    sync 2>/dev/null || true
+    # SIGTERM curto nos helpers de audio; sendsigs cuida do resto.
+    for p in floatix-audio-session pipewire pipewire-pulse wireplumber; do
+        pkill -TERM -x "$p" >/dev/null 2>&1 || true
+    done
+    sync 2>/dev/null || true
+}
+
+case "$1" in
+    start)   exit 0 ;;
+    stop)    stop ;;
+    restart|force-reload) stop ;;
+    status)  echo "floatix-shutdown pronto (roda apenas no desligar/reiniciar)."; exit 0 ;;
+    *) echo "Uso: $0 {start|stop|restart|status}" >&2; exit 2 ;;
+esac

@@ -1,0 +1,6 @@
+# Floatix GNU/Linux - painel TDE (Kicker) com o logo trinity-floatix-logo no menu.
+[menus]
+CustomIcon=true
+CustomKMenuIcon=/usr/share/pixmaps/trinity-floatix-logo.png
+ShowMenuTitles=false
+MenuEntryHeight=22

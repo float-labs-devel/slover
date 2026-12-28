@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "floatix@localhost",
+                "Name": "Miikka Luotio"
+            }
+        ],
+        "Id": "Floatix-miikka-luotio",
+        "License": "Unsplash License",
+        "Name": "Miikka Luotio"
+    }
+}

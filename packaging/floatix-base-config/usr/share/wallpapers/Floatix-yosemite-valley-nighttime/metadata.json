@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Floatix GNU/Linux"
+            }
+        ],
+        "Description": "Yosemite Valley Nighttime - Floatix wallpaper",
+        "Id": "Floatix-yosemite-valley-nighttime",
+        "License": "Floatix Project",
+        "Name": "Yosemite Valley Nighttime"
+    },
+    "X-KDE-PluginInfo-Name": "Floatix-yosemite-valley-nighttime"
+}

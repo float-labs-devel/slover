@@ -1,4 +1,4 @@
-# Clover Netinstall - Lista enxuta de pacotes APT (ISO live com KDE Plasma 6 minimal)
+# Floatix Netinstall - Lista enxuta de pacotes APT (ISO live com KDE Plasma 6 minimal)
 # Base: Devuan Excalibur (Debian 13 Trixie sem systemd), SysVinit.
 # O sistema instalado é escolhido pelo usuário no Calamares; o live traz apenas
 # um KDE Plasma 6 enxuto para rodar o Calamares e um test-drive básico.

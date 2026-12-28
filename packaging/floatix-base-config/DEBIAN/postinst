@@ -1,0 +1,54 @@
+#!/bin/sh
+# Floatix - postinst do floatix-base-config
+# Habilita os serviços SysVinit do Floatix (update-rc.d) de forma idempotente.
+set -e
+
+if [ "$1" = "configure" ]; then
+    # Refresh the icon caches so the Floatix start-here icons show at once.
+    if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+        for t in breeze breeze-dark FloatixFluent FloatixFluentDark hicolor; do
+            [ -d "/usr/share/icons/$t" ] && gtk-update-icon-cache -qtf "/usr/share/icons/$t" >/dev/null 2>&1 || true
+        done
+    fi
+
+    # Correções de permissões (sudoers precisa ser 0440).
+    [ -f /etc/sudoers.d/floatix-live ] && chmod 0440 /etc/sudoers.d/floatix-live || true
+
+    # machine-id válido: elogind e D-Bus não iniciam com /etc/machine-id vazio.
+    if [ ! -s /etc/machine-id ]; then
+        if [ -s /var/lib/dbus/machine-id ]; then
+            cp /var/lib/dbus/machine-id /etc/machine-id 2>/dev/null || true
+        elif command -v dbus-uuidgen >/dev/null 2>&1; then
+            dbus-uuidgen --ensure=/etc/machine-id >/dev/null 2>&1 || true
+        fi
+    fi
+    [ -s /etc/machine-id ] && chmod 0444 /etc/machine-id 2>/dev/null || true
+
+    # Mantém a identidade da edição (Desktop, Summit ou Server) em
+    # os-release/lsb-release depois de cada atualização do pacote.
+    if [ -x /usr/lib/floatix/apply-edition ]; then
+        /usr/lib/floatix/apply-edition >/dev/null 2>&1 || true
+    fi
+
+    # SysVinit: zram, elogind, dbus e marcador de boot (usado também no smoke test do CI).
+    update-rc.d zramswap defaults >/dev/null 2>&1 || true
+    update-rc.d elogind defaults >/dev/null 2>&1 || true
+    update-rc.d dbus defaults >/dev/null 2>&1 || true
+    [ -x /etc/init.d/polkitd ] && update-rc.d polkitd defaults >/dev/null 2>&1 || true
+    [ -x /etc/init.d/apparmor ] && update-rc.d apparmor defaults >/dev/null 2>&1 || true
+    update-rc.d floatix-bootcheck defaults >/dev/null 2>&1 || true
+    update-rc.d floatix-shutdown defaults >/dev/null 2>&1 || true
+
+    # Regenera o grub.cfg para aplicar GRUB_DISTRIBUTOR="Floatix" e incluir
+    # todos os kernels instalados (backports atual + LTS da base) e o memtest86+.
+    if [ -x /usr/sbin/update-grub ] && [ -f /boot/grub/grub.cfg ]; then
+        /usr/sbin/update-grub >/dev/null 2>&1 || true
+    fi
+
+    # Aplica o sysctl do Floatix (pode falhar dentro do chroot; é opcional).
+    if command -v sysctl >/dev/null 2>&1; then
+        sysctl -e -p /etc/sysctl.d/99-floatix.conf >/dev/null 2>&1 || true
+    fi
+fi
+
+exit 0

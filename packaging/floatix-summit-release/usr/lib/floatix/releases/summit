@@ -1,0 +1,9 @@
+# Floatix Summit release identity
+EDITION="summit"
+EDITION_NAME="Floatix Summit"
+EDITION_KIND="LTS"
+PROFILE="summit"
+DISTRIB_ID="Floatix"
+DESKTOP="1"
+SERVER="0"
+LTS="1"

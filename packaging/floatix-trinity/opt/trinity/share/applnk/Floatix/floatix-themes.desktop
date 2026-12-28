@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Floatix Themes
+Name[pt_BR]=Floatix Themes
+Comment=Themes, desktop layouts and wallpapers
+Comment[pt_BR]=Temas, layouts e papeis de parede
+Exec=floatix-themes
+Icon=floatix-themes
+Terminal=0
+Categories=TDE;Settings;

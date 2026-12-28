@@ -1,17 +1,17 @@
-# Clover (clover) - Makefile
+# Floatix (floatix) - Makefile
 # Atalhos para validar, construir, testar, limpar e verificar as ISOs.
 #
 # Edições (build-iso separados, todos baseados no Devuan estável):
-#   make build         Clover GNU/Linux (Desktop)   -> clover-amd64.iso
-#   make build-summit  Clover Summit          -> clover-summit-amd64.iso
-#   make build-server  Clover Server       -> clover-server-amd64.iso
+#   make build         Floatix GNU/Linux (Desktop)   -> floatix-amd64.iso
+#   make build-summit  Floatix Summit          -> floatix-summit-amd64.iso
+#   make build-server  Floatix Server       -> floatix-server-amd64.iso
 #   make build-all     constrói as três ISOs em sequência
 
 SHELL       := /bin/bash
-WORK_DIR    ?= /tmp/clover-build
+WORK_DIR    ?= /tmp/floatix-build
 DIST_DIR    ?= dist
 MAX_ISO_MB  ?= 2050
-ISO_NAME    ?= clover-amd64.iso
+ISO_NAME    ?= floatix-amd64.iso
 ISO_FILE    := $(DIST_DIR)/$(ISO_NAME)
 
 .PHONY: all build build-summit build-server build-netinstall build-trinity build-summit-trinity build-openbox build-summit-openbox build-all _build-edition \
@@ -22,46 +22,46 @@ all: build
 ## build: valida o repositório, constrói a ISO Desktop (root) e confere o tamanho
 build: verify
 	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=desktop \
-		ISO_NAME=clover-amd64.iso MAX_ISO_MB=2050
+		ISO_NAME=floatix-amd64.iso MAX_ISO_MB=2050
 
-## build-summit: valida o repositório, constrói a ISO Clover Summit e confere o tamanho
+## build-summit: valida o repositório, constrói a ISO Floatix Summit e confere o tamanho
 build-summit: verify
 	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=summit \
-		ISO_NAME=clover-summit-amd64.iso MAX_ISO_MB=2050
+		ISO_NAME=floatix-summit-amd64.iso MAX_ISO_MB=2050
 
-## build-server: valida o repositório, constrói a ISO Clover Server e confere o tamanho
+## build-server: valida o repositório, constrói a ISO Floatix Server e confere o tamanho
 build-server: verify
 	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=server \
-		ISO_NAME=clover-server-amd64.iso MAX_ISO_MB=1200
+		ISO_NAME=floatix-server-amd64.iso MAX_ISO_MB=1200
 
-## build-netinstall: valida o repositório, constrói a ISO Clover Netinstall e confere o tamanho
+## build-netinstall: valida o repositório, constrói a ISO Floatix Netinstall e confere o tamanho
 build-netinstall: verify
 	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=netinstall \
-		ISO_NAME=clover-netinstall-amd64.iso MAX_ISO_MB=1200
+		ISO_NAME=floatix-netinstall-amd64.iso MAX_ISO_MB=1200
 
-## build-trinity: valida o repositório, constrói a ISO Clover Lite Trinity
+## build-trinity: valida o repositório, constrói a ISO Floatix Lite Trinity
 build-trinity: verify
 	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=trinity \
-		ISO_NAME=clover-lite-trinity-amd64.iso MAX_ISO_MB=2050
+		ISO_NAME=floatix-lite-trinity-amd64.iso MAX_ISO_MB=2050
 
-## build-summit-trinity: valida o repositório, constrói a ISO Clover Summit Lite Trinity
+## build-summit-trinity: valida o repositório, constrói a ISO Floatix Summit Lite Trinity
 build-summit-trinity: verify
 	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=summit-trinity \
-		ISO_NAME=clover-summit-lite-trinity-amd64.iso MAX_ISO_MB=2050
+		ISO_NAME=floatix-summit-lite-trinity-amd64.iso MAX_ISO_MB=2050
 
-## build-openbox: valida o repositório, constrói a ISO Clover Lite OpenBox
+## build-openbox: valida o repositório, constrói a ISO Floatix Lite OpenBox
 build-openbox: verify
 	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=openbox \
-		ISO_NAME=clover-lite-openbox-amd64.iso MAX_ISO_MB=2050
+		ISO_NAME=floatix-lite-openbox-amd64.iso MAX_ISO_MB=2050
 
-## build-summit-openbox: valida o repositório, constrói a ISO Clover Summit Lite OpenBox
+## build-summit-openbox: valida o repositório, constrói a ISO Floatix Summit Lite OpenBox
 build-summit-openbox: verify
 	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=summit-openbox \
-		ISO_NAME=clover-summit-lite-openbox-amd64.iso MAX_ISO_MB=2050
+		ISO_NAME=floatix-summit-lite-openbox-amd64.iso MAX_ISO_MB=2050
 
 ## build-all: constrói as ISOs Desktop, Summit, Lite Trinity, Summit Lite Trinity, Lite OpenBox, Summit Lite OpenBox, Server e Netinstall
 build-all: build-summit build-summit-trinity build-summit-openbox build-server build-netinstall build-trinity build-openbox build
-	@echo "[clover] Todas as ISOs foram construídas em $(DIST_DIR)."
+	@echo "[floatix] Todas as ISOs foram construídas em $(DIST_DIR)."
 
 _build-edition:
 	sudo env CLOVER_EDITION=$(CLOVER_EDITION) CLOVER_ISO_NAME=$(ISO_NAME) \
@@ -83,20 +83,20 @@ shellcheck: verify
 ## check-size: verifica limite de $(MAX_ISO_MB) MB e o SHA256SUMS
 check-size:
 	@if [ ! -f "$(ISO_FILE)" ]; then \
-		echo "[clover] Nenhuma ISO encontrada em $(ISO_FILE)"; exit 1; \
+		echo "[floatix] Nenhuma ISO encontrada em $(ISO_FILE)"; exit 1; \
 	fi; \
 	SIZE=$$(stat -c %s "$(ISO_FILE)"); \
 	MAXBYTES=$$(( $(MAX_ISO_MB) * 1000000 )); \
 	GB=$$(awk "BEGIN{printf \"%.2f\", $$SIZE/1000000000}"); \
-	printf "[clover] ISO: %s\n[clover] Tamanho: %s bytes (%s GB)\n" "$(ISO_FILE)" "$$SIZE" "$$GB"; \
+	printf "[floatix] ISO: %s\n[floatix] Tamanho: %s bytes (%s GB)\n" "$(ISO_FILE)" "$$SIZE" "$$GB"; \
 	if [ "$$SIZE" -gt "$$MAXBYTES" ]; then \
-		echo "[clover] FALHA: a ISO passou do limite de $(MAX_ISO_MB) MB!"; exit 1; \
+		echo "[floatix] FALHA: a ISO passou do limite de $(MAX_ISO_MB) MB!"; exit 1; \
 	fi; \
-	echo "[clover] OK: dentro do limite de $(MAX_ISO_MB) MB."; \
+	echo "[floatix] OK: dentro do limite de $(MAX_ISO_MB) MB."; \
 	if [ -f "$(DIST_DIR)/SHA256SUMS" ]; then \
 		( cd "$(DIST_DIR)" && sha256sum -c SHA256SUMS ); \
 	else \
-		echo "[clover] AVISO: $(DIST_DIR)/SHA256SUMS não encontrado."; \
+		echo "[floatix] AVISO: $(DIST_DIR)/SHA256SUMS não encontrado."; \
 	fi
 
 ## smoke-iso: boota a ISO em QEMU e espera o marcador de boot (CLOVER_BOOT_OK)
@@ -115,20 +115,20 @@ upstream-rebuild:
 ## clean: desmonta o chroot e remove temporários, ISO e artefatos
 clean:
 	@if [ "$$(id -u)" -eq 0 ]; then \
-		for w in /tmp/clover-build /tmp/clover-build-summit /tmp/clover-build-server; do \
+		for w in /tmp/floatix-build /tmp/floatix-build-summit /tmp/floatix-build-server; do \
 			for d in $$w/chroot/dev/pts $$w/chroot/dev $$w/chroot/proc $$w/chroot/sys $$w/chroot/run; do \
 				mountpoint -q "$$d" && umount "$$d" || true; \
 			done; \
 			rm -rf $$w; \
 		done; \
 	else \
-		sudo bash -c 'for w in /tmp/clover-build /tmp/clover-build-summit /tmp/clover-build-server; do for d in $$w/chroot/dev/pts $$w/chroot/dev $$w/chroot/proc $$w/chroot/sys $$w/chroot/run; do mountpoint -q "$$d" && umount "$$d" || true; done; rm -rf $$w; done'; \
+		sudo bash -c 'for w in /tmp/floatix-build /tmp/floatix-build-summit /tmp/floatix-build-server; do for d in $$w/chroot/dev/pts $$w/chroot/dev $$w/chroot/proc $$w/chroot/sys $$w/chroot/run; do mountpoint -q "$$d" && umount "$$d" || true; done; rm -rf $$w; done'; \
 	fi
 	rm -rf $(DIST_DIR)/*.iso $(DIST_DIR)/SHA256SUMS $(DIST_DIR)/*.manifest $(DIST_DIR)/*.policy
 	rm -rf repo-out public upstream-pool
-	@echo "[clover] Limpeza concluída."
+	@echo "[floatix] Limpeza concluída."
 
 ## help: mostra os alvos disponíveis
 help:
-	@echo "Clover (clover) - alvos disponíveis:"
+	@echo "Floatix (floatix) - alvos disponíveis:"
 	@grep -E '^## ' $(MAKEFILE_LIST) | sed 's/^## /  make /'

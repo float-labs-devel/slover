@@ -1,0 +1,23 @@
+[Color Scheme]
+Name=Floatix Breath Dark
+Name[pt_BR]=Floatix Breath Dark
+activeBackground=40,46,51
+activeBlend=0,137,123
+activeForeground=252,252,252
+activeTitleBtnBg=49,54,59
+alternateBackground=49,54,59
+background=40,46,51
+buttonBackground=54,61,67
+buttonForeground=222,222,222
+contrast=4
+foreground=222,222,222
+inactiveBackground=51,57,63
+inactiveBlend=51,57,63
+inactiveForeground=161,169,177
+inactiveTitleBtnBg=51,57,63
+linkColor=29,153,243
+selectBackground=0,110,98
+selectForeground=252,252,252
+visitedLinkColor=155,89,182
+windowBackground=24,25,29
+windowForeground=222,222,222

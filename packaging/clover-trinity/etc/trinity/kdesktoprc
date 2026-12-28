@@ -1,7 +1,0 @@
-# Clover GNU/Linux - papel de parede padrao do Trinity (clover-wave).
-[Background Common]
-CommonDesktop=true
-
-[Desktop0]
-Wallpaper=/usr/share/backgrounds/clover-breath/clover-wave.jpg
-WallpaperMode=Scaled

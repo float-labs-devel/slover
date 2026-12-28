@@ -1,0 +1,8 @@
+[Desktop Entry]
+Version=1.0
+Name=Floatix Lite OpenBox
+Comment=Floatix Lite desktop with pure OpenBox, Polybar and Floatix Breath theme
+Exec=/usr/local/bin/floatix-openbox-session
+TryExec=/usr/local/bin/floatix-openbox-session
+Type=Application
+DesktopNames=OpenBox;

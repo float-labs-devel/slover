@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Floatix GNU/Linux - floatix-profile (Floatix For Everyone)
+=====================================================================
+Ready-made setups for common users. Each profile installs the right
+packages from the official Floatix, Devuan and Debian repositories.
+
+  student    study, notes, PDF/OCR and programming basics
+  developer  toolchain, rootless Podman and docker/compose wrappers, no systemd
+  office     office suite, passwords, money and documents
+  musician   audio production (Ardour, Audacity, JACK, LV2 plugins)
+  gamer      gaming kit, Wine, GameMode, Vulkan and native SysVinit tuning
+  infra      sysadmin and network tools (Floatix Server is the server OS)
+
+Usage:
+  floatix-profile --list             list profiles
+  floatix-profile --text             list profiles (text summary)
+  floatix-profile --dry-run [NAME]   show the exact commands, run nothing
+  floatix-profile apply NAME         install the profile (needs root)
+  floatix-profile --help
+  floatix-profile --version
+"""
+import os
+import shlex
+import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    from floatix_i18n import BOLD, CYAN, DIM, GREEN, RED, YELLOW, get_language, paint, tr
+except Exception:  # pragma: no cover - floatix_i18n is always shipped with this tool
+    def get_language():
+        return "en"
+    def paint(text, *codes, **kwargs):
+        return str(text)
+    BOLD = CYAN = DIM = GREEN = RED = YELLOW = ""
+
+APP_NAME = "Floatix For Everyone"
+APP_VERSION = "26.12.34"
+
+def t(en, pt):
+    return pt if get_language() == "pt-BR" else en
+
+PROFILES = {
+    "student": {
+        "title": "Student",
+        "title_pt": "Estudante",
+        "desc": "Study, notes, PDF/OCR and programming basics.",
+        "desc_pt": "Estudos, anotações, PDF/OCR e programação básica.",
+        "pkgs": [
+            "libreoffice-writer", "libreoffice-calc", "libreoffice-impress",
+            "libreoffice-gtk3", "libreoffice-l10n-pt-br",
+            "fonts-crosextra-carlito", "fonts-crosextra-caladea", "fonts-liberation",
+            "zotero", "anki", "pdfarranger", "qpdf", "ocrmypdf", "tesseract-ocr",
+            "tesseract-ocr-eng", "tesseract-ocr-por", "poppler-utils",
+            "git", "python3", "python3-pip", "python3-venv", "fish",
+        ],
+        "post": [],
+    },
+    "developer": {
+        "title": "Developer",
+        "title_pt": "Desenvolvedor",
+        "desc": "Dev toolchain, rootless Podman, buildah, skopeo, compose and docker/docker-compose wrappers, configured for SysVinit without systemd.",
+        "desc_pt": "Ferramentas de desenvolvimento, Podman rootless, buildah, skopeo, compose e wrappers docker/docker-compose, configurados para SysVinit sem systemd.",
+        "pkgs": ["floatix-devel"],
+        "post": [
+            ["/usr/local/bin/floatix-dev", "setup", "podman"],
+        ],
+    },
+    "office": {
+        "title": "Office",
+        "title_pt": "Escritório",
+        "desc": "Office suite, Word-compatible fonts, passwords, money and documents.",
+        "desc_pt": "Suíte de escritório, fontes compatíveis com Word, senhas, finanças e documentos.",
+        "pkgs": [
+            "libreoffice-writer", "libreoffice-calc", "libreoffice-impress",
+            "libreoffice-draw", "libreoffice-gtk3", "libreoffice-l10n-pt-br",
+            "fonts-crosextra-carlito", "fonts-crosextra-caladea", "fonts-liberation",
+            "homebank", "keepassxc", "pdfarranger", "qpdf", "ocrmypdf",
+            "tesseract-ocr", "tesseract-ocr-eng", "tesseract-ocr-por",
+            "poppler-utils", "simple-scan",
+        ],
+        "post": [],
+    },
+    "musician": {
+        "title": "Musician",
+        "title_pt": "Músico",
+        "desc": "Music production: Ardour, Audacity, Hydrogen, JACK, PipeWire JACK and LV2 plugins.",
+        "desc_pt": "Produção musical: Ardour, Audacity, Hydrogen, JACK, PipeWire JACK e plugins LV2.",
+        "pkgs": [
+            "ardour", "audacity", "hydrogen", "qjackctl", "jackd2",
+            "pipewire-jack", "calf-plugins", "lsp-plugins", "realtime-privileges",
+            "ffmpeg", "ffmpegthumbs",
+        ],
+        "post": [
+            ["usermod", "-aG", "audio", "@USER@"],
+        ],
+    },
+    "gamer": {
+        "title": "Gamer",
+        "title_pt": "Gamer",
+        "desc": "Gaming kit: floatix-gaming, Wine, Winetricks, GameMode and Vulkan.",
+        "desc_pt": "Kit de jogos: floatix-gaming, Wine, Winetricks, GameMode e Vulkan.",
+        "pkgs": [
+            "floatix-gaming", "wine", "winetricks", "gamemode",
+            "mesa-vulkan-drivers", "vulkan-tools", "libgl1-mesa-dri",
+            "mesa-utils", "libglx-mesa0", "joystick",
+        ],
+        "post": [
+            ["/usr/local/bin/floatix-gaming", "apply"],
+        ],
+    },
+    "infra": {
+        "title": "Infrastructure and network",
+        "title_pt": "Infraestrutura e redes",
+        "desc": "Sysadmin and network tools. Floatix Server is the dedicated server edition.",
+        "desc_pt": "Ferramentas de infraestrutura e redes. O Floatix Server é a edição dedicada a servidores.",
+        "pkgs": [
+            "nmap", "tcpdump", "wireshark", "sshfs", "net-tools", "dnsutils",
+            "ethtool", "tmux", "jq", "floatix-server",
+        ],
+        "post": [],
+    },
+}
+
+ORDER = ("student", "developer", "office", "musician", "gamer", "infra")
+
+
+def lang_pt():
+    return get_language() == "pt-BR"
+
+
+def title_of(key):
+    p = PROFILES[key]
+    return p["title_pt"] if lang_pt() else p["title"]
+
+
+def desc_of(key):
+    p = PROFILES[key]
+    return p["desc_pt"] if lang_pt() else p["desc"]
+
+
+def print_help():
+    print(f"{APP_NAME} {APP_VERSION} - " + t("one Floatix for every kind of use", "um Floatix para cada tipo de uso"))
+    print()
+    print(t("Usage: floatix-profile apply NAME [--dry-run]", "Uso: floatix-profile apply NOME [--dry-run]"))
+    print("       floatix-profile --list | --text | --dry-run [NAME]")
+    print()
+    for key in ORDER:
+        print(f"  {key:<10} {title_of(key)}: {desc_of(key)}")
+    print()
+    print(t("The installer shows the exact apt command before running it.",
+              "O instalador mostra o comando apt exato antes de executar."))
+
+
+def available_packages(pkgs):
+    """Return (available, missing) using apt-cache. Never installs anything."""
+    available, missing = [], []
+    for p in pkgs:
+        try:
+            res = subprocess.run(["apt-cache", "policy", p], capture_output=True, text=True, timeout=10)
+            cand = ""
+            for line in res.stdout.splitlines():
+                if line.strip().startswith("Candidate:"):
+                    cand = line.split(":", 1)[1].strip()
+            if cand and cand != "(none)":
+                available.append(p)
+            else:
+                missing.append(p)
+        except Exception:
+            missing.append(p)
+    return available, missing
+
+
+def profile_commands(key, available=None):
+    p = PROFILES[key]
+    pkgs = p["pkgs"] if available is None else available
+    user = os.environ.get("SUDO_USER") or os.environ.get("USER") or "root"
+    cmds = [["apt-get", "update"]]
+    if pkgs:
+        cmds.append(["apt-get", "install", "-y", "--no-install-recommends"] + pkgs)
+    for post in p["post"]:
+        cmds.append([part.replace("@USER@", user) for part in post])
+    return cmds
+
+
+def show_dry_run(name=None):
+    keys = [name] if name else list(ORDER)
+    for key in keys:
+        if key not in PROFILES:
+            print(paint(t(f"Unknown profile: {key}", f"Perfil desconhecido: {key}"), RED), file=sys.stderr)
+            return 2
+        available, missing = available_packages(PROFILES[key]["pkgs"])
+        print(paint(f"[{key}] {title_of(key)}", BOLD, CYAN))
+        for cmd in profile_commands(key, available):
+            print("  " + paint(shlex.join(cmd), YELLOW))
+        if missing:
+            print("  " + paint(t("Not in the current repositories (skipped): ", "Fora dos repositorios atuais (ignorados): ") + " ".join(missing), DIM))
+    return 0
+
+
+def apply_profile(key):
+    if key not in PROFILES:
+        print(paint(t(f"Unknown profile: {key}", f"Perfil desconhecido: {key}"), RED), file=sys.stderr)
+        return 2
+    if os.geteuid() != 0:
+        print(paint(t("Root is required to install packages. Run: sudo floatix-profile apply " + key,
+                      "E preciso ser root para instalar pacotes. Rode: sudo floatix-profile apply " + key), RED), file=sys.stderr)
+        return 1
+    available, missing = available_packages(PROFILES[key]["pkgs"])
+    print(paint(f"{APP_NAME}: {title_of(key)}", BOLD, CYAN))
+    for cmd in profile_commands(key, available):
+        print(paint("$ " + shlex.join(cmd), YELLOW))
+        rc = subprocess.run(cmd).returncode
+        if rc != 0 and cmd[0] == "apt-get" and "install" in cmd:
+            print(paint(t("apt-get failed. Check the network and the repositories, then try again.",
+                          "O apt-get falhou. Verifique a rede e os repositorios e tente de novo."), RED), file=sys.stderr)
+            return rc
+    if missing:
+        print(paint(t("Skipped (not in the repositories): ", "Ignorados (fora dos repositorios): ") + " ".join(missing), DIM))
+    print(paint(t("Done. Log out and back in so new group memberships apply.",
+                  "Concluido. Saia e entre de novo para aplicar os novos grupos."), GREEN))
+    return 0
+
+
+def main():
+    args = sys.argv[1:]
+    dry = "--dry-run" in args
+    args = [a for a in args if a != "--dry-run"]
+    if not args or args[0] in ("-h", "--help"):
+        print_help()
+        return 0
+    if args[0] == "--version":
+        print(f"{APP_NAME} {APP_VERSION}")
+        return 0
+    if args[0] == "--list":
+        for key in ORDER:
+            print(f"{key:<10} {title_of(key)}: {desc_of(key)}")
+        return 0
+    if args[0] == "--text":
+        print(f"{APP_NAME} {APP_VERSION}")
+        for key in ORDER:
+            print(f"  {key:<10} {title_of(key)}")
+        return 0
+    if args and args[0] in ORDER:
+        if dry:
+            return show_dry_run(args[0])
+        return apply_profile(args[0])
+    if args[0] == "--dry-run":
+        return show_dry_run(args[1] if len(args) > 1 else None)
+    if args[0] == "apply":
+        if len(args) < 2:
+            print(paint(t("Usage: floatix-profile apply NAME", "Uso: floatix-profile apply NOME"), RED), file=sys.stderr)
+            return 2
+        if dry:
+            return show_dry_run(args[1])
+        return apply_profile(args[1])
+    print(paint(t(f"Unknown argument: {args[0]} (try --help)", f"Argumento desconhecido: {args[0]} (use --help)"), RED), file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,10 @@
+# Floatix Lite OpenBox release identity
+EDITION="openbox"
+EDITION_NAME="Floatix Lite OpenBox"
+EDITION_KIND="Lite"
+PROFILE="lite-openbox"
+DISTRIB_ID="Floatix"
+DESKTOP="1"
+SERVER="0"
+LTS="0"
+DESKTOP_ENV="openbox"

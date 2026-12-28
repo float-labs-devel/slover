@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "floatix@localhost",
+                "Name": "Floatix Project"
+            }
+        ],
+        "Id": "Floatix-stock-1",
+        "License": "Floatix Project",
+        "Name": "Stock 1"
+    }
+}

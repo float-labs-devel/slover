@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Floatix GNU/Linux"
+            }
+        ],
+        "Description": "Noronha - Floatix wallpaper",
+        "Id": "Floatix-noronha",
+        "License": "Floatix Project",
+        "Name": "Noronha"
+    },
+    "X-KDE-PluginInfo-Name": "Floatix-noronha"
+}

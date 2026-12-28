@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "floatix@localhost",
+                "Name": "Vadim Sherbakov"
+            }
+        ],
+        "Id": "Floatix-vadim-sherbakov",
+        "License": "Unsplash License",
+        "Name": "Vadim Sherbakov"
+    }
+}

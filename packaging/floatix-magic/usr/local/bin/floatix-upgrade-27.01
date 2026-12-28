@@ -1,0 +1,183 @@
+#!/usr/bin/env bash
+# Floatix GNU/Linux - floatix-upgrade-27.01
+# ---------------------------------------------------------------------------
+# Moves Floatix Desktop and Lite installations to the 27.01 alfa series.
+# Floatix Summit LTS (26.12.34) and Floatix Server are not moved.
+#
+# Usage:
+#   floatix-upgrade-27.01            upgrade to 27.01 alfa
+#   floatix-upgrade-27.01 --check    show edition and eligibility
+#   floatix-upgrade-27.01 --dry-run  show commands without running them
+#   floatix-upgrade-27.01 --help
+# ---------------------------------------------------------------------------
+set -u
+
+ROOT="${CLOVER_ROOT:-}"
+TARGET_VERSION="27.01.3~alfa"
+TARGET_SERIES="27.01"
+LTS_VERSION="26.12.34"
+APT_LIST="$ROOT/etc/apt/sources.list.d/floatix.list"
+
+# Liga a componente alfa na fonte APT do Desktop/Lite. O Summit nao passa por aqui.
+enable_alfa_component() {
+    if [ ! -f "$APT_LIST" ]; then
+        mkdir -p "$(dirname "$APT_LIST")"
+        printf 'deb [signed-by=/usr/share/keyrings/floatix-archive-keyring.gpg] https://floatix-devel.github.io/floatix/debian excalibur main alfa\n' > "$APT_LIST"
+        return 0
+    fi
+    if grep -qE '^[[:space:]]*deb.*[[:space:]]excalibur([[:space:]]|$).*[[:space:]]alfa([[:space:]]|$)' "$APT_LIST"; then
+        return 0
+    fi
+    sed -i -E '/^[[:space:]]*deb.*[[:space:]]excalibur([[:space:]]|$)/ { /[[:space:]]alfa([[:space:]]|$)/! { s/[[:space:]]+$//; s/$/ alfa/ } }' "$APT_LIST"
+}
+
+lang_is_pt() {
+    local cfg="${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/floatix/language"
+    local lang="${CLOVER_LANG:-}" name value
+    [ -n "$lang" ] || lang="$(cat "$cfg" 2>/dev/null || true)"
+    if [ -z "$lang" ]; then
+        for name in LANGUAGE LC_ALL LC_MESSAGES LANG; do
+            value="${!name:-}"
+            [ -n "$value" ] || continue
+            value="${value%%:*}"
+            case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" in
+                c|posix|c.utf-8|c.utf8) continue ;;
+                *) lang="$value"; break ;;
+            esac
+        done
+    fi
+    case "$(printf '%s' "$lang" | tr '[:upper:]' '[:lower:]')" in
+        pt*) return 0 ;;
+    esac
+    return 1
+}
+
+t() { if lang_is_pt; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }
+
+MODE="upgrade"
+DRY=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --check)   MODE="check"; shift ;;
+        --dry-run) DRY=1; shift ;;
+        -h|--help) MODE="help"; shift ;;
+        *)
+            t "ERROR: unknown option: $1 (use --check, --dry-run or --help)" "ERRO: opcao desconhecida: $1 (use --check, --dry-run ou --help)" >&2
+            exit 2 ;;
+    esac
+done
+
+if [ "$MODE" = "help" ]; then
+    echo "$(t 'floatix-upgrade-27.01 - upgrade Floatix Desktop/Lite to 27.01 alfa' 'floatix-upgrade-27.01 - atualiza o Floatix Desktop/Lite para a 27.01 alfa')"
+    echo "  floatix-upgrade-27.01            $(t 'upgrade to 27.01 alfa' 'atualiza para a 27.01 alfa')"
+    echo "  $(t 'floatix-upgrade-27.01 --check    show edition and eligibility' 'floatix-upgrade-27.01 --check    mostra edicao e se pode atualizar')"
+    echo "  $(t 'floatix-upgrade-27.01 --dry-run  show the commands only' 'floatix-upgrade-27.01 --dry-run  so mostra os comandos')"
+    echo "$(t "Target: Floatix $TARGET_VERSION. Floatix Summit LTS stays on $LTS_VERSION and is not moved." "Alvo: Floatix $TARGET_VERSION. O Floatix Summit LTS continua no $LTS_VERSION e nao e alterado.")"
+    exit 0
+fi
+
+read_edition() {
+    local ed=""
+    if [ -f "$ROOT/etc/floatix-release" ]; then
+        ed="$(sed -n 's/^CLOVER_RELEASE="\([^"]*\)"$/\1/p' "$ROOT/etc/floatix-release" | head -n 1)"
+    fi
+    [ -n "$ed" ] || ed="$(sed -n 's/^CLOVER_EDITION_ID="\([^"]*\)"$/\1/p' "$ROOT/etc/os-release" 2>/dev/null | head -n 1)"
+    if [ -z "$ed" ] && [ -f "$ROOT/etc/floatix/edition" ]; then
+        ed="$(tr -d '[:space:]' < "$ROOT/etc/floatix/edition")"
+    fi
+    printf '%s' "$ed"
+}
+
+current_version() {
+    sed -n 's/^CLOVER_VERSION="\([^"]*\)"$/\1/p' "$ROOT/usr/lib/os-release" 2>/dev/null | head -n 1
+}
+
+EDITION="$(read_edition)"
+CURRENT="$(current_version)"
+[ -n "$CURRENT" ] || CURRENT="$(t 'unknown' 'desconhecida')"
+
+case "$EDITION" in
+    desktop)
+        LABEL="Floatix GNU/Linux (Desktop)" ;;
+    trinity)
+        LABEL="Floatix Lite Trinity" ;;
+    openbox)
+        LABEL="Floatix Lite OpenBox" ;;
+    summit|summit-trinity|summit-openbox)
+        t "Floatix Summit LTS stays on the 26.12 series ($LTS_VERSION). This upgrade is only for Desktop and Lite." \
+          "O Floatix Summit LTS continua na serie 26.12 ($LTS_VERSION). Esta atualizacao e so para Desktop e Lite."
+        [ "$MODE" = "check" ] && exit 0
+        exit 1 ;;
+    server|netinstall)
+        t "This edition ($EDITION) is not covered by the 27.01 alfa upgrade. Use floatix-update." \
+          "Esta edicao ($EDITION) nao e coberta pela atualizacao 27.01 alfa. Use floatix-update."
+        [ "$MODE" = "check" ] && exit 0
+        exit 1 ;;
+    "")
+        t "ERROR: could not identify the Floatix edition (missing /etc/floatix-release)." \
+          "ERRO: nao foi possivel identificar a edicao do Floatix (falta /etc/floatix-release)." >&2
+        exit 1 ;;
+    *)
+        t "ERROR: edition '$EDITION' is not supported by this upgrade." \
+          "ERRO: a edicao '$EDITION' nao e suportada por esta atualizacao." >&2
+        exit 1 ;;
+esac
+
+if [ "$MODE" = "check" ]; then
+    t "Edition: $LABEL ($EDITION)" "Edicao: $LABEL ($EDITION)"
+    t "Current version: $CURRENT" "Versao atual: $CURRENT"
+    t "Target version: $TARGET_VERSION (series $TARGET_SERIES)" "Versao alvo: $TARGET_VERSION (serie $TARGET_SERIES)"
+    t "Eligible for the 27.01 alfa upgrade: yes" "Elegivel para a atualizacao 27.01 alfa: sim"
+    exit 0
+fi
+
+CMDS=(
+    "apt-get update"
+    "apt-get install -y floatix-archive-keyring floatix-repo"
+    "apt-get dist-upgrade -y"
+)
+POST=(
+    "/usr/lib/floatix/apply-release"
+    "/usr/local/bin/floatix-desktop-sync"
+    "/usr/local/bin/floatix-wallpaper-sync"
+)
+
+if [ "$DRY" -eq 1 ]; then
+    t "Floatix $LABEL ($EDITION): $CURRENT -> $TARGET_VERSION" "Floatix $LABEL ($EDITION): $CURRENT -> $TARGET_VERSION"
+    echo "APT source: $APT_LIST (deb ... excalibur main alfa)"
+    for c in "${CMDS[@]}"; do echo "$c"; done
+    for c in "${POST[@]}"; do echo "$c"; done
+    exit 0
+fi
+
+if [ -z "$ROOT" ] && [ "$(id -u)" -ne 0 ]; then
+    if command -v sudo >/dev/null 2>&1; then
+        exec sudo /usr/local/bin/floatix-upgrade-27.01 "$@"
+    elif command -v pkexec >/dev/null 2>&1; then
+        exec pkexec /usr/local/bin/floatix-upgrade-27.01 "$@"
+    else
+        t "ERROR: run as root." "ERRO: execute como root." >&2
+        exit 1
+    fi
+fi
+
+export DEBIAN_FRONTEND=noninteractive
+t "Enabling APT component alfa (Desktop/Lite) in $APT_LIST..." "Ativando o componente alfa (Desktop/Lite) em $APT_LIST..."
+enable_alfa_component
+if ! grep -qE '^[[:space:]]*deb.*[[:space:]]excalibur([[:space:]]|$).*[[:space:]]alfa([[:space:]]|$)' "$APT_LIST"; then
+    t "ERROR: could not enable APT component alfa in $APT_LIST" "ERRO: nao foi possivel ativar o componente alfa em $APT_LIST" >&2
+    exit 1
+fi
+t "Upgrading Floatix $LABEL to $TARGET_VERSION..." "Atualizando Floatix $LABEL para $TARGET_VERSION..."
+for c in "${CMDS[@]}"; do
+    echo "==> $c"
+    if ! bash -c "$c"; then
+        t "ERROR: failed: $c" "ERRO: falhou: $c" >&2
+        exit 1
+    fi
+done
+for c in "${POST[@]}"; do
+    [ -x "$c" ] && "$c" >/dev/null 2>&1 || true
+done
+t "Floatix $TARGET_VERSION installed. Summit LTS (26.12.34) was not affected." "Floatix $TARGET_VERSION instalado. O Summit LTS (26.12.34) nao foi afetado."
+exit 0

@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "floatix@localhost",
+                "Name": "Laminda Nickla"
+            }
+        ],
+        "Id": "Floatix-laminda-nickla",
+        "License": "Unsplash License",
+        "Name": "Laminda Nickla"
+    }
+}

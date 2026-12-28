@@ -1,14 +1,14 @@
-# Clover GNU/Linux: site oficial (repositório separado)
+# Floatix GNU/Linux: site oficial (repositório separado)
 
-Site estático da distro Clover GNU/Linux, mantido no repositório separado
-`clover-devel/site` e publicado em:
+Site estático da distro Floatix GNU/Linux, mantido no repositório separado
+`floatix-devel/site` e publicado em:
 
-- Site: `https://clover-devel.github.io/site/`
-- Repositório do site: `https://github.com/clover-devel/site`
+- Site: `https://floatix-devel.github.io/site/`
+- Repositório do site: `https://github.com/floatix-devel/site`
 
-O repositório principal da distro é `https://github.com/clover-devel/clover`.
-O repositório APT assinado fica na branch `gh-pages` de `clover-devel/clover`:
-`https://clover-devel.github.io/clover/debian`.
+O repositório principal da distro é `https://github.com/floatix-devel/floatix`.
+O repositório APT assinado fica na branch `gh-pages` de `floatix-devel/floatix`:
+`https://floatix-devel.github.io/floatix/debian`.
 
 ## Conteúdo
 
@@ -19,15 +19,15 @@ O repositório APT assinado fica na branch `gh-pages` de `clover-devel/clover`:
 - `assets/`: CSS, JS, logo, capturas e papéis de parede usados pelo site.
 - `build.py`: gera `public/index.html` e `public/en/index.html` com os
   placeholders preenchidos e copia `assets/`.
-- `.github/workflows/pages.yml`: busca `VERSION` em `clover-devel/clover` e o
+- `.github/workflows/pages.yml`: busca `VERSION` em `floatix-devel/floatix` e o
   total de pacotes em `packages.manifest` do repositório APT, roda `build.py` e
   publica no GitHub Pages.
 
 ## Testar localmente
 
 ```bash
-python3 build.py --out /tmp/clover-site --version 26.12.16 --count 22
-python3 -m http.server -d /tmp/clover-site 8000
+python3 build.py --out /tmp/floatix-site --version 26.12.16 --count 22
+python3 -m http.server -d /tmp/floatix-site 8000
 ```
 
 ## Publicar mudanças
@@ -37,7 +37,7 @@ exportado para este repositório separado com:
 
 ```bash
 bash scripts/publish-site.sh            # mostra o plano
-bash scripts/publish-site.sh --apply    # envia site/ para clover-devel/site
+bash scripts/publish-site.sh --apply    # envia site/ para floatix-devel/site
 ```
 
 O workflow `.github/workflows/pages.yml` roda sozinho no push para `main`.

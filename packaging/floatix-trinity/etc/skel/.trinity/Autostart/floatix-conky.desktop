@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Floatix Conky sidebar
+Comment=Start the Conky system monitor for the Trinity session
+Exec=/usr/local/bin/floatix-conky-start
+NoDisplay=true
+X-TDE-autostart-after=panel

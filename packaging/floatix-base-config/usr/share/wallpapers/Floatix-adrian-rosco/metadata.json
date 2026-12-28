@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "floatix@localhost",
+                "Name": "Floatix Project"
+            }
+        ],
+        "Id": "Floatix-adrian-rosco",
+        "License": "Unsplash License",
+        "Name": "Adrian Rosco"
+    }
+}

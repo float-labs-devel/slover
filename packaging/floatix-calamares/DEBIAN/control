@@ -1,0 +1,17 @@
+Package: floatix-calamares
+Version: 26.12.34
+Architecture: all
+Maintainer: Floatix GNU/Linux <floatix@localhost>
+Installed-Size: 1
+Depends: calamares, squashfs-tools, btrfs-progs, xfsprogs, e2fsprogs, dosfstools, bash, rsync
+Conflicts: calamares-settings-debian
+Replaces: calamares-settings-debian
+Section: admin
+Priority: optional
+Description: Calamares installer configuration and branding for Floatix GNU/Linux
+ Calamares configuration for Floatix GNU/Linux (SysVinit): Floatix branding,
+ slideshow presenting the distro with floatix-wordmark.png and Zilla Slab font,
+ partitioning, GRUB bootloader (BIOS+UEFI), post-install cleanup (remove live
+ leftovers, autologin, live sudoers, installer shortcut and enable services
+ with update-rc.d). Universal: locale and keyboard are chosen by the user in
+ the installer.

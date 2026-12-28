@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Clover - fix-old-repo-url.sh
-# Corrects APT sources that still use an old Clover repository address
-# (.../kurani-next/debian, .../clover-*/debian or the former
-# https://floatingskies.github.io/clover/debian) to the official address
-# https://clover-devel.github.io/clover/debian, updates the Clover pin origin
-# (/etc/apt/preferences.d/99-clover-repo) and refreshes package indexes.
+# Floatix - fix-old-repo-url.sh
+# Corrects APT sources that still use an old Floatix repository address
+# (.../kurani-next/debian, .../floatix-*/debian or the former
+# https://floatingskies.github.io/floatix/debian) to the official address
+# https://floatix-devel.github.io/floatix/debian, updates the Floatix pin origin
+# (/etc/apt/preferences.d/99-floatix-repo) and refreshes package indexes.
 #
 # Usage:
 #   sudo bash fix-old-repo-url.sh [--dry-run] [--no-update]
@@ -32,7 +32,7 @@ fi
 if [ -n "${CLOVER_REPO_LIST:-}" ]; then
     FILES=("$CLOVER_REPO_LIST")
 else
-    FILES=(/etc/apt/sources.list.d/clover.list /etc/apt/sources.list.d/kurani.list)
+    FILES=(/etc/apt/sources.list.d/floatix.list /etc/apt/sources.list.d/kurani.list)
     for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
         [ -f "$f" ] || continue
         case " ${FILES[*]} " in *" $f "*) continue ;; esac
@@ -42,15 +42,15 @@ fi
 
 if [ -n "${CLOVER_REPO_PREFS:-}" ]; then
     PREFS=("$CLOVER_REPO_PREFS")
-elif [ -z "${CLOVER_REPO_LIST:-}" ] && [ -f /etc/apt/preferences.d/99-clover-repo ]; then
-    PREFS=(/etc/apt/preferences.d/99-clover-repo)
+elif [ -z "${CLOVER_REPO_LIST:-}" ] && [ -f /etc/apt/preferences.d/99-floatix-repo ]; then
+    PREFS=(/etc/apt/preferences.d/99-floatix-repo)
 else
     PREFS=()
 fi
 
 # Old user/organisation Pages paths and the former official floatingskies URL.
-PAT='floatingskies\.github\.io/(kurani-[^/[:space:]]+|clover(-[^/[:space:]]+)?)/debian'
-REPL='clover-devel.github.io/clover/debian'
+PAT='floatingskies\.github\.io/(kurani-[^/[:space:]]+|floatix(-[^/[:space:]]+)?)/debian'
+REPL='floatix-devel.github.io/floatix/debian'
 changed=0
 
 for f in "${FILES[@]}"; do
@@ -72,7 +72,7 @@ for f in "${PREFS[@]}"; do
         if [ "$DRY" -eq 1 ]; then
             echo "would fix pin: $f"
         else
-            sed -i -E 's/^Pin: origin floatingskies\.github\.io/Pin: origin clover-devel.github.io/' "$f"
+            sed -i -E 's/^Pin: origin floatingskies\.github\.io/Pin: origin floatix-devel.github.io/' "$f"
             echo "fixed pin: $f"
         fi
         changed=1

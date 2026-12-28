@@ -1,0 +1,834 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Floatix GNU/Linux - floatix-conky (Clonky front-end)
+============================================================
+Lists and applies the Clonky presets, supports selecting several
+presets at the same time and stacks them on the right edge of the desktop as
+a clean transparent sidebar. Presets are plain Clonky compatible
+folders with conky.conf and preset.json. The manager also exports the active
+presets to ~/.conky/Floatix/<preset>/conky.conf for Clonky.
+
+Usage:
+  floatix-conky                         open the GTK 3 window (multi-select)
+  floatix-conky list                    list available presets
+  floatix-conky apply NAME [NAME...]    apply one or more presets
+  floatix-conky apply all               apply all presets as a right sidebar
+  floatix-conky apply NAME --no-autostart
+  floatix-conky stop|start|status
+  floatix-conky autostart on|off
+  floatix-conky --dry-run [apply NAME|all]
+  floatix-conky --text
+  floatix-conky --version
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+APP_NAME = "Clonky"
+APP_VERSION = "26.12.34"
+SYSTEM_PRESETS = Path("/usr/share/floatix/conky/presets")
+USER_HOME = Path.home()
+USER_PRESETS = USER_HOME / ".config" / "floatix" / "conky" / "presets"
+CONKY_CFG = USER_HOME / ".config" / "conky" / "conky.conf"
+ACTIVE_FILE = USER_HOME / ".config" / "floatix" / "conky-preset"
+ACTIVE_DIR = USER_HOME / ".config" / "conky" / "active"
+AUTOSTART = USER_HOME / ".config" / "autostart" / "floatix-conky.desktop"
+MANAGER2_DIR = USER_HOME / ".conky" / "Floatix"
+STYLE_FILE = USER_HOME / ".config" / "floatix" / "conky-style.json"
+DEFAULT_TEXT_FONT = "Noto Sans"
+DEFAULT_TITLE_FONT = "Z003"
+DEFAULT_SHADOW = "soft"
+SHADOW_MODES = ("none", "soft", "strong")
+CURSIVE_FONTS = ("Z003", "URW Chancery L", "Comic Neue", "Comic Sans MS", "Lobster", "Dancing Script")
+FONT_FALLBACKS = ("Noto Sans", "Z003", "DejaVu Sans", "DejaVu Serif", "Liberation Sans",
+                  "Liberation Serif", "FreeSans", "FreeSerif", "Comic Neue")
+
+# Sidebar layout on the right edge. Heights are the real compact card heights
+# at font size 9 with no background box.
+SIDEBAR_ORDER = ("system", "network", "clock", "power", "processes", "storage")
+SIDEBAR_HEIGHTS = {
+    "system": 156,
+    "network": 139,
+    "clock": 144,
+    "power": 122,
+    "processes": 190,
+    "storage": 156,
+}
+SIDEBAR_TOP = 16
+SIDEBAR_GAP = 8
+SIDEBAR_RIGHT = 20
+
+
+def lang_is_pt():
+    lang = os.environ.get("CLOVER_LANG", "")
+    if not lang:
+        cfg = Path(os.environ.get("XDG_CONFIG_HOME", str(USER_HOME / ".config"))) / "floatix" / "language"
+        try:
+            lang = cfg.read_text(encoding="utf-8").strip()
+        except OSError:
+            lang = ""
+    if not lang:
+        for name in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
+            value = os.environ.get(name, "")
+            if value and not value.lower().startswith(("c", "posix")):
+                lang = value.split(":", 1)[0]
+                break
+    return lang.lower().startswith("pt")
+
+
+def t(en, pt):
+    return pt if lang_is_pt() else en
+
+
+def preset_dirs():
+    dirs = []
+    for directory in (USER_PRESETS, SYSTEM_PRESETS):
+        if directory.is_dir():
+            dirs.append(directory)
+    return dirs
+
+
+def sidebar_order(ids):
+    unique = []
+    for pid in ids:
+        if pid and pid not in unique:
+            unique.append(pid)
+    rank = {pid: index for index, pid in enumerate(SIDEBAR_ORDER)}
+    return sorted(unique, key=lambda pid: (rank.get(pid, len(SIDEBAR_ORDER)), pid))
+
+
+def load_presets():
+    presets = {}
+    for base in reversed(preset_dirs()):
+        for folder in sorted(base.iterdir()):
+            conf = folder / "conky.conf"
+            if not folder.is_dir() or not conf.is_file():
+                continue
+            meta = {}
+            try:
+                meta = json.loads((folder / "preset.json").read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                meta = {}
+            pt = lang_is_pt()
+            name = meta.get("title_pt" if pt else "title") or meta.get("title") or folder.name
+            desc = meta.get("desc_pt" if pt else "desc") or meta.get("desc") or ""
+            presets[folder.name] = {
+                "id": folder.name,
+                "title": name,
+                "desc": desc,
+                "icon": meta.get("icon", "utilities-system-monitor"),
+                "path": conf,
+                "folder": folder,
+            }
+    return [presets[k] for k in sidebar_order(presets.keys())]
+
+
+def load_style():
+    style = {"text_font": DEFAULT_TEXT_FONT, "title_font": DEFAULT_TITLE_FONT, "shadow": DEFAULT_SHADOW}
+    try:
+        data = json.loads(STYLE_FILE.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            for key in ("text_font", "title_font"):
+                value = str(data.get(key) or "").strip()
+                if value:
+                    style[key] = value
+            shadow = str(data.get("shadow") or "").strip().lower()
+            if shadow in SHADOW_MODES:
+                style["shadow"] = shadow
+    except (OSError, ValueError):
+        pass
+    return style
+
+
+def save_style(style):
+    STYLE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    data = {
+        "text_font": style.get("text_font") or DEFAULT_TEXT_FONT,
+        "title_font": style.get("title_font") or DEFAULT_TITLE_FONT,
+        "shadow": style.get("shadow") if style.get("shadow") in SHADOW_MODES else DEFAULT_SHADOW,
+    }
+    STYLE_FILE.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    return data
+
+
+def font_families():
+    names = set(FONT_FALLBACKS)
+    try:
+        result = subprocess.run(["fc-list", ":", "family"], capture_output=True, text=True, timeout=5)
+        for line in result.stdout.splitlines():
+            for item in line.split(","):
+                name = item.strip()
+                if name:
+                    names.add(name)
+    except Exception:
+        pass
+    cursive = [n for n in CURSIVE_FONTS if n in names] + [n for n in CURSIVE_FONTS if n not in names]
+    ordered = cursive[:len(CURSIVE_FONTS)] + sorted(n for n in names if n not in CURSIVE_FONTS)
+    return ordered
+
+
+def style_summary(style):
+    return f"font={style['text_font']} title_font={style['title_font']} shadow={style['shadow']}"
+
+
+def active_presets():
+    try:
+        raw = ACTIVE_FILE.read_text(encoding="utf-8")
+    except OSError:
+        return []
+    ids = []
+    for token in re.split(r"[\s,]+", raw.strip()):
+        if token and token not in ids:
+            ids.append(token)
+    valid = {preset["id"] for preset in load_presets()}
+    return sidebar_order([pid for pid in ids if pid in valid])
+
+
+def active_preset():
+    active = active_presets()
+    return active[0] if active else ""
+
+
+def write_active_file(ids):
+    ACTIVE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    ordered = sidebar_order(ids)
+    ACTIVE_FILE.write_text(("\n".join(ordered) + "\n") if ordered else "", encoding="utf-8")
+
+
+def sidebar_offsets(ids):
+    offsets = {}
+    y = SIDEBAR_TOP
+    for pid in sidebar_order(ids):
+        offsets[pid] = y
+        y += SIDEBAR_HEIGHTS.get(pid, 170) + SIDEBAR_GAP
+    return offsets
+
+
+def set_option(text, key, value):
+    pattern = rf"(?m)^(\s*){re.escape(key)}\s*=\s*[^,\n]+(,?)"
+
+    def replace(match):
+        comma = match.group(2) or ","
+        return f"{match.group(1)}{key} = {value}{comma}"
+
+    updated, count = re.subn(pattern, replace, text, count=1)
+    if count == 0:
+        updated = re.sub(
+            r"(?m)^(\s*)\};",
+            lambda match: f"{match.group(1)}    {key} = {value},\n{match.group(1)}}};",
+            text,
+            count=1,
+        )
+    return updated
+
+
+def sidebar_config_text(preset_path, gap_y, style=None):
+    style = style or load_style()
+    text = Path(preset_path).read_text(encoding="utf-8")
+    text = set_option(text, "alignment", "'top_right'")
+    text = set_option(text, "gap_x", str(SIDEBAR_RIGHT))
+    text = set_option(text, "gap_y", str(gap_y))
+    text = set_option(text, "use_xft", "true")
+    # Body font and cursive title font selected by the user.
+    text_font = style.get("text_font") or DEFAULT_TEXT_FONT
+    title_font = style.get("title_font") or DEFAULT_TITLE_FONT
+    text = re.sub(r"(?m)^(\s*)font\s*=\s*'[^']*'", lambda m: f"{m.group(1)}font = '{text_font}:size=9'", text, count=1)
+    text = text.replace("Z003", title_font)
+    text = re.sub(r"font Noto Sans(?=[:}])", f"font {text_font}", text)
+    # Shadow mode: none = outline only; soft = light shade + outline; strong = shade.
+    shadow = style.get("shadow") if style.get("shadow") in SHADOW_MODES else DEFAULT_SHADOW
+    if shadow == "none":
+        text = set_option(text, "draw_shades", "false")
+        text = set_option(text, "draw_outline", "true")
+    elif shadow == "strong":
+        text = set_option(text, "draw_shades", "true")
+        text = set_option(text, "draw_outline", "false")
+        text = set_option(text, "default_shade_color", "'000000'")
+    else:
+        text = set_option(text, "draw_shades", "true")
+        text = set_option(text, "draw_outline", "true")
+        text = set_option(text, "default_shade_color", "'0b1720'")
+    return text
+
+
+def conky_running():
+    result = subprocess.run(["pgrep", "-x", "conky"], capture_output=True, text=True)
+    return any(line.strip() for line in result.stdout.splitlines())
+
+
+def running_count():
+    result = subprocess.run(["pgrep", "-x", "conky"], capture_output=True, text=True)
+    return len([line for line in result.stdout.splitlines() if line.strip()])
+
+
+def stop_conky():
+    subprocess.run(["pkill", "-x", "conky"], capture_output=True)
+    return True
+
+
+def conky_binary():
+    return shutil.which("conky") or "/usr/bin/conky"
+
+
+def start_conky(paths, quiet=False):
+    if isinstance(paths, (str, Path)):
+        paths = [paths]
+    paths = [Path(path) for path in paths if Path(path).is_file()]
+    if not paths:
+        return False, t("Apply a preset first.", "Aplique um preset primeiro.")
+    stop_conky()
+    binary = conky_binary()
+    started = 0
+    for path in paths:
+        try:
+            subprocess.Popen(
+                [binary, "-q", "-c", str(path)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+            started += 1
+        except OSError:
+            continue
+    if started == 0:
+        return False, t("Could not start Conky.", "Não foi possível iniciar o Conky.")
+    message = t(
+        f"Conky started with {started} preset(s) on the right sidebar.",
+        f"Conky iniciado com {started} preset(s) na barra lateral direita.",
+    )
+    return True, message
+
+
+def write_autostart(enabled):
+    AUTOSTART.parent.mkdir(parents=True, exist_ok=True)
+    if not enabled:
+        try:
+            AUTOSTART.unlink()
+        except OSError:
+            pass
+        return
+    content = (
+        "[Desktop Entry]\n"
+        "Type=Application\n"
+        "Name=Clonky\n"
+        "Comment=Clonky desktop widgets\n"
+        "Exec=/usr/local/bin/floatix-conky start --quiet\n"
+        "Icon=utilities-system-monitor\n"
+        "Terminal=false\n"
+        "NoDisplay=true\n"
+        "X-GNOME-Autostart-enabled=true\n"
+    )
+    AUTOSTART.write_text(content, encoding="utf-8")
+
+
+def prepare_configs(preset_ids, style=None):
+    style = style or load_style()
+    by_id = {preset["id"]: preset for preset in load_presets()}
+    ordered = sidebar_order([pid for pid in preset_ids if pid in by_id])
+    if not ordered:
+        return None, t("No valid preset selected.", "Nenhum preset válido selecionado.")
+    offsets = sidebar_offsets(ordered)
+    ACTIVE_DIR.mkdir(parents=True, exist_ok=True)
+    wanted = {f"{pid}.conf" for pid in ordered}
+    for old in ACTIVE_DIR.glob("*.conf"):
+        if old.name not in wanted:
+            try:
+                old.unlink()
+            except OSError:
+                pass
+    configs = []
+    for pid in ordered:
+        preset = by_id[pid]
+        target = ACTIVE_DIR / f"{pid}.conf"
+        target.write_text(sidebar_config_text(preset["path"], offsets[pid], style), encoding="utf-8")
+        MANAGER2_DIR.joinpath(pid).mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(preset["path"], MANAGER2_DIR / pid / "conky.conf")
+        meta = preset["folder"] / "preset.json"
+        if meta.is_file():
+            shutil.copyfile(meta, MANAGER2_DIR / pid / "preset.json")
+        configs.append({"id": pid, "preset": preset, "path": target, "gap_y": offsets[pid]})
+    CONKY_CFG.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(configs[0]["path"], CONKY_CFG)
+    return configs, ""
+
+
+def apply_presets(preset_ids, autostart=True, dry_run=False, quiet=False, style=None):
+    style = style or load_style()
+    all_presets = load_presets()
+    by_id = {preset["id"]: preset for preset in all_presets}
+    if isinstance(preset_ids, str):
+        preset_ids = [preset_ids]
+    ids = []
+    for pid in preset_ids:
+        if pid == "all":
+            ids.extend(preset["id"] for preset in all_presets)
+        elif pid in by_id:
+            if pid not in ids:
+                ids.append(pid)
+        else:
+            return False, t(f"Unknown preset: {pid}", f"Preset desconhecido: {pid}")
+    ordered = sidebar_order(ids)
+    if not ordered:
+        return False, t("Select at least one preset.", "Selecione pelo menos um preset.")
+    offsets = sidebar_offsets(ordered)
+    if dry_run:
+        lines = [f"mkdir -p {ACTIVE_DIR}"]
+        for pid in ordered:
+            preset = by_id[pid]
+            target = ACTIVE_DIR / f"{pid}.conf"
+            lines.append(f"cp {preset['path']} {target}")
+            lines.append(f"  set alignment='top_right' gap_x={SIDEBAR_RIGHT} gap_y={offsets[pid]} " + style_summary(style))
+        lines.append(f"copy {ACTIVE_DIR / (ordered[0] + '.conf')} {CONKY_CFG}")
+        lines.append(f"autostart: {'on' if autostart else 'off'}")
+        lines.append("pkill -x conky")
+        for pid in ordered:
+            lines.append(f"start: conky -q -c {ACTIVE_DIR / (pid + '.conf')}")
+        return True, "\n".join(lines)
+    configs, error = prepare_configs(ordered, style)
+    if configs is None:
+        return False, error
+    write_active_file(ordered)
+    if autostart:
+        write_autostart(True)
+    ok, message = start_conky([str(item["path"]) for item in configs], quiet=quiet)
+    if not ok:
+        return False, message
+    if len(ordered) > 1:
+        message = t(
+            f"{len(ordered)} presets applied on the right sidebar.",
+            f"{len(ordered)} presets aplicados na barra lateral direita.",
+        )
+    return True, message
+
+
+def apply_preset(preset_id, autostart=True, dry_run=False):
+    return apply_presets([preset_id], autostart=autostart, dry_run=dry_run)
+
+
+def start_active(quiet=False):
+    ids = active_presets()
+    if not ids:
+        return False, t("Apply a preset first.", "Aplique um preset primeiro.")
+    configs, error = prepare_configs(ids)
+    if configs is None:
+        return False, error
+    return start_conky([str(item["path"]) for item in configs], quiet=quiet)
+
+
+def print_list():
+    active = set(active_presets())
+    running = conky_running()
+    if lang_is_pt():
+        active_text = ", ".join(active) if active else "nenhum"
+        print(f"{APP_NAME} {APP_VERSION} (ativos: {active_text}; rodando: {'sim' if running else 'não'})")
+    else:
+        active_text = ", ".join(active) if active else "none"
+        print(f"{APP_NAME} {APP_VERSION} (active: {active_text}; running: {'yes' if running else 'no'})")
+    for preset in load_presets():
+        mark = " *" if preset["id"] in active else ""
+        print(f"   {preset['id']:<10} {preset['title']}{mark}")
+        print(f"      {preset['desc'] or preset['id']}")
+
+
+def print_status():
+    active = active_presets()
+    print(f"{APP_NAME} {APP_VERSION}")
+    print(f"presets: {len(load_presets())}")
+    print(f"active: {', '.join(active) if active else '-'}")
+    print(f"running: {running_count()}")
+    print(f"autostart: {'on' if AUTOSTART.exists() else 'off'}")
+    print(f"sidebar: right gap_x={SIDEBAR_RIGHT} top={SIDEBAR_TOP} gap={SIDEBAR_GAP}")
+    print("style: " + style_summary(load_style()))
+
+
+def usage():
+    print(
+        "Usage: floatix-conky [list|apply NAME...|apply all|start|stop|status|"
+        "autostart on|off|--font FAMILY|--title-font FAMILY|--cursive|--shadow none|soft|strong|--text|--dry-run|--version]"
+    )
+
+
+def run_gui():
+    try:
+        import gi
+
+        gi.require_version("Gtk", "3.0")
+        gi.require_version("Gdk", "3.0")
+        from gi.repository import Gdk, GLib, Gtk
+    except Exception:
+        print(t(
+            "GTK 3 is not available; use --text, list or apply.",
+            "GTK 3 não está disponível; use --text, list ou apply.",
+        ))
+        return 1
+
+    def workarea_size():
+        width, height = 700, 560
+        try:
+            display = Gdk.Display.get_default()
+            monitor = display.get_primary_monitor() or display.get_monitor(0) if display else None
+            area = monitor.get_workarea() if monitor else None
+            if area and area.width > 0 and area.height > 0:
+                width = max(520, min(int(area.width * 0.92), width))
+                height = max(420, min(int(area.height * 0.9), height))
+        except Exception:
+            pass
+        return width, height
+
+    class ConkyManagerWindow(Gtk.Window):
+        def __init__(self):
+            super().__init__(title=f"{APP_NAME} {APP_VERSION}")
+            self.set_border_width(12)
+            self.set_icon_name("utilities-system-monitor")
+            width, height = workarea_size()
+            self.set_default_size(width, height)
+            self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+            self.add(self.box)
+            self.rows = {}
+            self.checks = {}
+            self.timer_id = None
+
+            header = Gtk.Label()
+            header.set_markup(
+                f"<b>{GLib.markup_escape_text(t('Clonky sidebar', 'Barra lateral do Conky'))}</b>"
+            )
+            header.set_xalign(0)
+            self.box.pack_start(header, False, False, 0)
+
+            subtitle = Gtk.Label(label=t(
+                "Select one or more cards. Apply selected or apply all on the right edge.",
+                "Selecione um ou mais cartões. Aplique os selecionados ou todos à direita.",
+            ))
+            subtitle.set_xalign(0)
+            subtitle.set_line_wrap(True)
+            subtitle.get_style_context().add_class("dim-label")
+            self.box.pack_start(subtitle, False, False, 6)
+
+            self.status = Gtk.Label()
+            self.status.set_xalign(0)
+            self.status.set_line_wrap(True)
+            self.box.pack_start(self.status, False, False, 4)
+
+            scrolled = Gtk.ScrolledWindow()
+            scrolled.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            scrolled.set_vexpand(True)
+            self.listbox = Gtk.ListBox()
+            self.listbox.set_selection_mode(Gtk.SelectionMode.NONE)
+            self.listbox.set_activate_on_single_click(False)
+            scrolled.add(self.listbox)
+            self.box.pack_start(scrolled, True, True, 6)
+
+            select_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            select_all = Gtk.Button(label=t("Select all", "Selecionar todos"))
+            select_all.connect("clicked", self.on_select_all)
+            select_none = Gtk.Button(label=t("Clear selection", "Limpar seleção"))
+            select_none.connect("clicked", self.on_select_none)
+            select_row.pack_start(select_all, False, False, 0)
+            select_row.pack_start(select_none, False, False, 0)
+            self.box.pack_start(select_row, False, False, 2)
+
+            actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            apply_selected = Gtk.Button(label=t("Apply selected", "Aplicar selecionados"))
+            apply_selected.connect("clicked", self.on_apply_selected)
+            apply_all = Gtk.Button(label=t("Apply all", "Aplicar todos"))
+            apply_all.connect("clicked", self.on_apply_all)
+            start = Gtk.Button(label=t("Start", "Iniciar"))
+            start.connect("clicked", self.on_start)
+            stop = Gtk.Button(label=t("Stop", "Parar"))
+            stop.connect("clicked", self.on_stop)
+            actions.pack_start(apply_selected, True, True, 0)
+            actions.pack_start(apply_all, True, True, 0)
+            actions.pack_start(start, False, False, 0)
+            actions.pack_start(stop, False, False, 0)
+            self.box.pack_start(actions, False, False, 6)
+
+            style = load_style()
+            style_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            style_box.set_border_width(0)
+            style_title = Gtk.Label(label=t("Fonts and shadow", "Fontes e sombra"))
+            style_title.set_xalign(0)
+            style_title.set_markup(f"<b>{GLib.markup_escape_text(t('Fonts and shadow', 'Fontes e sombra'))}</b>")
+            style_box.pack_start(style_title, False, False, 0)
+            grid = Gtk.Grid(column_spacing=8, row_spacing=4)
+            families = font_families()
+            self.font_combo = Gtk.ComboBoxText()
+            for family in families:
+                self.font_combo.append(family, family)
+            self.font_combo.set_active_id(style["text_font"] if style["text_font"] in families else DEFAULT_TEXT_FONT)
+            self.title_combo = Gtk.ComboBoxText()
+            for family in families:
+                self.title_combo.append(family, family)
+            self.title_combo.set_active_id(style["title_font"] if style["title_font"] in families else DEFAULT_TITLE_FONT)
+            self.shadow_combo = Gtk.ComboBoxText()
+            for value, label in (
+                ("none", t("No shadow (outline only)", "Sem sombra (só contorno)")),
+                ("soft", t("Soft shadow", "Sombra leve")),
+                ("strong", t("Shadow", "Com sombra")),
+            ):
+                self.shadow_combo.append(value, label)
+            self.shadow_combo.set_active_id(style["shadow"])
+            grid.attach(Gtk.Label(label=t("Text font", "Fonte do texto")), 0, 0, 1, 1)
+            grid.attach(self.font_combo, 1, 0, 1, 1)
+            grid.attach(Gtk.Label(label=t("Title font", "Fonte do título")), 0, 1, 1, 1)
+            grid.attach(self.title_combo, 1, 1, 1, 1)
+            grid.attach(Gtk.Label(label=t("Shadow", "Sombra")), 0, 2, 1, 1)
+            grid.attach(self.shadow_combo, 1, 2, 1, 1)
+            style_box.pack_start(grid, False, False, 0)
+            self.box.pack_start(style_box, False, False, 6)
+
+            self.auto = Gtk.CheckButton(label=t(
+                "Start Conky automatically", "Iniciar o Conky automaticamente"
+            ))
+            self.auto.set_active(AUTOSTART.exists())
+            self.box.pack_start(self.auto, False, False, 0)
+
+            self.reload()
+            self.refresh_status()
+            self.timer_id = GLib.timeout_add_seconds(2, self.on_timer)
+            self.connect("destroy", self.on_destroy)
+
+        def reload(self):
+            try:
+                for child in self.listbox.get_children():
+                    self.listbox.remove(child)
+                self.rows = {}
+                self.checks = {}
+                active = set(active_presets())
+                for preset in load_presets():
+                    row = Gtk.ListBoxRow()
+                    row.set_activatable(False)
+                    hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+                    hb.set_border_width(6)
+                    check = Gtk.CheckButton()
+                    check.set_active(preset["id"] in active)
+                    check.connect("toggled", self.on_check_toggled)
+                    hb.pack_start(check, False, False, 0)
+                    icon = Gtk.Image.new_from_icon_name(
+                        "utilities-system-monitor", Gtk.IconSize.LARGE_TOOLBAR
+                    )
+                    hb.pack_start(icon, False, False, 0)
+                    col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+                    title = Gtk.Label()
+                    title.set_markup(f"<b>{GLib.markup_escape_text(preset['title'])}</b>")
+                    title.set_xalign(0)
+                    col.pack_start(title, False, False, 0)
+                    desc = Gtk.Label(label=preset["desc"] or preset["id"])
+                    desc.set_xalign(0)
+                    desc.set_line_wrap(True)
+                    desc.get_style_context().add_class("dim-label")
+                    col.pack_start(desc, False, False, 0)
+                    hb.pack_start(col, True, True, 0)
+                    row.add(hb)
+                    self.listbox.add(row)
+                    self.listbox.show_all()
+                    self.rows[preset["id"]] = row
+                    self.checks[preset["id"]] = check
+            except Exception:
+                pass
+
+        def on_check_toggled(self, _check):
+            pass
+
+        def chosen(self):
+            return [pid for pid in sidebar_order(self.checks.keys()) if self.checks[pid].get_active()]
+
+        def selected_text(self):
+            active = ", ".join(active_presets()) or "-"
+            running = running_count()
+            return t(
+                f"Active: {active}. Conky running: {running}.",
+                f"Ativos: {active}. Conky rodando: {running}.",
+            )
+
+        def refresh_status(self):
+            try:
+                self.status.set_text(self.selected_text())
+            except Exception:
+                pass
+
+        def on_timer(self):
+            self.refresh_status()
+            return True
+
+        def on_destroy(self, _widget):
+            if self.timer_id is not None:
+                try:
+                    GLib.source_remove(self.timer_id)
+                except Exception:
+                    pass
+                self.timer_id = None
+
+        def message(self, text):
+            dlg = Gtk.MessageDialog(
+                transient_for=self,
+                modal=True,
+                message_type=Gtk.MessageType.INFO,
+                buttons=Gtk.ButtonsType.CLOSE,
+            )
+            dlg.set_title(APP_NAME)
+            dlg.set_property("text", text)
+            dlg.run()
+            dlg.destroy()
+
+        def current_style(self):
+            return {
+                "text_font": self.font_combo.get_active_id() or DEFAULT_TEXT_FONT,
+                "title_font": self.title_combo.get_active_id() or DEFAULT_TITLE_FONT,
+                "shadow": self.shadow_combo.get_active_id() or DEFAULT_SHADOW,
+            }
+
+        def on_select_all(self, _button):
+            for check in self.checks.values():
+                check.set_active(True)
+
+        def on_select_none(self, _button):
+            for check in self.checks.values():
+                check.set_active(False)
+
+        def on_apply_selected(self, _button):
+            ids = self.chosen()
+            if not ids:
+                self.message(t("Select at least one preset.", "Selecione pelo menos um preset."))
+                return
+            style = save_style(self.current_style())
+            ok, msg = apply_presets(ids, autostart=self.auto.get_active(), style=style)
+            self.reload()
+            self.refresh_status()
+            self.message(msg)
+
+        def on_apply_all(self, _button):
+            ids = [preset["id"] for preset in load_presets()]
+            for pid, check in self.checks.items():
+                check.set_active(True)
+            style = save_style(self.current_style())
+            ok, msg = apply_presets(ids, autostart=self.auto.get_active(), style=style)
+            self.reload()
+            self.refresh_status()
+            self.message(msg)
+
+        def on_start(self, _button):
+            ok, msg = start_active()
+            self.refresh_status()
+            if not ok:
+                self.message(msg)
+
+        def on_stop(self, _button):
+            stop_conky()
+            self.refresh_status()
+
+    window = ConkyManagerWindow()
+    window.connect("destroy", Gtk.main_quit)
+    window.show_all()
+    Gtk.main()
+    return 0
+
+
+def main(argv):
+    raw = argv[1:]
+    if "--version" in raw:
+        print(f"{APP_NAME} {APP_VERSION}")
+        return 0
+    if "--text" in raw:
+        print_list()
+        return 0
+    dry_run = "--dry-run" in raw
+    quiet = "--quiet" in raw
+    no_autostart = "--no-autostart" in raw
+    style = load_style()
+    args = []
+    idx = 0
+    while idx < len(raw):
+        arg = raw[idx]
+        if arg in ("--dry-run", "--quiet", "--no-autostart", "--text", "--version"):
+            idx += 1
+            continue
+        if arg in ("--font", "--title-font", "--shadow") and idx + 1 < len(raw):
+            value = raw[idx + 1]
+            if arg == "--font":
+                style["text_font"] = value
+            elif arg == "--title-font":
+                style["title_font"] = value
+            else:
+                if value not in SHADOW_MODES:
+                    print(t(f"Unknown shadow mode: {value} (use none, soft or strong)", f"Sombra desconhecida: {value} (use none, soft ou strong)"))
+                    return 1
+                style["shadow"] = value
+            idx += 2
+            continue
+        if arg == "--cursive":
+            style["title_font"] = "Z003"
+            idx += 1
+            continue
+        args.append(arg)
+        idx += 1
+    if args and args[0] == "apply":
+        style = save_style(style)
+    command = args[0] if args else ""
+    if command == "":
+        return run_gui()
+    if command == "list":
+        print_list()
+        return 0
+    if command == "apply":
+        names = []
+        for arg in args[1:]:
+            names.extend([name for name in re.split(r"[\s,]+", arg) if name])
+        if not names:
+            print(t(
+                "Usage: floatix-conky apply NAME [NAME...] | apply all",
+                "Uso: floatix-conky apply NOME [NOME...] | apply all",
+            ))
+            return 1
+        ids = []
+        all_presets = load_presets()
+        valid_ids = {preset["id"] for preset in all_presets}
+        for name in names:
+            if name.lower() == "all":
+                ids.extend(preset["id"] for preset in all_presets)
+            elif name in valid_ids:
+                if name not in ids:
+                    ids.append(name)
+            else:
+                print(t(f"Unknown preset: {name}", f"Preset desconhecido: {name}"))
+                return 1
+        ok, msg = apply_presets(
+            ids, autostart=not no_autostart, dry_run=dry_run, quiet=quiet, style=style
+        )
+        if not quiet or not ok:
+            print(msg)
+        return 0 if ok else 1
+    if command == "start":
+        ok, msg = start_active(quiet=quiet)
+        if not quiet or not ok:
+            print(msg)
+        return 0 if ok else 1
+    if command == "stop":
+        stop_conky()
+        if not quiet:
+            print(t("Conky stopped.", "Conky parado."))
+        return 0
+    if command == "status":
+        print_status()
+        return 0
+    if command == "autostart":
+        value = args[1] if len(args) > 1 else ""
+        if value not in ("on", "off"):
+            print(t("Usage: floatix-conky autostart on|off", "Uso: floatix-conky autostart on|off"))
+            return 1
+        write_autostart(value == "on")
+        print(t(
+            f"autostart: {'on' if value == 'on' else 'off'}",
+            f"autostart: {'ligado' if value == 'on' else 'desligado'}",
+        ))
+        return 0
+    usage()
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

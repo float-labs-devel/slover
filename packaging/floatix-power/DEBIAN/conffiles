@@ -1,0 +1,2 @@
+/etc/default/floatix-thermal
+/etc/modprobe.d/floatix-thermal.conf

@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Clover (clover) - rebuild-upstream.sh
+# Floatix (floatix) - rebuild-upstream.sh
 # ---------------------------------------------------------------------------
 # Recompila um pacote upstream do Devuan Excalibur (base Trixie) com os
-# patches do Clover, gerando <versão>+clover1 e binários prontos para o
-# repositório APT do Clover.
+# patches do Floatix, gerando <versão>+floatix1 e binários prontos para o
+# repositório APT do Floatix.
 #
 # Fluxo automatizado:
 #   1. usa uma lista deb-src temporária (Excalibur/updates/security)
 #   2. instala as dependências de compilação (apt-get build-dep)
 #   3. baixa e extrai as fontes (apt-get source)
 #   4. aplica upstream/patches/<pacote>/*.patch com patch -p1
-#   5. adiciona entrada de changelog +clover1 via dch
+#   5. adiciona entrada de changelog +floatix1 via dch
 #   6. compila apenas binários (dpkg-buildpackage -b -us -uc), sem testes
 #   7. copia os .deb para o diretório de saída (pool do repositório)
 #
@@ -23,13 +23,13 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 PKG="${1:?uso: $0 <pacote> [dir_saida]}"
-OUT_DIR="${2:-${CLOVER_WORK:-/tmp/clover-build}/upstream-pool}"
-WORK_ROOT="${CLOVER_UPSTREAM_WORK:-${CLOVER_WORK:-/tmp/clover-build}/upstream}"
+OUT_DIR="${2:-${CLOVER_WORK:-/tmp/floatix-build}/upstream-pool}"
+WORK_ROOT="${CLOVER_UPSTREAM_WORK:-${CLOVER_WORK:-/tmp/floatix-build}/upstream}"
 MIRROR="${DEVUAN_MIRROR:-http://deb.devuan.org/merged}"
 SUITE="${DEVUAN_SUITE:-excalibur}"
 CONF="$REPO_ROOT/upstream/rebuild.conf"
 
-log() { printf '\033[1;34m[clover-upstream]\033[0m %s\n' "$*"; }
+log() { printf '\033[1;34m[floatix-upstream]\033[0m %s\n' "$*"; }
 die() { echo "ERRO: $*" >&2; exit 1; }
 
 [ "$(id -u)" -eq 0 ] || die "precisa de root (apt-get build-dep e instalação de ferramentas)."
@@ -42,7 +42,7 @@ LINE="$(grep -E "^${PKG}\|" "$CONF" 2>/dev/null | head -1 || true)"
 [ -n "$LINE" ] || die "pacote '$PKG' não está em upstream/rebuild.conf"
 IFS='|' read -r _pkg PATCH_DIR DESC BUILD_DEPS EXTRA_SRC <<< "$LINE"
 PATCH_DIR="${PATCH_DIR:-upstream/patches/$PKG}"
-DESC="${DESC:-melhorias de usabilidade do Clover}"
+DESC="${DESC:-melhorias de usabilidade do Floatix}"
 BUILD_DEPS="${CLOVER_BUILD_DEPS:-${BUILD_DEPS:-}}"
 EXTRA_SRC="${CLOVER_EXTRA_SRC_DEPS:-${EXTRA_SRC:-}}"
 
@@ -53,7 +53,7 @@ install_extra_src_dep() {
     case "$dep" in
         yyjson)
             log "Instalando yyjson 0.10.0 do código-fonte em /usr/local..."
-            local t; t="$(mktemp -d /tmp/clover-yyjson-XXXXXX)"
+            local t; t="$(mktemp -d /tmp/floatix-yyjson-XXXXXX)"
             curl -fsSL https://github.com/ibireme/yyjson/archive/refs/tags/0.10.0.tar.gz -o "$t/yyjson.tar.gz" \
                 || die "falha ao baixar o yyjson 0.10.0"
             tar -xzf "$t/yyjson.tar.gz" -C "$t"
@@ -93,7 +93,7 @@ cd "$WORK"
 for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
     [ -f "$f" ] && ln -sf "$f" "$WORK/parts/$(basename "$f")"
 done
-SRC_LIST="$WORK/parts/clover-deb-src.list"
+SRC_LIST="$WORK/parts/floatix-deb-src.list"
 cat > "$SRC_LIST" <<EOF
 deb-src [signed-by=$DEVUAN_KEYRING] $MIRROR $SUITE main contrib non-free non-free-firmware
 deb-src [signed-by=$DEVUAN_KEYRING] $MIRROR $SUITE-updates main contrib non-free non-free-firmware
@@ -139,7 +139,7 @@ done
 [ -n "$SRCDIR" ] || die "diretório de fontes de $PKG não encontrado."
 cd "$SRCDIR"
 
-# --- 3. Patches do Clover ---
+# --- 3. Patches do Floatix ---
 if [ -d "$REPO_ROOT/$PATCH_DIR" ] && ls "$REPO_ROOT/$PATCH_DIR"/*.patch >/dev/null 2>&1; then
     for p in "$REPO_ROOT/$PATCH_DIR"/*.patch; do
         log "Aplicando $(basename "$p")..."
@@ -149,14 +149,14 @@ else
     log "Sem patches em $PATCH_DIR (rebuild limpo)."
 fi
 
-# --- 4. Changelog +cloverN ---
+# --- 4. Changelog +floatixN ---
 CUR_VER="$(dpkg-parsechangelog -SVersion)"
-NEW_VER="${CUR_VER}+clover1"
+NEW_VER="${CUR_VER}+floatix1"
 log "Nova versão: $NEW_VER"
-export DEBEMAIL="Clover Build <clover@localhost>"
-export DEBFULLNAME="Clover Build"
+export DEBEMAIL="Floatix Build <floatix@localhost>"
+export DEBFULLNAME="Floatix Build"
 dch --newversion "$NEW_VER" --distribution "$SUITE" --force-distribution \
-    --urgency=medium "Clover: $DESC" >/dev/null
+    --urgency=medium "Floatix: $DESC" >/dev/null
 
 if [ "${CLOVER_SKIP_BUILD:-0}" = "1" ]; then
     log "CLOVER_SKIP_BUILD=1: patches aplicados e changelog atualizado. Parando antes da compilação."

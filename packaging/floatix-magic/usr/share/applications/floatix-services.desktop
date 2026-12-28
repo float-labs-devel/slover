@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Serviceman
+Name[pt_BR]=Serviceman
+Comment=Start, stop and enable services (works with SysVinit; runit optional).
+Exec=/usr/local/bin/floatix-services
+Icon=floatix-services
+Terminal=false
+Categories=System;Settings;
+Keywords=floatix;services;init;sysvinit;runit;start;stop;servicos;
+StartupNotify=true

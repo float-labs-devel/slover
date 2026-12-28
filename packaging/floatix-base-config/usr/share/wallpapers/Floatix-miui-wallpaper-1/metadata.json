@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "floatix@localhost",
+                "Name": "MIUI 12.5 Stock"
+            }
+        ],
+        "Id": "Floatix-miui-wallpaper-1",
+        "License": "MIUI Stock",
+        "Name": "MIUI 12.5 Wallpaper 1"
+    }
+}

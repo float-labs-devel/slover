@@ -1,0 +1,42 @@
+---
+componentName: floatix
+
+welcomeStyleCalamares: true
+welcomeExpandingLogo: false
+windowExpanding: normal
+windowSize: 940px, 620px
+windowPlacement: center
+
+strings:
+    productName:         Floatix GNU/Linux
+    shortProductName:    Floatix
+    version:             26.12.34
+    shortVersion:        26.12.34
+    versionedName:       Floatix GNU/Linux 26.12
+    shortVersionedName:  Floatix 26.12
+    bootloaderEntryName: Floatix GNU/Linux
+    productUrl:          https://github.com/floatix-devel/floatix
+    supportUrl:          https://github.com/floatix-devel/floatix/issues
+    knownIssuesUrl:      https://github.com/floatix-devel/floatix/issues
+    releaseNotesUrl:     https://github.com/floatix-devel/floatix/releases
+    donateUrl:           https://github.com/floatix-devel/floatix
+
+sidebar: widget
+navigation: widget
+
+images:
+    productLogo:         "floatix-logo.png"
+    productIcon:         "floatix-logo.png"
+    productWelcome:      "floatix-wordmark.png"
+
+style:
+    SidebarBackground:         "#f4f7fb"
+    SidebarText:               "#16242f"
+    SidebarTextCurrent:        "#ffffff"
+    SidebarBackgroundCurrent:  "#35bfa4"
+
+# O Calamares 3.3 exige a chave slideshow. O show.qml apresenta a distro,
+# suas melhorias e recursos com o floatix-wordmark.png e a fonte Zilla Slab.
+slideshow:               "show.qml"
+slideshowAPI:            2
+

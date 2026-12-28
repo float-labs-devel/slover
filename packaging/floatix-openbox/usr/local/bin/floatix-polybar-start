@@ -1,0 +1,19 @@
+#!/bin/sh
+# Floatix GNU/Linux - start Polybar once per user session (one bar per monitor).
+command -v polybar >/dev/null 2>&1 || exit 0
+if pgrep -u "$(id -u)" -x polybar >/dev/null 2>&1; then
+    exit 0
+fi
+CONF="$HOME/.config/polybar/config.ini"
+[ -r "$CONF" ] || CONF="/etc/skel/.config/polybar/config.ini"
+[ -r "$CONF" ] || exit 0
+
+mons="$(polybar -m 2>/dev/null | cut -d: -f1)"
+if [ -n "$mons" ]; then
+    for m in $mons; do
+        MONITOR="$m" polybar -q floatix -c "$CONF" >/dev/null 2>&1 &
+    done
+else
+    polybar -q floatix -c "$CONF" >/dev/null 2>&1 &
+fi
+exit 0

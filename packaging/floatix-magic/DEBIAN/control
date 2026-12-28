@@ -1,0 +1,38 @@
+Package: floatix-magic
+Version: 26.12.34
+Architecture: all
+Maintainer: Floatix GNU/Linux <floatix@localhost>
+Installed-Size: 1
+Depends: floatix-ui, zenity, bash, python3, python3-gi, gir1.2-gtk-3.0, coreutils, util-linux, bsdextrautils, apt, curl, wget, xz-utils, unzip, file, desktop-file-utils, xdg-utils, libfuse2t64
+Recommends: polkitd, kdialog, konsole
+Section: admin
+Priority: optional
+Description: Sucuri and tools (Python + GTK 3, native theme)
+ Tools of the Floatix desktop: central-floatix (control center with categories,
+ search, action list with install state and exact command preview), floatix-
+ magic-cmd (shows and runs the exact command in a terminal), floatix-services
+ (service manager for SysVinit with repair), floatix-hardware (detects and installs
+ GPU, Wi-Fi, firmware and microcode drivers), floatix-init (SysVinit or runit at boot),
+ floatix-doctor (local health check with sanitized report), floatix-terminal (picks
+ the terminal used by Sucuri and apps), floatix-apparmor (AppArmor status and
+ hardening), floatix-firewall (UFW and kernel network hardening),
+ floatix-enterprise-gui (GTK 3 + Floatix-UI enterprise dashboard), floatix-rescue
+ (recovery tools panel that opens tools directly), floatix-look (Floatix Light/
+ Dark and Breeze for Plasma, Trinity, OpenBox, GTK 2/3/4 apps and login screens,
+ with dark mode), floatix-help,
+ floatix-welcome (page-based welcome wizard with reopen and "do not open again" autostart choice),
+ floatix-settings (big-settings style GTK 3 panel: init, autostart, devices, zram, swappiness, themes, browser, firewall, AppArmor),
+ floatix-zram (zram manager: algorithm, percent of RAM, priority, enable/disable the SysVinit service),
+ floatix-install (Calamares or simple fallback), floatix-migrate
+ (update and sync without reinstalling), floatix-migrate-lite (Lite editions:
+ disables/removes SDDM and installs/configures TDM or LightDM),
+ floatix-typography-sync (merge
+ typography/hinting/DPI into existing profiles without overwriting
+ preferences), floatix-wallpaper-sync (copy the Plasma wallpaper to the
+ SDDM Breeze theme), floatix-update-check (daily update notification), floatix-upgrade-27.01
+ (Desktop/Lite upgrade to the 27.01 alfa component; Summit LTS stays on 26.12.34 main),
+ floatix-backup (simple home folder backup), floatix-store-catalog
+ (Discover AppStream catalog) and floatix-am (AppImage apps with AM and AM-GUI).
+ AM (ivan-hc/AM, GPL-3.0-or-later) is vendored in /opt/am with the /usr/local/bin/am
+ wrapper; AMSYNC=1 keeps the AM core updated by this package while apps still update.
+ All graphical tools are Python + GTK 3 and use the native GTK 3 theme (no custom styling).

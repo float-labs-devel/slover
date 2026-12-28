@@ -1,0 +1,12 @@
+#!/bin/sh
+# Floatix Server release - postrm
+# Restore the identity of another installed release, if any.
+set -e
+
+if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
+    if [ -x /usr/lib/floatix/apply-release ]; then
+        /usr/lib/floatix/apply-release || true
+    fi
+fi
+
+exit 0

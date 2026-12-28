@@ -1,0 +1,3 @@
+# Floatix (floatix) - repositório APT oficial (GitHub Pages, assinado)
+# Chave: /usr/share/keyrings/floatix-archive-keyring.gpg (pacote floatix-archive-keyring)
+deb [signed-by=/usr/share/keyrings/floatix-archive-keyring.gpg] https://floatix-devel.github.io/floatix/debian excalibur main
