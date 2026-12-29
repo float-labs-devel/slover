@@ -65,6 +65,10 @@ check:
 
 ## lint: alias de check
 lint: check
+
+## compile-po: compile po/pt_BR.po into .mo
+compile-po:
+	python3 scripts/compile-po.sh
 ## check-size: verifica limite de $(MAX_ISO_MB) MB e o SHA256SUMS
 check-size:
 	@if [ ! -f "$(ISO_FILE)" ]; then \

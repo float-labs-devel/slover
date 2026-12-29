@@ -180,8 +180,44 @@ class YogurtError(Exception):
     """User-facing error."""
 
 
+import gettext as _gettext_core
+
+
+def _core_gettext(en: str) -> str:
+    lang = os.environ.get("SLOVER_LANG", "").strip().lower()
+    if not lang:
+        try:
+            base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
+            lang = (Path(base) / "slover" / "language").read_text(encoding="utf-8").strip().lower()
+        except OSError:
+            lang = ""
+    if not lang:
+        for name in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
+            value = os.environ.get(name, "").strip()
+            if not value:
+                continue
+            first = value.split(":", 1)[0].strip().lower()
+            if first in ("c", "posix", "c.utf-8", "c.utf8"):
+                continue
+            lang = first
+            break
+    locale_name = "pt_BR" if lang.startswith("pt") else lang or "en"
+    try:
+        translation = _gettext_core.translation(
+            "slover", localedir="/usr/share/locale", languages=[locale_name], fallback=True)
+        result = translation.gettext(en)
+        if result and result != en:
+            return result
+    except Exception:
+        pass
+    return en
+
+
 def tr(en: str, pt: str) -> str:
     """Return pt or en. Follows SLOVER_LANG, the saved choice, then system locale."""
+    result = _core_gettext(en)
+    if result != en:
+        return result
     lang = os.environ.get("SLOVER_LANG", "").strip().lower()
     if not lang:
         try:

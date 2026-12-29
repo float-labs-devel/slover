@@ -12,18 +12,1342 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: slover-welcome
+msgid "Sucuri"
+msgstr "Sucuri"
+
+msgid "Search actions..."
+msgstr "Buscar ações..."
+
+msgid "Search"
+msgstr "Buscar"
+
+msgid "Run"
+msgstr "Executar"
+
+msgid "Copy command"
+msgstr "Copiar comando"
+
+msgid "Copy"
+msgstr "Copiar"
+
+msgid "Close"
+msgstr "Fechar"
+
+msgid "Close (Esc or Ctrl+W)"
+msgstr "Fechar (Esc ou Ctrl+W)"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Install"
+msgstr "Instalar"
+
+msgid "Refresh"
+msgstr "Atualizar"
+
+msgid "Back"
+msgstr "Voltar"
+
+msgid "Command"
+msgstr "Comando"
+
+msgid "Commands"
+msgstr "Comandos"
+
+msgid "Actions"
+msgstr "Ações"
+
 msgid "Welcome to Slover"
-msgstr "Bem-vindo ao Slover"
+msgstr "Boas-vindas ao Slover"
 
-#: slover-services
-msgid "Start, stop and enable services"
-msgstr "Iniciar, parar e habilitar servicos"
+msgid "Copy topic"
+msgstr "Copiar tópico"
 
-#: slover-hardware
-msgid "Hardware manager"
-msgstr "Gerenciador de hardware"
+msgid "Refreshed."
+msgstr "Atualizado."
 
-#: slover-thermal
-msgid "Thermal tuning"
-msgstr "Ajuste termico"
+msgid "Refresh installed state (F5)"
+msgstr "Atualizar estado instalado (F5)"
+
+msgid "Search results"
+msgstr "Resultados da busca"
+
+msgid "GTK 3 native theme"
+msgstr "Tema nativo GTK 3"
+
+msgid "Press Enter to open the first result"
+msgstr "Pressione Enter para abrir o primeiro resultado"
+
+msgid "Press Enter to show the status of the first service"
+msgstr "Pressione Enter para ver o status do primeiro serviço"
+
+msgid "Press Enter to show the first topic"
+msgstr "Pressione Enter para mostrar o primeiro tópico"
+
+msgid "Filter services..."
+msgstr "Filtrar serviços..."
+
+msgid "File:"
+msgstr "Arquivo:"
+
+msgid "Attach this file to a bug report or support request."
+msgstr "Anexe este arquivo a um relato de erro ou pedido de suporte."
+
+msgid "Helper"
+msgstr "Helper"
+
+msgid "Search topics..."
+msgstr "Buscar tópicos..."
+
+msgid "No topic found"
+msgstr "Nenhum tópico encontrado"
+
+msgid "Try another word."
+msgstr "Tente outra palavra."
+
+msgid "Unknown topic"
+msgstr "Tópico desconhecido"
+
+msgid "Start, stop and enable services - works with SysVinit (runit optional)"
+msgstr "Iniciar, parar e habilitar serviços - funciona no SysVinit (runit opcional)"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Start"
+msgstr "Iniciar"
+
+msgid "Stop"
+msgstr "Parar"
+
+msgid "Restart"
+msgstr "Reiniciar"
+
+msgid "Enable at boot"
+msgstr "Habilitar no boot"
+
+msgid "Disable at boot"
+msgstr "Desabilitar no boot"
+
+msgid "enabled at boot"
+msgstr "habilitado no boot"
+
+msgid "disabled at boot"
+msgstr "desabilitado no boot"
+
+msgid "Select all"
+msgstr "Selecionar tudo"
+
+msgid "SysVinit services: scripts in /etc/init.d (runit also uses /etc/init.d on Devuan)."
+msgstr "Serviços SysVinit: scripts em /etc/init.d (o runit também usa /etc/init.d no Devuan)."
+
+msgid "Recovery and maintenance - GParted, TestDisk, smartctl, Timeshift"
+msgstr "Recuperação e manutenção - GParted, TestDisk, smartctl, Timeshift"
+
+msgid "Tools to fix, diagnose and back up your system. GParted and Timeshift open with admin approval; TestDisk and smartctl open in a terminal with sudo."
+msgstr "Ferramentas para consertar, diagnosticar e fazer backup do sistema. GParted e Timeshift abrem com aprovação de administrador; TestDisk e smartctl abrem num terminal com sudo."
+
+msgid "Diagnosis pack created"
+msgstr "Pacote de diagnóstico criado"
+
+msgid "Edit partitions and disks (GParted)"
+msgstr "Editar partições e discos (GParted)"
+
+msgid "Recover partitions and files (TestDisk / PhotoRec)"
+msgstr "Recuperar partições e arquivos (TestDisk / PhotoRec)"
+
+msgid "Check disk health (smartctl)"
+msgstr "Verificar a saúde do disco (smartctl)"
+
+msgid "Clone a disk or partition (ddrescue / fsarchiver)"
+msgstr "Clonar um disco ou partição (ddrescue / fsarchiver)"
+
+msgid "Clone a disk or partition"
+msgstr "Clonar um disco ou partição"
+
+msgid "Backup or restore the system (Timeshift)"
+msgstr "Fazer backup ou restaurar o sistema (Timeshift)"
+
+msgid "Create a diagnosis pack in /tmp"
+msgstr "Criar um pacote de diagnóstico em /tmp"
+
+msgid "Open a recovery terminal"
+msgstr "Abrir um terminal de recuperação"
+
+msgid "No program given."
+msgstr "Nenhum programa informado."
+
+msgid "Tool not found:"
+msgstr "Ferramenta não encontrada:"
+
+msgid "Tool opened."
+msgstr "Ferramenta aberta."
+
+msgid "No command defined."
+msgstr "Nenhum comando definido."
+
+msgid "Empty command."
+msgstr "Comando vazio."
+
+msgid "Opened."
+msgstr "Aberto."
+
+msgid "Command sent to the terminal."
+msgstr "Comando enviado ao terminal."
+
+msgid "slover-magic-cmd was not found."
+msgstr "slover-magic-cmd não foi encontrado."
+
+msgid "Could not run"
+msgstr "Não foi possível executar"
+
+msgid "Could not open"
+msgstr "Nao foi possivel abrir"
+
+msgid "Could not start slover-magic-cmd:"
+msgstr "Não foi possível iniciar o slover-magic-cmd:"
+
+msgid "of"
+msgstr "de"
+
+msgid "used"
+msgstr "usados"
+
+msgid "Version"
+msgstr "Versão"
+
+msgid "Kernel"
+msgstr "Kernel"
+
+msgid "Init"
+msgstr "Init"
+
+msgid "Memory"
+msgstr "Memória"
+
+msgid "Disk"
+msgstr "Disco"
+
+msgid "Hostname"
+msgstr "Nome do computador"
+
+msgid "Copy info"
+msgstr "Copiar informações"
+
+msgid "AppImage apps with AM - install, update and open AM-GUI"
+msgstr "Apps AppImage com AM - instalar, atualizar e abrir o AM-GUI"
+
+msgid "Install or update AM-GUI"
+msgstr "Instalar ou atualizar o AM-GUI"
+
+msgid "Open AM-GUI"
+msgstr "Abrir o AM-GUI"
+
+msgid "Update AppImage apps"
+msgstr "Atualizar apps AppImage"
+
+msgid "Open AM in terminal"
+msgstr "Abrir o AM no terminal"
+
+msgid "Remove AM-GUI"
+msgstr "Remover o AM-GUI"
+
+msgid "AM core: installed"
+msgstr "Núcleo do AM: instalado"
+
+msgid "AM core: not found"
+msgstr "Núcleo do AM: não encontrado"
+
+msgid "AM-GUI: installed"
+msgstr "AM-GUI: instalado"
+
+msgid "AM-GUI: not installed"
+msgstr "AM-GUI: não instalado"
+
+msgid "AppImage apps with AM: install and update AM-GUI, open the graphical store, update AppImage apps and open AM in a terminal."
+msgstr "Apps AppImage com o AM: instale e atualize o AM-GUI, abra a loja gráfica, atualize os apps AppImage e abra o AM no terminal."
+
+msgid "Install or update the AM-GUI graphical store (AppImage) with am -i am-gui. Needs internet."
+msgstr "Instala ou atualiza a loja gráfica AM-GUI (AppImage) com am -i am-gui. Precisa de internet."
+
+msgid "Open the AM-GUI graphical store to search, install, update and remove AppImage apps."
+msgstr "Abre a loja gráfica AM-GUI para buscar, instalar, atualizar e remover apps AppImage."
+
+msgid "Update all AppImage apps installed with AM (am -u --apps)."
+msgstr "Atualiza todos os apps AppImage instalados com o AM (am -u --apps)."
+
+msgid "Open Konsole with AM help and quick commands (am -q, am -i, am -l, am -u --apps)."
+msgstr "Abre o Konsole com a ajuda e os comandos rápidos do AM (am -q, am -i, am -l, am -u --apps)."
+
+msgid "Remove the AM-GUI AppImage and its launcher (am -r am-gui)."
+msgstr "Remove o AppImage AM-GUI e o atalho (am -r am-gui)."
+
+msgid "AM manages AppImage apps on Slover. am-gui adds a graphical store: search, install, update and remove AppImage apps. Admin actions open a terminal with the exact command."
+msgstr "O AM gerencia apps AppImage no Slover. O am-gui adiciona uma loja gráfica: buscar, instalar, atualizar e remover apps AppImage. As ações de administrador abrem um terminal com o comando exato."
+
+msgid "AM-GUI is not installed. Click 'Install or update AM-GUI' first."
+msgstr "O AM-GUI não está instalado. Clique primeiro em 'Instalar ou atualizar o AM-GUI'."
+
+msgid "Could not open AM-GUI."
+msgstr "Não foi possível abrir o AM-GUI."
+
+msgid "Could not open Konsole."
+msgstr "Não foi possível abrir o Konsole."
+
+msgid "Medictwo"
+msgstr "Medictwo"
+
+msgid "Read-only health check"
+msgstr "Verificação de saúde somente leitura"
+
+msgid "Search the report..."
+msgstr "Buscar no relatório..."
+
+msgid "Nothing is changed by this check."
+msgstr "Esta verificação não altera nada."
+
+msgid "Copy report"
+msgstr "Copiar relatório"
+
+msgid "Run again (F5)"
+msgstr "Executar de novo (F5)"
+
+msgid "No line matches the search."
+msgstr "Nenhuma linha corresponde à busca."
+
+msgid "OK"
+msgstr "OK"
+
+msgid "warnings"
+msgstr "avisos"
+
+msgid "failures"
+msgstr "falhas"
+
+msgid "Problems found. Review the failed checks below."
+msgstr "Problemas encontrados. Veja as falhas abaixo."
+
+msgid "Usable, with warnings. Review the warnings below."
+msgstr "Utilizável, com avisos. Veja os avisos abaixo."
+
+msgid "No problems found. The system is healthy."
+msgstr "Nenhum problema encontrado. O sistema está saudável."
+
+msgid "Unavailable"
+msgstr "Indisponível"
+
+msgid "Open in own window"
+msgstr "Abrir em janela própria"
+
+msgid "Back to actions"
+msgstr "Voltar às ações"
+
+msgid "View command"
+msgstr "Ver comando"
+
+msgid "Show command"
+msgstr "Ver comando"
+
+msgid "Suggested action"
+msgstr "Ação sugerida"
+
+msgid "Updates"
+msgstr "Atualizações"
+
+msgid "Updates center"
+msgstr "Central de atualizações"
+
+msgid "Security and hardening"
+msgstr "Segurança e hardening"
+
+msgid "Profile"
+msgstr "Perfil"
+
+msgid "Check now"
+msgstr "Verificar agora"
+
+msgid "Open in Slover"
+msgstr "Abrir na Sucuri"
+
+msgid "Open in own window instead"
+msgstr "Abrir em janela própria"
+
+msgid "Read-only check. No change is made by this page."
+msgstr "Verificação só de leitura. Esta página não altera nada."
+
+msgid "Upgradable packages"
+msgstr "Pacotes atualizáveis"
+
+msgid "Running kernel"
+msgstr "Kernel em uso"
+
+msgid "Newest kernel"
+msgstr "Kernel mais novo instalado"
+
+msgid "Pending reboot"
+msgstr "Reinício pendente"
+
+msgid "Yes"
+msgstr "Sim"
+
+msgid "No"
+msgstr "Não"
+
+msgid "Firewall (UFW)"
+msgstr "Firewall (UFW)"
+
+msgid "Active"
+msgstr "Ativo"
+
+msgid "Inactive"
+msgstr "Parado"
+
+msgid "Needs administrator approval"
+msgstr "Precisa de aprovação de administrador"
+
+msgid "Configure firewall"
+msgstr "Configurar firewall"
+
+msgid "Security and backup kit"
+msgstr "Kit de segurança e backup"
+
+msgid "Server helpers (Slover Server)"
+msgstr "Helpers do servidor (Slover Server)"
+
+msgid "Summit profile: LTS kernel and stable packages. Security updates come from the official repositories; backports are only installed when you ask for them."
+msgstr "Perfil Summit: kernel LTS e pacotes estáveis. As atualizações de segurança vêm dos repositórios oficiais; backports só são instalados quando você pede."
+
+msgid "Server profile: hardening helpers for homelabs and servers (SSH, firewall and services)."
+msgstr "Perfil Server: helpers de hardening para homelabs e servidores (SSH, firewall e serviços)."
+
+msgid "Desktop profile: updates, backports opt-in and the full Slover tool set."
+msgstr "Perfil Desktop: atualizações, backports opcionais e o conjunto completo de ferramentas do Slover."
+
+msgid "Update the system"
+msgstr "Atualizar o sistema"
+
+msgid "Update settings"
+msgstr "Configurações de atualização"
+
+msgid "Open Discover"
+msgstr "Abrir o Discover"
+
+msgid "Update store catalog"
+msgstr "Atualizar catálogo da Loja"
+
+msgid "Reboot later to use the newest kernel."
+msgstr "Reinicie depois para usar o kernel mais novo."
+
+msgid "All actions show the exact command before they run."
+msgstr "Todas as ações mostram o comando exato antes de executar."
+
+msgid "Edit and manage partitions on disks and USB drives."
+msgstr "Editar e gerenciar partições em discos e pendrives."
+
+msgid "Recover lost partitions and files from a damaged disk."
+msgstr "Recuperar partições e arquivos de um disco danificado."
+
+msgid "Check the health and S.M.A.R.T. data of your disks."
+msgstr "Verificar a saúde e os dados S.M.A.R.T. dos discos."
+
+msgid "Clone a disk or partition with ddrescue or fsarchiver (opens a terminal with the command)."
+msgstr "Clonar um disco ou partição com ddrescue ou fsarchiver (abre um terminal com o comando)."
+
+msgid "Create or restore system snapshots with Timeshift."
+msgstr "Criar ou restaurar snapshots do sistema com o Timeshift."
+
+msgid "Collect system information into a .tar.gz file in /tmp (sanitized)."
+msgstr "Coletar informações do sistema num arquivo .tar.gz em /tmp (sanitizado)."
+
+msgid "Open a terminal to run recovery commands manually."
+msgstr "Abrir um terminal para rodar comandos de recuperação manualmente."
+
+msgid "Open"
+msgstr "Abrir"
+
+msgid "Not installed"
+msgstr "Não instalado"
+
+msgid "Install with"
+msgstr "Instale com"
+
+msgid "This tool is not installed."
+msgstr "Esta ferramenta não está instalada."
+
+msgid "Make sure the program is installed. Use View command to audit the exact command."
+msgstr "Confirme que o programa está instalado. Use Ver comando para auditar o comando exato."
+
+msgid "Copied!"
+msgstr "Copiado!"
+
+msgid "The command is shown for audit. You can copy it and run it in a terminal."
+msgstr "O comando é mostrado para auditoria. Você pode copiá-lo e rodar num terminal."
+
+msgid "Services (init)"
+msgstr "Serviços (init)"
+
+msgid "enabled"
+msgstr "ativado"
+
+msgid "disabled"
+msgstr "desativado"
+
+msgid "Run again"
+msgstr "Executar de novo"
+
+msgid "Loading..."
+msgstr "Carregando..."
+
+msgid "No services found."
+msgstr "Nenhum serviço encontrado."
+
+msgid "Search services..."
+msgstr "Buscar serviços..."
+
+msgid "Ready."
+msgstr "Pronto."
+
+msgid "Search actions... (Ctrl+F)  e.g. kernel, printer, theme, init"
+msgstr "Buscar ações... (Ctrl+F)  ex.: kernel, impressora, tema, init"
+
+msgid "Installed"
+msgstr "Instalado"
+
+msgid "Partly installed"
+msgstr "Parcialmente instalado"
+
+msgid "The exact command is shown below. When you run it, a terminal opens with sudo and the result is written to /var/log/slover/central-slover.log."
+msgstr "O comando exato aparece abaixo. Ao executar, um terminal abre com sudo e o resultado vai para /var/log/slover/central-slover.log."
+
+msgid "This tool opens in its own window."
+msgstr "Esta ferramenta abre na própria janela."
+
+msgid "_Cancel"
+msgstr "_Cancelar"
+
+msgid "_Copy command"
+msgstr "_Copiar comando"
+
+msgid "_Run in terminal"
+msgstr "_Executar no terminal"
+
+msgid "_Open"
+msgstr "_Abrir"
+
+msgid "_Close"
+msgstr "_Fechar"
+
+msgid "Sucuri: {}"
+msgstr "Sucuri: {}"
+
+msgid "About Slover"
+msgstr "Sobre o Slover"
+
+msgid "About Sucuri"
+msgstr "Sobre a Sucuri"
+
+msgid "Settings opened."
+msgstr "Configurações abertas."
+
+msgid "Hello! What do you want to do?"
+msgstr "Olá! O que você quer fazer?"
+
+msgid "Recommended Slover actions. Every action is safe to repeat and shows the exact command before it runs."
+msgstr "Ações recomendadas do Slover. Todas podem ser repetidas com segurança e mostram o comando exato antes de rodar."
+
+msgid "Ready. Click an action to see the exact command first."
+msgstr "Pronto. Clique numa ação para ver o comando exato antes."
+
+msgid "No action found for this search."
+msgstr "Nenhuma ação encontrada nesta busca."
+
+msgid "No log yet. Run an action first."
+msgstr "Ainda sem log. Execute uma ação primeiro."
+
+msgid "Sucuri logs"
+msgstr "Logs da Sucuri"
+
+msgid "show system information"
+msgstr "mostrar informações do sistema"
+
+msgid "show Sucuri log"
+msgstr "mostrar o log da Sucuri"
+
+msgid "GNU/Linux"
+msgstr "GNU/Linux"
+
+msgid "Status of {s}"
+msgstr "Status de {s}"
+
+msgid "Start {s}"
+msgstr "Iniciar {s}"
+
+msgid "Stop {s}"
+msgstr "Parar {s}"
+
+msgid "Restart {s}"
+msgstr "Reiniciar {s}"
+
+msgid "Enable {s} at boot"
+msgstr "Habilitar {s} no boot"
+
+msgid "Disable {s} at boot"
+msgstr "Desabilitar {s} no boot"
+
+msgid "boot: yes"
+msgstr "boot: sim"
+
+msgid "boot: no"
+msgstr "boot: não"
+
+msgid "Welcome to Slover GNU/Linux"
+msgstr "Bem-vindo ao Slover GNU/Linux"
+
+msgid "Welcome to Slover {release}"
+msgstr "Boas-vindas ao Slover {release}"
+
+msgid "Live system: test everything from the USB stick and install to the disk when you want. SysVinit with optional runit, easy for everyone."
+msgstr "Sistema live: teste tudo pelo pendrive e instale no disco quando quiser. SysVinit com runit opcional, fácil para todos."
+
+msgid "Installed and ready to use. SysVinit with optional runit, easy for everyone."
+msgstr "Instalado e pronto para usar. SysVinit com runit opcional, fácil para todos."
+
+msgid "Slover GNU/Linux {release} - KDE Plasma 6 - native GTK 3 theme - SysVinit"
+msgstr "Slover GNU/Linux {release} - KDE Plasma 6 - tema nativo GTK 3 - SysVinit"
+
+msgid "Yogurt"
+msgstr "Yogurt"
+
+msgid "Recovery and diagnosis"
+msgstr "Recuperação e diagnóstico"
+
+msgid "GParted, TestDisk, smartctl, Timeshift, memtest and system diagnosis."
+msgstr "GParted, TestDisk, smartctl, Timeshift, memtest e diagnóstico do sistema."
+
+msgid "Quick diagnosis"
+msgstr "Diagnóstico rápido"
+
+msgid "Checks the boot system (init), APT, backports, GPU, memory and services."
+msgstr "Verifica o sistema de boot (init), APT, backports, GPU, memória e serviços."
+
+msgid "Install Slover on the disk"
+msgstr "Instalar o Slover no disco"
+
+msgid "Opens the installer (Slover): choose the disk and go. Works on BIOS and UEFI."
+msgstr "Abre o instalador (Slover): escolha o disco e pronto. Funciona em BIOS e UEFI."
+
+msgid "Mode: Live (ISO) - the installer is available."
+msgstr "Modo: Live (ISO) - o instalador está disponível."
+
+msgid "Mode: installed system - the install option is hidden."
+msgstr "Modo: sistema instalado - a opção de instalar fica oculta."
+
+msgid "Open Sucuri"
+msgstr "Abrir a Sucuri"
+
+msgid "Drivers, firmware, apps, Slover Breath themes, Slover For Everyone setups, settings and maintenance in one place."
+msgstr "Drivers, firmware, apps, temas Slover Breath, conjuntos Slover For Everyone, configurações e manutenção em um só lugar."
+
+msgid "App store (KDE Discover)"
+msgstr "Loja de aplicativos (KDE Discover)"
+
+msgid "Install, remove and update apps from the Slover, Devuan and Debian repositories. Flatpak apps appear when Flatpak is enabled."
+msgstr "Instale, remova e atualize apps dos repositórios do Slover, Devuan e Debian. Apps do Flatpak aparecem quando o Flatpak está ativo."
+
+msgid "Quick guide: internet, apps, updates, themes, init freedom, drivers and recovery."
+msgstr "Guia rápido: internet, apps, atualizações, temas, liberdade de init, drivers e recuperação."
+
+msgid "available actions:"
+msgstr "ações disponíveis:"
+
+msgid "Overview"
+msgstr "Visão geral"
+
+msgid "Search, install, remove and update packages from APT, Flatpak, Homebrew and AM, and build .deb packages from GitHub/GitLab releases."
+msgstr "Pesquise, instale, remova e atualize pacotes do APT, Flatpak, Homebrew e AM, e gere pacotes .deb de releases GitHub/GitLab."
+
+msgid "apt update + upgrade + autoremove + clean through the official Slover, Devuan and Debian repositories."
+msgstr "apt update + upgrade + autoremove + clean pelos repositórios oficiais do Slover, Devuan e Debian."
+
+msgid "System settings"
+msgstr "Configurações do sistema"
+
+msgid "Display, sound, keyboard, network, users, appearance and every KDE Plasma setting."
+msgstr "Tela, som, teclado, rede, usuários, aparência e todas as configurações do KDE Plasma."
+
+msgid "Files (Dolphin)"
+msgstr "Arquivos (Dolphin)"
+
+msgid "Browse disks, folders, USB drives and network shares."
+msgstr "Navegue por discos, pastas, pendrives e compartilhamentos de rede."
+
+msgid "Web browser (Firefox)"
+msgstr "Navegador (Firefox)"
+
+msgid "Firefox ESR with the Slover work and study bookmarks."
+msgstr "Firefox ESR com os favoritos de trabalho e estudo do Slover."
+
+msgid "Terminal (Konsole)"
+msgstr "Terminal (Konsole)"
+
+msgid "Open the Slover Konsole profile with the DejaVu Sans Mono 10 font."
+msgstr "Abre o perfil Slover do Konsole com a fonte DejaVu Sans Mono 10."
+
+msgid "Open Slover Store (Yogurt)"
+msgstr "Abrir o Slover Store (Yogurt)"
+
+msgid "Repositories"
+msgstr "Repositórios"
+
+msgid "Updates available"
+msgstr "Atualizações disponíveis"
+
+msgid "Packages with updates"
+msgstr "Pacotes com atualizações"
+
+msgid "Upgrade all with Yogurt"
+msgstr "Atualizar tudo com o Yogurt"
+
+msgid "Update package lists"
+msgstr "Atualizar listas de pacotes"
+
+msgid "Update lists and app catalog"
+msgstr "Atualizar listas e catálogo de apps"
+
+msgid "Update the system (APT)"
+msgstr "Atualizar o sistema (APT)"
+
+msgid "Source files"
+msgstr "Arquivos de fonte"
+
+msgid "Active entries"
+msgstr "Entradas ativas"
+
+msgid "Custom repositories"
+msgstr "Repositórios personalizados"
+
+msgid "Add repository..."
+msgstr "Adicionar repositório..."
+
+msgid "View source files"
+msgstr "Ver arquivos de fonte"
+
+msgid "Add repository"
+msgstr "Adicionar repositório"
+
+msgid "Add"
+msgstr "Adicionar"
+
+msgid "Name"
+msgstr "Nome"
+
+msgid "URI"
+msgstr "URI"
+
+msgid "Suite / branch"
+msgstr "Suíte / branch"
+
+msgid "Components"
+msgstr "Componentes"
+
+msgid "Remove"
+msgstr "Remover"
+
+msgid "No APT source found."
+msgstr "Nenhuma fonte APT encontrada."
+
+msgid "APT source files"
+msgstr "Arquivos de fonte do APT"
+
+msgid "No APT source file found."
+msgstr "Nenhum arquivo de fonte APT encontrado."
+
+msgid "Creates /etc/apt/sources.list.d/slover-custom-NAME.list. Prefer signed repositories with https://."
+msgstr "Cria /etc/apt/sources.list.d/slover-custom-NOME.list. Prefira repositórios assinados com https://."
+
+msgid "Name: use lowercase letters, digits and hyphens (2-33 characters)."
+msgstr "Nome: use letras minúsculas, números e hífens (2 a 33 caracteres)."
+
+msgid "URI must start with http:// or https:// and have no spaces."
+msgstr "A URI precisa começar com http:// ou https:// e não pode ter espaços."
+
+msgid "Suite: use letters, digits, dot, dash or slash."
+msgstr "Suíte: use letras, números, ponto, hífen ou barra."
+
+msgid "Components: space-separated words (for example main contrib)."
+msgstr "Componentes: palavras separadas por espaço (por exemplo main contrib)."
+
+msgid "Check the repository data"
+msgstr "Confira os dados do repositório"
+
+msgid "Custom repositories live in /etc/apt/sources.list.d/slover-custom-*.list. Disable a repository by commenting its line or removing a custom file."
+msgstr "Repositórios personalizados ficam em /etc/apt/sources.list.d/slover-custom-*.list. Desative um repositório comentando a linha ou removendo um arquivo personalizado."
+
+msgid "Interfaces"
+msgstr "Interfaces"
+
+msgid "Default gateway"
+msgstr "Gateway padrão"
+
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+msgid "Present"
+msgstr "Presente"
+
+msgid "Not found"
+msgstr "Não encontrado"
+
+msgid "Network overview"
+msgstr "Visão de rede"
+
+msgid "No network interface found."
+msgstr "Nenhuma interface de rede encontrada."
+
+msgid "Network settings"
+msgstr "Configurações de rede"
+
+msgid "Printers and scanners"
+msgstr "Impressoras e scanners"
+
+msgid "Firewall status (UFW)"
+msgstr "Estado do firewall (UFW)"
+
+msgid "Restart NetworkManager"
+msgstr "Reiniciar o NetworkManager"
+
+msgid "Runs /etc/init.d/network-manager restart with admin approval."
+msgstr "Roda /etc/init.d/network-manager restart com aprovação de administrador."
+
+msgid "Accounts"
+msgstr "Contas"
+
+msgid "Administrators (sudo)"
+msgstr "Administradores (sudo)"
+
+msgid "Current user"
+msgstr "Usuário atual"
+
+msgid "Users and groups overview"
+msgstr "Usuários e grupos"
+
+msgid "No local account found."
+msgstr "Nenhuma conta local encontrada."
+
+msgid "Open Users settings"
+msgstr "Abrir configurações de Usuários"
+
+msgid "Add user (terminal)"
+msgstr "Adicionar usuário (terminal)"
+
+msgid "Change my password (terminal)"
+msgstr "Trocar minha senha (terminal)"
+
+msgid "View /etc/group"
+msgstr "Ver /etc/group"
+
+msgid "Runs adduser in a terminal with admin approval."
+msgstr "Roda adduser em um terminal com aprovação de administrador."
+
+msgid "Runs passwd as your user in a terminal."
+msgstr "Roda passwd como seu usuário em um terminal."
+
+msgid "Backups and restore"
+msgstr "Backups e restauração"
+
+msgid "Backups"
+msgstr "Backups"
+
+msgid "Total size"
+msgstr "Tamanho total"
+
+msgid "Newest backup"
+msgstr "Backup mais recente"
+
+msgid "None"
+msgstr "Nenhum"
+
+msgid "Folder"
+msgstr "Pasta"
+
+msgid "Create backup now"
+msgstr "Criar backup agora"
+
+msgid "Open backup folder"
+msgstr "Abrir pasta de backups"
+
+msgid "Restore newest (terminal)"
+msgstr "Restaurar o mais recente (terminal)"
+
+msgid "No backup yet. Create one with the button above."
+msgstr "Nenhum backup ainda. Crie um com o botão acima."
+
+msgid "Runs slover-backup as your user. It saves the home folder in ~/Slover-Backups."
+msgstr "Roda slover-backup como seu usuário. Ele salva a pasta pessoal em ~/Slover-Backups."
+
+msgid "Runs slover-backup --restore in a terminal. It asks before overwriting files."
+msgstr "Roda slover-backup --restore em um terminal. Ele pergunta antes de sobrescrever arquivos."
+
+msgid "Everything is up to date."
+msgstr "Tudo está atualizado."
+
+msgid "Showing the first 200 of"
+msgstr "Mostrando os primeiros 200 de"
+
+msgid "packages"
+msgstr "pacotes"
+
+msgid "All actions show the exact command before they run. KDE Discover is an optional legacy fallback."
+msgstr "Todas as ações mostram o comando exato antes de rodar. O KDE Discover é uma alternativa legada opcional."
+
+msgid "MAC"
+msgstr "MAC"
+
+msgid "Categories"
+msgstr "Categorias"
+
+msgid "Search actions"
+msgstr "Buscar ações"
+
+msgid "Type to filter actions. Press Enter to open the first result."
+msgstr "Digite para filtrar ações. Pressione Enter para abrir o primeiro resultado."
+
+msgid "Runs slapt-get --update to refresh the package lists."
+msgstr "Roda slapt-get --update para atualizar as listas de pacotes."
+
+msgid "Runs yogurt upgrade in a terminal: slapt-get --update, slapt-get --upgrade --no-prompt, Flatpak update and cleaning."
+msgstr "Roda yogurt upgrade em um terminal: slapt-get --update, slapt-get --upgrade --no-prompt, atualização do Flatpak e limpeza."
+
+msgid "Show updates"
+msgstr "Mostrar atualizações"
+
+msgid "Slover Store (Yogurt)"
+msgstr "Loja do Slover (Yogurt)"
+
+msgid "Search, install, remove and update APT packages, local .deb files and Flatpak apps. Build .deb packages from GitHub/GitLab releases and see available updates."
+msgstr "Busque, instale, remova e atualize pacotes APT, arquivos .deb locais e apps Flatpak. Gere pacotes .deb de releases GitHub/GitLab e veja as atualizações disponíveis."
+
+msgid "Ctrl+F search · F5 refresh · Esc clear/close"
+msgstr "Busca Ctrl+F · F5 atualizar · Esc limpar/fechar"
+
+msgid "Disk /"
+msgstr "Disco /"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Navigation"
+msgstr "Navegação"
+
+msgid "Recommended actions"
+msgstr "Ações recomendadas"
+
+msgid "Results"
+msgstr "Resultados"
+
+msgid "Search actions... (Ctrl+F)"
+msgstr "Buscar ações... (Ctrl+F)"
+
+msgid "System"
+msgstr "Sistema"
+
+msgid "System overview"
+msgstr "Visão geral do sistema"
+
+msgid "action"
+msgstr "ação"
+
+msgid "Done."
+msgstr "Concluído."
+
+msgid "Welcome"
+msgstr "Boas-vindas"
+
+msgid "Initial settings"
+msgstr "Ajustes iniciais"
+
+msgid "Network and devices"
+msgstr "Rede e dispositivos"
+
+msgid "System and maintenance"
+msgstr "Sistema e manutencao"
+
+msgid "All set"
+msgstr "Tudo pronto"
+
+msgid "Start here: main tools of Slover GNU/Linux."
+msgstr "Comece por aqui: ferramentas principais do Slover GNU/Linux."
+
+msgid "Make Slover yours: appearance, sound, language, keyboard and screen."
+msgstr "Deixe o Slover com a sua cara: aparencia, som, idioma, teclado e tela."
+
+msgid "Connect to the internet, pair Bluetooth devices, set up printers and the default browser."
+msgstr "Conecte-se a internet, pareie dispositivos Bluetooth, configure impressoras e o navegador padrao."
+
+msgid "zram swap, updates, services, diagnosis and recovery."
+msgstr "zram, atualizacoes, servicos, diagnostico e recuperacao."
+
+msgid "Everything is ready. Reopen this window whenever you want."
+msgstr "Tudo pronto. Reabra esta janela quando quiser."
+
+msgid "Setup steps"
+msgstr "Etapas da configuracao"
+
+msgid "Language"
+msgstr "Idioma"
+
+msgid "Recommended"
+msgstr "Recomendado"
+
+msgid "Next"
+msgstr "Proximo"
+
+msgid "Next page"
+msgstr "Proxima pagina"
+
+msgid "Finish"
+msgstr "Concluir"
+
+msgid "Page"
+msgstr "Pagina"
+
+msgid "Don't want you to open again"
+msgstr "Nao quero que abra de novo"
+
+msgid "Do not open this window automatically at login. You can still reopen it from Sucuri or the menu."
+msgstr "Nao abre esta janela automaticamente no login. Voce ainda pode reabrir pela Sucuri ou pelo menu."
+
+msgid "Okay. Slover will not open this window automatically again. Reopen it from Sucuri or the menu."
+msgstr "Pronto. O Slover nao vai abrir esta janela automaticamente de novo. Reabra pela Sucuri ou pelo menu."
+
+msgid "Slover will open this window again at login."
+msgstr "O Slover vai abrir esta janela de novo no login."
+
+msgid "Keep opening at login"
+msgstr "Abrir de novo no login"
+
+msgid "Forget autostart"
+msgstr "Nao abrir de novo"
+
+msgid "Welcome at login"
+msgstr "Boas-vindas no login"
+
+msgid "present"
+msgstr "presente"
+
+msgid "absent"
+msgstr "ausente"
+
+msgid "Marker"
+msgstr "Marca"
+
+msgid "Autostart override"
+msgstr "Autostart do usuario"
+
+msgid "System autostart"
+msgstr "Autostart do sistema"
+
+msgid "Reopen"
+msgstr "Reabrir"
+
+msgid "Release"
+msgstr "Versao"
+
+msgid "Mode"
+msgstr "Modo"
+
+msgid "Live system"
+msgstr "Sistema Live"
+
+msgid "installed system"
+msgstr "sistema instalado"
+
+msgid "Mode: installed system"
+msgstr "Modo: sistema instalado"
+
+msgid "Mode: Live (ISO) - install Slover on the disk when you want."
+msgstr "Modo: Live (ISO) - instale o Slover no disco quando quiser."
+
+msgid "Reopen this window at any time with: slover-welcome"
+msgstr "Reabra esta janela quando quiser com: slover-welcome"
+
+msgid "Stop opening at login with: slover-welcome --disable"
+msgstr "Para nao abrir no login: slover-welcome --disable"
+
+msgid "Done. Slover will not open the welcome window automatically again."
+msgstr "Pronto. O Slover nao vai abrir a tela de boas-vindas automaticamente de novo."
+
+msgid "Done. Slover will open the welcome window at the next login."
+msgstr "Pronto. O Slover vai abrir a tela de boas-vindas no proximo login."
+
+msgid "Sucuri > Welcome, the application menu, or the command slover-welcome"
+msgstr "Sucuri > Boas-vindas, o menu de aplicativos ou o comando slover-welcome"
+
+msgid "Default web browser"
+msgstr "Navegador web padrao"
+
+msgid "No browser found. Install one with Slover Store (Yogurt)."
+msgstr "Nenhum navegador encontrado. Instale um pela Loja do Slover (Yogurt)."
+
+msgid "Set default"
+msgstr "Definir padrao"
+
+msgid "Default browser set to"
+msgstr "Navegador padrao definido como"
+
+msgid "Could not set the default browser"
+msgstr "Nao foi possivel definir o navegador padrao"
+
+msgid "Phones: connect the USB cable and choose File Transfer (MTP) on the phone to browse photos in Dolphin. For USB debugging, enable Developer options on Android."
+msgstr "Celulares: conecte o cabo USB e escolha Transferencia de arquivos (MTP) no celular para ver as fotos no Dolphin. Para depuracao USB, ative as Opcoes do desenvolvedor no Android."
+
+msgid "Tip: the language of this window can be changed in the top right corner. Slover Settings has switches and more options."
+msgstr "Dica: o idioma desta janela pode ser mudado no canto superior direito. O Slover Settings tem interruptores e mais opcoes."
+
+msgid "Opened"
+msgstr "Aberto"
+
+msgid "Configmaster"
+msgstr "Configmaster"
+
+msgid "Settings"
+msgstr "Ajustes"
+
+msgid "Slover GNU/Linux - native GTK 3, SysVinit ready"
+msgstr "Slover GNU/Linux - GTK 3 nativo, pronto para SysVinit"
+
+msgid "Search settings..."
+msgstr "Buscar ajustes..."
+
+msgid "Filter options on this page (Ctrl+F)"
+msgstr "Filtrar opcoes desta pagina (Ctrl+F)"
+
+msgid "Refresh state (F5)"
+msgstr "Atualizar estado (F5)"
+
+msgid "No option found for this search."
+msgstr "Nenhuma opcao encontrada para esta busca."
+
+msgid "on"
+msgstr "ligado"
+
+msgid "off"
+msgstr "desligado"
+
+msgid "not set"
+msgstr "nao definido"
+
+msgid "Apply"
+msgstr "Aplicar"
+
+msgid "In use"
+msgstr "Em uso"
+
+msgid "Not detected"
+msgstr "Nao detectado"
+
+msgid "system (x-terminal-emulator)"
+msgstr "sistema (x-terminal-emulator)"
+
+msgid "UFW not installed"
+msgstr "UFW nao instalado"
+
+msgid "Not enabled in the kernel"
+msgstr "Nao habilitado no kernel"
+
+msgid "Enabled in the kernel"
+msgstr "Habilitado no kernel"
+
+msgid "Enabled in the kernel, service installed"
+msgstr "Habilitado no kernel, servico instalado"
+
+msgid "Enabled in the kernel, tools not installed"
+msgstr "Habilitado no kernel, ferramentas nao instaladas"
+
+msgid "Unknown"
+msgstr "Desconhecido"
+
+msgid "Priority"
+msgstr "Prioridade"
+
+msgid "Update check enabled."
+msgstr "Verificacao de atualizacoes ativada."
+
+msgid "Update check disabled."
+msgstr "Verificacao de atualizacoes desativada."
+
+msgid "Slover will open the welcome window at login."
+msgstr "O Slover vai abrir a tela de boas-vindas no login."
+
+msgid "Slover will not open the welcome window automatically again."
+msgstr "O Slover nao vai abrir a tela de boas-vindas automaticamente de novo."
+
+msgid "Could not change the welcome autostart."
+msgstr "Nao foi possivel mudar o autostart das boas-vindas."
+
+msgid "Could not run slover-magic-cmd"
+msgstr "Nao foi possivel rodar o slover-magic-cmd"
+
+msgid "slover-magic-cmd was not found. Run this command in a terminal:"
+msgstr "slover-magic-cmd nao encontrado. Rode este comando no terminal:"
+
+msgid "slover-welcome was not found."
+msgstr "slover-welcome nao encontrado."
+
+msgid "zram manager"
+msgstr "Gerenciador de zram"
+
+msgid "State"
+msgstr "Estado"
+
+msgid "Algorithm"
+msgstr "Algoritmo"
+
+msgid "Percent of RAM"
+msgstr "Porcentagem da RAM"
+
+msgid "Swap priority"
+msgstr "Prioridade de swap"
+
+msgid "Swap"
+msgstr "Swap"
+
+msgid "Swap in use"
+msgstr "Swap em uso"
+
+msgid "Memory (RAM)"
+msgstr "Memoria (RAM)"
+
+msgid "Compression ratio"
+msgstr "Taxa de compressao"
+
+msgid "zram data"
+msgstr "Dados no zram"
+
+msgid "RAM used"
+msgstr "RAM usada"
+
+msgid "zram swap"
+msgstr "Swap zram"
+
+msgid "zram is not active"
+msgstr "zram nao esta ativo"
+
+msgid "Swap compressed in RAM using the Slover SysVinit service. No systemd needed."
+msgstr "Swap comprimida na RAM usando o servico SysVinit do Slover. Sem systemd."
+
+msgid "active"
+msgstr "ativo"
+
+msgid "inactive"
+msgstr "parado"
+
+msgid "in use"
+msgstr "em uso"
+
+msgid "mounted"
+msgstr "montado"
+
+msgid "default values"
+msgstr "valores padrao"
+
+msgid "not found"
+msgstr "nao encontrado"
+
+msgid "and"
+msgstr "e"
+
+msgid "Config file"
+msgstr "Arquivo de configuracao"
+
+msgid "Init script"
+msgstr "Script de init"
+
+msgid "Settings (/etc/default/zramswap)"
+msgstr "Configuracoes (/etc/default/zramswap)"
+
+msgid "Apply and restart"
+msgstr "Aplicar e reiniciar"
+
+msgid "Disable"
+msgstr "Desativar"
+
+msgid "Restore defaults"
+msgstr "Restaurar padrao"
+
+msgid "Help"
+msgstr "Ajuda"
+
+msgid "Refresh status (F5)"
+msgstr "Atualizar estado (F5)"
+
+msgid "lz4 is faster and uses less CPU. zstd compresses more but uses more CPU."
+msgstr "lz4 e mais rapido e usa menos CPU. zstd comprime mais, mas usa mais CPU."
+
+msgid "How much of total RAM zram may use (10% to 200%)."
+msgstr "Quanto da RAM total o zram pode usar (10% a 200%)."
+
+msgid "Higher priority swap is used first (default 100)."
+msgstr "Swap com prioridade maior e usada primeiro (padrao 100)."
+
+msgid "The zram disk is created on boot by /etc/init.d/zramswap. Apply writes the file, enables the service and restarts it. Existing swap data is moved back to RAM."
+msgstr "O disco zram e criado no boot por /etc/init.d/zramswap. Aplicar grava o arquivo, habilita o servico e o reinicia. Os dados de swap existentes voltam para a RAM."
+
+msgid "Defaults loaded. Click Apply and restart to use them."
+msgstr "Padroes carregados. Clique em Aplicar e reiniciar para usar."
+
+msgid "Command sent to the terminal. Refresh in a moment."
+msgstr "Comando enviado ao terminal. Atualize em instantes."
+
+msgid "Run this command in a terminal with administrator rights:"
+msgstr "Rode este comando no terminal com direitos de administrador:"
+
+msgid "This action changes the system and needs administrator rights."
+msgstr "Esta acao muda o sistema e precisa de direitos de administrador."
+
+msgid "Run it in a terminal with:"
+msgstr "Rode no terminal com:"
+
+msgid "Or open slover-zram and use the buttons (slover-magic-cmd asks for the password)."
+msgstr "Ou abra o slover-zram e use os botoes (o slover-magic-cmd pede a senha)."
+
+msgid "Invalid algorithm"
+msgstr "Algoritmo invalido"
+
+msgid "Invalid percent"
+msgstr "Porcentagem invalida"
+
+msgid "Invalid priority"
+msgstr "Prioridade invalida"
+
+msgid "Percent must be between"
+msgstr "A porcentagem deve ficar entre"
+
+msgid "Priority must be between"
+msgstr "A prioridade deve ficar entre"
+
+msgid "Unknown option"
+msgstr "Opcao desconhecida"
+
+msgid "Unknown command"
+msgstr "Comando desconhecido"
+
+msgid "GTK interface unavailable"
+msgstr "Interface GTK indisponivel"
+
+msgid ""
+"zram creates a compressed swap device inside RAM.\n"
+"\n"
+"ALGO: lz4 is fast and light on CPU; zstd compresses more on modern CPUs.\n"
+"PERCENT: part of RAM used as zram (75% is a safe default; 100% or more helps running heavy apps).\n"
+"PRIORITY: higher priority swap is used before disk swap.\n"
+"\n"
+"The service is /etc/init.d/zramswap (SysVinit). Settings live in /etc/default/zramswap.\n"
+msgstr ""
+"O zram cria um dispositivo de swap comprimido dentro da RAM.\n"
+"\n"
+"ALGO: lz4 e rapido e leve na CPU; zstd comprime mais em CPUs modernas.\n"
+"PERCENT: parte da RAM usada como zram (75% e um padrao seguro; 100% ou mais ajuda com apps pesados).\n"
+"PRIORITY: swap com prioridade maior e usada antes da swap em disco.\n"
+"\n"
+"O servico e /etc/init.d/zramswap (SysVinit). As configuracoes ficam em /etc/default/zramswap.\n"

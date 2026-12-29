@@ -6,9 +6,13 @@ O idioma segue a escolha salva (slover-language ou a janela de boas-vindas).
 Sem escolha salva, segue o idioma do sistema (LANG/LC_ALL/LC_MESSAGES/LANGUAGE):
 pt* usa pt-BR; qualquer outro valor usa en.
 """
+import gettext as _gettext
 import os
 import sys
 from pathlib import Path
+
+LOCALE_DIR = "/usr/share/locale"
+TEXT_DOMAIN = "slover"
 
 SUPPORTED = ("en", "pt-BR")
 
@@ -92,10 +96,32 @@ def has_language_choice():
     return bool(os.environ.get("SLOVER_LANG")) or _config_file().exists()
 
 
+def _gettext_lookup(text):
+    """Try gettext first; return translated text or original."""
+    lang = get_language()
+    locale_name = "pt_BR" if lang == "pt-BR" else lang
+    try:
+        translation = _gettext.translation(
+            TEXT_DOMAIN, localedir=LOCALE_DIR, languages=[locale_name], fallback=True)
+        result = translation.gettext(text)
+        if result and result != text:
+            return result
+    except Exception:
+        pass
+    return text
+
+
 def tr(text):
+    result = _gettext_lookup(text)
+    if result != text:
+        return result
     if get_language() == "pt-BR":
         return UI_PT.get(text, text)
     return text
+
+
+# Alias for gettext-style usage.
+_ = tr
 
 
 def tr_action(action):

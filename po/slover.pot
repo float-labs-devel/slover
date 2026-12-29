@@ -1,30 +1,1340 @@
 # Slover GNU/Linux translations template
-# Copyright (C) 2026 Slover Project
-# This file is distributed under the same license as the slover package.
 msgid ""
 msgstr ""
 "Project-Id-Version: slover 26.12.36\n"
-"Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 19:00+0000\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: slover-welcome
+msgid "Sucuri"
+msgstr ""
+
+msgid "Search actions..."
+msgstr ""
+
+msgid "Search"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "Copy command"
+msgstr ""
+
+msgid "Copy"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
+msgid "Close (Esc or Ctrl+W)"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Install"
+msgstr ""
+
+msgid "Refresh"
+msgstr ""
+
+msgid "Back"
+msgstr ""
+
+msgid "Command"
+msgstr ""
+
+msgid "Commands"
+msgstr ""
+
+msgid "Actions"
+msgstr ""
+
 msgid "Welcome to Slover"
 msgstr ""
 
-#: slover-services
-msgid "Start, stop and enable services"
+msgid "Copy topic"
 msgstr ""
 
-#: slover-hardware
-msgid "Hardware manager"
+msgid "Refreshed."
 msgstr ""
 
-#: slover-thermal
-msgid "Thermal tuning"
+msgid "Refresh installed state (F5)"
+msgstr ""
+
+msgid "Search results"
+msgstr ""
+
+msgid "GTK 3 native theme"
+msgstr ""
+
+msgid "Press Enter to open the first result"
+msgstr ""
+
+msgid "Press Enter to show the status of the first service"
+msgstr ""
+
+msgid "Press Enter to show the first topic"
+msgstr ""
+
+msgid "Filter services..."
+msgstr ""
+
+msgid "File:"
+msgstr ""
+
+msgid "Attach this file to a bug report or support request."
+msgstr ""
+
+msgid "Helper"
+msgstr ""
+
+msgid "Search topics..."
+msgstr ""
+
+msgid "No topic found"
+msgstr ""
+
+msgid "Try another word."
+msgstr ""
+
+msgid "Unknown topic"
+msgstr ""
+
+msgid "Start, stop and enable services - works with SysVinit (runit optional)"
+msgstr ""
+
+msgid "Status"
+msgstr ""
+
+msgid "Start"
+msgstr ""
+
+msgid "Stop"
+msgstr ""
+
+msgid "Restart"
+msgstr ""
+
+msgid "Enable at boot"
+msgstr ""
+
+msgid "Disable at boot"
+msgstr ""
+
+msgid "enabled at boot"
+msgstr ""
+
+msgid "disabled at boot"
+msgstr ""
+
+msgid "Select all"
+msgstr ""
+
+msgid "SysVinit services: scripts in /etc/init.d (runit also uses /etc/init.d on Devuan)."
+msgstr ""
+
+msgid "Recovery and maintenance - GParted, TestDisk, smartctl, Timeshift"
+msgstr ""
+
+msgid "Tools to fix, diagnose and back up your system. GParted and Timeshift open with admin approval; TestDisk and smartctl open in a terminal with sudo."
+msgstr ""
+
+msgid "Diagnosis pack created"
+msgstr ""
+
+msgid "Edit partitions and disks (GParted)"
+msgstr ""
+
+msgid "Recover partitions and files (TestDisk / PhotoRec)"
+msgstr ""
+
+msgid "Check disk health (smartctl)"
+msgstr ""
+
+msgid "Clone a disk or partition (ddrescue / fsarchiver)"
+msgstr ""
+
+msgid "Clone a disk or partition"
+msgstr ""
+
+msgid "Backup or restore the system (Timeshift)"
+msgstr ""
+
+msgid "Create a diagnosis pack in /tmp"
+msgstr ""
+
+msgid "Open a recovery terminal"
+msgstr ""
+
+msgid "No program given."
+msgstr ""
+
+msgid "Tool not found:"
+msgstr ""
+
+msgid "Tool opened."
+msgstr ""
+
+msgid "No command defined."
+msgstr ""
+
+msgid "Empty command."
+msgstr ""
+
+msgid "Opened."
+msgstr ""
+
+msgid "Command sent to the terminal."
+msgstr ""
+
+msgid "slover-magic-cmd was not found."
+msgstr ""
+
+msgid "Could not run"
+msgstr ""
+
+msgid "Could not open"
+msgstr ""
+
+msgid "Could not start slover-magic-cmd:"
+msgstr ""
+
+msgid "of"
+msgstr ""
+
+msgid "used"
+msgstr ""
+
+msgid "Version"
+msgstr ""
+
+msgid "Kernel"
+msgstr ""
+
+msgid "Init"
+msgstr ""
+
+msgid "Memory"
+msgstr ""
+
+msgid "Disk"
+msgstr ""
+
+msgid "Hostname"
+msgstr ""
+
+msgid "Copy info"
+msgstr ""
+
+msgid "AppImage apps with AM - install, update and open AM-GUI"
+msgstr ""
+
+msgid "Install or update AM-GUI"
+msgstr ""
+
+msgid "Open AM-GUI"
+msgstr ""
+
+msgid "Update AppImage apps"
+msgstr ""
+
+msgid "Open AM in terminal"
+msgstr ""
+
+msgid "Remove AM-GUI"
+msgstr ""
+
+msgid "AM core: installed"
+msgstr ""
+
+msgid "AM core: not found"
+msgstr ""
+
+msgid "AM-GUI: installed"
+msgstr ""
+
+msgid "AM-GUI: not installed"
+msgstr ""
+
+msgid "AppImage apps with AM: install and update AM-GUI, open the graphical store, update AppImage apps and open AM in a terminal."
+msgstr ""
+
+msgid "Install or update the AM-GUI graphical store (AppImage) with am -i am-gui. Needs internet."
+msgstr ""
+
+msgid "Open the AM-GUI graphical store to search, install, update and remove AppImage apps."
+msgstr ""
+
+msgid "Update all AppImage apps installed with AM (am -u --apps)."
+msgstr ""
+
+msgid "Open Konsole with AM help and quick commands (am -q, am -i, am -l, am -u --apps)."
+msgstr ""
+
+msgid "Remove the AM-GUI AppImage and its launcher (am -r am-gui)."
+msgstr ""
+
+msgid "AM manages AppImage apps on Slover. am-gui adds a graphical store: search, install, update and remove AppImage apps. Admin actions open a terminal with the exact command."
+msgstr ""
+
+msgid "AM-GUI is not installed. Click 'Install or update AM-GUI' first."
+msgstr ""
+
+msgid "Could not open AM-GUI."
+msgstr ""
+
+msgid "Could not open Konsole."
+msgstr ""
+
+msgid "Medictwo"
+msgstr ""
+
+msgid "Read-only health check"
+msgstr ""
+
+msgid "Search the report..."
+msgstr ""
+
+msgid "Nothing is changed by this check."
+msgstr ""
+
+msgid "Copy report"
+msgstr ""
+
+msgid "Run again (F5)"
+msgstr ""
+
+msgid "No line matches the search."
+msgstr ""
+
+msgid "OK"
+msgstr ""
+
+msgid "warnings"
+msgstr ""
+
+msgid "failures"
+msgstr ""
+
+msgid "Problems found. Review the failed checks below."
+msgstr ""
+
+msgid "Usable, with warnings. Review the warnings below."
+msgstr ""
+
+msgid "No problems found. The system is healthy."
+msgstr ""
+
+msgid "Unavailable"
+msgstr ""
+
+msgid "Open in own window"
+msgstr ""
+
+msgid "Back to actions"
+msgstr ""
+
+msgid "View command"
+msgstr ""
+
+msgid "Show command"
+msgstr ""
+
+msgid "Suggested action"
+msgstr ""
+
+msgid "Updates"
+msgstr ""
+
+msgid "Updates center"
+msgstr ""
+
+msgid "Security and hardening"
+msgstr ""
+
+msgid "Profile"
+msgstr ""
+
+msgid "Check now"
+msgstr ""
+
+msgid "Open in Slover"
+msgstr ""
+
+msgid "Open in own window instead"
+msgstr ""
+
+msgid "Read-only check. No change is made by this page."
+msgstr ""
+
+msgid "Upgradable packages"
+msgstr ""
+
+msgid "Running kernel"
+msgstr ""
+
+msgid "Newest kernel"
+msgstr ""
+
+msgid "Pending reboot"
+msgstr ""
+
+msgid "Yes"
+msgstr ""
+
+msgid "No"
+msgstr ""
+
+msgid "Firewall (UFW)"
+msgstr ""
+
+msgid "Active"
+msgstr ""
+
+msgid "Inactive"
+msgstr ""
+
+msgid "Needs administrator approval"
+msgstr ""
+
+msgid "Configure firewall"
+msgstr ""
+
+msgid "Security and backup kit"
+msgstr ""
+
+msgid "Server helpers (Slover Server)"
+msgstr ""
+
+msgid "Summit profile: LTS kernel and stable packages. Security updates come from the official repositories; backports are only installed when you ask for them."
+msgstr ""
+
+msgid "Server profile: hardening helpers for homelabs and servers (SSH, firewall and services)."
+msgstr ""
+
+msgid "Desktop profile: updates, backports opt-in and the full Slover tool set."
+msgstr ""
+
+msgid "Update the system"
+msgstr ""
+
+msgid "Update settings"
+msgstr ""
+
+msgid "Open Discover"
+msgstr ""
+
+msgid "Update store catalog"
+msgstr ""
+
+msgid "Reboot later to use the newest kernel."
+msgstr ""
+
+msgid "All actions show the exact command before they run."
+msgstr ""
+
+msgid "Edit and manage partitions on disks and USB drives."
+msgstr ""
+
+msgid "Recover lost partitions and files from a damaged disk."
+msgstr ""
+
+msgid "Check the health and S.M.A.R.T. data of your disks."
+msgstr ""
+
+msgid "Clone a disk or partition with ddrescue or fsarchiver (opens a terminal with the command)."
+msgstr ""
+
+msgid "Create or restore system snapshots with Timeshift."
+msgstr ""
+
+msgid "Collect system information into a .tar.gz file in /tmp (sanitized)."
+msgstr ""
+
+msgid "Open a terminal to run recovery commands manually."
+msgstr ""
+
+msgid "Open"
+msgstr ""
+
+msgid "Not installed"
+msgstr ""
+
+msgid "Install with"
+msgstr ""
+
+msgid "This tool is not installed."
+msgstr ""
+
+msgid "Make sure the program is installed. Use View command to audit the exact command."
+msgstr ""
+
+msgid "Copied!"
+msgstr ""
+
+msgid "The command is shown for audit. You can copy it and run it in a terminal."
+msgstr ""
+
+msgid "Services (init)"
+msgstr ""
+
+msgid "enabled"
+msgstr ""
+
+msgid "disabled"
+msgstr ""
+
+msgid "Run again"
+msgstr ""
+
+msgid "Loading..."
+msgstr ""
+
+msgid "No services found."
+msgstr ""
+
+msgid "Search services..."
+msgstr ""
+
+msgid "Ready."
+msgstr ""
+
+msgid "Search actions... (Ctrl+F)  e.g. kernel, printer, theme, init"
+msgstr ""
+
+msgid "Installed"
+msgstr ""
+
+msgid "Partly installed"
+msgstr ""
+
+msgid "The exact command is shown below. When you run it, a terminal opens with sudo and the result is written to /var/log/slover/central-slover.log."
+msgstr ""
+
+msgid "This tool opens in its own window."
+msgstr ""
+
+msgid "_Cancel"
+msgstr ""
+
+msgid "_Copy command"
+msgstr ""
+
+msgid "_Run in terminal"
+msgstr ""
+
+msgid "_Open"
+msgstr ""
+
+msgid "_Close"
+msgstr ""
+
+msgid "Sucuri: {}"
+msgstr ""
+
+msgid "About Slover"
+msgstr ""
+
+msgid "About Sucuri"
+msgstr ""
+
+msgid "Settings opened."
+msgstr ""
+
+msgid "Hello! What do you want to do?"
+msgstr ""
+
+msgid "Recommended Slover actions. Every action is safe to repeat and shows the exact command before it runs."
+msgstr ""
+
+msgid "Ready. Click an action to see the exact command first."
+msgstr ""
+
+msgid "No action found for this search."
+msgstr ""
+
+msgid "No log yet. Run an action first."
+msgstr ""
+
+msgid "Sucuri logs"
+msgstr ""
+
+msgid "show system information"
+msgstr ""
+
+msgid "show Sucuri log"
+msgstr ""
+
+msgid "GNU/Linux"
+msgstr ""
+
+msgid "Status of {s}"
+msgstr ""
+
+msgid "Start {s}"
+msgstr ""
+
+msgid "Stop {s}"
+msgstr ""
+
+msgid "Restart {s}"
+msgstr ""
+
+msgid "Enable {s} at boot"
+msgstr ""
+
+msgid "Disable {s} at boot"
+msgstr ""
+
+msgid "boot: yes"
+msgstr ""
+
+msgid "boot: no"
+msgstr ""
+
+msgid "Welcome to Slover GNU/Linux"
+msgstr ""
+
+msgid "Welcome to Slover {release}"
+msgstr ""
+
+msgid "Live system: test everything from the USB stick and install to the disk when you want. SysVinit with optional runit, easy for everyone."
+msgstr ""
+
+msgid "Installed and ready to use. SysVinit with optional runit, easy for everyone."
+msgstr ""
+
+msgid "Slover GNU/Linux {release} - KDE Plasma 6 - native GTK 3 theme - SysVinit"
+msgstr ""
+
+msgid "Yogurt"
+msgstr ""
+
+msgid "Recovery and diagnosis"
+msgstr ""
+
+msgid "GParted, TestDisk, smartctl, Timeshift, memtest and system diagnosis."
+msgstr ""
+
+msgid "Quick diagnosis"
+msgstr ""
+
+msgid "Checks the boot system (init), APT, backports, GPU, memory and services."
+msgstr ""
+
+msgid "Install Slover on the disk"
+msgstr ""
+
+msgid "Opens the installer (Slover): choose the disk and go. Works on BIOS and UEFI."
+msgstr ""
+
+msgid "Mode: Live (ISO) - the installer is available."
+msgstr ""
+
+msgid "Mode: installed system - the install option is hidden."
+msgstr ""
+
+msgid "Open Sucuri"
+msgstr ""
+
+msgid "Drivers, firmware, apps, Slover Breath themes, Slover For Everyone setups, settings and maintenance in one place."
+msgstr ""
+
+msgid "App store (KDE Discover)"
+msgstr ""
+
+msgid "Install, remove and update apps from the Slover, Devuan and Debian repositories. Flatpak apps appear when Flatpak is enabled."
+msgstr ""
+
+msgid "Quick guide: internet, apps, updates, themes, init freedom, drivers and recovery."
+msgstr ""
+
+msgid "available actions:"
+msgstr ""
+
+msgid "Overview"
+msgstr ""
+
+msgid "Search, install, remove and update packages from APT, Flatpak, Homebrew and AM, and build .deb packages from GitHub/GitLab releases."
+msgstr ""
+
+msgid "apt update + upgrade + autoremove + clean through the official Slover, Devuan and Debian repositories."
+msgstr ""
+
+msgid "System settings"
+msgstr ""
+
+msgid "Display, sound, keyboard, network, users, appearance and every KDE Plasma setting."
+msgstr ""
+
+msgid "Files (Dolphin)"
+msgstr ""
+
+msgid "Browse disks, folders, USB drives and network shares."
+msgstr ""
+
+msgid "Web browser (Firefox)"
+msgstr ""
+
+msgid "Firefox ESR with the Slover work and study bookmarks."
+msgstr ""
+
+msgid "Terminal (Konsole)"
+msgstr ""
+
+msgid "Open the Slover Konsole profile with the DejaVu Sans Mono 10 font."
+msgstr ""
+
+msgid "Open Slover Store (Yogurt)"
+msgstr ""
+
+msgid "Repositories"
+msgstr ""
+
+msgid "Updates available"
+msgstr ""
+
+msgid "Packages with updates"
+msgstr ""
+
+msgid "Upgrade all with Yogurt"
+msgstr ""
+
+msgid "Update package lists"
+msgstr ""
+
+msgid "Update lists and app catalog"
+msgstr ""
+
+msgid "Update the system (APT)"
+msgstr ""
+
+msgid "Source files"
+msgstr ""
+
+msgid "Active entries"
+msgstr ""
+
+msgid "Custom repositories"
+msgstr ""
+
+msgid "Add repository..."
+msgstr ""
+
+msgid "View source files"
+msgstr ""
+
+msgid "Add repository"
+msgstr ""
+
+msgid "Add"
+msgstr ""
+
+msgid "Name"
+msgstr ""
+
+msgid "URI"
+msgstr ""
+
+msgid "Suite / branch"
+msgstr ""
+
+msgid "Components"
+msgstr ""
+
+msgid "Remove"
+msgstr ""
+
+msgid "No APT source found."
+msgstr ""
+
+msgid "APT source files"
+msgstr ""
+
+msgid "No APT source file found."
+msgstr ""
+
+msgid "Creates /etc/apt/sources.list.d/slover-custom-NAME.list. Prefer signed repositories with https://."
+msgstr ""
+
+msgid "Name: use lowercase letters, digits and hyphens (2-33 characters)."
+msgstr ""
+
+msgid "URI must start with http:// or https:// and have no spaces."
+msgstr ""
+
+msgid "Suite: use letters, digits, dot, dash or slash."
+msgstr ""
+
+msgid "Components: space-separated words (for example main contrib)."
+msgstr ""
+
+msgid "Check the repository data"
+msgstr ""
+
+msgid "Custom repositories live in /etc/apt/sources.list.d/slover-custom-*.list. Disable a repository by commenting its line or removing a custom file."
+msgstr ""
+
+msgid "Interfaces"
+msgstr ""
+
+msgid "Default gateway"
+msgstr ""
+
+msgid "Wi-Fi"
+msgstr ""
+
+msgid "Present"
+msgstr ""
+
+msgid "Not found"
+msgstr ""
+
+msgid "Network overview"
+msgstr ""
+
+msgid "No network interface found."
+msgstr ""
+
+msgid "Network settings"
+msgstr ""
+
+msgid "Printers and scanners"
+msgstr ""
+
+msgid "Firewall status (UFW)"
+msgstr ""
+
+msgid "Restart NetworkManager"
+msgstr ""
+
+msgid "Runs /etc/init.d/network-manager restart with admin approval."
+msgstr ""
+
+msgid "Accounts"
+msgstr ""
+
+msgid "Administrators (sudo)"
+msgstr ""
+
+msgid "Current user"
+msgstr ""
+
+msgid "Users and groups overview"
+msgstr ""
+
+msgid "No local account found."
+msgstr ""
+
+msgid "Open Users settings"
+msgstr ""
+
+msgid "Add user (terminal)"
+msgstr ""
+
+msgid "Change my password (terminal)"
+msgstr ""
+
+msgid "View /etc/group"
+msgstr ""
+
+msgid "Runs adduser in a terminal with admin approval."
+msgstr ""
+
+msgid "Runs passwd as your user in a terminal."
+msgstr ""
+
+msgid "Backups and restore"
+msgstr ""
+
+msgid "Backups"
+msgstr ""
+
+msgid "Total size"
+msgstr ""
+
+msgid "Newest backup"
+msgstr ""
+
+msgid "None"
+msgstr ""
+
+msgid "Folder"
+msgstr ""
+
+msgid "Create backup now"
+msgstr ""
+
+msgid "Open backup folder"
+msgstr ""
+
+msgid "Restore newest (terminal)"
+msgstr ""
+
+msgid "No backup yet. Create one with the button above."
+msgstr ""
+
+msgid "Runs slover-backup as your user. It saves the home folder in ~/Slover-Backups."
+msgstr ""
+
+msgid "Runs slover-backup --restore in a terminal. It asks before overwriting files."
+msgstr ""
+
+msgid "Everything is up to date."
+msgstr ""
+
+msgid "Showing the first 200 of"
+msgstr ""
+
+msgid "packages"
+msgstr ""
+
+msgid "All actions show the exact command before they run. KDE Discover is an optional legacy fallback."
+msgstr ""
+
+msgid "MAC"
+msgstr ""
+
+msgid "Categories"
+msgstr ""
+
+msgid "Search actions"
+msgstr ""
+
+msgid "Type to filter actions. Press Enter to open the first result."
+msgstr ""
+
+msgid "Runs slapt-get --update to refresh the package lists."
+msgstr ""
+
+msgid "Runs yogurt upgrade in a terminal: slapt-get --update, slapt-get --upgrade --no-prompt, Flatpak update and cleaning."
+msgstr ""
+
+msgid "Show updates"
+msgstr ""
+
+msgid "Slover Store (Yogurt)"
+msgstr ""
+
+msgid "Search, install, remove and update APT packages, local .deb files and Flatpak apps. Build .deb packages from GitHub/GitLab releases and see available updates."
+msgstr ""
+
+msgid "Ctrl+F search · F5 refresh · Esc clear/close"
+msgstr ""
+
+msgid "Disk /"
+msgstr ""
+
+msgid "Menu"
+msgstr ""
+
+msgid "Navigation"
+msgstr ""
+
+msgid "Recommended actions"
+msgstr ""
+
+msgid "Results"
+msgstr ""
+
+msgid "Search actions... (Ctrl+F)"
+msgstr ""
+
+msgid "System"
+msgstr ""
+
+msgid "System overview"
+msgstr ""
+
+msgid "action"
+msgstr ""
+
+msgid "Done."
+msgstr ""
+
+msgid "Welcome"
+msgstr ""
+
+msgid "Initial settings"
+msgstr ""
+
+msgid "Network and devices"
+msgstr ""
+
+msgid "System and maintenance"
+msgstr ""
+
+msgid "All set"
+msgstr ""
+
+msgid "Start here: main tools of Slover GNU/Linux."
+msgstr ""
+
+msgid "Make Slover yours: appearance, sound, language, keyboard and screen."
+msgstr ""
+
+msgid "Connect to the internet, pair Bluetooth devices, set up printers and the default browser."
+msgstr ""
+
+msgid "zram swap, updates, services, diagnosis and recovery."
+msgstr ""
+
+msgid "Everything is ready. Reopen this window whenever you want."
+msgstr ""
+
+msgid "Setup steps"
+msgstr ""
+
+msgid "Language"
+msgstr ""
+
+msgid "Recommended"
+msgstr ""
+
+msgid "Next"
+msgstr ""
+
+msgid "Next page"
+msgstr ""
+
+msgid "Finish"
+msgstr ""
+
+msgid "Page"
+msgstr ""
+
+msgid "Don't want you to open again"
+msgstr ""
+
+msgid "Do not open this window automatically at login. You can still reopen it from Sucuri or the menu."
+msgstr ""
+
+msgid "Okay. Slover will not open this window automatically again. Reopen it from Sucuri or the menu."
+msgstr ""
+
+msgid "Slover will open this window again at login."
+msgstr ""
+
+msgid "Keep opening at login"
+msgstr ""
+
+msgid "Forget autostart"
+msgstr ""
+
+msgid "Welcome at login"
+msgstr ""
+
+msgid "present"
+msgstr ""
+
+msgid "absent"
+msgstr ""
+
+msgid "Marker"
+msgstr ""
+
+msgid "Autostart override"
+msgstr ""
+
+msgid "System autostart"
+msgstr ""
+
+msgid "Reopen"
+msgstr ""
+
+msgid "Release"
+msgstr ""
+
+msgid "Mode"
+msgstr ""
+
+msgid "Live system"
+msgstr ""
+
+msgid "installed system"
+msgstr ""
+
+msgid "Mode: installed system"
+msgstr ""
+
+msgid "Mode: Live (ISO) - install Slover on the disk when you want."
+msgstr ""
+
+msgid "Reopen this window at any time with: slover-welcome"
+msgstr ""
+
+msgid "Stop opening at login with: slover-welcome --disable"
+msgstr ""
+
+msgid "Done. Slover will not open the welcome window automatically again."
+msgstr ""
+
+msgid "Done. Slover will open the welcome window at the next login."
+msgstr ""
+
+msgid "Sucuri > Welcome, the application menu, or the command slover-welcome"
+msgstr ""
+
+msgid "Default web browser"
+msgstr ""
+
+msgid "No browser found. Install one with Slover Store (Yogurt)."
+msgstr ""
+
+msgid "Set default"
+msgstr ""
+
+msgid "Default browser set to"
+msgstr ""
+
+msgid "Could not set the default browser"
+msgstr ""
+
+msgid "Phones: connect the USB cable and choose File Transfer (MTP) on the phone to browse photos in Dolphin. For USB debugging, enable Developer options on Android."
+msgstr ""
+
+msgid "Tip: the language of this window can be changed in the top right corner. Slover Settings has switches and more options."
+msgstr ""
+
+msgid "Opened"
+msgstr ""
+
+msgid "Configmaster"
+msgstr ""
+
+msgid "Settings"
+msgstr ""
+
+msgid "Slover GNU/Linux - native GTK 3, SysVinit ready"
+msgstr ""
+
+msgid "Search settings..."
+msgstr ""
+
+msgid "Filter options on this page (Ctrl+F)"
+msgstr ""
+
+msgid "Refresh state (F5)"
+msgstr ""
+
+msgid "No option found for this search."
+msgstr ""
+
+msgid "on"
+msgstr ""
+
+msgid "off"
+msgstr ""
+
+msgid "not set"
+msgstr ""
+
+msgid "Apply"
+msgstr ""
+
+msgid "In use"
+msgstr ""
+
+msgid "Not detected"
+msgstr ""
+
+msgid "system (x-terminal-emulator)"
+msgstr ""
+
+msgid "UFW not installed"
+msgstr ""
+
+msgid "Not enabled in the kernel"
+msgstr ""
+
+msgid "Enabled in the kernel"
+msgstr ""
+
+msgid "Enabled in the kernel, service installed"
+msgstr ""
+
+msgid "Enabled in the kernel, tools not installed"
+msgstr ""
+
+msgid "Unknown"
+msgstr ""
+
+msgid "Priority"
+msgstr ""
+
+msgid "Update check enabled."
+msgstr ""
+
+msgid "Update check disabled."
+msgstr ""
+
+msgid "Slover will open the welcome window at login."
+msgstr ""
+
+msgid "Slover will not open the welcome window automatically again."
+msgstr ""
+
+msgid "Could not change the welcome autostart."
+msgstr ""
+
+msgid "Could not run slover-magic-cmd"
+msgstr ""
+
+msgid "slover-magic-cmd was not found. Run this command in a terminal:"
+msgstr ""
+
+msgid "slover-welcome was not found."
+msgstr ""
+
+msgid "zram manager"
+msgstr ""
+
+msgid "State"
+msgstr ""
+
+msgid "Algorithm"
+msgstr ""
+
+msgid "Percent of RAM"
+msgstr ""
+
+msgid "Swap priority"
+msgstr ""
+
+msgid "Swap"
+msgstr ""
+
+msgid "Swap in use"
+msgstr ""
+
+msgid "Memory (RAM)"
+msgstr ""
+
+msgid "Compression ratio"
+msgstr ""
+
+msgid "zram data"
+msgstr ""
+
+msgid "RAM used"
+msgstr ""
+
+msgid "zram swap"
+msgstr ""
+
+msgid "zram is not active"
+msgstr ""
+
+msgid "Swap compressed in RAM using the Slover SysVinit service. No systemd needed."
+msgstr ""
+
+msgid "active"
+msgstr ""
+
+msgid "inactive"
+msgstr ""
+
+msgid "in use"
+msgstr ""
+
+msgid "mounted"
+msgstr ""
+
+msgid "default values"
+msgstr ""
+
+msgid "not found"
+msgstr ""
+
+msgid "and"
+msgstr ""
+
+msgid "Config file"
+msgstr ""
+
+msgid "Init script"
+msgstr ""
+
+msgid "Settings (/etc/default/zramswap)"
+msgstr ""
+
+msgid "Apply and restart"
+msgstr ""
+
+msgid "Disable"
+msgstr ""
+
+msgid "Restore defaults"
+msgstr ""
+
+msgid "Help"
+msgstr ""
+
+msgid "Refresh status (F5)"
+msgstr ""
+
+msgid "lz4 is faster and uses less CPU. zstd compresses more but uses more CPU."
+msgstr ""
+
+msgid "How much of total RAM zram may use (10% to 200%)."
+msgstr ""
+
+msgid "Higher priority swap is used first (default 100)."
+msgstr ""
+
+msgid "The zram disk is created on boot by /etc/init.d/zramswap. Apply writes the file, enables the service and restarts it. Existing swap data is moved back to RAM."
+msgstr ""
+
+msgid "Defaults loaded. Click Apply and restart to use them."
+msgstr ""
+
+msgid "Command sent to the terminal. Refresh in a moment."
+msgstr ""
+
+msgid "Run this command in a terminal with administrator rights:"
+msgstr ""
+
+msgid "This action changes the system and needs administrator rights."
+msgstr ""
+
+msgid "Run it in a terminal with:"
+msgstr ""
+
+msgid "Or open slover-zram and use the buttons (slover-magic-cmd asks for the password)."
+msgstr ""
+
+msgid "Invalid algorithm"
+msgstr ""
+
+msgid "Invalid percent"
+msgstr ""
+
+msgid "Invalid priority"
+msgstr ""
+
+msgid "Percent must be between"
+msgstr ""
+
+msgid "Priority must be between"
+msgstr ""
+
+msgid "Unknown option"
+msgstr ""
+
+msgid "Unknown command"
+msgstr ""
+
+msgid "GTK interface unavailable"
+msgstr ""
+
+msgid ""
+"zram creates a compressed swap device inside RAM.\n"
+"\n"
+"ALGO: lz4 is fast and light on CPU; zstd compresses more on modern CPUs.\n"
+"PERCENT: part of RAM used as zram (75% is a safe default; 100% or more helps running heavy apps).\n"
+"PRIORITY: higher priority swap is used before disk swap.\n"
+"\n"
+"The service is /etc/init.d/zramswap (SysVinit). Settings live in /etc/default/zramswap.\n"
 msgstr ""
