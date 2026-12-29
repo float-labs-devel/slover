@@ -58,7 +58,7 @@ if [ -z "$EDITION" ]; then
         summit-trinity) EDITION_NAME="Slover Summit Lite Trinity"; EDITION_KIND="LTS"; PROFILE="summit-lite-trinity"; DESKTOP="1"; SERVER="0"; LTS="1"; DESKTOP_ENV="trinity" ;;
         openbox) EDITION_NAME="Slover Lite OpenBox"; EDITION_KIND="Lite"; PROFILE="lite-openbox"; DESKTOP="1"; SERVER="0"; LTS="0"; DESKTOP_ENV="openbox" ;;
         summit-openbox) EDITION_NAME="Slover Summit Lite OpenBox"; EDITION_KIND="LTS"; PROFILE="summit-lite-openbox"; DESKTOP="1"; SERVER="0"; LTS="1"; DESKTOP_ENV="openbox" ;;
-        server) EDITION_NAME="Servermaster"; EDITION_KIND="Server"; PROFILE="server"; DESKTOP="0"; SERVER="1"; LTS="0"; DESKTOP_ENV="none" ;;
+        server) EDITION_NAME="Slover Server"; EDITION_KIND="Server"; PROFILE="server"; DESKTOP="0"; SERVER="1"; LTS="0"; DESKTOP_ENV="none" ;;
         netinstall) EDITION_NAME="Slover Netinstall"; EDITION_KIND="Netinstall"; PROFILE="netinstall"; DESKTOP="0"; SERVER="0"; LTS="0"; DESKTOP_ENV="none" ;;
         *) exit 0 ;;
     esac
@@ -141,7 +141,7 @@ done
 if [ -f "$ROOT/etc/motd" ]; then
     _tmp="$ROOT/etc/motd.slover-new"
     awk -v name="$EDITION_NAME" -v ver="$ver" '
-        /^ Slover (GNU\/Linux|Summit|Servermaster|Server|Netinstall) [0-9]+\.[0-9]+$/ {
+        /^ Slover (GNU\/Linux|Summit|Slover Server|Server|Netinstall) [0-9]+\.[0-9]+$/ {
             print " " name " " ver
             next
         }

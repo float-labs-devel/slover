@@ -2,8 +2,8 @@
   "policies": {
     "Bookmarks": [
       {
-        "Title": "Work & Study",
-        "Folder": "Work & Study",
+        "Title": "Work & Documents",
+        "Folder": "Work & Documents",
         "Description": "Useful sites for work, study and everyday life, in any country.",
         "Placement": "toolbar",
         "Children": [

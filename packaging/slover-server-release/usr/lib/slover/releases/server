@@ -1,6 +1,6 @@
-# Servermaster release identity
+# Slover Server release identity
 EDITION="server"
-EDITION_NAME="Servermaster"
+EDITION_NAME="Slover Server"
 EDITION_KIND="Server"
 PROFILE="server"
 DISTRIB_ID="Slover"

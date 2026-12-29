@@ -98,6 +98,7 @@ Guias em português e inglês em [`docs/README.md`](docs/README.md): propósito,
 - `yogurt` e `yogurt-gui`: backend nativo `slapt-get` + `/var/log/packages`; gera pacotes `.txz` do Slackware.
 - `slover-doctor`, `slover-magic`, `central-slover` (Sucuri): comandos adaptados para `slapt-get` e serviços em `/etc/rc.d`.
 - Marca Slover em todos os pacotes e arquivos (`slover-*`, tema verde-água `#35bfa4`, `os-release` com `ID=slover`, `ID_LIKE=slackware`, `INIT=sysvinit`).
+- Hierarquia de temas: **Slover Fluent** e o padrao nas edicoes Desktop/Summit; **Slover Breath** (Slover Light/Dark) nas edicoes Lite e como alternativa no `slover-look`.
 
 ## Build e CI
 
