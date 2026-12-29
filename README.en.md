@@ -38,7 +38,7 @@ See [Clover For Everyone](docs/en/clover-for-everyone.md), [Clover Server](docs/
 
 See [Team and credits](docs/en/creditos.md).
 
-**Current version:** `26.12.36` (Summit LTS, branch `main`, APT component `main`). Desktop/Lite alpha: `27.01.3~alfa` (tag `27.01.3-alfa`, branch `alfa-27.01`, APT component `alfa`). Project: `https://github.com/clover-devel/clover` · site: `https://clover-devel.github.io/site/` · signed APT repository: `https://clover-devel.github.io/clover/debian`.
+**Current version:** `26.12.36` (Summit LTS, branch `main`, APT component `main`). Desktop/Lite alpha: `27.01.6~alfa` (tag `27.01.6-alfa`, branch `alfa-27.01`, APT component `alfa`). Project: `https://github.com/clover-devel/clover` · site: `https://clover-devel.github.io/site/` · signed APT repository: `https://clover-devel.github.io/clover/debian`.
 
 ## Documentation
 

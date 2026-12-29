@@ -3486,7 +3486,7 @@ fi
 
 # --- 27.01 alfa upgrade for Desktop/Lite (Summit LTS stays on 26.12.36) ---
 UP27="packaging/clover-magic/usr/local/bin/clover-upgrade-27.01"
-if [ -x "$UP27" ] && grep -q 'TARGET_VERSION="27.01.3~alfa"' "$UP27" \
+if [ -x "$UP27" ] && grep -q 'TARGET_VERSION="27.01.6~alfa"' "$UP27" \
     && grep -q 'LTS_VERSION="26.12.36"' "$UP27" \
     && grep -q 'enable_alfa_component' "$UP27" \
     && grep -q -- '--extra-tree' scripts/build-repo.sh \
@@ -3501,7 +3501,7 @@ if [ -x "$UP27" ] && grep -q 'TARGET_VERSION="27.01.3~alfa"' "$UP27" \
         CLOVER_LANG=en CLOVER_ROOT="$UR" bash "$UP27" --dry-run >"$TMP/up27dry" 2>&1 || UP_OK=0
         grep -q 'apt-get dist-upgrade -y' "$TMP/up27dry" || UP_OK=0
         grep -q 'excalibur main alfa' "$TMP/up27dry" || UP_OK=0
-        grep -q '27.01.3~alfa' "$TMP/up27dry" || UP_OK=0
+        grep -q '27.01.6~alfa' "$TMP/up27dry" || UP_OK=0
         CLOVER_LANG=en CLOVER_ROOT="$UR" bash "$UP27" --check >"$TMP/up27chk" 2>&1 || UP_OK=0
         grep -q 'Eligible for the 27.01 alfa upgrade: yes' "$TMP/up27chk" || UP_OK=0
     done
@@ -4487,9 +4487,9 @@ PYDATE
             ok "repository: componente main permanece na linha LTS 26.12.36 (sem 27.01)"
         fi
         if [ -s "$RAPACK" ]; then
-            if grep -qx 'Package: clover-magic' "$RAPACK" && grep -q '^Version: 27.01.4~alfa' "$RAPACK" \
+            if grep -qx 'Package: clover-magic' "$RAPACK" && grep -q '^Version: 27.01.6~alfa' "$RAPACK" \
                 && grep -q '^Components: .*\balfa\b' "$RDIST/Release"; then
-                ok "repository: componente alfa tem clover-magic 26.12.36 e consta no Release"
+                ok "repository: componente alfa tem clover-magic 27.01.6~alfa e consta no Release"
             else
                 fail "repository: componente alfa incompleto ou ausente no Release"
             fi
