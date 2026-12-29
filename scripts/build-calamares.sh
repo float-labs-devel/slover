@@ -13,6 +13,8 @@ CHROOT_DIR="${CHROOT_DIR:-${SLOVER_WORK:-/tmp/slover-build}/chroot}"
 CACHE_DIR="${CACHE_DIR:-${SLOVER_WORK:-/tmp/slover-build}/cache}"
 CAL_VERSION="${CALAMARES_VERSION:-3.3.14}"
 YAML_VERSION="${YAML_CPP_VERSION:-0.9.0}"
+CAL_DIR="calamares-${CAL_VERSION}"
+YAML_DIR="yaml-cpp-yaml-cpp-${YAML_VERSION}"
 CAL_URL="https://github.com/calamares/calamares/releases/download/v${CAL_VERSION}/calamares-${CAL_VERSION}.tar.gz"
 YAML_URL="https://github.com/jbeder/yaml-cpp/archive/refs/tags/yaml-cpp-${YAML_VERSION}.tar.gz"
 # CMake 4 removeu compatibilidade com projetos que pedem versão < 3.5.
@@ -51,7 +53,7 @@ in_chroot /bin/bash -c "
 set -e
 cd /root/calamares-src
 tar -xzf yaml-cpp-${YAML_VERSION}.tar.gz
-cmake -S yaml-cpp-${YAML_VERSION} -B build-yaml ${CMAKE_COMPAT} \
+cmake -S ${YAML_DIR} -B build-yaml ${CMAKE_COMPAT} \
   -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release \
   -DYAML_CPP_BUILD_TESTS=OFF -DYAML_CPP_BUILD_TOOLS=OFF -DBUILD_SHARED_LIBS=ON
 cmake --build build-yaml -j\"\$(nproc)\"
@@ -64,7 +66,7 @@ in_chroot /bin/bash -c "
 set -e
 cd /root/calamares-src
 tar -xzf calamares-${CAL_VERSION}.tar.gz
-cmake -S calamares-${CAL_VERSION} -B build-cal ${CMAKE_COMPAT} \
+cmake -S ${CAL_DIR} -B build-cal ${CMAKE_COMPAT} \
   -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release \
   -DWITH_QT6=ON -DINSTALL_POLKIT=OFF -DBUILD_TESTING=OFF
 cmake --build build-cal -j\"\$(nproc)\"
