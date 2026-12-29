@@ -670,6 +670,31 @@ if command -v slover-thermal >/dev/null 2>&1; then
 else
     warn "Thermal tuning missing (install slover-power)."
 fi
+# Microcode loaded (informational).
+if grep -qi 'microcode' /proc/cpuinfo 2>/dev/null; then
+    ok "Microcode: loaded ($(grep -m1 -i microcode /proc/cpuinfo | sed 's/.*: //'))."
+else
+    warn "Microcode: not reported (install intel-microcode or amd64-microcode)."
+fi
+# SysVinit/runit link and log directory audit.
+if [ -d /var/log/slover ]; then
+    perms=$(stat -c %a /var/log/slover 2>/dev/null || echo '?')
+    case "$perms" in
+        755|750|700) ok "Log directory: /var/log/slover ($perms)." ;;
+        *) warn "Log directory permissions unexpected: $perms" ;;
+    esac
+else
+    warn "Log directory missing: /var/log/slover (run slover-doctor as root or create it)."
+fi
+if [ -e /run/runit ] || [ "$(cat /proc/1/comm 2>/dev/null)" = "runit" ]; then
+    if command -v sv >/dev/null 2>&1; then
+        ok "Init: runit active and sv available."
+    else
+        warn "Init: runit active but sv missing."
+    fi
+else
+    ok "Init: SysVinit active (runit optional)."
+fi
 
 # --- Output ---
 OUT="$(sanitize "$OUT")"

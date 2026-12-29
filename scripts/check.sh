@@ -57,5 +57,5 @@ while IFS= read -r f; do
 done < <(find packaging scripts config -type f -name '*.json' 2>/dev/null | sort)
 
 echo
-printf 'Clover check - FAIL: %d\n' "$FAILS"
+printf 'Slover check - FAIL: %d\n' "$FAILS"
 [ "$FAILS" -eq 0 ]

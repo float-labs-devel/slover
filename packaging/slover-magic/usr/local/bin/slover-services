@@ -28,10 +28,16 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 if os.path.isdir("/usr/lib/slover/ui") and "/usr/lib/slover/ui" not in sys.path:
     sys.path.insert(0, "/usr/lib/slover/ui")
+if os.path.isdir("/usr/lib/slover") and "/usr/lib/slover" not in sys.path:
+    sys.path.insert(0, "/usr/lib/slover")
 try:
     import slover_ui
 except Exception:
     slover_ui = None
+try:
+    import slover_common
+except Exception:
+    slover_common = None
 from slover_i18n import get_language, tr
 
 
