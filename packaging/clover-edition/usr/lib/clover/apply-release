@@ -186,6 +186,26 @@ EDITION_KIND="$EDITION_KIND"
 EOF
 chmod 0644 "$ROOT/usr/lib/clover/edition"
 
+# Summit editions use the Clover Summit wallpaper as the default instead of Candyland.
+case "$EDITION" in
+    summit|summit-trinity|summit-openbox)
+        for f in \
+            "$ROOT/usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults" \
+            "$ROOT/usr/share/plasma/look-and-feel/org.clover.breath.desktop/contents/defaults" \
+            "$ROOT/usr/share/plasma/look-and-feel/org.clover.fluent.desktop/contents/defaults" \
+            "$ROOT/usr/share/sddm/themes/breeze/theme.conf.user"; do
+            [ -f "$f" ] || continue
+            sed -i 's/Clover-candyland/Clover-summit/g; s/clover-candyland.jpg/clover-summit.jpg/g; s/Candyland.jpg/Summit.jpg/g' "$f"
+        done
+        for f in \
+            "$ROOT/etc/skel/.config/openbox/autostart" \
+            "$ROOT/etc/lightdm/lightdm-gtk-greeter.conf.d/10-clover.conf"; do
+            [ -f "$f" ] || continue
+            sed -i 's/clover-candyland.jpg/clover-summit.jpg/g' "$f"
+        done
+        ;;
+esac
+
 # Update the GRUB menu when possible (installed system only).
 if [ -z "$ROOT" ] && [ -x /usr/sbin/update-grub ] && [ -f /boot/grub/grub.cfg ]; then
     /usr/sbin/update-grub >/dev/null 2>&1 || true

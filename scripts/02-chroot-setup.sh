@@ -268,6 +268,28 @@ if [ "$CLOVER_DESKTOP" = "1" ]; then
             ;;
     esac
 fi
+# Summit edition: default wallpaper is Clover Summit instead of Candyland.
+if [ "$CLOVER_EDITION" = "summit" ]; then
+    for f in \
+        "$CHROOT_DIR/usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults" \
+        "$CHROOT_DIR/usr/share/plasma/look-and-feel/org.clover.breath.desktop/contents/defaults" \
+        "$CHROOT_DIR/usr/share/plasma/look-and-feel/org.clover.fluent.desktop/contents/defaults" \
+        "$CHROOT_DIR/usr/share/sddm/themes/breeze/theme.conf.user"; do
+        [ -f "$f" ] || continue
+        sed -i 's/Clover-candyland/Clover-summit/g; s/clover-candyland.jpg/clover-summit.jpg/g; s/Candyland.jpg/Summit.jpg/g' "$f"
+    done
+    for f in \
+        "$CHROOT_DIR/etc/skel/.config/openbox/autostart" \
+        "$CHROOT_DIR/etc/lightdm/lightdm-gtk-greeter.conf.d/10-clover.conf"; do
+        [ -f "$f" ] || continue
+        sed -i 's/clover-candyland.jpg/clover-summit.jpg/g' "$f"
+    done
+    sed -i 's/clover-candyland.jpg/clover-summit.jpg/g' \
+        "$CHROOT_DIR/usr/local/bin/clover-desktop-sync" \
+        "$CHROOT_DIR/usr/local/bin/clover-wallpaper-sync" 2>/dev/null || true
+    log "Summit: papel de parede padrão Clover Summit."
+fi
+
 # Catalogo AppStream da Loja (Discover): so no Desktop/Summit (nao no Netinstall enxuto).
 if [ "$CLOVER_DESKTOP" = "1" ] && [ "$CLOVER_EDITION" != "netinstall" ]; then
     log "Baixando o catalogo AppStream da Loja (Discover)..."
