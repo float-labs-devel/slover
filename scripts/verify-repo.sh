@@ -58,7 +58,7 @@ done < <(find scripts packaging -type f \( -path '*/usr/local/bin/*' -o -name '*
 
 while IFS= read -r f; do
     if sh -n "$f" 2>"$TMP/err"; then ok "sh -n: $f"; else fail "sh -n: $f ($(head -1 "$TMP/err"))"; fi
-done < <(find packaging -type f \( -path '*/etc/init.d/*' -o -path '*/install/doinst.sh' -o -path '*/usr/bin/slover' -o -path '*/DEBIAN/postinst' \) ! -path '*/__pycache__/*' | sort)
+done < <(find packaging -type f \( -path '*/etc/init.d/*' -o -path '*/install/doinst.sh' -o -path '*/usr/bin/slover' -o -path '*/usr/lib/slover/*.sh' -o -path '*/DEBIAN/postinst' \) ! -path '*/__pycache__/*' | sort)
 
 if command -v shellcheck >/dev/null 2>&1; then
     SC_FILES=$(find scripts packaging -type f \( -path '*/usr/local/bin/*' -o -name '*.sh' \) ! -name 'verify-repo.sh' ! -path '*/__pycache__/*' | sort | while IFS= read -r f; do head -1 "$f" | grep -q python || printf '%s\n' "$f"; done)
@@ -174,10 +174,74 @@ if [ -f config/slapt-get-url ] && grep -q 'slapt-get-.*x86_64.*\.txz$' config/sl
 else
     fail "config/slapt-get-url ausente ou inválido"
 fi
+if [ -f config/slapt-src-url ] && grep -q 'slapt-src-.*\.txz$' config/slapt-src-url; then
+    ok "config/slapt-src-url definido ($(head -1 config/slapt-src-url))"
+else
+    fail "config/slapt-src-url ausente ou inválido"
+fi
+if [ -f config/sbopkg-url ] && grep -q 'sbopkg-.*\.tgz$' config/sbopkg-url; then
+    ok "config/sbopkg-url definido ($(head -1 config/sbopkg-url))"
+else
+    fail "config/sbopkg-url ausente ou inválido"
+fi
 if [ -e config/sources.list ] || [ -e config/apt-preferences ] || [ -e config/devuan-archive-keyring.gpg ]; then
     fail "resíduo de configuração Devuan/APT em config/"
 else
     ok "sem resíduos de fontes APT/Devuan em config/"
+fi
+# --- Documentação e site sem resíduos Devuan/Debian ---
+if grep -rIil -E 'devuan|debian' docs site README.md README.en.md 2>/dev/null | grep -q .; then
+    fail "docs/site ainda citam Devuan/Debian: $(grep -rIil -E 'devuan|debian' docs site README.md README.en.md 2>/dev/null | head -1)"
+else
+    ok "docs e site sem referências a Devuan/Debian"
+fi
+if grep -q 'Slackware Current' site/index.html site/en/index.html 2>/dev/null && grep -q 'slapt-get' site/index.html site/en/index.html 2>/dev/null; then
+    ok "site atualizado para Slackware Current + slapt-get"
+else
+    fail "site sem Slackware Current ou slapt-get"
+fi
+# --- Calamares adaptado ao Slackware ---
+CALDIR=packaging/slover-calamares
+if [ -f "$CALDIR/etc/calamares/settings.conf" ] && [ -f "$CALDIR/usr/lib/slover/calamares-install.sh" ] \
+    && [ -f "$CALDIR/usr/lib/slover/calamares-boot.sh" ] && [ -f "$CALDIR/usr/lib/slover/calamares-postremove.sh" ] \
+    && [ -f "$CALDIR/DEBIAN/control" ]; then
+    ok "slover-calamares: settings.conf, scripts Slackware e control presentes"
+else
+    fail "slover-calamares incompleto"
+fi
+for mod in partition users unpackfs fstab machineid welcome locale keyboard summary done; do
+    if [ -f "$CALDIR/etc/calamares/modules/$mod.conf" ]; then ok "calamares: módulo $mod"; else fail "calamares: módulo $mod ausente"; fi
+done
+for inst in slover-install slover-boot slover-postremove; do
+    if grep -q "shellprocess@$inst" "$CALDIR/etc/calamares/settings.conf" \
+        && [ -f "$CALDIR/etc/calamares/modules/shellprocess-$inst.conf" ]; then
+        ok "calamares: shellprocess@$inst configurado"
+    else
+        fail "calamares: shellprocess@$inst ausente"
+    fi
+done
+if grep -q 'installpkg' "$CALDIR/usr/lib/slover/calamares-install.sh" \
+    && grep -q 'mkinitrd' "$CALDIR/usr/lib/slover/calamares-boot.sh" \
+    && grep -q 'grub-install' "$CALDIR/usr/lib/slover/calamares-boot.sh" \
+    && grep -q 'removepkg' "$CALDIR/usr/lib/slover/calamares-postremove.sh"; then
+    ok "calamares: installpkg no destino, mkinitrd/GRUB e remoção pós-instalação"
+else
+    fail "calamares: falta installpkg, mkinitrd/GRUB ou remoção pós-instalação"
+fi
+if [ ! -e packaging/slover-magic/usr/local/bin/slover-install ] \
+    && grep -q '^Exec=/usr/bin/calamares$' packaging/slover-base-config/etc/skel/Desktop/slover-install.desktop \
+    && grep -q '^Exec=/usr/bin/calamares$' packaging/slover-magic/usr/share/applications/slover-install.desktop; then
+    ok "slover-install antigo removido; atalhos executam /usr/bin/calamares"
+else
+    fail "slover-install antigo ainda presente ou atalhos sem /usr/bin/calamares"
+fi
+for ed in desktop lite; do
+    if grep -q '^SLOVER_CALAMARES=.*1' "config/editions/$ed.env"; then ok "edição $ed inclui Calamares"; else fail "edição $ed sem SLOVER_CALAMARES=1"; fi
+done
+if [ -f scripts/build-calamares.sh ] && grep -q 'calamares' scripts/02-slackware-setup.sh && grep -q 'build-calamares' scripts/02-slackware-setup.sh; then
+    ok "build-calamares.sh integrado à etapa 02"
+else
+    fail "build-calamares.sh não integrado à etapa 02"
 fi
 BAD_REPO="$(grep -RnE 'trusted=yes|allow-unauthenticated' config packaging scripts Makefile .github 2>/dev/null | grep -v 'scripts/verify-repo.sh' | grep -v 'packaging/slover-magic/usr/local/bin/slover-doctor' || true)"
 [ -n "$BAD_REPO" ] && fail "repositório inseguro detectado: $(printf '%s' "$BAD_REPO" | head -1)" || ok "sem repositório inseguro (trusted=yes)"
@@ -293,10 +357,24 @@ else
         ok "build-repo.sh gerou o repositório Slackware"
         R="$TMP/repo"
         if grep -q '^PACKAGE NAME:  slover-base-config-' "$R/slackware64/PACKAGES.TXT" \
-            && grep -q '^PACKAGE NAME:  slapt-get-' "$R/slackware64/PACKAGES.TXT"; then
-            ok "PACKAGES.TXT inclui slover-base-config e slapt-get (formato Slackware)"
+            && grep -q '^PACKAGE NAME:  slapt-get-' "$R/slackware64/PACKAGES.TXT" \
+            && grep -q '^PACKAGE NAME:  slapt-src-' "$R/slackware64/PACKAGES.TXT" \
+            && grep -q '^PACKAGE NAME:  sbopkg-' "$R/slackware64/PACKAGES.TXT"; then
+            ok "PACKAGES.TXT inclui slover-base-config, slapt-get, slapt-src e sbopkg"
         else
-            fail "PACKAGES.TXT sem slover-base-config ou slapt-get"
+            fail "PACKAGES.TXT sem slover-base-config, slapt-get, slapt-src ou sbopkg"
+        fi
+        if awk '/^PACKAGE NAME:  slover-magic-/{f=1} f && /^PACKAGE REQUIRED:  slover-ui,/{ok=1} f && /^$/{f=0} END{exit !ok}' "$R/slackware64/PACKAGES.TXT" \
+            && awk '/^PACKAGE NAME:  slover-base-config-/{f=1} f && /^PACKAGE REQUIRED:  aaa_base,/{ok=1} f && /^$/{f=0} END{exit !ok}' "$R/slackware64/PACKAGES.TXT" \
+            && grep -q '^PACKAGE REQUIRED:  slapt-get$' "$R/slackware64/PACKAGES.TXT"; then
+            ok "PACKAGES.TXT tem PACKAGE REQUIRED preenchido (slover-magic, slover-base-config, slapt-src)"
+        else
+            fail "PACKAGE REQUIRED ausente/incorreto no PACKAGES.TXT"
+        fi
+        if grep -q '^PACKAGE LOCATION:  ./slover$' "$R/slackware64/PACKAGES.TXT" && ! grep -q '^PACKAGE LOCATION:  ./extra/' "$R/slackware64/PACKAGES.TXT"; then
+            ok "PACKAGES.TXT usa localização ./slover (compatível com slapt-get)"
+        else
+            fail "PACKAGES.TXT com localização inválida para slapt-get (./extra/ é normalizado)"
         fi
         ( cd "$R/slackware64" && md5sum -c CHECKSUMS.md5 >/dev/null 2>&1 ) \
             && ok "CHECKSUMS.md5 do repositório confere" || fail "CHECKSUMS.md5 do repositório não confere"

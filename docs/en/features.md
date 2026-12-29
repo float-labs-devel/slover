@@ -1,30 +1,46 @@
 # Features
 
-[Português](../features.md) | **English**
+## Slackware Current base
 
-Slover is a professional and fun distribution for the free hardware and software community. It runs on old and new PCs, uses open standards and does not hide proprietary dependencies. The base is lean but complete for daily use on KDE Plasma 6.
+- **SysVinit** with scripts in `/etc/rc.d/`; no systemd.
+- `.txz` packages managed by `pkgtools` (`installpkg`, `removepkg`, `upgradepkg`).
+- **slapt-get** configured for Slackware Current and the Slover repository (`/etc/slapt-get/slapt-getrc`).
+- **slackpkg** with `/etc/slackpkg/mirrors` pointing to the Slackware Current mirror.
+- **slapt-src** and **sbopkg** to build SlackBuilds.org packages (`.txz`).
 
-## System base and init choice
+## Slover repository
 
-- **Devuan Excalibur** (Debian 13 without systemd), built from scratch with `debootstrap --variant=minbase`, with `apt-listchanges` and CPU microcode (`intel-microcode`, `amd64-microcode`).
-- **KDE Plasma 6 with Slover Fluent as default:** `kde-plasma-desktop`, `plasma-desktop`, `plasma-workspace` and `kwin-x11`, with daily apps (Dolphin with `gvfs`/`gvfs-backends`, Konsole, Kate, Spectacle, Gwenview, Okular, Ark, KCalc, KFind, KWallet, KDE Connect, `kmenuedit`, `plasma-systemmonitor`, SDDM settings, thumbnails and printing). Default look is **Slover Fluent** (Fluent KDE, Kvantum, Aurorae, Fluent icons and GTK 3/4 recoloured with the Slover Breath colours), with the Coast of Emerald wallpaper in Plasma, the Slover logo on the splash screen and Pamac shortcuts replaced by Slover Store (Yogurt). The default KDE splash is **Slover Fluent** (`/etc/xdg/ksplashrc`). Quick Settings offers Slover Fluent and Slover Fluent Dark; Slover Light/Dark (Slover Breath base, Manjaro Breath CC-BY-SA-4.0) and Breeze stay as options.
-- **Complete System Settings modules (KCM) and free hardware/software base:** `kscreen` (monitors), `powerdevil` (power and battery), `bluedevil` (Bluetooth with `bluez` and `bluez-firmware`), `kde-config-updates`, `kgamma` (monitor gamma and colour), `kde-config-gtk-style-preview`, plus `kde-config-sddm`, `kde-config-screenlocker`, `kde-config-gtk-style`, `kde-config-tablet` (Wacom), `plasma-disks` (SMART), `plasma-thunderbolt`, `plasma-firewall` + `ufw`, `kde-config-cron` + `cron`, `plasma-nm`, `plasma-pa`, `print-manager` + `simple-scan` + `sane-airscan` + `system-config-printer` + `avahi-utils`, `kdeconnect` and `kinfocenter`. SOF audio and AMD GPU firmware, Noto emoji, Synaptics touchpads, `ntfs-3g`, XDG portals, `alsa-ucm-conf`, `libspa-0.2-bluetooth` and `libnotify-bin` complete the lean experience.
-- **KDE sound working on SysVinit:** `pipewire`, `wireplumber` and `pipewire-pulse` only ship `systemd --user` units, so `slover-base-config` installs `/etc/xdg/autostart/slover-audio.desktop`, which runs `/usr/lib/slover/slover-audio-session` at login and starts the three daemons in the user session. Plasma volume, microphone and audio apps work without systemd.
-- **Slover Fluent (default), Slover Breath and Breeze themes:** `slover-base-config` installs the default Slover Fluent visual (Plasma styles and colour schemes `SloverFluent`/`SloverFluentDark`, look-and-feel `org.slover.fluent.desktop`/`org.slover.fluent-dark.desktop`, Kvantum and Aurorae themes, Fluent `SloverFluent`/`SloverFluent-dark` icons and GTK `SloverFluent`/`SloverFluent-dark`), plus Slover Breath (Manjaro Breath colours, `org.slover.breath*` look-and-feel, Breeze/Breeze Dark icons and GTK `Breath`/`Breath-Dark`) and upstream extras (`Bamboo`, `Blender`, `GimpDark`, `Mojito`, `YouTube`). `/etc/xdg/kdeglobals` points Quick Settings to Slover Fluent and Slover Fluent Dark; `/etc/skel/.config/kdeglobals`, `kwinrc`, GTK 3/2 settings and `Kvantum/kvantum.kvconfig` start with Slover Fluent. `slover-look` applies all themes live: Slover Fluent/Fluent Dark (default), Slover Light/Dark and Breeze/Breeze Dark. Slover, Raspberry and Pop themes were removed.
-- **App store: KDE Discover (`plasma-discover`).** Uses APT (PackageKit) to search, install, remove and update software from Slover, Devuan and Debian repositories. It has a desktop shortcut (Slover Store), a Sucuri action, a Welcome entry and help. It works with SysVinit and runit (`packagekitd` starts through D-Bus). The Flatpak backend (`plasma-discover-backend-flatpak`) is added with the Flatpak + Flathub action, and Flathub apps then appear in the store. Devuan does not publish the AppStream data Discover reads, so Slover downloads Debian trixie data (the Excalibur base), replaces the system component with Devuan (`org.devuan.devuan`) and refreshes the cache with `slover-store-catalog` (ISO build, `slover-migrate` and the "Update store catalog" action). The home screen and categories show applications.
-- **X11 session with kwin-x11, no Wayland in SDDM.** `kwin-x11` is in the ISO and SDDM uses only `plasmax11.desktop`. `slover-base-config` diverts Wayland sessions in `/usr/share/wayland-sessions` with `dpkg-divert` (`*.slover-disabled`), so the SDDM session menu shows only Plasma X11.
-- **Default init: SysVinit** (`sysvinit-core`, `sysv-rc`, `initscripts`, `eudev`, `elogind`, `libpam-elogind`, `polkitd`, `dbus`); **optional runit** with `/etc/service` and `sv`, and safe return to SysVinit with `slover-init set sysvinit`.
-- **Default security:** `apparmor`, `apparmor-profiles` and `apparmor-utils` on Desktop, Trinity, OpenBox and Server, `apparmor` enabled at boot, `slover-apparmor` for status/hardening, hardened UFW firewall (`slover-firewall`) and `/etc/sysctl.d/99-slover-foundation.conf` applied at boot.
-- **Single ISO:** `slover-amd64.iso`, hybrid BIOS+UEFI, always boots with SysVinit. There is no OpenRC ISO: OpenRC left the project and runit is an option through `slover-init`.
-- **Init chosen at boot:** `slover-init status | list | set sysvinit|runit`. The tool installs `runit-init`, checks the binary, adds `init=/sbin/runit-init` to GRUB for the next boot (`/etc/default/grub.d/99-slover-init.cfg`), regenerates the initramfs (`update-initramfs -u`), updates GRUB and keeps the SysVinit entry.
-- **Hardware and power tools:** `slover-hardware` detects CPU, GPU, Wi-Fi and Bluetooth, installs drivers/firmware/microcode and updates GRUB/initramfs; `slover-power` controls power profiles; `slover-thermal` handles temperature, fans and Wi-Fi power saving on laptops and MacBooks; `slover-liquorix` optionally installs the Liquorix low-latency kernel with a signed repository and pin.
-- **Lifespan on old hardware:** zram with lz4 at 75% of RAM, `zswap.enabled=0 nowatchdog`, Baloo disabled, LTS kernel on Summit, `nomodeset` GRUB entry, old AMD GPU/VESA/fbdev drivers, MediaTek Wi-Fi firmware, MacBook keyboard/touchpad modules and thermal tuning.
-- **Update without reinstalling:** `slover-migrate` updates packages, ensures the signed repository and synchronises desktop, typography, wallpaper and SDDM, keeping files and preferences.
-- **Snapshot and backup:** `slover-snapshot` (GTK 3 window and CLI) creates a bootable BIOS/UEFI live ISO of the current system, like MX Snapshot, with name, version, output path, optional `/home`, exclusions and zstd/xz compression. `slover-backup` backs up the home folder.
-- **Recovery and diagnosis:** Sucuri (Central), `slover-doctor`, `slover-services`, `slover-rescue`/Firewatch (GParted, TestDisk, ddrescue, Timeshift), Medictwo explanations, AppArmor/UFW helpers and `slover-safety`/`slover-apt-guard` protections.
-- **Offline work and documents:** Sucuri installs LibreOffice (English and Portuguese), Word-compatible fonts (Carlito, Caladea, Liberation), HomeBank, KeePassXC, PDF Arranger, `qpdf`, `ocrmypdf` + Tesseract, Simple Scan and Poppler. Firefox ESR includes the *Work & Study* bookmarks folder. ONLYOFFICE and Zoom are optional from Flathub.
-- **Development and multimedia via APT:** `float-labs-devel` (GCC/G++, Clang/LLD, `make`, `cmake`, `ninja`, GDB, Rust, Python 3, Node.js/npm, `git`, `jq`, `shellcheck`), `slover-multimedia` (VLC, MPV, Audacity, FFmpeg, HandBrake, `yt-dlp`, GStreamer), `slover-vscode` and `slover-vscodium` (no telemetry), all updated with `apt upgrade`.
-- **Slover For Everyone profiles:** `slover-profile` installs the right package set for student, office, developer, musician, gamer or infrastructure, after showing the exact command.
-- **Conky, dynamic Sucuri actions and Sucuri transparency:** `slover-conky`/Clonky presets, custom actions in `/usr/share/slover/central/actions.d/`, `/etc/slover/central-actions.d/` and `~/.config/slover/central-actions.d/`; every Sucuri action shows the command before running and logs to `/var/log/slover/`.
-- **Typography and coherent look:** font alignment across KDE, GTK 3/4, Konsole and Firefox, low-contrast Konsole profile, and `slover-wallpaper-sync` copies the Plasma wallpaper to the SDDM Breeze theme.
-- **Universal and simple:** neutral English defaults, English and pt-BR tool translations, no telemetry, no snap, no preinstalled Flatpak, systemd never required.
+- Indexed in Slackware format: `PACKAGES.TXT`, `PACKAGES.TXT.gz`, `MANIFEST.bz2`, `FILELIST.TXT`, `CHECKSUMS.md5`.
+- **PACKAGE REQUIRED** filled for every Slover package (from `config/package-requires`/`install/slack-required`), so `slapt-get` can resolve and install dependencies.
+- Includes `slapt-get`, `slapt-src` and `sbopkg` under `slover/`.
+- Optional GPG signature (`CHECKSUMS.md5.asc` + `GPG-KEY`) in CI.
+
+## `slover` helper and configuration
+
+- `/usr/bin/slover` in POSIX shell: `install`/`get`, `remove`, `update`, `upgrade`, `search`, `info`, `list`, `service` (`list/status/start/stop/restart/enable/disable`), `version`, `conf`.
+- Pipe-friendly output, exit codes 0/1/2 and package names from stdin.
+- Central configuration in `/etc/slover/slover.conf` (`KEY=value`): edition, desktop environment, language, keymap, accent `#35bfa4`, `slapt-get` path and `/etc/rc.d` directory.
+- Offline man pages: `man slover`, `man slover.conf`.
+
+## Calamares installer adapted to Slackware
+
+- Partitioning with KPMcore (ext4, xfs, btrfs, fat32, swap) and erase-disk option.
+- Unpacks `/live/rootfs.squashfs` to the target with `unpackfs`.
+- Runs `installpkg -root /target` on the Slover `.txz` packages on the ISO (`/slover/pkgs`).
+- Creates initrd with `mkinitrd` (fallback `dracut`), installs GRUB for UEFI or BIOS and writes `grub.cfg`.
+- Removes Calamares and the old `slover-install` after installation.
+
+## Applications and tools
+
+- **Sucuri (`central-slover`)**: Python + GTK 3 control center.
+- **Yogurt (CLI and GUI)**: native `slapt-get` + `/var/log/packages` backend; builds `.txz` packages.
+- **Slover Sound**: GTK 3 audio center with PipeWire/WirePlumber and noise reduction.
+- **Slover Themes / Slover Look / Slover Fluent**: light/dark themes and `#35bfa4` teal palette.
+- **slover-update**: uses `slapt-get --update`, `--upgrade` and `--clean`.
+- **slover-services**: manages `/etc/rc.d` services.
+- **slover-doctor**, **slover-rescue**, **slover-snapshot**, **slover-power**, **slover-backup**: diagnostics, recovery, snapshots, power and backup.
+- **yogurt**: also supports Flatpak, Homebrew, AM and GitHub/GitLab releases.
+
+## Editions
+
+Desktop (KDE Plasma 6), Lite (Xfce, Salix/SLAX style), Server (no desktop) and Netinstall (minimal with `slapt-get`).

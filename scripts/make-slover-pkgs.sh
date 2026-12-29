@@ -71,6 +71,14 @@ for pkgdir in "$REPO_ROOT"/packaging/*/; do
     while [ "$(wc -l < "$stage/install/slack-desc")" -lt 11 ]; do
         printf '%-12s\n' "$pkg:" >> "$stage/install/slack-desc"
     done
+    # Dependências Slackware (PACKAGE REQUIRED do slapt-get): install/slack-required
+    req_file="$REPO_ROOT/config/package-requires"
+    if [ -f "$req_file" ]; then
+        req="$(awk -F'\t' -v p="$pkg" '$1 == p { print $2; exit }' "$req_file")"
+        if [ -n "$req" ]; then
+            printf '%s\n' "$req" > "$stage/install/slack-required"
+        fi
+    fi
     if [ -f "$pkgdir/install/doinst.sh" ]; then
         cp "$pkgdir/install/doinst.sh" "$stage/install/doinst.sh"
         chmod 0755 "$stage/install/doinst.sh"

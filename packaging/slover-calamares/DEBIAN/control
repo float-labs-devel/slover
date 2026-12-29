@@ -1,0 +1,14 @@
+Package: slover-calamares
+Version: 26.12.36
+Architecture: all
+Maintainer: Slover GNU/Linux <slover@localhost>
+Installed-Size: 1
+Depends: slover-base-config
+Section: admin
+Priority: optional
+Description: Calamares installer configuration and Slackware integration scripts
+ Calamares configuration for Slover GNU/Linux on Slackware Current. The
+ modules partition the disk, unpack the live rootfs, install the Slover .txz
+ packages with installpkg on the target, generate the initrd with mkinitrd
+ (or dracut), install GRUB for BIOS/UEFI and remove the installer from the
+ installed system after installation.

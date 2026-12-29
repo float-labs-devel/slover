@@ -18,7 +18,7 @@ Mapa rápido / Quick map:
 | Path | Purpose |
 |---|---|
 | `packaging/` | Local `.deb` packages (tools, configs, themes, wallpapers) |
-| `config/` | Package lists, Devuan sources and edition definitions |
+| `config/` | Mirror and package URLs, slapt-getrc, edition definitions and package-requires |
 | `scripts/` | ISO build, package/repository builders and verification |
 | `upstream/` | Patches and list for `+sloverN` upstream rebuilds |
 | `site/` | Website source (pt-BR `site/index.html`, English `site/en/index.html`) |

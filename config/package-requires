@@ -1,0 +1,31 @@
+# Slover GNU/Linux - dependências dos pacotes Slover no formato PACKAGE REQUIRED
+# (slapt-get). Formato: nome-do-pacote<TAB>dep1,dep2,...
+# Nomes sem prefixo de versão; use | para alternativas. Os nomes externos são
+# pacotes oficiais do Slackware Current (ou pacotes do repositório Slover).
+slover-base-config	aaa_base,bash,coreutils,etc,pkgtools,sysvinit-scripts,util-linux
+slover-repo	slapt-get
+slover-edition	slover-base-config
+slover-ui	python3,pygobject3,gtk+3,librsvg
+slover-magic	slover-ui,python3,pygobject3,gtk+3,bash,coreutils,util-linux,curl,wget,xz,unzip,file,desktop-file-utils,xdg-utils,sudo
+slover-conky	slover-ui,python3,pygobject3,gtk+3
+slover-snapshot	slover-base-config,slover-ui,python3,pygobject3,gtk+3,rsync,squashfs-tools,xorriso,mtools,zstd,grub,e2fsprogs,util-linux
+slover-power	python3,lm_sensors,iw,pciutils,coreutils,procps-ng
+slover-sound	slover-ui,slover-sound-models,python3,pygobject3,gtk+3,pipewire,wireplumber
+slover-themes	slover-ui,slover-magic,python3,pygobject3,gtk+3,librsvg
+slover-server	slover-base-config,bash,python3,openssh,dcron,sudo
+slover-server-release	slover-base-config,slover-edition,slover-server
+slover-desktop	slover-base-config,slover-edition,slover-ui,slover-magic,slover-conky,slover-snapshot,slover-power,slover-sound,slover-themes,yogurt,slover-repo,slapt-get,slackpkg
+slover-desktop-release	slover-base-config,slover-edition,slover-desktop
+slover-calamares	slover-base-config,pkgtools,parted,e2fsprogs,dosfstools,grub,efibootmgr,mkinitrd,dracut,util-linux
+slover-dotfiles	bash,less
+slover-devel	git,cmake,ninja,python3,nodejs,jq,tree,vim,rust,gdb
+slover-design	slover-ui,python3,pygobject3,gtk+3,bash
+slover-extras	slover-ui,python3,pygobject3,gtk+3,git,cmake,python3-pip,jq,tree,vim
+slover-gaming	slover-ui,python3,pygobject3,gtk+3,bash,mesa
+slover-multimedia	slover-ui,python3,pygobject3,gtk+3,ffmpeg,mpv,pipewire
+slover-rescue	slover-ui,python3,pygobject3,gtk+3,gparted,smartmontools,ddrescue,parted
+slover-vscode	sudo,curl,ca-certificates
+slover-vscodium	sudo,curl,ca-certificates
+yogurt	slover-ui,python3,pygobject3,gtk+3,curl,xz
+slapt-src	slapt-get
+sbopkg	bash,dialog

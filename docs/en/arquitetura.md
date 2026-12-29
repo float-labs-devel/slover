@@ -1,81 +1,63 @@
-# Architecture and packages
+# Architecture
 
-[Português](../arquitetura.md) | **English**
+Slover is a fork of Clover rebuilt on **Slackware Current**. The filesystem layout is Slackware's (`/etc/rc.d`, `/var/log/packages`, `/etc/slapt-get`, `/etc/slackpkg`) with Slover packages and tools on top.
 
 ## Repository layout
 
-```text
-.
-├── .github/workflows/        # ISO builds, APT repository, verification and releases
-├── org-profile/              # float-labs-devel organization profile source
-├── site/                     # official website source (published to float-labs-devel/site)
-├── config/
-│   ├── editions/             # desktop, summit, server, trinity, summit-trinity, openbox, summit-openbox
-│   ├── packages.list         # lean Desktop/Summit package list (no systemd, snap or PIM)
-│   ├── packages-trinity.list # Lite Trinity / Summit Lite Trinity
-│   ├── packages-openbox.list # Lite OpenBox / Summit Lite OpenBox
-│   ├── packages-server.list  # Server (no desktop, SSH, firewall, Calamares)
-│   ├── sources.list          # Devuan Excalibur + updates + security + non-free-firmware
-│   ├── excalibur-backports.list
-│   ├── apt-preferences       # backports pin 100
-│   └── devuan-archive-keyring.gpg
-├── packaging/                # local .deb sources (one directory per package)
-├── repo/                     # public archive keyring and slover.list
-├── scripts/                  # ISO build, package helpers, verification and repository tools
-├── upstream/                 # upstream rebuild list and patches (+sloverN)
-├── docs/                     # Portuguese docs; docs/en/ has English translations
-├── VERSION                   # SLOVER_VERSION, SLOVER_SERIES, SLOVER_NEXT_VERSION
-└── Makefile                  # build, verify, repo, release checks
+```
+config/                 mirror, slapt-get/slapt-src/sbopkg URLs, slapt-getrc, editions and package-requires
+packaging/              25+ Slover packages (control = metadata; payload becomes .txz)
+scripts/                01-fetch-slackware.sh, 02-slackware-setup.sh, 03-build-iso.sh,
+                        build.sh, make-slover-pkgs.sh, build-repo.sh, verify-repo.sh,
+                        build-calamares.sh, smoke-iso.sh
+.github/workflows/      build-iso.yml (4-edition matrix + QEMU smoke) and build-repo.yml
+docs/                   pt-BR and en documentation
+site/                   static site pt-BR and en
 ```
 
-## Local `.deb` packages
+## Build flow
 
-- `slover-base-config`: Slover identity (`os-release`, `lsb-release`, issue, motd), sysctl tuning, SysVinit zram service, SDDM live autologin, skeleton files, wallpapers, icons, store catalog and sysctl/security defaults.
-- `slover-desktop-release`, `slover-summit-release`, `slover-server-release` (and Lite variants): edition identity packages; they conflict with each other and reapply identity on update.
-- `slover-edition`: edition detection and helpers shared by editions.
-- `slover-server`: server helpers and `slover-server` CLI (services, SSH, firewall, users, Samba, homelab, enterprise).
-- `slover-magic`: Sucuri (`central-slover`), `slover-doctor`, `slover-services`, `slover-help`, `slover-welcome`, `slover-install`, `slover-update`, `slover-migrate`, `slover-look`, `slover-init`, `slover-rescue`, `slover-snapshot`, `slover-backup`, `slover-hardware`, `slover-power`, `slover-thermal`, `slover-liquorix`, `slover-conky`, `slover-themes` integration, `slover-wallpaper-sync`, `slover-typography-sync`, `slover-desktop-sync`, `slover-apparmor`, `slover-firewall`, `slover-profile`, `slover-dev`, `slover-enterprise`, `slover-upgrade-27.01` and helper wrappers.
-- `slover-calamares`: Slover branding, Calamares configuration, installer removal after install, post-install script and edition-aware cleanup.
-- `slover-ui`: shared Python GTK 3 widgets, Slover palette, icons and adaptive sizing for Slover tools.
-- `yogurt`: package manager unifying APT, Flatpak, Homebrew and AM (CLI and GTK 3 GUI).
-- `slover-sound`: PipeWire equalizer and audio session helpers without systemd units.
-- `slover-themes`: theme, panel layout and wallpaper center (layouts change only the panel; no automatic changes).
-- `slover-conky`, `slover-snapshot`, `slover-liquorix`, `slover-power`, `slover-thermal`, `slover-apt-guard`, `slover-repo`, `slover-archive-keyring`: supporting tools and packages.
-- Metapackages: `slover-desktop`, `slover-extras`, `slover-gaming`, `float-labs-devel`, `slover-design`, `slover-multimedia`, `slover-rescue`, `slover-vscode`, `slover-vscodium`, `slover-trinity`, `slover-openbox`.
-- Release packages: Desktop/Summit/Lite variants and `slover-dotfiles`, `slover-edition`, `slover-base-config`.
+1. `01-fetch-slackware.sh`: downloads `PACKAGES.TXT` and `.txz` files from Slackware Current and installs them into the chroot with `installpkg -root`.
+2. `02-slackware-setup.sh`: builds/installs Slover packages, `slapt-get`, `slapt-src`, `sbopkg`; on Desktop/Lite it builds Calamares with Qt6/KF6/KPMcore from Slackware; configures the live user, `/etc/slapt-get/slapt-getrc`, `/etc/slackpkg/mirrors`, `/etc/slover/slover.conf` and `/etc/rc.d` services.
+3. `03-build-iso.sh`: creates `rootfs.squashfs`, adds Slover `.txz` packages under `/slover/pkgs`, builds the busybox + modules initrd, writes `grub.cfg` and builds the hybrid BIOS+UEFI ISO with `grub-mkrescue`.
 
-## Why there is no `overlay/` copied on top
+## Editions
 
-All Slover changes are `.deb` packages tracked by dpkg. Files owned by base packages use `dpkg-divert` where necessary (`/etc/os-release`, Wayland sessions, default Plasma wallpaper). This keeps `apt`, `dpkg --audit` and updates consistent.
+| Edition | ISO | Slackware series | Desktop | Calamares |
+|---|---|---|---|---|
+| Desktop | `slover-amd64.iso` | `a ap d l n x xap kde` | KDE Plasma 6 | yes |
+| Lite | `slover-lite-amd64.iso` | `a ap d l n x xap xfce` | Xfce | yes |
+| Server | `slover-server-amd64.iso` | `a ap d l n` | none | no |
+| Netinstall | `slover-netinstall-amd64.iso` | `a` | none | no |
 
-## Rules with the Debian/Devuan base
+## Slover packages
 
-- Official Devuan Excalibur repositories, updates, security and `non-free-firmware`; Slover repository signed with its own key.
-- Backports at priority 100, only installed with explicit `-t excalibur-backports` or Sucuri actions.
-- No `testing`/`sid`, no snap, no systemd, no unsigned source, no `curl | sh`.
-- Existing package configuration and user preferences are respected; migrations only replace known old defaults and never overwrite user choices.
+Packages live in `packaging/<name>/`. The `control` file is metadata only (name, version, description); `make-slover-pkgs.sh` produces a Slackware `.txz` package with `install/slack-desc`, optional `install/doinst.sh` and `install/slack-required` (dependencies from `config/package-requires`).
 
-## Image cleanup
+Main packages: `slover-base-config` (identity, `/etc/slover/slover.conf`, `/usr/bin/slover`, man pages), `slover-repo` (`slapt-getrc`, slackpkg mirrors), `slover-magic` (Sucuri and GTK 3 tools), `slover-ui`, `slover-desktop`, `slover-edition`, `slover-conky`, `slover-snapshot`, `slover-power`, `slover-sound`, `slover-themes`, `slover-server`, `slover-calamares`, `yogurt`.
 
-The ISO build removes APT lists, docs, man pages, extra locales, `/tmp`, `/var/tmp`, logs, `machine-id` and `resolv.conf`; message locales are only `pt_BR`, `pt`, `en`, `en_US` and `C`.
+## slapt-get repository
 
-## Generated files
+`build-repo.sh` generates under `slackware64/`:
 
-| File | Where | Content |
-|---|---|---|
-| `slover-amd64.iso` | `dist/` | Hybrid BIOS+UEFI ISO with SysVinit (optional runit through `slover-init`) |
-| `SHA256SUMS` | `dist/` | ISO, `packages.manifest` and `backports.policy` |
-| `packages.manifest` | `dist/` and `/.disk/packages.manifest` in the ISO | Installed packages, versions and architecture |
-| `backports.policy` | `dist/` and `/.disk/backports.policy` in the ISO | Sources, pinning 100 and rules |
-| APT repository | `gh-pages` branch of `float-labs-devel/slover` | `debian/dists/excalibur`, `debian/pool/main`, `debian/pool/alfa`, key, `slover.list`, `apt.html`, short `index.html` |
-| Official site | separate `float-labs-devel/site` repository (Pages) | `https://float-labs-devel.github.io/site/` (`index.html` + `assets/`) |
+- `PACKAGES.TXT` and `PACKAGES.TXT.gz` with `PACKAGE REQUIRED` filled (the field slapt-get reads);
+- `slover/*.txz` (pacotes Slover, `slapt-get`, `slapt-src` e `sbopkg` no mesmo diretório, pois o `slapt-get` normaliza caminhos `./extra/`);
+- `MANIFEST.bz2`, `FILELIST.TXT`, `CHECKSUMS.md5` and `.gz`, optional `CHECKSUMS.md5.asc` signature;
+- `slapt-getrc`, `slover.list`, `GPG-KEY` and `index.html` at the root.
 
-## Visual identity
+## Configuration and services
 
-- Main brand: `slover-logo` icon (pixmaps and hicolor 256/512) and `distributor-logo.png`.
-- Tux with slover: hicolor `slover-tux` icon (welcome). Calamares uses `slover-wordmark.png`.
-- Signature: `slover-wordmark.png`.
-- Default wallpaper: **Coast of Emerald**, in `/usr/share/backgrounds/slover/slover-coast-of-emerald.jpg` and KDE package `/usr/share/wallpapers/Slover-coast-of-emerald`. `slover-base-config` sets SDDM Breeze background, GRUB background, KDE splash and Plasma default wallpaper (`org.kde.breeze.desktop/contents/defaults` via `dpkg-divert`). `slover-desktop-sync` migrates the old default (Bamboo and Emerald Coast) to Coast of Emerald without touching custom choices; `slover-migrate` syncs SDDM after migration.
-- Slover wallpapers: 47 JPG/JPEG files in `/usr/share/backgrounds/slover/` and 47 packages in `/usr/share/wallpapers/Slover*`, with credit in filename and `metadata.json`; SloverBreath themes use `defaultWallpaperTheme=Slover-coast-of-emerald`. Trinity default is `slover-wave` in `/usr/share/backgrounds/slover-breath/` and `/opt/trinity/share/wallpapers/slover-wave.jpg`, also shown by TDM; Foxy is included in the selector and menu. OpenBox `feh` uses the chosen wallpaper (default Coast of Emerald) and LightDM uses Coast of Emerald. Breath wallpapers (Bamboo, Bamboo at Night, North, Foreland) are in `/usr/share/backgrounds/breath/` and `/usr/share/wallpapers/`, with credits in `BREATH-NOTICE`.
-- Protections: `slover-apt-guard` installs the APT hook (`/etc/apt/apt.conf.d/99slover-guard` + `/usr/lib/slover/apt-guard`), `/usr/local/bin/rm` wrapper, `slover-safety` and `/etc/profile.d/slover-safety.sh`. `slover-enterprise` (in `slover-magic`) provides panel, audit and office/server/homelab profiles over `slover-server`, `slover-profile` and APT, always with SysVinit.
-- SVGs: `slover-logo.svg` and `distributor-logo.svg` embed `slover-logo.png`; `slover-tux.svg` embeds `slover-tux.png`. `*-symbolic.svg` files are dynamic (`currentColor`).
+- `/etc/slover/slover.conf`: central plain-text configuration (`KEY=value`), editable by scripts and the GUI.
+- `/usr/bin/slover`: POSIX sh helper with exit codes 0 (ok), 1 (failure), 2 (usage), stdin support and pipe-friendly output.
+- Services: `/etc/rc.d/rc.NAME`; enabling means `chmod +x` (`slover service enable NAME`).
+- Offline man pages: `man slover` and `man slover.conf`.
+
+## Calamares installer
+
+The `slover-calamares` package ships `settings.conf`, teal `#35bfa4` branding, modules (`partition`, `users`, `unpackfs`, `fstab`, `machineid`, `shellprocess`) and `/usr/lib/slover/calamares-*.sh` scripts:
+
+- `calamares-install.sh`: `installpkg -root /target` for the ISO packages, hostname, locale, keyboard, live cleanup and `/etc/slover/installed` marker;
+- `calamares-boot.sh`: `mkinitrd` (fallback `dracut`), UEFI/BIOS GRUB and `grub.cfg`;
+- `calamares-postremove.sh`: removes Calamares and the old `slover-install` from the installed system and schedules removal on the live system.
+
+The Calamares binary is built in the chroot by `scripts/build-calamares.sh` (Calamares 3.3.14 + yaml-cpp 0.8.0).

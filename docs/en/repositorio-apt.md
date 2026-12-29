@@ -1,107 +1,76 @@
-# APT repository and upstream rebuilds
+# Slackware/slapt-get repository
 
-[Português](../repositorio-apt.md) | **English**
+The Slover repository is compatible with `slapt-get` and `slackpkg` and is published at:
 
-Slover has its own signed APT repository published on GitHub Pages.
+- https://float-labs-devel.github.io/slover/slackware64/
 
-- **URL:** `https://float-labs-devel.github.io/slover/debian`
-- **Suite:** `excalibur` (Trixie base). **Components:** `main` (Summit LTS **26.12.36**) and `alfa` (Desktop/Lite **27.01.6~alfa**). **Architecture:** `amd64`
-- **Main repository:** `https://github.com/float-labs-devel/slover`
-- **APT branch:** `gh-pages`, published by `.github/workflows/build-repo.yml`
-- **Repository page:** `https://float-labs-devel.github.io/slover/`
-- **Package list:** `https://float-labs-devel.github.io/slover/apt.html`
-- **Official site (separate repository):** `https://float-labs-devel.github.io/site/`
-- **Old URL:** installations still using `https://floatingskies.github.io/slover/debian` migrate with `sudo bash scripts/fix-old-repo-url.sh` or `sudo slover-migrate`.
+## Layout
 
-## LTS and alfa lines (separation)
-
-- **`main`** publishes the **LTS 26.12.36** line from branch `main`. Summit uses `deb [...] .../debian excalibur main`.
-- **`alfa`** publishes the **Desktop/Lite 27.01.6~alfa** line from branch `alfa-27.01`. Summit does not have `alfa` in its APT source, so `apt upgrade` never receives alpha packages.
-- On stable Desktop/Lite (26.12.36), `sudo slover-upgrade-27.01` enables `alfa` in the source (`excalibur main alfa`) and runs `dist-upgrade`; on Summit the script refuses and does not change the source.
-- `build-repo.yml` checks out `main` at the root and `alfa-27.01` in `alfa-tree`, then runs `build-repo.sh --extra-tree alfa-tree --extra-component alfa`.
-
-## What is in the repository
-
-1. **Slover packages (`packaging/`):**
-   - `slover-base-config`, `slover-magic`, `slover-calamares`, `slover-archive-keyring`, `slover-repo`, `slover-apt-guard`;
-   - metapackages: `slover-desktop`, `slover-extras`, `slover-gaming`, `float-labs-devel`, `slover-design`, `slover-multimedia`, `slover-rescue`;
-   - editors: `slover-vscode` and `slover-vscodium` (only key and signed source for Microsoft/VSCodium; `code` and `codium` are downloaded by APT from official repositories, with no snap and no large `.deb` in `gh-pages`);
-   - indexes use `Acquire-By-Hash: yes` (`by-hash/SHA256` immutable `Packages*`) and `apt.html` lists every package and version.
-2. **Upstream rebuilds (`upstream/rebuild.conf` and `upstream/patches/<package>/`):**
-   - each package is rebuilt from Devuan Excalibur source with Slover patches and gets version `<version>+slover1`;
-   - examples: `nano` with line numbers, autoindent, mouse, softwrap, smarthome, status bar (`set constantshow`), tabsize 4 and afterends defaults; `fastfetch` with the Slover logo recognized by `ID=slover`; `htop` showing process names without paths and highlighting new/changed processes; `tmux` with mouse, focus-events, 10000 line history and no systemd integration; `tree` with colours by default (respects `NO_COLOR` and pipes).
-
-## Signing
-
-- Key: **Slover Archive Signing Key** (`slover-archive@users.noreply.github.com`), RSA 4096, 5 year validity.
-- Public fingerprint: `3AA0EACA866D31DE4ED14FD6C786C78AF852238B`.
-- Public key in git: `repo/slover-archive-keyring.gpg` and package `slover-archive-keyring`.
-- Private key: only in the `SLOVER_GPG_PRIVATE_KEY` GitHub Actions secret, never in git.
-- Generated files: `Release`, `InRelease` (clearsign) and `Release.gpg`, with SHA256.
-- `build-repo.sh` verifies the signature against the public key in git before accepting the repository.
-
-## Using it on a system
-
-```bash
-# 1. public key
-sudo wget -O /usr/share/keyrings/slover-archive-keyring.gpg \
-  https://float-labs-devel.github.io/slover/slover-archive-keyring.gpg
-
-# 2. APT source (signed-by required)
-sudo wget -O /etc/apt/sources.list.d/slover.list \
-  https://float-labs-devel.github.io/slover/slover.list
-
-# 3. update and install
-sudo apt update
-sudo apt install slover-repo slover-apt-guard
+```
+slackware64/
+├── PACKAGES.TXT(.gz)          # index with PACKAGE REQUIRED
+├── MANIFEST.bz2
+├── FILELIST.TXT
+├── CHECKSUMS.md5(.gz)(.asc)   # optional GPG signature
+└── slover/*.txz                # Slover, slapt-get, slapt-src, sbopkg
+slapt-getrc                     # ready-to-use config (Slackware Current + Slover)
+slover.list                     # source summary
+GPG-KEY                         # public key (when signed)
+index.html                      # repository page
 ```
 
-On Slover or Devuan you can also install `slover-archive-keyring` and `slover-repo`, which configure everything.
+## Dependencies (PACKAGE REQUIRED)
 
-`slover-repo` installs `/etc/apt/preferences.d/99-slover-repo` with `Pin: origin float-labs-devel.github.io` and `Pin-Priority: 600`. Slover packages and `+sloverN` rebuilds install as normal updates without mixing with `testing` or `sid`. Backports remain at priority 100, only when requested.
+`build-repo.sh` reads `install/slack-required` inside each `.txz` (Salix convention) and/or `config/package-requires`, then writes it to `PACKAGES.TXT`:
 
-On an existing installation, `sudo slover-migrate` ensures the key and list, updates packages and syncs the desktop without reinstalling.
-
-## Local repository build
-
-```bash
-make repo                          # repo-out/ unsigned (local test)
-make repo GPG_KEY=<KEYID>          # signed (secret key already in gpg)
-bash scripts/verify-repo.sh --no-iso --repo repo-out
+```
+PACKAGE NAME:  slover-magic-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  1234 K
+PACKAGE SIZE (uncompressed):  4567 K
+PACKAGE REQUIRED:  slover-ui,python3,pygobject3,gtk+3,curl,...
+PACKAGE CONFLICTS:
+PACKAGE SUGGESTS:
 ```
 
-Besides `.deb` files, the repository publishes `packages.manifest`, `backports.policy`, the `99-slover-repo` pin rule and `SHA256SUMS`.
+`slapt-get` uses this field to resolve and install dependencies automatically. External names are official Slackware Current packages; `slover-*`, `slapt-get`, `slapt-src` and `sbopkg` resolve from this repository itself.
 
-`scripts/build-repo.sh` accepts:
+## slapt-src and sbopkg
 
-- `--out DIR`: output directory (default `repo-out`);
-- `--pool-extra DIR`: include upstream rebuild `.deb` files;
-- `--extra-tree DIR` and `--extra-component NAME` (default `alfa`): build packages from the alpha branch into `debian/pool/alfa` and generate the `alfa` index in the same suite;
-- `--gpg-key KEYID` (or `SLOVER_GPG_KEY_ID`): sign `InRelease` and `Release.gpg`.
-
-Without a key the script generates an unsigned `Release` and warns. The publish workflow requires signing and fails if the secret is missing. `build-repo.sh` also rejects editor `.deb` files (`code`/`codium`) and any file over 90 MB to stay within GitHub Pages limits.
-
-## Available metapackages
+- `slapt-src`: SlackBuilds.org client integrated with `slapt-get`; the package declares `PACKAGE REQUIRED: slapt-get`. Config in `/etc/slapt-get/slapt-srcrc`.
+- `sbopkg`: SlackBuilds.org manager with a dialog interface; config in `/etc/sbopkg/sbopkg.conf`.
 
 ```bash
-sudo apt install slover-desktop   # identity + Central + Calamares + repo + guard
-sudo apt install slover-extras    # LibreOffice Fresh + GIMP, Inkscape, Krita, Blender, Kdenlive, OBS + dev tools
-sudo apt install slover-gaming    # GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine
-sudo apt install float-labs-devel     # GCC/Clang, cmake, ninja, gdb, Rust, Python, Node.js, git, jq
-sudo apt install slover-multimedia # VLC, MPV, Audacity, FFmpeg, HandBrake, yt-dlp, GStreamer
-sudo apt install slover-design    # Inkscape, GIMP, Krita and design tools
-sudo apt install slover-rescue    # GParted, TestDisk, ddrescue, smartmontools, Timeshift
+sudo slapt-get --update
+sudo slapt-get --install slapt-src sbopkg
+sudo slapt-src --update
+sudo slapt-src --install firefox
+sudo sbopkg -i firefox
 ```
 
-## Adding a new upstream rebuild
+## Use on Slover
 
-1. Add the package to `upstream/rebuild.conf`.
-2. Put patches in `upstream/patches/<package>/`.
-3. Test locally with `scripts/rebuild-upstream.sh <package>` (or dry-run options).
-4. Push to `main`; the workflow rebuilds and publishes `<version>+sloverN`.
+`/etc/slapt-get/slapt-getrc` already has both sources:
 
-## What `build-repo.yml` does
+```
+WORKINGDIR=/var/slapt-get
+SOURCE=https://mirror.us.leaseweb.net/slackware/slackware64-current/
+SOURCE=https://float-labs-devel.github.io/slover/slackware64/
+```
 
-1. `verify`: runs `verify-repo.sh --no-iso` on `main`.
-2. `upstream`: rebuilds packages from `upstream/rebuild.conf` with `+sloverN`.
-3. `publish`: imports the signing key, builds both components (`main` and `alfa`), signs, verifies and deploys to `gh-pages`.
+```bash
+sudo slapt-get --update
+sudo slapt-get --upgrade
+slapt-get --search slover
+sudo slapt-get --install slover-calamares
+```
+
+## Build locally
+
+```bash
+bash scripts/build-repo.sh --out /tmp/slover-repo
+# with GPG signature:
+bash scripts/build-repo.sh --out /tmp/slover-repo --gpg-key YOUR-KEY
+```
+
+In CI, `SLOVER_GPG_PRIVATE_KEY` (ASCII-armored private key) enables signing of `CHECKSUMS.md5`.

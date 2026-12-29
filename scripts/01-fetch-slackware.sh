@@ -91,7 +91,7 @@ while IFS=$'\t' read -r loc file; do
     fi
 done < "$WORK_DIR/selected.tsv" > "$WORK_DIR/already.txt"
 awk -F'\t' -v c="$PKG_CACHE" 'BEGIN{while((getline l < "'"$WORK_DIR/already.txt"'")>0) have[l]=1} !($2 in have){print $1 "\t" $2}' "$WORK_DIR/selected.tsv" \
-    | xargs -r -P 4 -n 1 bash -c '
+    | xargs -r -P 4 -n 1 -d '\n' bash -c '
         loc="${1%%$'"'"'\t'"'"'*}"; file="${1#*$'"'"'\t'"'"'}"
         out="$PKG_CACHE/$file"
         tmp="$out.part"

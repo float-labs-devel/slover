@@ -90,6 +90,51 @@ fi
 install_txz_root "$SLAPT_CACHE"
 log "  + $SLAPT_FILE (slapt-get)"
 
+# --- 2b. slapt-src e sbopkg (SlackBuilds.org) ---
+SLAPT_SRC_URL="$(head -1 "$REPO_ROOT/config/slapt-src-url" | tr -d '[:space:]')"
+SLAPT_SRC_FILE="$(basename "$SLAPT_SRC_URL")"
+SLAPT_SRC_CACHE="$CACHE_DIR/$SLAPT_SRC_FILE"
+if [ ! -s "$SLAPT_SRC_CACHE" ]; then
+    log "Baixando slapt-src ($SLAPT_SRC_URL)..."
+    curl -fsSL --retry 3 --retry-delay 2 --max-time 180 "$SLAPT_SRC_URL" -o "$SLAPT_SRC_CACHE.part" \
+        || die "falha ao baixar slapt-src."
+    mv -f "$SLAPT_SRC_CACHE.part" "$SLAPT_SRC_CACHE"
+fi
+install_txz_root "$SLAPT_SRC_CACHE"
+log "  + $SLAPT_SRC_FILE (slapt-src)"
+
+SBOPKG_URL="$(head -1 "$REPO_ROOT/config/sbopkg-url" | tr -d '[:space:]')"
+SBOPKG_RAW="$(basename "$SBOPKG_URL")"
+SBOPKG_VER="${SBOPKG_RAW#sbopkg-}"; SBOPKG_VER="${SBOPKG_VER%%-*}"
+SBOPKG_TXZ="sbopkg-${SBOPKG_VER}-noarch-1.txz"
+SBOPKG_CACHE="$CACHE_DIR/$SBOPKG_TXZ"
+if [ ! -s "$SBOPKG_CACHE" ]; then
+    log "Baixando sbopkg ($SBOPKG_URL)..."
+    curl -fsSL --retry 3 --retry-delay 2 --max-time 180 "$SBOPKG_URL" -o "$CACHE_DIR/$SBOPKG_RAW.part" \
+        || die "falha ao baixar sbopkg."
+    mv -f "$CACHE_DIR/$SBOPKG_RAW.part" "$CACHE_DIR/$SBOPKG_RAW"
+    rm -rf "$CACHE_DIR/sbopkg-stage"
+    mkdir -p "$CACHE_DIR/sbopkg-stage"
+    tar -xzf "$CACHE_DIR/$SBOPKG_RAW" -C "$CACHE_DIR/sbopkg-stage"
+    # O .tgz do sbopkg é um pacote Slackware (tgz); reempacota em .txz.
+    ( cd "$CACHE_DIR/sbopkg-stage" && find . -mindepth 1 -printf '%P\n' | LC_ALL=C sort \
+        | tar --owner=0 --group=0 --numeric-owner --sort=name -cJf "$SBOPKG_CACHE" -T - )
+fi
+install_txz_root "$SBOPKG_CACHE"
+log "  + $SBOPKG_TXZ (sbopkg)"
+
+# --- 2c. Calamares (instalador gráfico adaptado ao Slackware) ---
+if [ "${SLOVER_CALAMAIRES:-${SLOVER_CALAMARES:-0}}" = "1" ]; then
+    log "Construindo Calamares (Qt6/KF6) no chroot Slackware..."
+    CHROOT_DIR="$CHROOT_DIR" CACHE_DIR="$CACHE_DIR" bash "$SCRIPT_DIR/build-calamares.sh"
+    for cal_pkg in "$CACHE_DIR"/calamares-*.txz; do
+        [ -f "$cal_pkg" ] || continue
+        install_txz_root "$cal_pkg"
+        log "  + $(basename "$cal_pkg") (Calamares)"
+    done
+    in_chroot /sbin/ldconfig >/dev/null 2>&1 || true
+fi
+
 # --- 3. Configuração do slapt-get e slackpkg ---
 mkdir -p "$CHROOT_DIR/etc/slapt-get" "$CHROOT_DIR/var/slapt-get/archives" "$CHROOT_DIR/etc/slackpkg"
 cp "$REPO_ROOT/config/slapt-getrc" "$CHROOT_DIR/etc/slapt-get/slapt-getrc"

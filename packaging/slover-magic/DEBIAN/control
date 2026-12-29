@@ -3,7 +3,7 @@ Version: 26.12.36
 Architecture: all
 Maintainer: Slover GNU/Linux <slover@localhost>
 Installed-Size: 1
-Depends: slover-ui, zenity, bash, python3, python3-gi, gir1.2-gtk-3.0, coreutils, util-linux, bsdextrautils, apt, curl, wget, xz-utils, unzip, file, desktop-file-utils, xdg-utils, libfuse2t64
+Depends: slover-ui, zenity, bash, python3, python3-gi, gir1.2-gtk-3.0, coreutils, util-linux, slapt-get, curl, wget, xz-utils, unzip, file, desktop-file-utils, xdg-utils
 Recommends: polkitd, kdialog, konsole
 Section: admin
 Priority: optional
@@ -23,7 +23,7 @@ Description: Sucuri and tools (Python + GTK 3, native theme)
  slover-welcome (page-based welcome wizard with reopen and "do not open again" autostart choice),
  slover-settings (big-settings style GTK 3 panel: init, autostart, devices, zram, swappiness, themes, browser, firewall, AppArmor),
  slover-zram (zram manager: algorithm, percent of RAM, priority, enable/disable the SysVinit service),
- slover-install (Calamares or simple fallback), slover-migrate
+ slover-migrate
  (update and sync without reinstalling), slover-migrate-lite (Lite editions:
  disables/removes SDDM and installs/configures TDM or LightDM),
  slover-typography-sync (merge

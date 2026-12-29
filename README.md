@@ -17,13 +17,15 @@ Slover é um fork do [Clover GNU/Linux](https://github.com/clover-devel/clover) 
 | **Server** | `slover-server-amd64.iso` | Sem ambiente gráfico |
 | **Netinstall** | `slover-netinstall-amd64.iso` | Imagem mínima com `slapt-get` para instalar o resto |
 
-Todas usam SysVinit e `/etc/rc.d/`. Não há systemd.
+Todas usam SysVinit e `/etc/rc.d/`. Não há systemd. As edições Desktop e Lite incluem o instalador **Calamares** adaptado ao Slackware (particionamento, `installpkg` no destino, `mkinitrd`/`dracut`, GRUB BIOS/UEFI e remoção do instalador após instalar).
 
 ## Gestão de pacotes
 
 - **slapt-get** já vem na ISO, com `/etc/slapt-get/slapt-getrc` apontando para o Slackware Current e para o repositório Slover.
 - **slackpkg** também está disponível, com `/etc/slackpkg/mirrors` configurado.
 - **slapt-get** no repositório Slover é indexado no formato Slackware (`PACKAGES.TXT`, `PACKAGES.TXT.gz`, `MANIFEST.bz2`, `FILELIST.TXT`, `CHECKSUMS.md5` e assinatura GPG opcional em `CHECKSUMS.md5.asc`).
+- **PACKAGE REQUIRED**: o `build-repo.sh` gera metadados de dependência no `PACKAGES.TXT` a partir de `install/slack-required` e de `config/package-requires`, para o `slapt-get` resolver dependências.
+- **slapt-src** e **sbopkg** vêm no repositório e na ISO para compilar pacotes do SlackBuilds.org (`.txz`).
 - **yogurt** (CLI e GTK 3) foi adaptado para usar `slapt-get` e `pkgtools` (`/var/log/packages`) no backend nativo.
 
 Comandos:
@@ -33,7 +35,20 @@ sudo slapt-get --update
 sudo slapt-get --upgrade
 sudo slapt-get --install firefox
 sudo slackpkg update && sudo slackpkg upgrade-all
+sudo slapt-get --install slapt-src   # SlackBuilds.org via slapt-src
+sudo slapt-get --install sbopkg      # SlackBuilds.org via sbopkg
+sudo slapt-src --update && sudo slapt-src --install firefox
 ```
+
+## Instalador Calamares (Slackware)
+
+A ISO live abre o Calamares pelo atalho **Instalar Slover** (`/usr/bin/calamares`). O pacote `slover-calamares` traz a configuração e os scripts Slackware:
+
+- particionamento com `partition` (KPMcore) e opção de apagar o disco;
+- `unpackfs` descompacta `/live/rootfs.squashfs` no destino (`/target`);
+- `installpkg -root /target` instala os pacotes Slover `.txz` incluídos na ISO em `/slover/pkgs`;
+- `mkinitrd` do Slackware (fallback `dracut`) gera o initrd e o GRUB é instalado em UEFI ou BIOS;
+- o pós-instalação remove o Calamares e o antigo `slover-install` do sistema instalado.
 
 ## Utilitário `slover` (POSIX sh) e configuração em `/etc/slover/`
 
@@ -72,6 +87,10 @@ slover service enable NetworkManager
 ```
 
 O `slover-services` também foi adaptado para trabalhar com `/etc/rc.d` do Slackware.
+
+## Documentação
+
+Guias em português e inglês em [`docs/README.md`](docs/README.md): propósito, edições, build da ISO, CI/CD, arquitetura, repositório slapt-get, servidor e solução de problemas. Site: https://float-labs-devel.github.io/site/.
 
 ## Apps do Clover adaptados
 

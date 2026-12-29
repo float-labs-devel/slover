@@ -8,7 +8,7 @@
 #   <out>/slackware64/CHECKSUMS.md5(.gz)(.asc)
 #   <out>/slackware64/FILELIST.TXT
 #   <out>/slackware64/slover/*.txz      (pacotes locais do Slover)
-#   <out>/slackware64/extra/slapt-get/*.txz
+#   <out>/slackware64/slover/ (slapt-get)*.txz
 #   <out>/slapt-getrc, <out>/slover.list, <out>/GPG-KEY, <out>/index.html
 #
 # Uso: scripts/build-repo.sh [--out DIR] [--pool-extra DIR] [--gpg-key KEYID]
@@ -27,6 +27,8 @@ SUITE="slackware64"
 ARCH="x86_64"
 BASE_URL="https://float-labs-devel.github.io/slover/slackware64"
 SLAPT_URL="$(head -1 "$REPO_ROOT/config/slapt-get-url" | tr -d '[:space:]')"
+SLAPT_SRC_URL="$(head -1 "$REPO_ROOT/config/slapt-src-url" | tr -d '[:space:]')"
+SBOPKG_URL="$(head -1 "$REPO_ROOT/config/sbopkg-url" | tr -d '[:space:]')"
 
 log()  { printf '\033[1;34m[slover-repo]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[slover-repo]\033[0m %s\n' "$*"; }
@@ -50,12 +52,11 @@ command -v bzip2 >/dev/null 2>&1 || warn "bzip2 ausente; MANIFEST.bz2 não será
 OUT_DIR="$(mkdir -p "$OUT_DIR" && cd "$OUT_DIR" && pwd)"
 REPO="$OUT_DIR/$SUITE"
 POOL="$REPO/slover"
-EXTRA_DIR="$REPO/extra/slapt-get"
 TMP="$(mktemp -d /tmp/slover-build-repo-XXXXXX)"
 trap 'rm -rf "$TMP"' EXIT
 
 rm -rf "$OUT_DIR/$SUITE"
-mkdir -p "$POOL" "$EXTRA_DIR"
+mkdir -p "$POOL"
 
 # --- 1. Pacotes locais Slover ---
 log "Construindo pacotes locais Slover (.txz)..."
@@ -66,10 +67,33 @@ cp "$TMP"/pkgs/*.txz "$POOL/"
 SLAPT_FILE="$(basename "$SLAPT_URL")"
 SLAPT_CACHE="$TMP/$SLAPT_FILE"
 if curl -fsSL --retry 3 --retry-delay 2 --max-time 180 "$SLAPT_URL" -o "$SLAPT_CACHE"; then
-    cp "$SLAPT_CACHE" "$EXTRA_DIR/"
+    cp "$SLAPT_CACHE" "$POOL/"
     log "slapt-get incluído: $SLAPT_FILE"
 else
     warn "não foi possível baixar slapt-get de $SLAPT_URL; seguindo sem o pacote extra."
+fi
+
+# --- 2b. slapt-src (SlackBuilds.org via slapt-get) ---
+SLAPT_SRC_FILE="$(basename "$SLAPT_SRC_URL")"
+if curl -fsSL --retry 3 --retry-delay 2 --max-time 180 "$SLAPT_SRC_URL" -o "$TMP/$SLAPT_SRC_FILE"; then
+    cp "$TMP/$SLAPT_SRC_FILE" "$POOL/"
+    log "slapt-src incluído: $SLAPT_SRC_FILE"
+else
+    warn "não foi possível baixar slapt-src de $SLAPT_SRC_URL; seguindo sem o pacote extra."
+fi
+
+# --- 2c. sbopkg (pacote Slackware .tgz oficial, reempacotado em .txz) ---
+SBOPKG_RAW="$(basename "$SBOPKG_URL")"
+SBOPKG_VER="${SBOPKG_RAW#sbopkg-}"; SBOPKG_VER="${SBOPKG_VER%%-*}"
+SBOPKG_TXZ="sbopkg-${SBOPKG_VER}-noarch-1.txz"
+if curl -fsSL --retry 3 --retry-delay 2 --max-time 180 "$SBOPKG_URL" -o "$TMP/$SBOPKG_RAW"; then
+    rm -rf "$TMP/sbopkg-stage" && mkdir -p "$TMP/sbopkg-stage"
+    tar -xzf "$TMP/$SBOPKG_RAW" -C "$TMP/sbopkg-stage"
+    ( cd "$TMP/sbopkg-stage" && find . -mindepth 1 -printf '%P\n' | LC_ALL=C sort \
+        | tar --owner=0 --group=0 --numeric-owner --sort=name -cJf "$POOL/$SBOPKG_TXZ" -T - )
+    log "sbopkg incluído: $SBOPKG_TXZ"
+else
+    warn "não foi possível baixar sbopkg de $SBOPKG_URL; seguindo sem o pacote extra."
 fi
 
 # --- 3. Rebuilds upstream (--pool-extra) ---
@@ -100,11 +124,23 @@ index_pkg() {
     if [ -z "$desc" ]; then
         desc="$(printf '%-12s %s\n' "${name%%-*}" "Slackware package $name")"
     fi
+    # Dependências: install/slack-required dentro do pacote (convenção Salix) ou
+    # config/package-requires do Slover. Vira "PACKAGE REQUIRED:  a,b,c" no
+    # PACKAGES.TXT, que é o campo lido pelo slapt-get para resolver dependências.
+    pkgbase="${name%-x86_64-*}"; pkgbase="${pkgbase%-noarch-*}"; pkgbase="${pkgbase%-i586-*}"
+    req="$(tar -xJOf "$file" install/slack-required 2>/dev/null \
+        | sed -e 's/#.*//' -e 's/[[:space:]]//g' | grep -v '^$' | paste -sd, - || true)"
+    if [ -z "$req" ] && [ -f "$REPO_ROOT/config/package-requires" ]; then
+        req="$(awk -F'\t' -v p="$pkgbase" '$1 == p { print $2; exit }' "$REPO_ROOT/config/package-requires")"
+    fi
     {
         printf 'PACKAGE NAME:  %s\n' "$name"
         printf 'PACKAGE LOCATION:  %s\n' "$location"
         printf 'PACKAGE SIZE (compressed):  %s K\n' "$comp"
         printf 'PACKAGE SIZE (uncompressed):  %s K\n' "$uncomp"
+        printf 'PACKAGE REQUIRED:  %s\n' "$req"
+        printf 'PACKAGE CONFLICTS:  \n'
+        printf 'PACKAGE SUGGESTS:  \n'
         printf 'PACKAGE DESCRIPTION:\n'
         printf '%s\n' "$desc" | head -n 11
     }
@@ -115,7 +151,7 @@ TOTAL_C=0
 TOTAL_U=0
 PKG_BODY="$TMP/PACKAGES.body"
 : > "$PKG_BODY"
-for file in $(find "$POOL" "$EXTRA_DIR" -maxdepth 1 -type f -name '*.txz' | LC_ALL=C sort); do
+for file in $(find "$POOL" -maxdepth 1 -type f -name '*.txz' | LC_ALL=C sort); do
     rel="./${file#"$REPO"/}"
     loc="$(dirname "$rel")"
     index_pkg "$file" "$loc" >> "$PKG_BODY"
@@ -127,7 +163,7 @@ done
 {
     printf '\nPACKAGES.TXT;  %s\n\n' "$(date -u)"
     printf 'This file provides details on the Slover packages found\n'
-    printf 'in the ./slover/ directory.\n\n'
+    printf 'in the ./slover/ directory (slover-*, slapt-get, slapt-src, sbopkg).\n\n'
     printf 'Total size of all packages (compressed):  %s MB\n' "$((TOTAL_C / 1024))"
     printf 'Total size of all packages (uncompressed):  %s MB\n\n\n' "$((TOTAL_U / 1024))"
     cat "$PKG_BODY"
@@ -178,7 +214,7 @@ cat > "$OUT_DIR/slover.list" <<EOF
 EOF
 
 VERSION_STR="$(sed -n 's/^SLOVER_VERSION="\(.*\)"$/\1/p' "$REPO_ROOT/VERSION" | head -1)"
-COUNT="$(find "$POOL" "$EXTRA_DIR" -maxdepth 1 -type f -name '*.txz' | wc -l)"
+COUNT="$(find "$POOL" -maxdepth 1 -type f -name '*.txz' | wc -l)"
 PKG_ROWS="$(awk '/^PACKAGE NAME:/{n=$2} /^PACKAGE LOCATION:/{l=$2} /^PACKAGE SIZE \(compressed\):/{print "<tr><td><code>" n "</code></td><td>" l "</td><td>" $4 " K</td></tr>"}' "$REPO/PACKAGES.TXT")"
 cat > "$OUT_DIR/index.html" <<EOF
 <!doctype html>
@@ -210,9 +246,13 @@ EOF
 # --- 8. Resumo e verificações ---
 log "Pacotes no repositório: $COUNT"
 [ "$COUNT" -gt 0 ] || die "nenhum pacote indexado."
-for need in slover-base-config slover-magic slover-desktop slover-repo slover-edition slover-ui slover-power slover-sound slover-themes yogurt; do
+for need in slover-base-config slover-magic slover-desktop slover-repo slover-edition slover-ui slover-power slover-sound slover-themes yogurt slapt-get slapt-src sbopkg; do
     grep -q "^PACKAGE NAME:  ${need}-" "$REPO/PACKAGES.TXT" || die "pacote obrigatório ausente no repositório: $need"
 done
+# Todo pacote Slover precisa ter metadados de dependência (PACKAGE REQUIRED).
+REQ_COUNT="$(grep -c '^PACKAGE REQUIRED:  ..*' "$REPO/PACKAGES.TXT" || true)"
+[ "$REQ_COUNT" -gt 0 ] || die "PACKAGES.TXT sem PACKAGE REQUIRED preenchido."
+log "Pacotes com PACKAGE REQUIRED preenchido: $REQ_COUNT"
 for need in PACKAGES.TXT PACKAGES.TXT.gz CHECKSUMS.md5 MANIFEST.bz2 FILELIST.TXT; do
     [ -s "$REPO/$need" ] || die "artefato ausente: $need"
 done
