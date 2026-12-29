@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Clover Themes
-Name[pt_BR]=Clover Themes
+Name=System's Appearence
+Name[pt_BR]=Aparencia do Sistema
 Comment=Themes, desktop layouts and wallpapers
 Comment[pt_BR]=Temas, layouts e papeis de parede
 Exec=clover-themes

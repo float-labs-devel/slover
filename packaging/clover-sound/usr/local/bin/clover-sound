@@ -56,8 +56,8 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 
-APP_NAME = "Clover Sound"
-APP_VERSION = "26.12.35"
+APP_NAME = "Soundclear"
+APP_VERSION = "27.01.4~alfa"
 AUDIO_SESSION = "/usr/lib/clover/clover-audio-session"
 LADSPA_DIR = Path(os.environ.get("CLOVER_SOUND_LADSPA_DIR", "/usr/lib/ladspa"))
 

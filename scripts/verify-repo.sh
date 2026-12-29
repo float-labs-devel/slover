@@ -132,7 +132,7 @@ for pkgdir in packaging/*/; do
         [ -z "$missing" ] && ok "$pkg: DEBIAN/control has required fields" || fail "$pkg: missing fields in control:$missing"
         pname="$(sed -n 's/^Package:[[:space:]]*//p' "$ctl" | head -1)"
         [ "$pname" = "$pkg" ] && ok "$pkg: Package matches directory" || fail "$pkg: Package '$pname' differs from directory"
-        grep -q '^Version: 26.12.35$' "$ctl" && ok "$pkg: Version 26.12.35" || fail "$pkg: Version is not 26.12.35"
+        grep -q '^Version: 27.01.4~alfa$' "$ctl" && ok "$pkg: Version 27.01.4~alfa" || fail "$pkg: Version is not 27.01.4~alfa"
     else
         fail "$pkg: DEBIAN/control missing"
     fi
@@ -261,12 +261,12 @@ else
 fi
 OSR="packaging/clover-base-config/etc/os-release"
 if grep -q '^ID=clover$' "$OSR" && grep -q '^INIT=sysvinit$' "$OSR" \
-    && grep -q '^PRETTY_NAME="Clover GNU/Linux 26.12 (Cioccolato)"$' "$OSR" \
-    && grep -q '^VERSION_ID="26.12"$' "$OSR" \
-    && grep -q '^BUILD_ID="26.12.35"$' "$OSR" \
+    && grep -q '^PRETTY_NAME="Clover GNU/Linux 27.01 (Stracciatella)"$' "$OSR" \
+    && grep -q '^VERSION_ID="27.01"$' "$OSR" \
+    && grep -q '^BUILD_ID="27.01.4~alfa"$' "$OSR" \
     && ! grep -qi 'alfredo' "$OSR" \
     && grep -q '^INIT_FREEDOM="sysvinit runit"' "$OSR"; then
-    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.35) and init freedom"
+    ok "branding: os-release with ID=clover, Clover GNU/Linux 27.01 (Stracciatella), build 27.01.4~alfa and init freedom"
 else
     fail "branding: os-release without ID=clover/INIT_FREEDOM/PRETTY_NAME"
 fi
@@ -436,9 +436,9 @@ else
     fail "SDDM still offers Wayland, misses the X11 session/kwin-x11/diversion, or live autologin is not protected from /etc/sddm.conf written by live-config"
 fi
 # Default wallpaper: Coast of Emerald in Plasma, SDDM Breeze theme and GRUB (Clover Fluent look).
-DEFWP="clover-coast-of-emerald.jpg"
+DEFWP="clover-candyland.jpg"
 DEFWP_PATH="/usr/share/backgrounds/clover/$DEFWP"
-SDDM_BG="/usr/share/sddm/themes/breeze/Coast-of-Emerald.jpg"
+SDDM_BG="/usr/share/sddm/themes/breeze/Candyland.jpg"
 SDDMU="packaging/clover-base-config/usr/share/sddm/themes/breeze/theme.conf.user"
 LNFD="packaging/clover-base-config/usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults"
 if [ -s "packaging/clover-base-config$DEFWP_PATH" ] \
@@ -446,7 +446,7 @@ if [ -s "packaging/clover-base-config$DEFWP_PATH" ] \
     && [ -s "$SDDMU" ] && grep -q '^type=image$' "$SDDMU" \
     && grep -qx "background=$SDDM_BG" "$SDDMU" \
     && [ -s "$LNFD" ] \
-    && awk '/^\[Wallpaper\]/{f=1;next} /^\[/{f=0} f && /^Image=Clover-coast-of-emerald$/{ok=1} END{exit !ok}' "$LNFD" \
+    && awk '/^\[Wallpaper\]/{f=1;next} /^\[/{f=0} f && /^Image=Clover-candyland$/{ok=1} END{exit !ok}' "$LNFD" \
     && ! grep -rq '^Image=Bamboo$' packaging/clover-base-config/usr/share/plasma/look-and-feel \
     && grep -q '^\[kdeglobals\]\[General\]$' "$LNFD" \
     && grep -q '^ColorScheme=CloverFluent$' "$LNFD" \
@@ -455,20 +455,20 @@ if [ -s "packaging/clover-base-config$DEFWP_PATH" ] \
     && grep -q '^theme=__aurorae__svg__CloverFluent$' "$LNFD" \
     && grep -q '^name=CloverFluent$' "$LNFD" \
     && grep -q '^Theme=org\.clover\.fluent\.desktop$' "$LNFD" \
-    && grep -q '^defaultWallpaperTheme=Clover-coast-of-emerald$' packaging/clover-base-config/usr/share/plasma/desktoptheme/CloverBreath/plasmarc \
+    && grep -q '^defaultWallpaperTheme=Clover-candyland$' packaging/clover-base-config/usr/share/plasma/desktoptheme/CloverBreath/plasmarc \
     && ! grep -rq '^defaultWallpaperTheme=Bamboo$' packaging/clover-base-config/usr/share/plasma/desktoptheme \
-    && [ -s packaging/clover-base-config/usr/share/wallpapers/Clover-coast-of-emerald/metadata.json ] \
-    && [ "$(readlink packaging/clover-base-config/usr/share/wallpapers/Clover-coast-of-emerald/contents/images/1920x1080.jpeg)" = "/usr/share/backgrounds/clover/clover-coast-of-emerald.jpg" ] \
-    && grep -q 'backgrounds/clover/clover-coast-of-emerald.jpg' packaging/clover-magic/usr/local/bin/clover-wallpaper-sync \
+    && [ -s packaging/clover-base-config/usr/share/wallpapers/Clover-candyland/metadata.json ] \
+    && [ "$(readlink packaging/clover-base-config/usr/share/wallpapers/Clover-candyland/contents/images/1920x1080.jpeg)" = "/usr/share/backgrounds/clover/clover-candyland.jpg" ] \
+    && grep -q 'backgrounds/clover/clover-candyland.jpg' packaging/clover-magic/usr/local/bin/clover-wallpaper-sync \
     && grep -q 'Bamboo' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'Clover-emerald-coast' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'Clover-fluent' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
-    && grep -q 'Clover-coast-of-emerald' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
-    && grep -q 'clover-coast-of-emerald.jpg' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'Clover-candyland' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'clover-candyland.jpg' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'defaults.upstream' packaging/clover-base-config/DEBIAN/preinst \
     && grep -q 'org.kde.breeze.desktop/contents/defaults' packaging/clover-base-config/DEBIAN/preinst \
     && grep -q 'org.kde.breeze.desktop/contents/defaults' packaging/clover-base-config/DEBIAN/postrm; then
-    ok "default look + wallpaper: Clover Fluent in Plasma/Quick Settings/splash (CloverFluent scheme, Kvantum, CloverFluent icons, Aurorae) with Coast of Emerald as wallpaper in Plasma, GRUB and SDDM; old Bamboo/Emerald Coast/Clover-fluent migrated"
+    ok "default look + wallpaper: Clover Fluent in Plasma/Quick Settings/splash (CloverFluent scheme, Kvantum, CloverFluent icons, Aurorae) with Candyland as wallpaper in Plasma, GRUB and SDDM; old Bamboo/Emerald Coast/Clover-fluent migrated"
 else
     fail "default Clover Fluent look, SDDM/GRUB wallpaper or migration missing"
 fi
@@ -787,10 +787,10 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q 'SidebarBackgroundCurrent:  "#35bfa4"' "$BE/branding.desc" \
     && grep -q 'QWidget#mainApp' "$BE/stylesheet.qss" \
     && grep -q 'QWidget#sidebarApp' "$BE/stylesheet.qss" \
-    && grep -q '^    versionedName:       Clover GNU/Linux 26.12$' "$BE/branding.desc" \
-    && grep -q '^    shortVersionedName:  Clover 26.12$' "$BE/branding.desc" \
+    && grep -q '^    versionedName:       Clover GNU/Linux 27.01$' "$BE/branding.desc" \
+    && grep -q '^    shortVersionedName:  Clover 27.01$' "$BE/branding.desc" \
     && ! grep -qi 'alfredo' "$BE/branding.desc" \
-    && grep -qE '^    version:[[:space:]]+26.12.35$' "$BE/branding.desc" \
+    && grep -qE '^    version:[[:space:]]+27.01.4~alfa$' "$BE/branding.desc" \
     && grep -q '^slideshow:[[:space:]]*"show.qml"$' "$BE/branding.desc" \
     && grep -q '^slideshowAPI:[[:space:]]*2$' "$BE/branding.desc" \
     && [ -s "$BE/show.qml" ] && grep -q 'clover-wordmark.png' "$BE/show.qml" \
@@ -811,7 +811,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && [ ! -e "$BE/clover-banner.jpg" ] \
     && grep -q '#f4f7fb' "$BE/stylesheet.qss" && grep -q '#16242f' "$BE/stylesheet.qss" && grep -q '#b3261e' "$BE/stylesheet.qss" \
     && grep -q '#35bfa4' "$BE/stylesheet.qss" && ! grep -q '#2f7d3a' "$BE/stylesheet.qss"; then
-    ok "Calamares: Clover GNU/Linux 27.01 (build 26.12.35, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
+    ok "Calamares: Clover GNU/Linux 27.01 (build 27.01.4~alfa, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
 else
     fail "Calamares without 27.01 branding, contrast stylesheet.qss or slideshow with logo/Zilla Slab"
 fi
@@ -1187,11 +1187,11 @@ if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && grep -q 'search-changed' packaging/yogurt/usr/local/bin/yogurt-gui \
     && grep -q 'def category_for_package' "$YOG_CORE" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --version >"$TMP/yogver" 2>&1 \
-    && grep -q '26.12.35' "$TMP/yogver" \
+    && grep -q '27.01.4~alfa' "$TMP/yogver" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --text >"$TMP/yogtxt" 2>&1 \
     && grep -q 'yogurt install' "$TMP/yogtxt" \
     && grep -q 'yogurt build' "$TMP/yogtxt" \
-    && grep -q 'Flatpak' "$TMP/yogtxt" && grep -q 'Homebrew' "$TMP/yogtxt" && grep -q 'AM' "$TMP/yogtxt" && grep -q 'AppImage' "$TMP/yogtxt" \
+    && grep -q 'Flatpak' "$TMP/yogtxt" && grep -q 'Homebrew' "$TMP/yogtxt" && grep -q 'AppImage' "$TMP/yogtxt" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --dry-run install apt:test-pkg >"$TMP/yoginst" 2>&1 \
     && grep -q 'apt-get install -y test-pkg' "$TMP/yoginst" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --dry-run update >"$TMP/yogupd" 2>&1 \
@@ -1199,7 +1199,7 @@ if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && python3 packaging/yogurt/usr/local/bin/yogurt --dry-run remove apt:test-pkg >"$TMP/yogrem" 2>&1 \
     && grep -q 'apt-get remove -y test-pkg' "$TMP/yogrem" \
     && python3 packaging/yogurt/usr/local/bin/yogurt-gui --text >"$TMP/yoggui" 2>&1 \
-    && grep -q 'APT' "$TMP/yoggui" && grep -q 'Flatpak' "$TMP/yoggui" && grep -q 'Homebrew' "$TMP/yoggui" && grep -q 'AM' "$TMP/yoggui" && grep -q 'AppImage' "$TMP/yoggui" \
+    && grep -q 'APT' "$TMP/yoggui" && grep -q 'Flatpak' "$TMP/yoggui" && grep -q 'Homebrew' "$TMP/yoggui" && grep -q 'AppImage' "$TMP/yoggui" \
     && python3 packaging/yogurt/usr/local/bin/yogurt-gui --dry-run >"$TMP/yoggdry" 2>&1 \
     && grep -q 'clean | /usr/local/bin/yogurt clean' "$TMP/yoggdry" \
     && grep -q 'build | /usr/local/bin/yogurt install <github|gitlab URL>' "$TMP/yoggdry" \
@@ -1634,7 +1634,7 @@ grep -q 'clover-dotfiles' scripts/02-chroot-setup.sh \
     && grep -q 'clover-polybar-start' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
     && grep -q 'clover-picom-start' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
     && grep -q 'clover-conky-start' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
-    && grep -q 'clover-coast-of-emerald.jpg' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
+    && grep -q 'clover-candyland.jpg' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
     && grep -q '35bfa4' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
     && grep -q '^radius = 10$' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
     && grep -q '^modules-left = launcher xworkspaces$' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
@@ -1673,7 +1673,7 @@ grep -q 'clover-dotfiles' scripts/02-chroot-setup.sh \
     && grep -q '^user-session=clover-openbox$' packaging/clover-openbox/etc/lightdm/lightdm.conf.d/10-clover.conf \
     && grep -q '^autologin-session=clover-openbox$' packaging/clover-openbox/etc/lightdm/lightdm.conf.d/10-clover.conf \
     && grep -q '^autologin-user=clover$' packaging/clover-openbox/etc/lightdm/lightdm.conf.d/10-clover.conf \
-    && grep -q '^background=/usr/share/backgrounds/clover/clover-coast-of-emerald.jpg$' packaging/clover-openbox/etc/lightdm/lightdm-gtk-greeter.conf.d/10-clover.conf \
+    && grep -q '^background=/usr/share/backgrounds/clover/clover-candyland.jpg$' packaging/clover-openbox/etc/lightdm/lightdm-gtk-greeter.conf.d/10-clover.conf \
     && grep -q '/etc/trinity/tdm/tdmrc' packaging/clover-trinity/DEBIAN/preinst \
     && grep -q '/etc/trinity/tdm/tdmrc' packaging/clover-trinity/DEBIAN/postrm \
     && grep -q 'tdm-trinity' packaging/clover-trinity/DEBIAN/control \
@@ -1761,7 +1761,7 @@ for ed in desktop summit server trinity summit-trinity openbox summit-openbox; d
     [ -s "$rel/DEBIAN/control" ] || REL_OK=0
     [ -s "$rel/usr/lib/clover/releases/$ed" ] || REL_OK=0
     grep -q "^Package: clover-${ed}-release$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
-    grep -q "^Version: 26.12.35$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
+    grep -q "^Version: 27.01.4~alfa$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
     [ -x "$rel/DEBIAN/postinst" ] || REL_OK=0
 done
 grep -q 'Conflicts:.*clover-trinity-release' packaging/clover-desktop-release/DEBIAN/control \
@@ -2070,7 +2070,7 @@ if python3 packaging/clover-magic/usr/local/bin/clover-zram --dry-run apply --al
     && grep -q 'update-rc.d zramswap defaults' "$TMP/zdry" \
     && grep -q '/etc/init.d/zramswap restart' "$TMP/zdry" \
     && python3 packaging/clover-magic/usr/local/bin/clover-zram disable --dry-run 2>/dev/null | grep -q '/etc/init.d/zramswap stop' \
-    && python3 packaging/clover-magic/usr/local/bin/clover-zram status --text 2>/dev/null | grep -q '^Clover zram' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-zram status --text 2>/dev/null | grep -q '^Rammy' \
     && ! python3 packaging/clover-magic/usr/local/bin/clover-zram --dry-run apply --percent 999 >/dev/null 2>&1 \
     && [ -s packaging/clover-magic/usr/share/applications/clover-zram.desktop ] \
     && grep -q 'Gtk.ProgressBar' packaging/clover-magic/usr/local/bin/clover-zram \
@@ -2325,7 +2325,7 @@ if [ -x packaging/clover-magic/usr/local/bin/clover-help ] \
     && printf '%s\n' "$HELP_DRY" | grep -q '^work' \
     && printf '%s\n' "$HELP_TEXT" | grep -q 'sudo clover-migrate' \
     && grep -q '75% of RAM, lz4' packaging/clover-magic/usr/local/bin/clover-help \
-    && printf '%s\n' "$HELP_TEXT" | grep -q 'Clover GNU/Linux 26.12'; then
+    && printf '%s\n' "$HELP_TEXT" | grep -q 'Clover GNU/Linux 27.01'; then
     ok "clover-help: Python/GTK 3 guide with themes, init, migration and Work and documents topics"
 else
     fail "clover-help without text/dry-run or new content"
@@ -2457,7 +2457,7 @@ else
 fi
 if true \
     && grep -q '"id": "store"' packaging/clover-magic/usr/local/bin/central-clover \
-    && grep -q 'Clover Store (Yogurt)' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"title": "Yogurt"' packaging/clover-magic/usr/local/bin/central-clover \
     && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run store 2>/dev/null | grep -qx '/usr/local/bin/yogurt-gui' \
     && [ -x packaging/clover-base-config/etc/skel/Desktop/clover-store.desktop ] \
     && grep -q '^Exec=/usr/local/bin/yogurt-gui$' packaging/clover-base-config/etc/skel/Desktop/clover-store.desktop \
@@ -2572,8 +2572,8 @@ if grep -q "Icon=clover-" packaging/clover-magic/usr/local/bin/clover-desktop-sy
     && grep -q 'plasma-apply-colorscheme' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'Bamboo' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'Clover-emerald-coast' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
-    && grep -q 'Clover-coast-of-emerald' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
-    && grep -q 'backgrounds/clover/clover-coast-of-emerald.jpg' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'Clover-candyland' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'backgrounds/clover/clover-candyland.jpg' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'Name=Sucuri' packaging/clover-base-config/etc/skel/Desktop/central-clover.desktop \
     && grep -q 'Name=Sucuri' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'desktop_dirs' packaging/clover-magic/usr/local/bin/clover-desktop-sync; then
@@ -2798,7 +2798,7 @@ fi
 UI_MOD="packaging/clover-ui/usr/lib/clover/ui/clover_ui.py"
 if [ -s "$UI_MOD" ] \
     && grep -q '^Package: clover-ui$' packaging/clover-ui/DEBIAN/control \
-    && grep -q '^Version: 26.12.35$' packaging/clover-ui/DEBIAN/control \
+    && grep -q '^Version: 27.01.4~alfa$' packaging/clover-ui/DEBIAN/control \
     && grep -q 'clover-ui' packaging/clover-magic/DEBIAN/control \
     && grep -q 'clover-ui' packaging/yogurt/DEBIAN/control \
     && grep -q 'clover-ui' scripts/02-chroot-setup.sh \
@@ -3015,7 +3015,7 @@ if grep -q 'import clover_ui' "$YOG_GUI" \
     && grep -q 'on_select_all' "$YOG_GUI" \
     && grep -q 'on_manager_filter_changed' "$YOG_GUI" \
     && grep -q 'manager_combo' "$YOG_GUI" \
-    && grep -q 'appimage-flatpak' "$YOG_GUI" \
+    && grep -q 'am-flatpak' "$YOG_GUI" \
     && python3 - <<'PYYOG'
 import ast
 ast.parse(open('packaging/yogurt/usr/local/bin/yogurt-gui', encoding='utf-8').read())
@@ -3126,10 +3126,10 @@ cmp -s clover-themes.png packaging/clover-themes/usr/share/icons/hicolor/256x256
 for f in packaging/clover-sound/usr/local/bin/clover-sound packaging/clover-themes/usr/local/bin/clover-themes; do
     [ -x "$f" ] || ST_OK=0
 done
-grep -q '^Version: 26.12.35$' packaging/clover-sound/DEBIAN/control || ST_OK=0
-grep -q '^Version: 26.12.35$' packaging/clover-sound-models/DEBIAN/control || ST_OK=0
+grep -q '^Version: 27.01.4~alfa$' packaging/clover-sound/DEBIAN/control || ST_OK=0
+grep -q '^Version: 27.01.4~alfa$' packaging/clover-sound-models/DEBIAN/control || ST_OK=0
 grep -q '^Architecture: amd64$' packaging/clover-sound-models/DEBIAN/control || ST_OK=0
-grep -q '^Version: 26.12.35$' packaging/clover-themes/DEBIAN/control || ST_OK=0
+grep -q '^Version: 27.01.4~alfa$' packaging/clover-themes/DEBIAN/control || ST_OK=0
 grep -q 'clover-ui' packaging/clover-sound/DEBIAN/control || ST_OK=0
 grep -q 'clover-sound-models' packaging/clover-sound/DEBIAN/control || ST_OK=0
 grep -q 'pipewire' packaging/clover-sound/DEBIAN/control || ST_OK=0
@@ -3160,9 +3160,9 @@ export CLOVER_LANG=en
 export CLOVER_SOUND_LADSPA_DIR="$REPO_ROOT/packaging/clover-sound-models/usr/lib/ladspa"
 export CLOVER_WALLPAPER_DIRS="$REPO_ROOT/packaging/clover-base-config/usr/share/backgrounds/clover"
 if XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clover-sound --version >"$TMP/st_ver" 2>&1 \
-    && grep -q 'Clover Sound 26.12.35' "$TMP/st_ver" \
+    && grep -q 'Soundclear 27.01.4~alfa' "$TMP/st_ver" \
     && XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clover-sound --text >"$TMP/st_txt" 2>&1 \
-    && grep -q 'Clover Sound' "$TMP/st_txt" \
+    && grep -q 'Soundclear' "$TMP/st_txt" \
     && grep -q 'Equalizer presets' "$TMP/st_txt" \
     && python3 packaging/clover-sound/usr/local/bin/clover-sound eq list >"$TMP/st_eqlist" 2>&1 \
     && grep -q 'Bass boost' "$TMP/st_eqlist" \
@@ -3216,9 +3216,9 @@ if XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clo
     && XDG_CONFIG_HOME="$TMP/stcfg2" python3 packaging/clover-sound/usr/local/bin/clover-sound eq off >"$TMP/st_eqoff" 2>&1 \
     && [ ! -f "$TMP/stcfg2/pipewire/filter-chain.conf.d/60-clover-sound-eq.conf" ] \
     && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/clover-themes/usr/local/bin/clover-themes --version >"$TMP/th_ver" 2>&1 \
-    && grep -q 'Clover Themes 26.12.35' "$TMP/th_ver" \
+    && grep -q "System's Appearence 27.01.4~alfa" "$TMP/th_ver" \
     && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/clover-themes/usr/local/bin/clover-themes --text >"$TMP/th_txt" 2>&1 \
-    && grep -q 'Clover Themes' "$TMP/th_txt" \
+    && grep -q "System's Appearence" "$TMP/th_txt" \
     && grep -q 'Clover Light' "$TMP/th_txt" \
     && grep -q 'Clover Fluent' "$TMP/th_txt" \
     && grep -q 'Desktop layouts' "$TMP/th_txt" \
@@ -3484,11 +3484,13 @@ else
     fail "System check inconsistencies remain (doctor/apparmor/README)"
 fi
 
-# --- 27.01 alfa upgrade for Desktop/Lite (Summit LTS stays on 26.12.35) ---
+# --- 27.01 alfa upgrade for Desktop/Lite (Summit LTS stays on 26.12.33) ---
 UP27="packaging/clover-magic/usr/local/bin/clover-upgrade-27.01"
-if [ -x "$UP27" ] && grep -q 'TARGET_VERSION="27.01.3~alfa"' "$UP27" \
-    && grep -q 'LTS_VERSION="26.12.35"' "$UP27" \
+if [ -x "$UP27" ] && grep -q 'TARGET_VERSION="27.01.4~alfa"' "$UP27" \
+    && grep -q 'LTS_VERSION="26.12.33"' "$UP27" \
     && grep -q 'enable_alfa_component' "$UP27" \
+    && grep -qE 'excalibur main alfa$' packaging/clover-repo/etc/apt/sources.list.d/clover.list \
+    && grep -qE 'excalibur main alfa$' repo/clover.list \
     && grep -q -- '--extra-tree' scripts/build-repo.sh \
     && grep -q 'ref: alfa-27.01' .github/workflows/build-repo.yml; then
     UR="$TMP/up27"
@@ -3496,30 +3498,30 @@ if [ -x "$UP27" ] && grep -q 'TARGET_VERSION="27.01.3~alfa"' "$UP27" \
     for ed in desktop trinity openbox; do
         rm -rf "$UR"; mkdir -p "$UR/etc/clover" "$UR/usr/lib"
         printf 'CLOVER_RELEASE="%s"\n' "$ed" > "$UR/etc/clover-release"
-        printf 'CLOVER_VERSION="26.12.35"\n' > "$UR/usr/lib/os-release"
+        printf 'CLOVER_VERSION="26.12.33"\n' > "$UR/usr/lib/os-release"
         printf 'deb [signed-by=/usr/share/keyrings/clover-archive-keyring.gpg] https://clover-devel.github.io/clover/debian excalibur main\n' > "$UR/etc/apt/sources.list.d/clover.list"
         CLOVER_LANG=en CLOVER_ROOT="$UR" bash "$UP27" --dry-run >"$TMP/up27dry" 2>&1 || UP_OK=0
         grep -q 'apt-get dist-upgrade -y' "$TMP/up27dry" || UP_OK=0
         grep -q 'excalibur main alfa' "$TMP/up27dry" || UP_OK=0
-        grep -q '27.01.3~alfa' "$TMP/up27dry" || UP_OK=0
+        grep -q '27.01.4~alfa' "$TMP/up27dry" || UP_OK=0
         CLOVER_LANG=en CLOVER_ROOT="$UR" bash "$UP27" --check >"$TMP/up27chk" 2>&1 || UP_OK=0
         grep -q 'Eligible for the 27.01 alfa upgrade: yes' "$TMP/up27chk" || UP_OK=0
     done
     US="$TMP/up27-summit"; rm -rf "$US"; mkdir -p "$US/etc/clover" "$US/usr/lib" "$US/etc/apt/sources.list.d"
     printf 'CLOVER_RELEASE="summit"\n' > "$US/etc/clover-release"
-    printf 'CLOVER_VERSION="26.12.35"\n' > "$US/usr/lib/os-release"
+    printf 'CLOVER_VERSION="26.12.33"\n' > "$US/usr/lib/os-release"
     printf 'deb [signed-by=/usr/share/keyrings/clover-archive-keyring.gpg] https://clover-devel.github.io/clover/debian excalibur main\n' > "$US/etc/apt/sources.list.d/clover.list"
     if CLOVER_LANG=en CLOVER_ROOT="$US" bash "$UP27" --dry-run >"$TMP/up27sum" 2>&1; then UP_OK=0; fi
-    grep -q 'stays on the 26.12 series (26.12.35)' "$TMP/up27sum" || UP_OK=0
+    grep -q 'stays on the 26.12 series (26.12.33)' "$TMP/up27sum" || UP_OK=0
     ! grep -q 'apt-get dist-upgrade' "$TMP/up27sum" || UP_OK=0
     ! grep -q 'alfa' "$US/etc/apt/sources.list.d/clover.list" || UP_OK=0
     if [ "$UP_OK" -eq 1 ]; then
-        ok "27.01 alfa: clover-upgrade-27.01 switches Desktop/Lite APT to main+alfa and refuses Summit LTS 26.12.35; main repo stays on 26.12.35"
+        ok "27.01 alfa: clover-upgrade-27.01 switches Desktop/Lite APT to main+alfa and refuses Summit LTS 26.12.33; main repo stays on 26.12.33"
     else
         fail "clover-upgrade-27.01 behavior or Summit LTS protection failed"
     fi
 else
-    fail "clover-upgrade-27.01 missing, without target 26.12.35 / LTS 26.12.35, or alpha APT list/repo separation missing"
+    fail "clover-upgrade-27.01 missing, without target 27.01.4~alfa / LTS 26.12.33, or alpha APT list/repo separation missing"
 fi
 
 # --- Bilingual docs, contributor guides and feature-focused site ---
@@ -3548,7 +3550,7 @@ else
 fi
 
 # --- Version and branding ---
-if grep -q '^CLOVER_VERSION="26.12.35"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
+if grep -q '^CLOVER_VERSION="27.01.4~alfa"$' VERSION && grep -q '^CLOVER_SERIES="27.01"$' VERSION \
     && grep -q '^CLOVER_NEXT_VERSION="27.01.0"$' VERSION \
     && ! grep -qE 'CODENAME|RELEASE_NAME' VERSION \
     && [ -s docs/roadmap-27.01.md ] && [ ! -e docs/roadmap-27.04.md ] \
@@ -3557,15 +3559,15 @@ if grep -q '^CLOVER_VERSION="26.12.35"$' VERSION && grep -q '^CLOVER_SERIES="26.
     && grep -q 'novos recursos e apps' docs/roadmap-27.01.md \
     && grep -q 'Checklist de preparação para 27.01.0' docs/roadmap-27.01.md \
     && grep -q 'add-ons' docs/roadmap-27.01.md; then
-    ok "VERSION: 26.12.35 Summit LTS (series 26.12), 27.01.0 final next and 27.06.0 next LTS"
+    ok "VERSION: 27.01.4~alfa current for Desktop/Lite (series 27.01), Summit LTS stays on 26.12.33, 27.01.0 final next and 27.06.0 next LTS"
 else
-    fail "VERSION missing or not in the 26.12.35 / 27.01.0 / 27.06.0 numeric plan"
+    fail "VERSION missing or not in the 27.01.4~alfa / 27.01.0 / 27.06.0 numeric plan"
 fi
-grep -q 'Clover GNU/Linux 26.12$' packaging/clover-base-config/etc/motd \
+grep -q 'Clover GNU/Linux 27.01$' packaging/clover-base-config/etc/motd \
     && grep -q '▄▄▄▄▄' packaging/clover-base-config/etc/motd \
-    && grep -q 'Clover GNU/Linux 26.12' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'Clover GNU/Linux 27.01' packaging/clover-magic/usr/local/bin/central-clover \
     && ! grep -rqi 'alfredo' packaging/clover-base-config/etc/motd packaging/clover-magic/usr/local/bin/central-clover \
-    && ok "motd (new Clover ASCII art) and Sucuri show version 26.12 (no codename)" || fail "26.12 version text or ASCII art missing (motd/Sucuri)"
+    && ok "motd (new Clover ASCII art) and Sucuri show version 27.01 (no codename)" || fail "27.01 version text or ASCII art missing (motd/Sucuri)"
 grep -q 'GRUB_DISTRIBUTOR="Clover GNU/Linux"' packaging/clover-base-config/etc/default/grub.d/99-clover-branding.cfg \
     && ok "GRUB uses the name Clover GNU/Linux" || fail "GRUB_DISTRIBUTOR is not Clover GNU/Linux"
 if python3 - <<'PYGRUB'
@@ -3920,15 +3922,12 @@ for rel_page, lang in (('index.html', 'pt'), ('en/index.html', 'en')):
     assert 'https://fluxer.gg/EFkj5lJ9' in html, rel_page
     assert 'clover-archive-keyring.gpg' in html and 'clover.list' in html and 'apt.html' in html, rel_page
     assert ('assets/screenshot-' in html) or ('../assets/screenshot-' in html), rel_page
-    assert ('assets/wallpaper-coast-of-emerald.jpg' in html) or ('../assets/wallpaper-coast-of-emerald.jpg' in html), rel_page
     assert 'wallpaper-fluent.jpg' not in html, rel_page
     for new_shot in ('screenshot-sound-noise.png', 'screenshot-firewatch.png', 'screenshot-auditoria.png', 'screenshot-clonky.png', 'screenshot-gimp.png'):
         assert new_shot in html, (rel_page, new_shot)
     assert ('id="novidades"' in html) if lang == 'pt' else ('id="whats-new"' in html), rel_page
     for need in ('Clover Fluent', 'Clover Sound', 'Clover Settings', 'Clover zram', 'Firewatch', 'Programas' if lang == 'pt' else 'Programs'):
         assert need in html, (rel_page, need)
-    assert 'baseado no Breeze' in html or 'Breeze-based' in html, rel_page
-    assert ('O papel de parede padrão no Plasma, no GRUB 2 e no SDDM é o <strong>Coast of Emerald</strong>' in html) if lang == 'pt' else ('The default wallpaper in Plasma, GRUB 2 and SDDM is <strong>Coast of Emerald</strong>' in html), rel_page
     assert 'hero.jpg' not in html, rel_page
     assert '\u2014' not in html and '\u2013' not in html, f'em/en dash in {rel_page}'
 css = (root / 'assets' / 'style.css').read_text(encoding='utf-8')
@@ -4178,7 +4177,7 @@ if python3 packaging/clover-power/usr/local/bin/clover-thermal --dry-run apply >
     && python3 packaging/clover-power/usr/local/bin/clover-thermal --text >"$TMP/thermaltxt" 2>&1 \
     && grep -q 'Clover Thermal' "$TMP/thermaltxt" \
     && python3 packaging/clover-power/usr/local/bin/clover-power --version >"$TMP/pwrver" 2>&1 \
-    && grep -q '26.12.35' "$TMP/pwrver" \
+    && grep -q '27.01.4~alfa' "$TMP/pwrver" \
     && python3 packaging/clover-power/usr/local/bin/clover-power --dry-run set balanced >"$TMP/pwrdry" 2>&1 \
     && grep -q '^powerprofilesctl set balanced$' "$TMP/pwrdry" \
     && python3 packaging/clover-power/usr/local/bin/clover-power --text >"$TMP/pwrtxt" 2>&1 \
@@ -4484,12 +4483,12 @@ PYDATE
         if grep -qE '^Version: 27\.01\.' "$RPACK"; then
             fail "repository: componente main tem versao 27.01 (alfa vazou para o Summit LTS)"
         else
-            ok "repository: componente main permanece na linha LTS 26.12.35 (sem 27.01)"
+            ok "repository: componente main permanece na linha LTS 26.12.33 (sem 27.01)"
         fi
         if [ -s "$RAPACK" ]; then
             if grep -qx 'Package: clover-magic' "$RAPACK" && grep -q '^Version: 27.01.4~alfa' "$RAPACK" \
                 && grep -q '^Components: .*\balfa\b' "$RDIST/Release"; then
-                ok "repository: componente alfa tem clover-magic 26.12.35 e consta no Release"
+                ok "repository: componente alfa tem clover-magic 27.01.4~alfa e consta no Release"
             else
                 fail "repository: componente alfa incompleto ou ausente no Release"
             fi

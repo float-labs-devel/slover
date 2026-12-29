@@ -411,7 +411,7 @@ ACTIONS = [
     # ------------------------------ Software ------------------------------
     {
         "id": "store",
-        "title": "Clover Store (Yogurt)",
+        "title": "Yogurt",
         "desc": "Opens Yogurt, the Clover Store: search, install, remove and update APT packages, local .deb files and Flatpak apps in one window. Updates are checked and installed by Yogurt, which shows the exact command. KDE Discover stays as an optional legacy fallback.",
         "cat": "software",
         "icon": "yogurt",
@@ -1093,7 +1093,7 @@ ACTIONS = [
     },
     {
         "id": "help",
-        "title": "Clover Help",
+        "title": "Helper",
         "desc": "Quick guide: internet, apps, updates, themes, init freedom, drivers and installation.",
         "cat": "tools",
         "icon": "system-help",
@@ -1279,8 +1279,8 @@ ACTIONS = [
     },
     {
         "id": "clover-sound",
-        "title": "Clover Sound (audio, modes, equalizer)",
-        "desc": "Opens Clover Sound: outputs, microphone, programs, sound modes and a 6-band PipeWire equalizer. Works with SysVinit, runit and any init, without systemd.",
+        "title": "Soundclear (audio, modes, equalizer)",
+        "desc": "Opens Soundclear: outputs, microphone, programs, sound modes and a 6-band PipeWire equalizer. Works with SysVinit, runit and any init, without systemd.",
         "cat": "settings",
         "icon": "audio-card",
         "badge": "Sound",
@@ -1290,8 +1290,8 @@ ACTIONS = [
     },
     {
         "id": "clover-themes",
-        "title": "Clover Themes (themes, layouts, wallpapers)",
-        "desc": "Opens Clover Themes: Clover Light/Dark and Breeze for Plasma 6, Trinity Desktop, OpenBox and GTK apps, plus desktop layouts and Clover wallpapers. Works without BigLinux components or systemd.",
+        "title": "System's Appearence (themes, layouts, wallpapers)",
+        "desc": "Opens System's Appearence: Clover Light/Dark and Breeze for Plasma 6, Trinity Desktop, OpenBox and GTK apps, plus desktop layouts and Clover wallpapers. Works without BigLinux components or systemd.",
         "cat": "appearance",
         "icon": "preferences-desktop-theme",
         "badge": "Themes",
@@ -1312,7 +1312,7 @@ ACTIONS = [
     },
     {
         "id": "clover-settings",
-        "title": "Clover Settings (big-settings style)",
+        "title": "Configmaster (big-settings style)",
         "desc": "Clover control panel in GTK 3: init, welcome and update autostart, devices, zram and swappiness, Clover themes, default browser, terminal, firewall, AppArmor, diagnosis and recovery. Uses SysVinit and clover-magic-cmd.",
         "cat": "settings",
         "icon": "preferences-other",
@@ -1323,8 +1323,8 @@ ACTIONS = [
     },
     {
         "id": "clover-zram",
-        "title": "zram manager (compressed swap in RAM)",
-        "desc": "Opens the Clover zram manager: live status of RAM and zram, algorithm (lz4 or zstd), percent of RAM (10-200%), swap priority, enable, disable and restart the SysVinit service. Writes /etc/default/zramswap.",
+        "title": "Rammy (compressed swap in RAM)",
+        "desc": "Opens the Rammy manager: live status of RAM and zram, algorithm (lz4 or zstd), percent of RAM (10-200%), swap priority, enable, disable and restart the SysVinit service. Writes /etc/default/zramswap.",
         "cat": "hardware",
         "icon": "utilities-system-monitor",
         "badge": "zram",
@@ -2284,11 +2284,11 @@ def run_gui():
             self.quick_wrap = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
             self.quick_wrap.set_halign(Gtk.Align.START)
             for aid, label in (
-                ("store", "Open Clover Store (Yogurt)"),
+                ("store", "Open Yogurt"),
                 ("update", "Update the system"),
-                ("clover-settings", "Clover Settings"),
+                ("clover-settings", "Configmaster"),
                 ("clover-welcome", "Welcome window"),
-                ("clover-zram", "zram manager"),
+                ("clover-zram", "Rammy"),
                 ("updates", "Updates center"),
             ):
                 act = ACTIONS_BY_ID.get(aid)
@@ -2921,7 +2921,7 @@ def run_gui():
             upg_btn.set_tooltip_text(tr("Runs yogurt upgrade in a terminal: apt-get update, apt-get upgrade, Flatpak update and cleaning."))
             upg_btn.connect("clicked", lambda *_: self.run_magic("Clover: Yogurt upgrade", "/usr/local/bin/yogurt upgrade"))
             bar.pack_start(upg_btn, False, False, 0)
-            actions_map = (("store", "Open Clover Store (Yogurt)"), ("update", "Update the system (APT)"),
+            actions_map = (("store", "Open Yogurt"), ("update", "Update the system (APT)"),
                            ("update-settings", "Update settings"), ("loja-catalogo", "Update lists and app catalog"))
             for aid, label in actions_map:
                 act = ACTIONS_BY_ID.get(aid)
