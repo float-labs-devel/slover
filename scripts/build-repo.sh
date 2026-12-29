@@ -249,13 +249,13 @@ cat > "$OUT_DIR/apt.html" <<EOF
 <h1>Repositório APT do Clover (clover)</h1>
 <p><strong>Clover</strong>: distribuição Linux para uso geral, leve e amigável, baseada no Devuan Excalibur (Debian 13 Trixie sem systemd, SysVinit, KDE Plasma 6), para qualquer país e idioma. Trabalha junto com o upstream: pacotes próprios + rebuilds de pacotes upstream com patches (<code>+cloverN</code>).</p>
 <p><span class="badge">$([ "$SIGNED" -eq 1 ] && echo "Assinado (InRelease/Release.gpg)" || echo "NÃO assinado")</span> Suíte <code>$SUITE</code> &middot; Componentes <code>$COMP_LIST</code> &middot; Arquitetura <code>$ARCH</code> &middot; <code>Acquire-By-Hash: yes</code></p>
-<p>O componente <code>main</code> é a linha LTS <strong>26.12.33</strong> (Summit). O componente <code>alfa</code> é a linha Desktop/Lite <strong>27.01.5~alfa</strong>: use só <code>main</code> no Summit; no Desktop/Lite opte pela alfa com <code>clover-upgrade-27.01</code> (fonte <code>excalibur main alfa</code>).</p>
+<p>O componente <code>main</code> é a linha LTS <strong>26.12.33</strong> (Summit). O componente <code>alfa</code> é a linha Desktop/Lite <strong>27.01.6~alfa</strong>: use só <code>main</code> no Summit; no Desktop/Lite opte pela alfa com <code>clover-upgrade-27.01</code> (fonte <code>excalibur main alfa</code>).</p>
 <h2>Como usar</h2>
 <pre>sudo install -m 0644 clover-archive-keyring.gpg /usr/share/keyrings/
 echo "deb [signed-by=/usr/share/keyrings/clover-archive-keyring.gpg] $BASE_URL/debian $SUITE $COMP" \\
   | sudo tee /etc/apt/sources.list.d/clover.list
 sudo apt update</pre>
-<p>No <strong>Summit LTS</strong>, use só <code>main</code> (fica no 26.12.33). No <strong>Desktop/Lite</strong>, <code>sudo clover-upgrade-27.01</code> ativa <code>alfa</code> (<code>excalibur main alfa</code>) e atualiza para 27.01.5~alfa.</p>
+<p>No <strong>Summit LTS</strong>, use só <code>main</code> (fica no 26.12.33). No <strong>Desktop/Lite</strong>, <code>sudo clover-upgrade-27.01</code> ativa <code>alfa</code> (<code>excalibur main alfa</code>) e atualiza para 27.01.6~alfa.</p>
 <p>Ou instale <code>clover-archive-keyring</code>, <code>clover-repo</code> e <code>clover-apt-guard</code> (proteção contra systemd/snap e remoção da base; pin de origem 600).</p>
 <p><strong>Editores:</strong> o repositório do Clover não hospeda os .deb do VS Code/VSCodium. Instale <code>clover-vscode</code> ou <code>clover-vscodium</code>: eles adicionam a chave e a fonte APT assinada, e o APT baixa <code>code</code>/<code>codium</code> direto do repositório oficial da Microsoft/VSCodium.</p>
 <h2>Metapacotes Clover</h2>

@@ -35,7 +35,7 @@ except Exception:
 from clover_i18n import get_language, tr
 
 APP_NAME = "Configmaster"
-APP_VERSION = "27.01.5~alfa"
+APP_VERSION = "27.01.6~alfa"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 WELCOME = "/usr/local/bin/clover-welcome"
 ZRAM = "/usr/local/bin/clover-zram"

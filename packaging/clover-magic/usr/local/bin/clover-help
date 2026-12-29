@@ -28,7 +28,7 @@ except Exception:
 from clover_i18n import tr, tr_help
 
 APP_NAME = "Helper"
-APP_VERSION = "27.01.5~alfa"
+APP_VERSION = "27.01.6~alfa"
 RELEASE = "27.01"
 
 TOPICS = [

@@ -37,7 +37,7 @@ except Exception:
 from clover_i18n import get_language, tr
 
 APP_NAME = "Rammy"
-APP_VERSION = "27.01.5~alfa"
+APP_VERSION = "27.01.6~alfa"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 DEFAULT_FILE = os.environ.get("CLOVER_ZRAM_FILE", "/etc/default/zramswap")
 INIT_SCRIPT = os.environ.get("CLOVER_ZRAM_INIT", "/etc/init.d/zramswap")
