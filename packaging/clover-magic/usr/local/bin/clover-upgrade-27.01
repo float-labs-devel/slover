@@ -2,7 +2,7 @@
 # Clover GNU/Linux - clover-upgrade-27.01
 # ---------------------------------------------------------------------------
 # Moves Clover Desktop and Lite installations to the 27.01 alfa series.
-# Clover Summit LTS (26.12.35) and Clover Server are not moved.
+# Clover Summit LTS (26.12.36) and Clover Server are not moved.
 #
 # Usage:
 #   clover-upgrade-27.01            upgrade to 27.01 alfa
@@ -15,7 +15,7 @@ set -u
 ROOT="${CLOVER_ROOT:-}"
 TARGET_VERSION="27.01.3~alfa"
 TARGET_SERIES="27.01"
-LTS_VERSION="26.12.35"
+LTS_VERSION="26.12.36"
 APT_LIST="$ROOT/etc/apt/sources.list.d/clover.list"
 
 # Liga a componente alfa na fonte APT do Desktop/Lite. O Summit nao passa por aqui.
@@ -179,5 +179,5 @@ done
 for c in "${POST[@]}"; do
     [ -x "$c" ] && "$c" >/dev/null 2>&1 || true
 done
-t "Clover $TARGET_VERSION installed. Summit LTS (26.12.35) was not affected." "Clover $TARGET_VERSION instalado. O Summit LTS (26.12.35) nao foi afetado."
+t "Clover $TARGET_VERSION installed. Summit LTS (26.12.36) was not affected." "Clover $TARGET_VERSION instalado. O Summit LTS (26.12.36) nao foi afetado."
 exit 0

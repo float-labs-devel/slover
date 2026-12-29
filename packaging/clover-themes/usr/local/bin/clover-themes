@@ -50,7 +50,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 
 APP_NAME = "System's Appearence"
-APP_VERSION = "26.12.35"
+APP_VERSION = "26.12.36"
 
 
 def _load_ui():

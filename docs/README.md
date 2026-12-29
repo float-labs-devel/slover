@@ -2,9 +2,9 @@
 
 **Português** | [English](en/README.md)
 
-Versão atual: **26.12.35** (Summit LTS, branch `main`, componente APT `main`). Linha alfa Desktop/Lite: **27.01.3~alfa** (tag `27.01.3-alfa`, branch `alfa-27.01`, componente APT `alfa`). Esquema `AA.MM.x`.
+Versão atual: **26.12.36** (Summit LTS, branch `main`, componente APT `main`). Linha alfa Desktop/Lite: **27.01.3~alfa** (tag `27.01.3-alfa`, branch `alfa-27.01`, componente APT `alfa`). Esquema `AA.MM.x`.
 
-Current release line: **26.12.35** (Summit LTS, branch `main`, APT component `main`). Desktop/Lite alpha: **27.01.3~alfa** (tag `27.01.3-alfa`, branch `alfa-27.01`, APT component `alfa`). Version scheme: `YY.MM.x`.
+Current release line: **26.12.36** (Summit LTS, branch `main`, APT component `main`). Desktop/Lite alpha: **27.01.3~alfa** (tag `27.01.3-alfa`, branch `alfa-27.01`, APT component `alfa`). Version scheme: `YY.MM.x`.
 
 ## Guias / Guides
 

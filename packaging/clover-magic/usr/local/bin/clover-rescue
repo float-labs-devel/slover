@@ -54,7 +54,7 @@ except Exception:  # pragma: no cover - clover-ui is a hard dependency
     clover_ui = None
 
 APP_NAME = "Firewatch"
-APP_VERSION = "26.12.35"
+APP_VERSION = "26.12.36"
 DOCTOR = "/usr/local/bin/clover-doctor"
 
 TOOLS = [

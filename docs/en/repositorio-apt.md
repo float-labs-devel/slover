@@ -5,7 +5,7 @@
 Clover has its own signed APT repository published on GitHub Pages.
 
 - **URL:** `https://clover-devel.github.io/clover/debian`
-- **Suite:** `excalibur` (Trixie base). **Components:** `main` (Summit LTS **26.12.35**) and `alfa` (Desktop/Lite **27.01.3~alfa**). **Architecture:** `amd64`
+- **Suite:** `excalibur` (Trixie base). **Components:** `main` (Summit LTS **26.12.36**) and `alfa` (Desktop/Lite **27.01.3~alfa**). **Architecture:** `amd64`
 - **Main repository:** `https://github.com/clover-devel/clover`
 - **APT branch:** `gh-pages`, published by `.github/workflows/build-repo.yml`
 - **Repository page:** `https://clover-devel.github.io/clover/`
@@ -15,9 +15,9 @@ Clover has its own signed APT repository published on GitHub Pages.
 
 ## LTS and alfa lines (separation)
 
-- **`main`** publishes the **LTS 26.12.35** line from branch `main`. Summit uses `deb [...] .../debian excalibur main`.
+- **`main`** publishes the **LTS 26.12.36** line from branch `main`. Summit uses `deb [...] .../debian excalibur main`.
 - **`alfa`** publishes the **Desktop/Lite 27.01.3~alfa** line from branch `alfa-27.01`. Summit does not have `alfa` in its APT source, so `apt upgrade` never receives alpha packages.
-- On stable Desktop/Lite (26.12.35), `sudo clover-upgrade-27.01` enables `alfa` in the source (`excalibur main alfa`) and runs `dist-upgrade`; on Summit the script refuses and does not change the source.
+- On stable Desktop/Lite (26.12.36), `sudo clover-upgrade-27.01` enables `alfa` in the source (`excalibur main alfa`) and runs `dist-upgrade`; on Summit the script refuses and does not change the source.
 - `build-repo.yml` checks out `main` at the root and `alfa-27.01` in `alfa-tree`, then runs `build-repo.sh --extra-tree alfa-tree --extra-component alfa`.
 
 ## What is in the repository
