@@ -22,7 +22,7 @@ MAX_ISO_MB="${SLOVER_MAX_ISO_MB:-3584}"
 SQUASH_COMP="${SLOVER_SQUASH_COMP:-zstd}"
 ZSTD_LEVEL="${SLOVER_ZSTD_LEVEL:-22}"
 # zstd multithread (-T0) + --long: melhor compressão e mais rápido em ISOs grandes.
-SQUASH_FLAGS="${SLOVER_SQUASH_FLAGS:--processors ${SLOVER_SQUASH_PROCESSORS:-$(nproc)} -mem-percent 75}"
+SQUASH_FLAGS="${SLOVER_SQUASH_FLAGS:--processors ${SLOVER_SQUASH_PROCESSORS:-$(nproc)}}"
 
 log()  { printf '\033[1;34m[slover]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[slover]\033[0m %s\n' "$*"; }
