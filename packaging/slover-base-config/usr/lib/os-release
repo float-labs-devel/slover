@@ -1,0 +1,17 @@
+PRETTY_NAME="Slover GNU/Linux 26.12"
+NAME="Slover GNU/Linux"
+VERSION_ID="26.12"
+VERSION="26.12"
+BUILD_ID="26.12.36"
+ID=slover
+ID_LIKE="slackware"
+SLOVER_VERSION="26.12.36"
+SLOVER_NEXT_VERSION="27.01.0"
+SLOVER_BASE="Slackware Current"
+HOME_URL="https://github.com/float-labs-devel/slover"
+SUPPORT_URL="https://github.com/float-labs-devel/slover/issues"
+BUG_REPORT_URL="https://github.com/float-labs-devel/slover/issues"
+PRIVACY_POLICY_URL="https://github.com/float-labs-devel/slover/blob/main/README.md"
+LOGO=slover-logo
+INIT=sysvinit
+INIT_FREEDOM="sysvinit"

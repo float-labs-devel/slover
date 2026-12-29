@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "slover@localhost",
+                "Name": "Slover Project"
+            }
+        ],
+        "Id": "Slover-gradienta-o10",
+        "License": "Unsplash License",
+        "Name": "Gradienta O10"
+    }
+}

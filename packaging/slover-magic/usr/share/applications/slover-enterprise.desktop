@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Slover Enterprise
+Name[pt_BR]=Slover Enterprise
+Comment=Overview, audit and profiles for companies, offices, servers and homelabs.
+Comment[pt_BR]=Visão geral, auditoria e perfis para empresas, escritórios, servidores e homelabs.
+Exec=/usr/local/bin/slover-enterprise-gui
+Icon=network-server
+Terminal=false
+Categories=System;Settings;
+Keywords=slover;enterprise;server;homelab;office;audit;firewall;ssh;
+StartupNotify=true

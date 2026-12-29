@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "slover@localhost",
+                "Name": "Muhammad Waqas"
+            }
+        ],
+        "Id": "Slover-muhammad-waqas",
+        "License": "Unsplash License",
+        "Name": "Muhammad Waqas"
+    }
+}

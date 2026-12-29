@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Slover GNU/Linux"
+            }
+        ],
+        "Description": "Bliss - Slover wallpaper",
+        "Id": "Slover-bliss",
+        "License": "Slover Project",
+        "Name": "Bliss"
+    },
+    "X-KDE-PluginInfo-Name": "Slover-bliss"
+}

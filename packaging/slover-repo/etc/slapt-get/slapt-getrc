@@ -1,0 +1,6 @@
+# Slover GNU/Linux - slapt-get configuration
+# Slackware Current mirror + Slover repository (slapt-get compatible).
+WORKINGDIR=/var/slapt-get
+EXCLUDE=^aaa_elflibs,^aaa_base,^devs,^glibc-.*,^kernel-.*,^slackpkg.*,^slackware-version
+SOURCE=https://mirror.us.leaseweb.net/slackware/slackware64-current/
+SOURCE=https://float-labs-devel.github.io/slover/slackware64/

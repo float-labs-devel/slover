@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Slover (slover) - slover-language
+# ---------------------------------------------------------------------------
+# Escolhe o idioma das ferramentas do Slover (Central, Ajuda, Servicos, etc.).
+# Idiomas: en (ingles) e pt-BR (portugues do Brasil).
+# Sem escolha salva, o idioma segue o locale do sistema (LANG/LC_ALL).
+# Uso:
+#   slover-language                 mostra o idioma atual
+#   slover-language en|pt-BR        grava a escolha em ~/.config/slover/language
+#   slover-language auto            apaga a escolha e volta a seguir o sistema
+#   slover-language --text          mostra o idioma atual (sem texto extra)
+# ---------------------------------------------------------------------------
+set -u
+CFG="${XDG_CONFIG_HOME:-$HOME/.config}/slover/language"
+
+saved_lang() {
+    cat "$CFG" 2>/dev/null | tr -d '[:space:]'
+}
+
+system_lang() {
+    local value name first
+    for name in LANGUAGE LC_ALL LC_MESSAGES LANG; do
+        value="${!name:-}"
+        [ -n "$value" ] || continue
+        first="$(printf '%s' "${value%%:*}" | tr '[:upper:]' '[:lower:]')"
+        case "$first" in
+            c|posix|c.utf-8|c.utf8) continue ;;
+            pt*) echo "pt-BR"; return ;;
+            *) echo "en"; return ;;
+        esac
+    done
+    echo "en"
+}
+
+effective_lang() {
+    local saved
+    saved="$(saved_lang)"
+    if [ -n "$saved" ]; then
+        case "$(printf '%s' "$saved" | tr '[:upper:]' '[:lower:]')" in
+            pt*) echo "pt-BR" ;;
+            *) echo "en" ;;
+        esac
+    else
+        system_lang
+    fi
+}
+
+is_pt() { [ "$(effective_lang)" = "pt-BR" ]; }
+
+case "${1:-}" in
+    --text)
+        effective_lang
+        ;;
+    "")
+        if is_pt; then echo "Idioma atual: pt-BR"; else echo "Current language: en"; fi
+        ;;
+    en|en-US|en_US|english)
+        mkdir -p "$(dirname "$CFG")"
+        printf 'en\n' > "$CFG"
+        echo "Current language: en"
+        ;;
+    pt|pt-BR|pt_BR|pt-br|portugues|português)
+        mkdir -p "$(dirname "$CFG")"
+        printf 'pt-BR\n' > "$CFG"
+        echo "Idioma atual: pt-BR"
+        ;;
+    auto)
+        rm -f "$CFG"
+        if is_pt; then echo "Idioma: segue o sistema (pt-BR)"; else echo "Language: follows the system (en)"; fi
+        ;;
+    -h|--help) sed -n '2,12p' "$0" ;;
+    *) echo "Usage: slover-language [en|pt-BR|auto|--text]" >&2; exit 2 ;;
+esac

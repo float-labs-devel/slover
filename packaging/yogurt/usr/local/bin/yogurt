@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Clover GNU/Linux - yogurt (CLI)
+Slover GNU/Linux - yogurt (CLI)
 =====================================================================
-Unified package manager for Clover GNU/Linux.
+Unified package manager for Slover GNU/Linux.
 
 Sources parsed by one interface:
-  apt      APT / dpkg (Clover, Devuan, Debian and Clover repositories)
+  apt      APT / dpkg (Slover, Devuan, Debian and Slover repositories)
   flatpak  Flatpak applications and remotes
   brew     Homebrew / Linuxbrew formulas and casks
   appimage Local AppImage files
 
-GitHub/GitLab releases with Linux binary assets can be turned into .deb
+GitHub/GitLab releases with Linux binary assets can be turned into .txz
 packages and installed with apt or yogurt.
 
 Usage:
@@ -21,7 +21,7 @@ Usage:
   yogurt updates [--source SOURCE]
   yogurt update [--source SOURCE]
   yogurt upgrade [--source SOURCE]
-  yogurt install <package|source:package|URL|gh:owner/repo|file.deb>...
+  yogurt install <package|source:package|URL|gh:owner/repo|file.txz>...
   yogurt remove <package|source:package>...
   yogurt purge <package|source:package>...
   yogurt autoremove [--source SOURCE]
@@ -44,8 +44,8 @@ from pathlib import Path
 def _load_core():
     here = Path(__file__).resolve()
     candidates = [
-        here.parents[2] / "lib" / "clover" / "yogurt" if len(here.parents) > 2 else None,
-        Path("/usr/lib/clover/yogurt"),
+        here.parents[2] / "lib" / "slover" / "yogurt" if len(here.parents) > 2 else None,
+        Path("/usr/lib/slover/yogurt"),
     ]
     for cand in candidates:
         if cand and (cand / "yogurt_core.py").is_file():
@@ -151,12 +151,12 @@ def cmd_text():
         ("updates", "list packages with an update available", "listar pacotes com atualização disponível"),
         ("update", "refresh package lists / metadata", "atualizar listas / metadados"),
         ("upgrade", "upgrade packages from all sources", "atualizar pacotes de todas as fontes"),
-        ("install <package>", "install from any source or local .deb", "instalar de qualquer fonte ou .deb local"),
+        ("install <package>", "install from any source or local .txz", "instalar de qualquer fonte ou .txz local"),
         ("remove <package>", "remove package", "remover pacote"),
         ("purge <package>", "remove package and config/data", "remover pacote e configuração/dados"),
         ("autoremove", "remove unused dependencies", "remover dependências sem uso"),
         ("clean", "clean caches / unused apps", "limpar caches / apps sem uso"),
-        ("build <URL>", "turn GitHub/GitLab release into a .deb", "transformar release GitHub/GitLab em .deb"),
+        ("build <URL>", "turn GitHub/GitLab release into a .txz", "transformar release GitHub/GitLab em .txz"),
         ("repos <URL>", "list GitHub/GitLab release assets", "listar arquivos da release GitHub/GitLab"),
         ("doctor", "check package sources and database", "verificar fontes e banco de pacotes"),
     ]
@@ -170,7 +170,7 @@ def cmd_text():
         ("yogurt info flatpak:org.videolan.VLC", ""),
         ("yogurt install mpv", "APT exact name"),
         ("yogurt install brew:ripgrep", "Homebrew"),
-        ("yogurt install gh:owner/repo", "GitHub release -> .deb"),
+        ("yogurt install gh:owner/repo", "GitHub release -> .txz"),
         ("yogurt install https://gitlab.com/group/project", ""),
         ("yogurt build gh:owner/repo --output ~/Packages", ""),
         ("yogurt --dry-run upgrade", ""),
@@ -277,7 +277,7 @@ def cmd_action(action, args, opts):
                 if looks_like_repo(ref):
                     if opts["dry_run"]:
                         print(paint(f"yogurt build {ref}", YELLOW))
-                        print(paint(f"apt-get install -y <{core.detect_repo(ref)['slug']} .deb>", YELLOW))
+                        print(paint(f"slapt-get --install <{core.detect_repo(ref)['slug']} .txz>", YELLOW))
                         continue
                     result = core.build_from_repo(ref, output_dir=opts["output"], asset=opts["asset"],
                                                   tag=opts["tag"], arch=opts["arch"], log=print)
@@ -315,7 +315,7 @@ def cmd_build(url, opts):
     print(_label(tr("File", "Arquivo")) + paint(result["path"], YELLOW))
     if result.get("binaries"):
         print(_label(tr("Commands", "Comandos")) + ", ".join(result["binaries"]))
-    print(_label(tr("Install with", "Instale com")) + paint(f"sudo apt install {result['path']}  # or: yogurt install {result['path']}", CYAN))
+    print(_label(tr("Install with", "Instale com")) + paint(f"installpkg {result['path']}  # or: yogurt install {result['path']}", CYAN))
     return 0
 
 

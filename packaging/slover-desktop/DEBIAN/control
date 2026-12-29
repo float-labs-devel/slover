@@ -1,0 +1,13 @@
+Package: slover-desktop
+Version: 26.12.36
+Architecture: all
+Maintainer: Slover GNU/Linux <slover@localhost>
+Installed-Size: 1
+Depends: slover-base-config, slover-edition, slover-ui, slover-magic, slover-conky, slover-snapshot, slover-power, slover-sound, slover-themes, yogurt, slover-repo, slapt-get, slackpkg
+Section: metapackages
+Priority: optional
+Description: Slover desktop package set (Slackware Current + KDE Plasma 6)
+ Pulls the Slover desktop on Slackware Current: identity, Sucuri
+ (Python + GTK 3), Conky presets with Clonky, Slover Snapshot, power
+ profiles and thermal tuning, Yogurt (CLI + GUI) and the Slover Store,
+ slapt-get/slackpkg repository configuration and KDE Plasma 6.

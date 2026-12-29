@@ -1,0 +1,4 @@
+# Slover APT repository - for Devuan Excalibur (Debian 13 Trixie base, SysVinit)
+# Install the keyring first (package slover-archive-keyring or this file):
+#   sudo install -m 0644 slover-archive-keyring.gpg /usr/share/keyrings/
+deb [signed-by=/usr/share/keyrings/slover-archive-keyring.gpg] https://float-labs-devel.github.io/slover/debian excalibur main

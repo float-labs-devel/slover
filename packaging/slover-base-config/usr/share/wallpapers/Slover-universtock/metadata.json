@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "slover@localhost",
+                "Name": "Slover Project"
+            }
+        ],
+        "Id": "Slover-universtock",
+        "License": "Unsplash License",
+        "Name": "Universtock"
+    }
+}

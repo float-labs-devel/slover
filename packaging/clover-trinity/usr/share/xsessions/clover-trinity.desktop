@@ -1,8 +1,0 @@
-[Desktop Entry]
-Version=1.0
-Name=Clover Lite Trinity
-Comment=Clover Lite desktop with Trinity Desktop, Clover Breath theme and clover-wave wallpaper
-Exec=/usr/local/bin/clover-trinity-session
-TryExec=/usr/local/bin/clover-trinity-session
-Type=Application
-DesktopNames=Trinity;TDE;

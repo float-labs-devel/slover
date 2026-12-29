@@ -1,0 +1,17 @@
+Slover GNU/Linux 26.12
+ 
+ Slover GNU/Linux 26.12
+ Easy for everyone - SysVinit + Slackware Current
+ Base: Slackware Current (slapt-get, slackpkg, pkgtools)
+ 
+ - Sucuri: configure everything (or the desktop icon)
+ - Package manager:       slapt-get --update; slapt-get --upgrade
+ - Diagnosis:             slover-doctor --text
+ - Recovery:              slover-rescue
+ - Services:              slover-services
+ - Themes:                slover-look
+ - Update without reinstall: slover-migrate
+ - Help:                  slover-help
+ - Slackware repository:  /etc/slapt-get/slapt-getrc (pre-installed)
+ 
+ Update with: slover-update   (or: sudo slapt-get --update && sudo slapt-get --upgrade)

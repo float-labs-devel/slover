@@ -1,9 +1,0 @@
-#!/bin/sh
-# Clover (clover) - pos-instalacao do repositorio Liquorix
-set -e
-if [ "$1" = "configure" ] && command -v apt-get >/dev/null 2>&1; then
-    if [ -s /etc/apt/sources.list.d/liquorix.list ] && [ -s /usr/share/keyrings/liquorix-archive-keyring.gpg ]; then
-        DEBIAN_FRONTEND=noninteractive apt-get update -qq >/dev/null 2>&1 || true
-    fi
-fi
-exit 0

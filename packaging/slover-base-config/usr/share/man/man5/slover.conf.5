@@ -1,0 +1,92 @@
+.TH SLOVER.CONF 5 "2026-12-29" "Slover GNU/Linux 26.12" "File Formats"
+.SH NAME
+slover.conf \- configuracao central do Slover em texto puro
+.SH DESCRICAO
+.I /etc/slover/slover.conf
+e um arquivo simples no formato
+.IR CHAVE=valor .
+E lido pelo comando
+.BR slover (8)
+e pelos utilitarios do sistema. Editar o arquivo com um editor de texto
+basta para mudar o comportamento do sistema; a interface grafica e apenas
+uma camada opcional que le e grava as mesmas chaves.
+.br
+Linhas iniciadas por
+.B #
+sao comentarios. Valores com espacos podem vir entre aspas duplas.
+.SH CHAVES
+.TP
+.B SLOVER_EDITION
+Edicao instalada:
+.BR desktop ", " lite ", " server " ou " netinstall .
+.TP
+.B SLOVER_DESKTOP_ENV
+Ambiente grafico:
+.BR kde ", " xfce " ou " none .
+.TP
+.B SLOVER_BASE
+Base do sistema. Valor padrao:
+.BR slackware-current .
+.TP
+.B SLOVER_VERSION
+Versao do Slover, por exemplo
+.BR 26.12.36 .
+.TP
+.B SLOVER_LANG
+Idioma padrao, por exemplo
+.BR en_US.UTF-8 .
+.TP
+.B SLOVER_KEYMAP
+Mapa de teclado do console, por exemplo
+.BR us .
+.TP
+.B SLAPT_GET_BIN
+Caminho do binario do slapt-get. Valor padrao:
+.IR /usr/sbin/slapt-get .
+.TP
+.B SLOVER_RC_DIR
+Diretorio dos servicos SysVinit do Slackware. Valor padrao:
+.IR /etc/rc.d .
+.TP
+.B SLOVER_SLAPT_RC
+Arquivo de configuracao do slapt-get. Valor padrao:
+.IR /etc/slapt-get/slapt-getrc .
+.TP
+.B SLOVER_REPO_URL
+Endereco do repositorio oficial do Slover.
+Valor padrao:
+.IR https://float-labs-devel.github.io/slover/slackware64/ .
+.TP
+.B SLOVER_ACCENT
+Cor de destaque do tema visual (verde-agua do trevo). Valor padrao:
+.BR #35bfa4 .
+.TP
+.B SLOVER_AUTO_UPDATE
+.B 0
+para atualizacao manual (padrao UNIX) ou
+.B 1
+para habilitar atualizacao automatica.
+.SH ARQUIVOS RELACIONADOS
+.TP
+.I /etc/slover/slover.conf
+Este arquivo.
+.TP
+.I /etc/slapt-get/slapt-getrc
+Fontes de pacotes do slapt-get.
+.TP
+.I /etc/slackpkg/mirrors
+Espelho do Slackware para o slackpkg.
+.SH EXEMPLOS
+.PP
+.nf
+SLOVER_EDITION=lite
+SLOVER_DESKTOP_ENV=xfce
+SLOVER_LANG=pt_BR.UTF-8
+SLOVER_KEYMAP=br-abnt2
+.fi
+.PP
+Depois de editar, confira com:
+.BR "slover conf" .
+.SH VEJA TAMBEM
+.BR slover (8),
+.BR slapt-get (8)

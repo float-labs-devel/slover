@@ -1,0 +1,21 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Vince Liuice"
+      },
+      {
+        "Name": "Slover GNU/Linux"
+      }
+    ],
+    "Category": "Plasma Theme",
+    "Description": "Slover Fluent Dark - Fluent Plasma style recoloured with Slover Breath Dark palette",
+    "EnabledByDefault": true,
+    "Id": "SloverFluentDark",
+    "License": "GPL-3.0",
+    "Name": "Slover Fluent Dark",
+    "Version": "1.0.0",
+    "Website": "https://github.com/vinceliuice/Fluent-kde"
+  },
+  "X-Plasma-API": "5.0"
+}

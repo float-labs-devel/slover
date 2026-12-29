@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Medictwo
+Name[pt_BR]=Medictwo
+Comment=Read-only system health check: init, APT, backports, GPU, memory and services.
+Exec=/usr/local/bin/slover-doctor
+Icon=slover-doctor
+Terminal=false
+Categories=System;Settings;
+StartupNotify=true

@@ -1,9 +1,9 @@
-name: Publish Clover website
+name: Publish Slover website
 
-# Repositório separado do site: https://github.com/clover-devel/site
-# Publica em GitHub Pages: https://clover-devel.github.io/site/
-# A versão vem do VERSION do repositório clover-devel/clover e o total de
-# pacotes do packages.manifest do repositório APT (clover-devel.github.io/clover).
+# Repositório separado do site: https://github.com/float-labs-devel/site
+# Publica em GitHub Pages: https://float-labs-devel.github.io/site/
+# A versão vem do VERSION do repositório float-labs-devel/slover e o total de
+# pacotes do packages.manifest do repositório APT (float-labs-devel.github.io/slover).
 
 on:
   workflow_dispatch:
@@ -23,7 +23,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: clover-site-pages
+  group: slover-site-pages
   cancel-in-progress: false
 
 jobs:
@@ -39,20 +39,20 @@ jobs:
           set -euo pipefail
           COUNT="0"
           if curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors \
-              https://clover-devel.github.io/clover/packages.manifest -o packages.manifest; then
+              https://float-labs-devel.github.io/slover/packages.manifest -o packages.manifest; then
             COUNT="$(grep -c . packages.manifest || true)"
           fi
           [ -n "$COUNT" ] || COUNT="0"
           VERSION=""
           if curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors \
-              https://raw.githubusercontent.com/clover-devel/clover/main/VERSION -o VERSION; then
-            VERSION="$(sed -n 's/^CLOVER_VERSION="\(.*\)"$/\1/p' VERSION | head -n 1)"
+              https://raw.githubusercontent.com/float-labs-devel/slover/main/VERSION -o VERSION; then
+            VERSION="$(sed -n 's/^SLOVER_VERSION="\(.*\)"$/\1/p' VERSION | head -n 1)"
           fi
           if [ -z "$VERSION" ]; then
             VERSION="$(curl -fsSL --retry 3 --retry-delay 3 \
               -H "Accept: application/vnd.github.raw" \
-              https://api.github.com/repos/clover-devel/clover/contents/VERSION 2>/dev/null \
-              | sed -n 's/^CLOVER_VERSION="\(.*\)"$/\1/p' | head -n 1 || true)"
+              https://api.github.com/repos/float-labs-devel/slover/contents/VERSION 2>/dev/null \
+              | sed -n 's/^SLOVER_VERSION="\(.*\)"$/\1/p' | head -n 1 || true)"
           fi
           [ -n "$VERSION" ] || VERSION="dev"
           echo "Versao do site: $VERSION, pacotes: $COUNT"

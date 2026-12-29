@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Slover Conky sidebar
+Comment=Start the Conky system monitor for Trinity and OpenBox
+Exec=/usr/local/bin/slover-conky-start
+TryExec=/usr/local/bin/slover-conky-start
+NoDisplay=true
+OnlyShowIn=Trinity;TDE;openbox;OPENBOX;
+X-GNOME-Autostart-enabled=true

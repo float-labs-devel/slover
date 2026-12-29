@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Slover Snapshot
+Name[pt_BR]=Slover Snapshot
+Comment=Create a bootable live ISO from this Slover system, with your apps and settings.
+Comment[pt_BR]=Crie uma ISO live inicializável deste sistema Slover, com seus apps e ajustes.
+Exec=/usr/local/bin/slover-snapshot
+Icon=media-record
+Terminal=false
+Categories=System;Utility;Archiving;
+Keywords=snapshot;iso;live;remaster;distro;backup;slover;
+StartupNotify=true

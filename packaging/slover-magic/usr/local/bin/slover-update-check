@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Slover (slover) - slover-update-check
+# ---------------------------------------------------------------------------
+# Aviso diario de atualizacoes: conta os pacotes atualizaveis e mostra uma
+# notificacao discreta (sem instalar nada e sem pedir senha).
+# Uso:
+#   slover-update-check            mostra o aviso (no maximo 1x por dia)
+#   slover-update-check --force    ignora o intervalo de 24h
+#   slover-update-check --text     so o texto (para scripts)
+#   slover-update-check --dry-run  mostra o que seria feito
+# ---------------------------------------------------------------------------
+set -u
+
+MODE="gui"
+FORCE=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --force) FORCE=1; shift ;;
+        --text) MODE="text"; shift ;;
+        --dry-run) MODE="dry"; shift ;;
+        -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+        *) echo "ERRO: opcao desconhecida: $1" >&2; exit 2 ;;
+    esac
+done
+
+STAMP_DIR="${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}/slover"
+STAMP="$STAMP_DIR/update-check.stamp"
+
+# Follows slover-language; without a saved choice, follows the system locale.
+lang_is_pt() {
+    local cfg="${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/slover/language"
+    local lang="${SLOVER_LANG:-}" name value
+    [ -n "$lang" ] || lang="$(cat "$cfg" 2>/dev/null || true)"
+    if [ -z "$lang" ]; then
+        for name in LANGUAGE LC_ALL LC_MESSAGES LANG; do
+            value="${!name:-}"
+            [ -n "$value" ] || continue
+            value="${value%%:*}"
+            case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" in
+                c|posix|c.utf-8|c.utf8) continue ;;
+                *) lang="$value"; break ;;
+            esac
+        done
+    fi
+    case "$(printf '%s' "$lang" | tr '[:upper:]' '[:lower:]')" in
+        pt*) return 0 ;;
+    esac
+    return 1
+}
+
+if [ "$MODE" = "dry" ]; then
+    echo "test -f $STAMP || continua"
+    echo "slapt-get -s -o Debug::NoLocking=1 upgrade | grep -c '^Inst '"
+    echo "notify-send -i slover-logo 'Slover' 'N atualizacoes disponiveis...'"
+    exit 0
+fi
+
+if [ "$FORCE" -eq 0 ] && [ "$MODE" = "gui" ] && [ -f "$STAMP" ]; then
+    NOW="$(date +%s 2>/dev/null || echo 0)"
+    LAST="$(cat "$STAMP" 2>/dev/null || echo 0)"
+    case "$NOW" in ''|*[!0-9]*) NOW=0 ;; esac
+    case "$LAST" in ''|*[!0-9]*) LAST=0 ;; esac
+    if [ "$NOW" -gt 0 ] && [ "$LAST" -gt 0 ] && [ $((NOW - LAST)) -lt 86400 ]; then
+        exit 0
+    fi
+fi
+
+COUNT=0
+if command -v slapt-get >/dev/null 2>&1; then
+    COUNT="$(slapt-get -s -o Debug::NoLocking=1 -o APT::Get::List-Cleanup=0 upgrade 2>/dev/null | grep -c '^Inst ' || true)"
+fi
+[ -n "$COUNT" ] || COUNT=0
+
+mkdir -p "$STAMP_DIR" 2>/dev/null || true
+date +%s > "$STAMP" 2>/dev/null || true
+
+if lang_is_pt; then
+    MSG="Slover: $COUNT atualizacoes disponiveis. Abra a Sucuri > Atualizar sistema ou rode: sudo slover-update"
+    [ "$COUNT" -eq 0 ] && MSG="Slover: tudo atualizado."
+else
+    MSG="Slover: $COUNT updates available. Open Sucuri > Update the system or run: sudo slover-update"
+    [ "$COUNT" -eq 0 ] && MSG="Slover: everything is up to date."
+fi
+
+if [ "$MODE" = "text" ]; then
+    echo "$MSG"
+    exit 0
+fi
+
+[ "$COUNT" -gt 0 ] || exit 0
+if command -v notify-send >/dev/null 2>&1; then
+    notify-send -i slover-logo "Slover" "$MSG" >/dev/null 2>&1 || true
+elif command -v kdialog >/dev/null 2>&1; then
+    kdialog --title "Slover" --passivepopup "$MSG" 20 >/dev/null 2>&1 || true
+fi
+exit 0

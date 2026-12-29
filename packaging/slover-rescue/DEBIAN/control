@@ -1,0 +1,11 @@
+Package: slover-rescue
+Version: 26.12.36
+Architecture: all
+Maintainer: Slover GNU/Linux <slover@localhost>
+Installed-Size: 1
+Depends: gparted, testdisk, smartmontools, gddrescue, partclone, fsarchiver, memtest86+, timeshift
+Section: metapackages
+Priority: optional
+Description: Ferramentas de recuperacao e manutencao do Slover (metapacote)
+ GParted, TestDisk/PhotoRec, smartmontools, GNU ddrescue, partclone,
+ fsarchiver, memtest86+ e Timeshift, integrados ao slover-rescue.

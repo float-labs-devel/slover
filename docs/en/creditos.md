@@ -1,8 +1,8 @@
-# Clover GNU/Linux team and credits
+# Slover GNU/Linux team and credits
 
 [Português](../creditos.md) | **English**
 
-Clover GNU/Linux is maintained by a small team and an open community.
+Slover GNU/Linux is maintained by a small team and an open community.
 
 | Name | Role |
 |---|---|
@@ -14,12 +14,12 @@ Clover GNU/Linux is maintained by a small team and an open community.
 ## Community
 
 - Fluxer: https://fluxer.gg/EFkj5lJ9
-- GitHub: https://github.com/clover-devel/clover
-- Site: https://clover-devel.github.io/site/
-- APT repository: https://clover-devel.github.io/clover/debian
+- GitHub: https://github.com/float-labs-devel/slover
+- Site: https://float-labs-devel.github.io/site/
+- APT repository: https://float-labs-devel.github.io/slover/debian
 
 ## How to contribute
 
 Hardware testing, bug reports, feature suggestions, translation, documentation and promotion help the project grow. Open an issue or a small pull request on GitHub. See the [contributing guide](contributing.md).
 
-Credits also appear on the official site and in Sucuri's **About Clover** window.
+Credits also appear on the official site and in Sucuri's **About Slover** window.

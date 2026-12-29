@@ -1,157 +1,86 @@
-name: Build Clover APT Repository
+name: Build Slover Slackware Repository (slapt-get)
 
-# Constrói e publica o repositório APT do Clover (mini-PPA) no GitHub Pages:
-#   1. verify   - lint, empacotamento e políticas (verify-repo.sh)
-#   2. upstream - recompila pacotes upstream com patches (+clover1)
-#   3. publish  - indexa tudo, assina com a chave do secret CLOVER_GPG_PRIVATE_KEY
-#                 e publica na branch gh-pages (https://clover-devel.github.io/clover/)
-#                 somente o repositorio APT + apt.html + index.html curto.
-#                 O site da distro vive no repositorio separado clover-devel/site
-#                 (https://clover-devel.github.io/site/) com workflow proprio.
+# Constrói e publica o repositório Slackware/slapt-get do Slover no GitHub Pages:
+#   <pages>/slackware64/PACKAGES.TXT + slover/*.txz + extra/slapt-get/*.txz
+#   <pages>/slapt-getrc, slover.list, GPG-KEY, index.html
+# Fonte do slapt-get:
+#   SOURCE=https://float-labs-devel.github.io/slover/slackware64/
+# Assinatura: usa o secret SLOVER_GPG_PRIVATE_KEY quando configurado
+# (CHECKSUMS.md5.asc). Sem o secret, publica sem assinatura.
 
 on:
   workflow_dispatch:
   push:
     tags:
-      - "27.01.6-alfa"
+      - "v*"
     branches:
       - main
-      - alfa-27.01
     paths:
       - "packaging/**"
-      - "repo/**"
-      - "upstream/**"
       - "config/**"
-      - "clover-logo.txt"
-      - "scripts/make-local-pkgs.sh"
+      - "scripts/make-slover-pkgs.sh"
       - "scripts/build-repo.sh"
-      - "scripts/rebuild-upstream.sh"
       - "scripts/verify-repo.sh"
+      - "repo/**"
       - ".github/workflows/build-repo.yml"
 
 permissions:
   contents: write
 
 concurrency:
-  group: clover-apt-repo
+  group: slover-repo
   cancel-in-progress: false
 
 jobs:
-  verify:
-    name: Verify repo (lint, packaging, policies)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-      - name: Instalar ferramentas de validação
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends shellcheck python3-yaml dpkg-dev
-      - name: verify-repo.sh
-        run: bash scripts/verify-repo.sh --no-iso
-
-  upstream:
-    name: Rebuild upstream packages (+cloverN)
-    needs: verify
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-      - name: Instalar ferramentas de compilação
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential dpkg-dev devscripts fakeroot patch quilt \
-            ca-certificates zstd xz-utils
-      - name: Recompilar pacotes de upstream/rebuild.conf
-        run: |
-          mkdir -p upstream-pool
-          while IFS='|' read -r pkg _patchdir _desc _deps _extra; do
-            case "$pkg" in ''|\#*) continue ;; esac
-            echo "=== Rebuilding upstream package: $pkg"
-            sudo env CLOVER_UPSTREAM_WORK="$RUNNER_TEMP/clover-upstream" \
-              CLOVER_BUILD_DEPS="$_deps" CLOVER_EXTRA_SRC_DEPS="$_extra" \
-              bash scripts/rebuild-upstream.sh "$pkg" "$GITHUB_WORKSPACE/upstream-pool"
-          done < upstream/rebuild.conf
-          echo "--- .deb gerados ---"
-          ls -lh upstream-pool
-      - name: Salvar .deb recompilados
-        uses: actions/upload-artifact@v4
-        with:
-          name: upstream-debs
-          path: upstream-pool/*.deb
-          if-no-files-found: error
-          retention-days: 7
-
   publish:
-    name: Publish signed APT repository (GitHub Pages)
-    needs: upstream
+    name: Build and publish Slackware/slapt-get repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: main
-      - uses: actions/checkout@v4
-        with:
-          ref: alfa-27.01
-          path: alfa-tree
-
-      - name: Instalar ferramentas do repositório
+      - name: Install repository tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            apt-utils gnupg gpgv dpkg-dev gzip bzip2 ca-certificates
-
-      - name: Baixar .deb recompilados
-        uses: actions/download-artifact@v4
-        with:
-          name: upstream-debs
-          path: upstream-pool
-
-      - name: Importar chave de assinatura (secret CLOVER_GPG_PRIVATE_KEY)
+          sudo apt-get install -y --no-install-recommends shellcheck python3-yaml xz-utils bzip2 gnupg gpgv ca-certificates curl
+      - name: Verify repository
+        run: bash scripts/verify-repo.sh --no-iso
+      - name: Import signing key (optional secret SLOVER_GPG_PRIVATE_KEY)
         env:
-          CLOVER_GPG_PRIVATE_KEY: ${{ secrets.CLOVER_GPG_PRIVATE_KEY }}
+          KEY_DATA: ${{ secrets.SLOVER_GPG_PRIVATE_KEY }}
         run: |
           set -euo pipefail
-          umask 077
-          if [ -z "$CLOVER_GPG_PRIVATE_KEY" ]; then
-            echo "::error::Secret CLOVER_GPG_PRIVATE_KEY ausente. Configure a chave privada do repositório."
-            exit 1
+          if [ -z "${KEY_DATA:-}" ]; then
+            echo "::notice::Secret SLOVER_GPG_PRIVATE_KEY ausente; repositório será publicado sem assinatura GPG."
+            echo "SLOVER_SIGNED=0" >> "$GITHUB_ENV"
+            exit 0
           fi
-          # Chaveiro isolado e temporario: nao reaproveita ~/.gnupg do runner
-          # e e apagado no fim do job (sempre).
-          GNUPGHOME="$RUNNER_TEMP/clover-gnupg"
-          rm -rf "$GNUPGHOME"
-          mkdir -p "$GNUPGHOME" && chmod 700 "$GNUPGHOME"
+          umask 077
+          GNUPGHOME="$RUNNER_TEMP/slover-gnupg"
+          rm -rf "$GNUPGHOME"; mkdir -p "$GNUPGHOME"; chmod 700 "$GNUPGHOME"
           export GNUPGHOME
-          printf '%s' "$CLOVER_GPG_PRIVATE_KEY" | gpg --batch --pinentry-mode loopback --import
+          printf '%s' "$KEY_DATA" | gpg --batch --pinentry-mode loopback --import
           KEYID="$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr:/{print $10; exit}')"
           [ -n "$KEYID" ] || { echo "::error::Falha ao importar a chave de assinatura."; exit 1; }
           {
             echo "GNUPGHOME=$GNUPGHOME"
-            echo "CLOVER_GNUPGHOME=$GNUPGHOME"
+            echo "SLOVER_GNUPGHOME=$GNUPGHOME"
             echo "KEYID=$KEYID"
+            echo "SLOVER_SIGNED=1"
           } >> "$GITHUB_ENV"
-
-      - name: Construir e assinar o repositório
+      - name: Build repository
         run: |
           set -euo pipefail
-          bash scripts/build-repo.sh --out public --pool-extra upstream-pool \
-            --extra-tree alfa-tree --extra-component alfa --gpg-key "$KEYID"
-
-      - name: Limpar chaveiro temporário
+          if [ "${SLOVER_SIGNED:-0}" = "1" ]; then
+            bash scripts/build-repo.sh --out public --gpg-key "$KEYID"
+          else
+            bash scripts/build-repo.sh --out public
+          fi
+      - name: Clean temporary keyring
         if: always()
-        run: rm -rf "$RUNNER_TEMP/clover-gnupg"
-
-      - name: Verificar repositório gerado
+        run: rm -rf "$RUNNER_TEMP/slover-gnupg"
+      - name: Verify generated repository
         run: bash scripts/verify-repo.sh --no-iso --repo public
-
-      - name: Publicar no GitHub Pages (branch gh-pages)
+      - name: Publish to GitHub Pages (gh-pages branch)
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -159,6 +88,6 @@ jobs:
           publish_branch: gh-pages
           user_name: "github-actions[bot]"
           user_email: "41898282+github-actions[bot]@users.noreply.github.com"
-          commit_message: "Publica repositório APT do Clover (${{ github.sha }})"
+          commit_message: "Publica repositório Slackware/slapt-get do Slover (${{ github.sha }})"
           force_orphan: true
           enable_jekyll: false

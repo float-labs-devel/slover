@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Slover GNU/Linux"
+            }
+        ],
+        "Description": "Candyland - Slover wallpaper",
+        "Id": "Slover-candyland",
+        "License": "Slover Project",
+        "Name": "Candyland"
+    },
+    "X-KDE-PluginInfo-Name": "Slover-candyland"
+}

@@ -1,0 +1,4 @@
+# Slover GNU/Linux - papel de parede do tema Breeze do SDDM (Coast of Emerald, padrao do Slover)
+[General]
+type=image
+background=/usr/share/sddm/themes/breeze/Coast-of-Emerald.jpg

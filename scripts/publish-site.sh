@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Clover - publish-site.sh
+# Slover - publish-site.sh
 # ---------------------------------------------------------------------------
 # Exporta o diretorio site/ do repositorio principal para o repositorio
-# separado do site (padrao: clover-devel/site), que publica o site pelo
-# workflow .github/workflows/pages.yml em https://clover-devel.github.io/site/.
+# separado do site (padrao: float-labs-devel/site), que publica o site pelo
+# workflow .github/workflows/pages.yml em https://float-labs-devel.github.io/site/.
 #
 # Uso:
 #   bash scripts/publish-site.sh [--apply] [--dry-run] [--repo owner/name] [--remote URL]
 #
 # Variaveis:
-#   CLOVER_SITE_REPO    owner/name do repositorio do site (clover-devel/site)
-#   CLOVER_SITE_REMOTE  URL git completa (padrao: https://github.com/<repo>.git)
+#   SLOVER_SITE_REPO    owner/name do repositorio do site (float-labs-devel/site)
+#   SLOVER_SITE_REMOTE  URL git completa (padrao: https://github.com/<repo>.git)
 #
 # O site/ precisa estar commitado; arquivos nao rastreados (como capturas
 # temporarias) nao sao publicados.
@@ -18,8 +18,8 @@
 set -euo pipefail
 
 DRY=0
-SITE_REPO="${CLOVER_SITE_REPO:-clover-devel/site}"
-SITE_REMOTE="${CLOVER_SITE_REMOTE:-}"
+SITE_REPO="${SLOVER_SITE_REPO:-float-labs-devel/site}"
+SITE_REMOTE="${SLOVER_SITE_REMOTE:-}"
 
 die() { echo "ERRO: $*" >&2; exit 1; }
 usage() { sed -n '2,18p' "$0"; }
@@ -59,11 +59,11 @@ if [ "$DRY" -eq 1 ]; then
     echo "  origem:  $ROOT/site (arquivos rastreados no git)"
     echo "  destino: $SITE_REPO ($SITE_REMOTE, branch main)"
     echo "  passos:  copiar site/ para um repo temporario, commit e git push --force"
-    echo "  pages:   https://clover-devel.github.io/site/ (workflow site/.github/workflows/pages.yml)"
+    echo "  pages:   https://float-labs-devel.github.io/site/ (workflow site/.github/workflows/pages.yml)"
     exit 0
 fi
 
-TMP="$(mktemp -d /tmp/clover-site-publish-XXXXXX)"
+TMP="$(mktemp -d /tmp/slover-site-publish-XXXXXX)"
 trap 'rm -rf "$TMP"' EXIT
 COUNT=0
 while IFS= read -r -d '' f; do
@@ -78,8 +78,8 @@ done < <(git ls-files -z -- site)
 
 git -C "$TMP" init -q -b main
 git -C "$TMP" add -A
-git -C "$TMP" -c user.name="Clover GNU/Linux" -c user.email="clover@localhost" \
-    commit -q -m "Site do Clover GNU/Linux ($(date -u +%Y-%m-%d))"
+git -C "$TMP" -c user.name="Slover GNU/Linux" -c user.email="slover@localhost" \
+    commit -q -m "Site do Slover GNU/Linux ($(date -u +%Y-%m-%d))"
 git -C "$TMP" push --force "$SITE_REMOTE" main
 echo "Site publicado em $SITE_REPO ($COUNT arquivos)."
 if command -v gh >/dev/null 2>&1; then
@@ -89,4 +89,4 @@ if command -v gh >/dev/null 2>&1; then
         echo "AVISO: nao foi possivel disparar pages.yml em $SITE_REPO (rode: gh workflow run pages.yml -R $SITE_REPO)."
     fi
 fi
-echo "Pages: https://clover-devel.github.io/site/ (workflow pages.yml precisa de Pages com fonte GitHub Actions)"
+echo "Pages: https://float-labs-devel.github.io/site/ (workflow pages.yml precisa de Pages com fonte GitHub Actions)"

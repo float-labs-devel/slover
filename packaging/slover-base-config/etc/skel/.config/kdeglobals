@@ -1,0 +1,17 @@
+# Slover GNU/Linux - tema padrao Slover Fluent (Fluent com as cores do Slover Breath).
+# Cores do esquema Slover Fluent, icones SloverFluent (com o logo do Slover nos menus)
+# e tipografia alinhada (Noto Sans 10, 96 DPI, hinting leve, RGB).
+[KDE]
+widgetStyle=kvantum
+
+[General]
+ColorScheme=SloverFluent
+font=Noto Sans,10,-1,5,50,0,0,0,0,0
+fixed=DejaVu Sans Mono,10,-1,5,50,0,0,0,0,0
+XftAntialias=true
+XftHintStyle=hintslight
+XftSubPixel=rgb
+forceFontDPI=96
+
+[Icons]
+Theme=SloverFluent

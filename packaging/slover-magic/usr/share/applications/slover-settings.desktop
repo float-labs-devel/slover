@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Configmaster
+Name[pt_BR]=Configmaster
+Comment=Slover control panel: startup, devices, performance, zram, appearance, usability and security.
+Comment[pt_BR]=Central de ajustes do Slover: inicializacao, dispositivos, desempenho, zram, aparencia, usabilidade e seguranca.
+Exec=/usr/local/bin/slover-settings
+Icon=preferences-other
+Terminal=false
+Categories=System;Settings;
+Keywords=slover;settings;ajustes;zram;swappiness;tema;theme;firewall;apparmor;welcome;
+StartupNotify=true

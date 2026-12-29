@@ -1,0 +1,192 @@
+#!/bin/sh
+# Slover GNU/Linux - apply the installed release identity to the system files.
+# A release package (slover-desktop-release, slover-desktop-release,
+# slover-server-release or the Slover Lite Trinity/OpenBox release packages)
+# installs /usr/lib/slover/releases/<edition>. This
+# script reads it and updates os-release, lsb-release, issue, motd, GRUB and
+# the Slover release markers. It is idempotent and runs after each update.
+# SLOVER_ROOT is only for tests: it prefixes every path that is changed.
+set -e
+
+ROOT="${SLOVER_ROOT:-}"
+# Created by apply-release when the root directory exists.
+# (tests use SLOVER_ROOT with an existing etc/slover)
+REL_DIR="$ROOT/usr/lib/slover/releases"
+
+EDITION=""
+EDITION_NAME=""
+EDITION_KIND=""
+PROFILE=""
+DISTRIB_ID="Slover"
+DESKTOP="0"
+SERVER="0"
+LTS="0"
+DESKTOP_ENV=""
+
+load_release() {
+    _file="$1"
+    [ -f "$_file" ] || return 1
+    # shellcheck disable=SC1090
+    . "$_file"
+    return 0
+}
+
+# Exactly one release package is installed (they conflict with each other).
+for _ed in summit-openbox summit-trinity openbox trinity summit desktop server; do
+    if [ -f "$REL_DIR/$_ed" ]; then
+        load_release "$REL_DIR/$_ed"
+        break
+    fi
+done
+
+# Legacy fallback: existing installs with /etc/slover/edition or the old
+# /usr/lib/slover/edition file (e.g. the live Slover Netinstall).
+if [ -z "$EDITION" ]; then
+    if [ -f "$ROOT/usr/lib/slover/edition" ] && grep -q '^EDITION=' "$ROOT/usr/lib/slover/edition"; then
+        _legacy="$(. "$ROOT/usr/lib/slover/edition"; printf '%s|%s|%s' "$EDITION" "$EDITION_NAME" "$EDITION_KIND")"
+        EDITION="${_legacy%%|*}"
+        _rest="${_legacy#*|}"
+        EDITION_NAME="${_rest%%|*}"
+        EDITION_KIND="${_rest#*|}"
+    elif [ -s "$ROOT/etc/slover/edition" ]; then
+        EDITION="$(tr -d '[:space:]' < "$ROOT/etc/slover/edition")"
+    fi
+    case "$EDITION" in
+        summit) EDITION_NAME="Slover Summit"; EDITION_KIND="LTS"; PROFILE="summit"; DESKTOP="1"; SERVER="0"; LTS="1"; DESKTOP_ENV="kde" ;;
+        desktop) EDITION_NAME="Slover GNU/Linux"; EDITION_KIND="Desktop"; PROFILE="desktop"; DESKTOP="1"; SERVER="0"; LTS="0"; DESKTOP_ENV="kde" ;;
+        trinity) EDITION_NAME="Slover Lite Trinity"; EDITION_KIND="Lite"; PROFILE="lite-trinity"; DESKTOP="1"; SERVER="0"; LTS="0"; DESKTOP_ENV="trinity" ;;
+        summit-trinity) EDITION_NAME="Slover Summit Lite Trinity"; EDITION_KIND="LTS"; PROFILE="summit-lite-trinity"; DESKTOP="1"; SERVER="0"; LTS="1"; DESKTOP_ENV="trinity" ;;
+        openbox) EDITION_NAME="Slover Lite OpenBox"; EDITION_KIND="Lite"; PROFILE="lite-openbox"; DESKTOP="1"; SERVER="0"; LTS="0"; DESKTOP_ENV="openbox" ;;
+        summit-openbox) EDITION_NAME="Slover Summit Lite OpenBox"; EDITION_KIND="LTS"; PROFILE="summit-lite-openbox"; DESKTOP="1"; SERVER="0"; LTS="1"; DESKTOP_ENV="openbox" ;;
+        server) EDITION_NAME="Servermaster"; EDITION_KIND="Server"; PROFILE="server"; DESKTOP="0"; SERVER="1"; LTS="0"; DESKTOP_ENV="none" ;;
+        netinstall) EDITION_NAME="Slover Netinstall"; EDITION_KIND="Netinstall"; PROFILE="netinstall"; DESKTOP="0"; SERVER="0"; LTS="0"; DESKTOP_ENV="none" ;;
+        *) exit 0 ;;
+    esac
+fi
+
+[ -n "$EDITION_NAME" ] || EDITION_NAME="Slover GNU/Linux"
+[ -n "$EDITION_KIND" ] || EDITION_KIND="Desktop"
+[ -n "$PROFILE" ] || PROFILE="$EDITION"
+case "$EDITION" in
+    trinity|summit-trinity) [ -n "$DESKTOP_ENV" ] || DESKTOP_ENV="trinity" ;;
+    openbox|summit-openbox) [ -n "$DESKTOP_ENV" ] || DESKTOP_ENV="openbox" ;;
+    desktop|summit) [ -n "$DESKTOP_ENV" ] || DESKTOP_ENV="kde" ;;
+    *) [ -n "$DESKTOP_ENV" ] || DESKTOP_ENV="none" ;;
+esac
+
+ver="$(sed -n 's/^VERSION="\(.*\)"$/\1/p' "$ROOT/usr/lib/os-release" 2>/dev/null | head -n 1)"
+[ -n "$ver" ] || ver="26.12"
+
+# Set KEY=VALUE in a shell-style file, preserving the other lines and order.
+set_key() {
+    _key="$1" _value="$2" _quote="$3" _file="$4"
+    if [ "$_quote" = "1" ]; then
+        _line="$_key=\"$_value\""
+    else
+        _line="$_key=$_value"
+    fi
+    _dir="$(dirname "$_file")"
+    mkdir -p "$_dir"
+    if [ -f "$_file" ]; then
+        _tmp="$_file.slover-new"
+        awk -v k="$_key" -v l="$_line" '
+            BEGIN { done = 0 }
+            {
+                if (index($0, k "=") == 1) {
+                    if (!done) { print l; done = 1 }
+                    next
+                }
+                print
+            }
+            END { if (!done) print l }
+        ' "$_file" > "$_tmp"
+        chmod 0644 "$_tmp" 2>/dev/null || true
+        mv "$_tmp" "$_file"
+    else
+        printf '%s\n' "$_line" > "$_file"
+        chmod 0644 "$_file"
+    fi
+}
+
+# os-release: the standard fields plus Slover release fields.
+for f in "$ROOT/etc/os-release" "$ROOT/usr/lib/os-release"; do
+    [ -f "$f" ] || continue
+    set_key NAME "$EDITION_NAME" 1 "$f"
+    set_key PRETTY_NAME "$EDITION_NAME $ver" 1 "$f"
+    set_key SLOVER_EDITION "$EDITION_KIND" 1 "$f"
+    set_key SLOVER_EDITION_ID "$EDITION" 1 "$f"
+    set_key SLOVER_EDITION_NAME "$EDITION_NAME" 1 "$f"
+    set_key SLOVER_EDITION_KIND "$EDITION_KIND" 1 "$f"
+    set_key SLOVER_RELEASE "$EDITION" 1 "$f"
+    set_key SLOVER_PROFILE "$PROFILE" 1 "$f"
+done
+
+# lsb-release: lsb_release -a shows the release name.
+if [ -f "$ROOT/etc/lsb-release" ]; then
+    set_key DISTRIB_ID "$DISTRIB_ID" 0 "$ROOT/etc/lsb-release"
+    set_key DISTRIB_RELEASE "$ver" 0 "$ROOT/etc/lsb-release"
+    set_key DISTRIB_CODENAME "" 0 "$ROOT/etc/lsb-release"
+    set_key DISTRIB_DESCRIPTION "$EDITION_NAME $ver" 1 "$ROOT/etc/lsb-release"
+    set_key DISTRIB_EDITION "$EDITION" 0 "$ROOT/etc/lsb-release"
+fi
+
+# issue / issue.net: console login banner.
+for f in "$ROOT/etc/issue" "$ROOT/etc/issue.net"; do
+    [ -f "$f" ] || continue
+    printf '%s %s \\n \\l\n' "$EDITION_NAME" "$ver" > "$f"
+    chmod 0644 "$f"
+done
+
+# motd: keep the Slover ASCII art and update the release name line.
+if [ -f "$ROOT/etc/motd" ]; then
+    _tmp="$ROOT/etc/motd.slover-new"
+    awk -v name="$EDITION_NAME" -v ver="$ver" '
+        /^ Slover (GNU\/Linux|Summit|Servermaster|Server|Netinstall) [0-9]+\.[0-9]+$/ {
+            print " " name " " ver
+            next
+        }
+        { print }
+    ' "$ROOT/etc/motd" > "$_tmp"
+    chmod 0644 "$_tmp" 2>/dev/null || true
+    mv "$_tmp" "$ROOT/etc/motd"
+fi
+
+# GRUB menu distributor: a drop-in that loads after 99-slover-branding.cfg.
+mkdir -p "$ROOT/etc/default/grub.d"
+cat > "$ROOT/etc/default/grub.d/99-slover-release.cfg" <<EOF
+# Generated by the Slover release package ($EDITION).
+GRUB_DISTRIBUTOR="$EDITION_NAME"
+EOF
+chmod 0644 "$ROOT/etc/default/grub.d/99-slover-release.cfg"
+
+# Slover release markers (read by the Sucuri, Doctor and enterprise tools).
+mkdir -p "$ROOT/etc/slover" "$ROOT/usr/lib/slover"
+cat > "$ROOT/etc/slover-release" <<EOF
+# Slover release identity (managed by the release package).
+SLOVER_RELEASE="$EDITION"
+SLOVER_EDITION="$EDITION"
+SLOVER_EDITION_NAME="$EDITION_NAME"
+SLOVER_EDITION_KIND="$EDITION_KIND"
+SLOVER_NAME="$EDITION_NAME"
+SLOVER_PROFILE="$PROFILE"
+SLOVER_DESKTOP="$DESKTOP"
+SLOVER_SERVER="$SERVER"
+SLOVER_LTS="$LTS"
+SLOVER_DESKTOP_ENV="$DESKTOP_ENV"
+EOF
+chmod 0644 "$ROOT/etc/slover-release"
+printf '%s\n' "$EDITION" > "$ROOT/etc/slover/edition"
+printf '%s\n' "$DESKTOP_ENV" > "$ROOT/etc/slover/desktop-env"
+chmod 0644 "$ROOT/etc/slover/edition"
+cat > "$ROOT/usr/lib/slover/edition" <<EOF
+# Legacy Slover edition identity (generated by apply-release).
+EDITION="$EDITION"
+EDITION_NAME="$EDITION_NAME"
+EDITION_KIND="$EDITION_KIND"
+EOF
+chmod 0644 "$ROOT/usr/lib/slover/edition"
+
+# Update the GRUB menu when possible (installed system only).
+if [ -z "$ROOT" ] && [ -x /usr/sbin/update-grub ] && [ -f /boot/grub/grub.cfg ]; then
+    /usr/sbin/update-grub >/dev/null 2>&1 || true
+fi

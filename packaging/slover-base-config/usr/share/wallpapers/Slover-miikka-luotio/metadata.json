@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "slover@localhost",
+                "Name": "Miikka Luotio"
+            }
+        ],
+        "Id": "Slover-miikka-luotio",
+        "License": "Unsplash License",
+        "Name": "Miikka Luotio"
+    }
+}

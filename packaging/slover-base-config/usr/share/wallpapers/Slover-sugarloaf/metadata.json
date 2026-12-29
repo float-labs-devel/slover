@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Slover GNU/Linux"
+            }
+        ],
+        "Description": "Sugarloaf - Slover wallpaper",
+        "Id": "Slover-sugarloaf",
+        "License": "Slover Project",
+        "Name": "Sugarloaf"
+    },
+    "X-KDE-PluginInfo-Name": "Slover-sugarloaf"
+}

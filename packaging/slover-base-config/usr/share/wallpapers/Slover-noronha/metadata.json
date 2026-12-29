@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Slover GNU/Linux"
+            }
+        ],
+        "Description": "Noronha - Slover wallpaper",
+        "Id": "Slover-noronha",
+        "License": "Slover Project",
+        "Name": "Noronha"
+    },
+    "X-KDE-PluginInfo-Name": "Slover-noronha"
+}

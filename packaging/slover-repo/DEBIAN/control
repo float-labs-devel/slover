@@ -1,0 +1,12 @@
+Package: slover-repo
+Version: 26.12.36
+Architecture: all
+Maintainer: Slover GNU/Linux <slover@localhost>
+Installed-Size: 1
+Depends: slapt-get
+Section: admin
+Priority: optional
+Description: Slover Slackware repository configuration (slapt-get/slackpkg)
+ Configures /etc/slapt-get/slapt-getrc with the Slackware Current mirror and
+ the official Slover repository (https://float-labs-devel.github.io/slover/slackware64/),
+ and /etc/slackpkg/mirrors. Works with slapt-get and slackpkg.

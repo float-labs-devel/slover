@@ -1,0 +1,14 @@
+Package: slover-sound-models
+Version: 26.12.36
+Architecture: amd64
+Maintainer: Slover GNU/Linux <slover@localhost>
+Installed-Size: 18000
+Section: sound
+Priority: optional
+Recommends: slover-sound
+Description: Slover Sound native noise reduction models (DFN3 and DPDFNet)
+ LADSPA plugins built from biglinux/speech-enhancement-native for the
+ Slover Sound microphone and sound output noise reduction. Includes
+ DeepFilterNet3 (libdfn3_ladspa.so), DPDFNet (libdpdfnet_native.so) and
+ the BigLinux look-ahead limiter (liblimiter_ladspa.so). Upstream code is
+ Apache-2.0/MIT; model notices are in /usr/share/doc/slover-sound-models.

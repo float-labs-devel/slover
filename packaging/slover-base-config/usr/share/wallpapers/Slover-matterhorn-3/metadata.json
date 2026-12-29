@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "slover@localhost",
+                "Name": "MIUI 12.5 Stock"
+            }
+        ],
+        "Id": "Slover-matterhorn-3",
+        "License": "MIUI Stock",
+        "Name": "Matterhorn 3"
+    }
+}

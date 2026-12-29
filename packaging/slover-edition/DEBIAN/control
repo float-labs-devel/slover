@@ -1,0 +1,14 @@
+Package: slover-edition
+Version: 26.12.36
+Architecture: all
+Maintainer: Slover GNU/Linux <slover@localhost>
+Installed-Size: 1
+Depends: slover-base-config
+Section: admin
+Priority: optional
+Description: Slover release helper (edition identity scripts)
+ Provides /usr/lib/slover/apply-release and the apply-edition wrapper. The
+ installed release package (slover-desktop-release, slover-desktop-release or
+ slover-server-release) determines the edition identity written to
+ /etc/os-release, /usr/lib/os-release, /etc/lsb-release, /etc/issue,
+ /etc/motd, GRUB and /etc/slover-release.

@@ -1,0 +1,327 @@
+#!/usr/bin/env bash
+# Slover GNU/Linux - slover-install
+# ---------------------------------------------------------------------------
+# Installer for Slover in Live mode. Uses Calamares (package slover-install)
+# when available; otherwise falls back to a simple installer (zenity + rsync).
+# Force the simple installer: SLOVER_USE_RSYNC=1 slover-install
+# ---------------------------------------------------------------------------
+lang_is_pt() {
+    local cfg="${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/slover/language"
+    local lang="${SLOVER_LANG:-}" name value
+    [ -n "$lang" ] || lang="$(cat "$cfg" 2>/dev/null || true)"
+    if [ -z "$lang" ]; then
+        for name in LANGUAGE LC_ALL LC_MESSAGES LANG; do
+            value="${!name:-}"
+            [ -n "$value" ] || continue
+            value="${value%%:*}"
+            case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" in
+                c|posix|c.utf-8|c.utf8) continue ;;
+                *) lang="$value"; break ;;
+            esac
+        done
+    fi
+    case "$(printf '%s' "$lang" | tr '[:upper:]' '[:lower:]')" in
+        pt*) return 0 ;;
+    esac
+    return 1
+}
+t() { if lang_is_pt; then printf '%b\n' "$2"; else printf '%b\n' "$1"; fi; }
+
+# Already installed: do not open the installer (avoid erasing the disk).
+SLOVER_FORCE=0
+for _a in "$@"; do [ "$_a" = "--force" ] && SLOVER_FORCE=1; done
+SISTEMA_INSTALADO=0
+if [ -e /etc/slover/installed ]; then
+    SISTEMA_INSTALADO=1
+elif [ ! -e /run/live ] && ! grep -q 'boot=live' /proc/cmdline 2>/dev/null; then
+    SISTEMA_INSTALADO=1
+fi
+if [ "$SISTEMA_INSTALADO" = "1" ] && [ "$SLOVER_FORCE" != "1" ]; then
+    MSG="$(t 'Slover GNU/Linux is already installed on this computer.\n\nUse the Sucuri to update and configure the system.' 'O Slover GNU/Linux ja esta instalado neste computador.\n\nUse a Sucuri para atualizar e configurar o sistema.')"
+    if command -v zenity >/dev/null 2>&1 && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+        zenity --info --title="$(t 'Install Slover' 'Instalar o Slover')" --text="$MSG" --width=440
+    else
+        t "Slover GNU/Linux is already installed on this computer." "O Slover GNU/Linux ja esta instalado neste computador."
+    fi
+    exit 0
+fi
+
+# Apply the language chosen at first start to the live session so Calamares
+# opens in Portuguese and preselects the matching locale/timezone.
+slover_apply_live_locale() {
+    local locale="$1" language="$2" zone="$3" script
+    [ -n "$locale" ] || return 0
+    script='
+locale="$1"; language="$2"; zone="$3"
+[ -n "$locale" ] || exit 0
+if [ -f /etc/locale.gen ] && ! grep -q "^${locale}[[:space:]]" /etc/locale.gen; then
+    printf "%s UTF-8\n" "$locale" >> /etc/locale.gen
+fi
+if command -v locale-gen >/dev/null 2>&1; then
+    locale-gen "$locale" >/dev/null 2>&1 || locale-gen >/dev/null 2>&1 || true
+fi
+if [ -d /etc/default ]; then
+    printf "LANG=%s\nLANGUAGE=%s\n" "$locale" "$language" > /etc/default/locale
+fi
+if [ -n "$zone" ] && [ -f "/usr/share/zoneinfo/$zone" ]; then
+    ln -sf "/usr/share/zoneinfo/$zone" /etc/localtime
+    printf "%s\n" "$zone" > /etc/timezone
+fi
+'
+    if [ "$(id -u)" -eq 0 ]; then
+        sh -c "$script" slover-locale "$locale" "$language" "$zone" || true
+    elif command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+        sudo -n sh -c "$script" slover-locale "$locale" "$language" "$zone" || true
+    fi
+}
+
+slover_run_calamares() {
+    if [ "$(id -u)" -eq 0 ]; then
+        calamares "$@"
+        return $?
+    fi
+    # Live user "slover" has NOPASSWD in /etc/sudoers.d/slover-live, so sudo
+    # runs Calamares as root without asking for a password.
+    if command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+        sudo -n -E env LANG="$LANG" LANGUAGE="$LANGUAGE" LC_ALL="$LC_ALL" LC_MESSAGES="$LC_MESSAGES" calamares "$@"
+        return $?
+    fi
+    if command -v pkexec >/dev/null 2>&1; then
+        pkexec env LANG="$LANG" LANGUAGE="$LANGUAGE" LC_ALL="$LC_ALL" LC_MESSAGES="$LC_MESSAGES" calamares "$@"
+        return $?
+    fi
+    sudo -E env LANG="$LANG" LANGUAGE="$LANGUAGE" LC_ALL="$LC_ALL" LC_MESSAGES="$LC_MESSAGES" calamares "$@"
+}
+
+slover_cleanup_calamares() {
+    local script='
+pkill -x calamares >/dev/null 2>&1 || true
+rm -rf /tmp/calamares* /var/tmp/calamares* 2>/dev/null || true
+rm -rf /root/.cache/calamares /home/*/.cache/calamares 2>/dev/null || true
+sync
+'
+    if [ "$(id -u)" -eq 0 ]; then
+        sh -c "$script" >/dev/null 2>&1 || true
+    elif command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+        sudo -n sh -c "$script" >/dev/null 2>&1 || true
+    fi
+}
+
+if lang_is_pt; then
+    export LANG="pt_BR.UTF-8"
+    export LANGUAGE="pt_BR:pt"
+    export LC_ALL="pt_BR.UTF-8"
+    export LC_MESSAGES="pt_BR.UTF-8"
+    slover_apply_live_locale "$LANG" "$LANGUAGE" "America/Sao_Paulo"
+else
+    export LANG="en_US.UTF-8"
+    export LANGUAGE="en_US"
+    export LC_ALL="en_US.UTF-8"
+    export LC_MESSAGES="en_US.UTF-8"
+    slover_apply_live_locale "$LANG" "$LANGUAGE" ""
+fi
+
+if command -v calamares >/dev/null 2>&1 && [ "${SLOVER_USE_RSYNC:-0}" != "1" ]; then
+    slover_run_calamares "$@"
+    _calamares_rc=$?
+    slover_cleanup_calamares
+    exit "$_calamares_rc"
+fi
+
+# ---------------------------------------------------------------------------
+# Simple graphical installer (zenity, GTK 3 native theme) for Live mode.
+# ---------------------------------------------------------------------------
+set -euo pipefail
+
+TITLE="$(t 'Install Slover' 'Instalar o Slover')"
+TARGET="/mnt/slover-install"
+
+msg_info()  { zenity --info --title="$TITLE" --text="$1" --width=460 2>/dev/null || printf '%s\n' "$1"; }
+msg_warn()  { zenity --warning --title="$TITLE" --text="$1" --width=460 2>/dev/null || printf '%s\n' "$1" >&2; }
+msg_error() { zenity --error --title="$TITLE" --text="$1" --width=460 2>/dev/null || printf 'ERROR: %s\n' "$1" >&2; }
+ask_yesno() {
+    zenity --question --title="$TITLE" --text="$1" --width=460 \
+        --ok-label="$(t 'Continue' 'Continuar')" --cancel-label="$(t 'Cancel' 'Cancelar')" 2>/dev/null
+}
+pick_menu() {
+    # $1 = text, $2 = title, then pairs of (value, label)
+    local text="$1" title="$2"; shift 2
+    local args=()
+    while [ $# -ge 2 ]; do args+=( "$1" "$2" ); shift 2; done
+    zenity --list --title="$title" --text="$text" --width=560 --height=320 \
+        --column="$(t 'Disk' 'Disco')" --column="$(t 'Details' 'Detalhes')" --print-column=1 "${args[@]}" 2>/dev/null
+}
+
+die() {
+    msg_error "$1"
+    cleanup
+    exit 1
+}
+
+cleanup() {
+    set +e
+    for d in "$TARGET/dev/pts" "$TARGET/dev" "$TARGET/proc" "$TARGET/sys" "$TARGET/run"; do
+        mountpoint -q "$d" && umount "$d"
+    done
+    mountpoint -q "$TARGET" && umount "$TARGET"
+}
+
+# --- Need root ---
+if [ "$(id -u)" -ne 0 ]; then
+    if command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+        exec sudo -n -E "$0" "$@"
+    fi
+    exec pkexec "$0" "$@" 2>/dev/null || exec sudo "$0" "$@"
+fi
+
+trap cleanup EXIT
+
+# --- Check live mode ---
+if ! grep -q "boot=live" /proc/cmdline 2>/dev/null; then
+    ask_yesno "$(t 'This installer is made for the Live system.\nIf you continue, the current system will be copied. Continue?' 'Este instalador foi feito para o sistema Live.\nSe continuar, o sistema atual sera copiado. Continuar?')" || exit 0
+fi
+
+# --- Pick the disk ---
+DISKS_LIST=()
+while read -r name size model; do
+    case "$name" in
+        loop*|ram*|sr*|zram*|fd*) continue ;;
+    esac
+    DISKS_LIST+=("$name" "$size - $model")
+done < <(lsblk -dno NAME,SIZE,MODEL 2>/dev/null | awk '{name=$1; size=$2; $1=$2=""; sub(/^  /,""); print name, size, $0}')
+
+[ "${#DISKS_LIST[@]}" -gt 0 ] || die "$(t 'No hard disk found.' 'Nenhum disco encontrado.')"
+
+DISK="$(pick_menu "$(t 'WARNING: choose the target disk.\nALL data on the chosen disk will be ERASED.' 'AVISO: escolha o disco de destino.\nTODOS os dados do disco escolhido serao APAGADOS.')" "$TITLE - $(t 'Target disk' 'Disco de destino')" "${DISKS_LIST[@]}")" || exit 0
+[ -n "$DISK" ] || exit 0
+
+DEV="/dev/$DISK"
+[ -b "$DEV" ] || die "$(t "Device $DEV not found." "Dispositivo $DEV nao encontrado.")"
+
+ask_yesno "$(t "Install Slover on disk $DEV?\n\nALL DATA WILL BE ERASED." "Instalar o Slover no disco $DEV?\n\nTODOS OS DADOS SERAO APAGADOS.")" || exit 0
+
+# --- GPT partitioning: 512MB ESP + ext4 root ---
+case "$DISK" in
+    nvme*|mmcblk*|loop*) PART_PREFIX="${DEV}p" ;;
+    *)                   PART_PREFIX="${DEV}" ;;
+esac
+ESP="${PART_PREFIX}1"
+ROOT="${PART_PREFIX}2"
+
+zenity --progress --pulsate --auto-close --no-cancel --title="$TITLE" \
+    --text="$(t "Partitioning $DEV..." "Particionando $DEV...")" 2>/dev/null &
+PART_PID=$!
+parted -s "$DEV" mklabel gpt
+parted -s "$DEV" mkpart ESP fat32 1MiB 513MiB
+parted -s "$DEV" set 1 esp on
+parted -s "$DEV" mkpart root ext4 513MiB 100%
+partprobe "$DEV" 2>/dev/null || true
+sleep 2
+kill "$PART_PID" 2>/dev/null || true
+wait "$PART_PID" 2>/dev/null || true
+
+mkfs.vfat -F32 -n SLOVER_ESP "$ESP" >/dev/null
+mkfs.ext4 -F -L SLOVER_ROOT "$ROOT" >/dev/null
+
+# --- Mount target ---
+mkdir -p "$TARGET"
+mount "$ROOT" "$TARGET"
+mkdir -p "$TARGET/boot/efi"
+mount "$ESP" "$TARGET/boot/efi"
+
+# --- Copy live system with rsync ---
+zenity --info --title="$TITLE" --text="$(t 'Copying the system (this can take a while)... Click OK to start.' 'Copiando o sistema (isso pode demorar)... Clique em OK para comecar.')" --width=420 2>/dev/null || true
+rsync -aAXH --info=progress2 \
+    --exclude=/proc/* --exclude=/sys/* --exclude=/dev/* --exclude=/run/* \
+    --exclude=/tmp/* --exclude=/mnt/* --exclude=/media/* \
+    --exclude=/lost+found --exclude=/boot/efi/* \
+    / "$TARGET/" || die "$(t 'Could not copy the system with rsync.' 'Nao foi possivel copiar o sistema com rsync.')"
+
+# --- fstab ---
+ROOT_UUID=$(blkid -s UUID -o value "$ROOT")
+ESP_UUID=$(blkid -s UUID -o value "$ESP")
+cat > "$TARGET/etc/fstab" <<EOF
+# /etc/fstab generated by slover-install
+UUID=$ROOT_UUID  /          ext4  errors=remount-ro  0 1
+UUID=$ESP_UUID   /boot/efi  vfat  umask=0077         0 1
+EOF
+
+# --- Edition display manager (SDDM on KDE, TDM on Trinity, LightDM on OpenBox) ---
+DESKTOP_ENV="kde"
+if [ -r "$TARGET/etc/slover-release" ]; then
+    _de="$(sed -n 's/^SLOVER_DESKTOP_ENV="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$TARGET/etc/slover-release" | head -n 1)"
+    [ -n "$_de" ] && DESKTOP_ENV="$_de"
+elif [ -r "$TARGET/etc/slover/desktop-env" ]; then
+    DESKTOP_ENV="$(tr -d '[:space:]' < "$TARGET/etc/slover/desktop-env")"
+fi
+case "$DESKTOP_ENV" in
+    trinity) DM_SERVICE="tdm" ;;
+    openbox) DM_SERVICE="lightdm" ;;
+    *) DM_SERVICE="sddm" ;;
+esac
+
+# --- Remove live-mode leftovers ---
+rm -f "$TARGET/etc/sudoers.d/slover-live"
+rm -f "$TARGET/etc/sddm.conf"
+rm -f "$TARGET/etc/sddm.conf.d/10-slover.conf"
+rm -f "$TARGET/etc/live/config.conf.d/10-slover.conf"
+rm -f "$TARGET/etc/skel/.config/autostart/slover-welcome.desktop"
+rm -f "$TARGET/home/slover/.config/slover-welcome.done"
+rm -f "$TARGET/etc/init.d/live-config" 2>/dev/null || true
+# Disable live autologin on the Lite display managers and keep their session.
+if [ "$DESKTOP_ENV" = "trinity" ] && [ -f "$TARGET/etc/trinity/tdm/tdmrc" ]; then
+    sed -i \
+        -e 's/^AutoLoginEnable=.*/AutoLoginEnable=false/' \
+        -e 's/^AutoLoginAgain=.*/AutoLoginAgain=false/' \
+        -e 's/^AutoLoginUser=.*/AutoLoginUser=/' \
+        "$TARGET/etc/trinity/tdm/tdmrc" 2>/dev/null || true
+fi
+if [ "$DESKTOP_ENV" = "openbox" ]; then
+    mkdir -p "$TARGET/etc/lightdm/lightdm.conf.d"
+    cat > "$TARGET/etc/lightdm/lightdm.conf.d/10-slover.conf" <<'EOF'
+[Seat:*]
+greeter-session=lightdm-gtk-greeter
+user-session=slover-openbox
+EOF
+    chmod 0644 "$TARGET/etc/lightdm/lightdm.conf.d/10-slover.conf"
+fi
+
+# --- Hostname and password ---
+HOSTNAME_NEW=$(zenity --entry --title="$TITLE" --text="$(t 'Computer name (hostname):' 'Nome do computador (hostname):')" --entry-text="slover" 2>/dev/null) || HOSTNAME_NEW="slover"
+[ -n "$HOSTNAME_NEW" ] && echo "$HOSTNAME_NEW" > "$TARGET/etc/hostname"
+
+msg_info "$(t 'Now set the password of the user slover.' 'Agora defina a senha do usuario slover.')"
+chroot "$TARGET" passwd slover || true
+
+# --- Chroot: mount virtual systems and install GRUB ---
+mount --bind /dev  "$TARGET/dev"
+mount --bind /dev/pts "$TARGET/dev/pts"
+mount -t proc proc "$TARGET/proc"
+mount -t sysfs sys "$TARGET/sys"
+mount --bind /run "$TARGET/run"
+cp /etc/resolv.conf "$TARGET/etc/resolv.conf" 2>/dev/null || true
+
+chroot "$TARGET" update-initramfs -u -k all || true
+chroot "$TARGET" chmod +x /etc/rc.d/rc.network-manager 2>/dev/null || true
+chroot "$TARGET" chmod +x /etc/rc.d/rc.SERVICE "$DM_SERVICE" defaults 2>/dev/null || true
+if [ "$DM_SERVICE" != "sddm" ]; then
+    chroot "$TARGET" chmod -x /etc/rc.d/rc.sddm 2>/dev/null || true
+fi
+chroot "$TARGET" chmod +x /etc/rc.d/rc.zramswap 2>/dev/null || true
+chroot "$TARGET" chmod +x /etc/rc.d/rc.slover-shutdown 2>/dev/null || true
+chroot "$TARGET" chmod +x /etc/rc.d/rc.power-profiles-daemon 2>/dev/null || true
+chroot "$TARGET" chmod +x /etc/rc.d/rc.slover-thermal 2>/dev/null || true
+# slover-power: power-profiles-daemon e slover-thermal habilitados acima
+
+if [ -d /sys/firmware/efi ] && [ -d "$TARGET/usr/lib/grub/x86_64-efi" ]; then
+    chroot "$TARGET" grub-install --target=x86_64-efi --efi-directory=/boot/efi \
+        --bootloader-id=debian --recheck || echo "Warning: grub-install UEFI failed" >> /tmp/slover-install.log
+fi
+if [ -d "$TARGET/usr/lib/grub/i386-pc" ]; then
+    chroot "$TARGET" grub-install --target=i386-pc --recheck "$DEV" || echo "Warning: grub-install BIOS failed" >> /tmp/slover-install.log
+fi
+chroot "$TARGET" update-grub || true
+
+sync
+msg_info "$(t 'Installation complete!\n\nRemove the USB stick and restart the computer.' 'Instalacao concluida!\n\nRemova o pendrive e reinicie o computador.')"
+exit 0

@@ -1,0 +1,324 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Slover GNU/Linux - seletor de navegadores (GTK 3).
+
+Instala navegadores, adiciona repositorios APT oficiais e ajuda a
+gerenciar perfis locais. Usa o tema nativo GTK 3 (sem CSS pesado).
+"""
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+APP_NAME = "Slover Browser Selector"
+APP_VERSION = "26.12.36"
+
+try:
+    import gi
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gtk, GLib
+except Exception as exc:  # pragma: no cover
+    print(f"GTK 3 not available: {exc}", file=sys.stderr)
+    sys.exit(1)
+
+
+HOME = Path.home()
+
+
+def tr(text):
+    return text
+
+
+BROWSERS = [
+    {
+        "id": "helium",
+        "name": "Helium",
+        "package": "helium-bin",
+        "icon": "helium",
+        "category": "Privacidade",
+        "profile": HOME / ".config" / "helium",
+        "repo": """set -e
+curl -fsSL https://raw.githubusercontent.com/imputnet/helium-linux/main/pubkey.asc | gpg --dearmor -o /usr/share/keyrings/helium.gpg
+echo 'deb [arch=amd64,arm64 signed-by=/usr/share/keyrings/helium.gpg] https://pkg.helium.computer/deb stable main' > /etc/apt/sources.list.d/helium.list
+""",
+        "launch": "helium",
+    },
+    {
+        "id": "mullvad-browser",
+        "name": "Mullvad Browser",
+        "package": "mullvad-browser",
+        "icon": "mullvad-browser",
+        "category": "Privacidade",
+        "profile": HOME / ".mullvad-browser",
+        "repo": """set -e
+curl -fsSLo /usr/share/keyrings/mullvad-keyring.asc https://repository.mullvad.net/deb/mullvad-keyring.asc
+echo 'deb [signed-by=/usr/share/keyrings/mullvad-keyring.asc arch='$(dpkg --print-architecture)'] https://repository.mullvad.net/deb/stable stable main' > /etc/apt/sources.list.d/mullvad.list
+""",
+        "launch": "mullvad-browser",
+    },
+    {
+        "id": "librewolf",
+        "name": "LibreWolf",
+        "package": "librewolf",
+        "icon": "librewolf",
+        "category": "Privacidade",
+        "profile": HOME / ".librewolf",
+        "repo": """set -e
+slapt-get --install extrepo
+extrepo enable librewolf
+""",
+        "launch": "librewolf",
+    },
+    {
+        "id": "brave",
+        "name": "Brave Browser",
+        "package": "brave-browser",
+        "icon": "brave-browser",
+        "category": "Privacidade",
+        "profile": HOME / ".config" / "BraveSoftware" / "Brave-Browser",
+        "repo": """set -e
+curl -fsSLo /usr/share/keyrings/brave-browser-archive-keyring.gpg https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg
+curl -fsSLo /etc/apt/sources.list.d/brave-browser-release.sources https://brave-browser-apt-release.s3.brave.com/brave-browser.sources
+""",
+        "launch": "brave-browser",
+    },
+    {
+        "id": "brave-origin",
+        "name": "Brave Origin",
+        "package": "brave-origin",
+        "icon": "brave-browser",
+        "category": "Privacidade",
+        "profile": HOME / ".config" / "BraveSoftware" / "Brave-Browser",
+        "repo": """set -e
+curl -fsSLo /usr/share/keyrings/brave-browser-archive-keyring.gpg https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg
+curl -fsSLo /etc/apt/sources.list.d/brave-browser-release.sources https://brave-browser-apt-release.s3.brave.com/brave-browser.sources
+""",
+        "launch": "brave-origin",
+    },
+    {
+        "id": "google-chrome",
+        "name": "Google Chrome",
+        "package": "google-chrome-stable",
+        "icon": "google-chrome",
+        "category": "Uso comum no dia a dia",
+        "profile": HOME / ".config" / "google-chrome",
+        "repo": """set -e
+install -d -m 0755 /etc/apt/keyrings
+if [ ! -s /etc/apt/keyrings/google-chrome.gpg ]; then
+  wget -qO- https://dl.google.com/linux/linux_signing_key.pub | gpg --dearmor > /etc/apt/keyrings/google-chrome.gpg
+fi
+echo 'deb [arch=amd64 signed-by=/etc/apt/keyrings/google-chrome.gpg] http://dl.google.com/linux/chrome/deb/ stable main' > /etc/apt/sources.list.d/google-chrome.list
+""",
+        "launch": "google-chrome",
+    },
+    {
+        "id": "vivaldi",
+        "name": "Vivaldi",
+        "package": "vivaldi-stable",
+        "icon": "vivaldi",
+        "category": "Features",
+        "profile": HOME / ".config" / "vivaldi",
+        "repo": """set -e
+install -d -m 0755 /usr/share/keyrings
+if [ ! -s /usr/share/keyrings/vivaldi-browser.gpg ]; then
+  wget -qO- https://repo.vivaldi.com/archive/linux_signing_key.pub | gpg --dearmor > /usr/share/keyrings/vivaldi-browser.gpg
+fi
+echo 'deb [signed-by=/usr/share/keyrings/vivaldi-browser.gpg] https://repo.vivaldi.com/archive/deb/ stable main' > /etc/apt/sources.list.d/vivaldi.list
+""",
+        "launch": "vivaldi",
+    },
+    {
+        "id": "chromium",
+        "name": "Chromium",
+        "package": "chromium",
+        "icon": "chromium-browser",
+        "category": "Compatibilidade",
+        "profile": HOME / ".config" / "chromium",
+        "repo": "",
+        "launch": "chromium",
+    },
+    {
+        "id": "firefox",
+        "name": "Firefox",
+        "package": "firefox",
+        "icon": "firefox",
+        "category": "Uso geral",
+        "profile": HOME / ".mozilla" / "firefox",
+        "repo": "",
+        "launch": "firefox",
+    },
+    {
+        "id": "firefox-esr",
+        "name": "Firefox ESR",
+        "package": "firefox-esr",
+        "icon": "firefox-esr",
+        "category": "Compatibilidade",
+        "profile": HOME / ".mozilla" / "firefox",
+        "repo": "",
+        "launch": "firefox-esr",
+    },
+]
+
+def is_installed(pkg):
+    try:
+        out = subprocess.run(
+            ["dpkg-query", "-W", "-f=${Status}", pkg],
+            capture_output=True, text=True
+        )
+        return "install ok installed" in (out.stdout or "")
+    except FileNotFoundError:
+        return shutil.which(pkg) is not None
+
+
+def run_privileged(script):
+    full = "export DEBIAN_FRONTEND=noninteractive\n" + script + "\nslapt-get --update\n"
+    # caller appends install command
+    return full
+
+
+class BrowserRow(Gtk.ListBoxRow):
+    def __init__(self, browser, window):
+        super().__init__()
+        self.browser = browser
+        self.window = window
+        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        box.set_margin_top(6)
+        box.set_margin_bottom(6)
+        box.set_margin_start(8)
+        box.set_margin_end(8)
+
+        label = Gtk.Label(label=browser["name"])
+        label.set_xalign(0)
+        label.set_hexpand(True)
+        box.pack_start(label, True, True, 0)
+
+        cat = Gtk.Label(label=browser.get("category", ""))
+        cat.set_xalign(0)
+        box.pack_start(cat, False, False, 0)
+
+        self.status = Gtk.Label(label="")
+        self.status.set_width_chars(12)
+        box.pack_start(self.status, False, False, 0)
+
+        self.install_btn = Gtk.Button(label="Instalar")
+        self.install_btn.connect("clicked", self.on_install)
+        box.pack_start(self.install_btn, False, False, 0)
+
+        self.profile_btn = Gtk.Button(label="Perfis")
+        self.profile_btn.connect("clicked", self.on_profiles)
+        box.pack_start(self.profile_btn, False, False, 0)
+
+        self.add(box)
+        self.refresh_status()
+
+    def refresh_status(self):
+        if is_installed(self.browser["package"]):
+            self.status.set_text("Instalado")
+            self.install_btn.set_sensitive(False)
+        else:
+            self.status.set_text("Não instalado")
+            self.install_btn.set_sensitive(True)
+
+    def on_install(self, _btn):
+        browser = self.browser
+        script = browser.get("repo", "") or ""
+        script += f"\nslapt-get --install {browser['package']}\n"
+        full_script = "set -e\n" + script
+        self.window.run_command(full_script, on_done=self.refresh_status)
+
+    def on_profiles(self, _btn):
+        path = self.browser["profile"]
+        path.mkdir(parents=True, exist_ok=True)
+        # try to open in file manager
+        try:
+            subprocess.Popen(["xdg-open", str(path)])
+        except Exception:
+            pass
+        # Offer profile manager for Firefox
+        launch = self.browser.get("launch")
+        if launch and launch.startswith("firefox"):
+            try:
+                subprocess.Popen([launch, "-ProfileManager"])
+            except Exception:
+                pass
+        self.window.show_message(f"Perfis em: {path}")
+
+
+class BrowserWindow(Gtk.Window):
+    def __init__(self):
+        super().__init__(title=APP_NAME)
+        self.set_default_size(640, 480)
+        self.set_border_width(8)
+
+        vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self.add(vbox)
+
+        title = Gtk.Label(label=f"{APP_NAME} {APP_VERSION}")
+        title.set_markup(f"<b>{APP_NAME}</b>  {APP_VERSION}")
+        title.set_xalign(0)
+        vbox.pack_start(title, False, False, 0)
+
+        info = Gtk.Label(label="Selecione um navegador para instalar, adicionar repositorio APT e gerenciar perfis.")
+        info.set_xalign(0)
+        info.set_line_wrap(True)
+        vbox.pack_start(info, False, False, 0)
+
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+        vbox.pack_start(scroll, True, True, 0)
+
+        self.listbox = Gtk.ListBox()
+        self.listbox.set_selection_mode(Gtk.SelectionMode.NONE)
+        scroll.add(self.listbox)
+
+        for b in BROWSERS:
+            row = BrowserRow(b, self)
+            self.listbox.add(row)
+
+        self.statusbar = Gtk.Statusbar()
+        vbox.pack_start(self.statusbar, False, False, 0)
+
+        self.show_all()
+
+    def show_message(self, text):
+        ctx = self.statusbar.get_context_id("msg")
+        self.statusbar.push(ctx, text)
+
+    def run_command(self, script, on_done=None):
+        def worker():
+            try:
+                self.show_message("Executando (pode pedir senha)...")
+                proc = subprocess.run(
+                    ["pkexec", "bash", "-c", script],
+                    capture_output=True, text=True
+                )
+                if proc.returncode != 0:
+                    err = (proc.stderr or proc.stdout or "").strip()
+                    GLib.idle_add(self.show_message, f"Falha: {err[:200]}")
+                else:
+                    GLib.idle_add(self.show_message, "Concluido.")
+            except Exception as exc:
+                GLib.idle_add(self.show_message, f"Erro: {exc}")
+            finally:
+                if on_done:
+                    GLib.idle_add(on_done)
+        import threading
+        threading.Thread(target=worker, daemon=True).start()
+
+
+def main():
+    win = BrowserWindow()
+    win.connect("destroy", Gtk.main_quit)
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    if "--version" in sys.argv:
+        print(f"{APP_NAME} {APP_VERSION}")
+        sys.exit(0)
+    if "--text" in sys.argv:
+        for b in BROWSERS:
+            print(f"{b['id']}: {b['name']} ({b['package']}) - {'instalado' if is_installed(b['package']) else 'nao instalado'}")
+        sys.exit(0)
+    main()

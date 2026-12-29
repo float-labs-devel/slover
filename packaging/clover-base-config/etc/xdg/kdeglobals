@@ -1,7 +1,0 @@
-# Clover GNU/Linux - tema global padrao para o KDE Plasma.
-# A pagina Configuracoes rapidas usa estes pacotes de look-and-feel
-# (Clover Fluent e Clover Fluent Dark) no lugar de Breeze e Breeze Dark.
-[KDE]
-LookAndFeelPackage=org.clover.fluent.desktop
-DefaultLightLookAndFeel=org.clover.fluent.desktop
-DefaultDarkLookAndFeel=org.clover.fluent-dark.desktop

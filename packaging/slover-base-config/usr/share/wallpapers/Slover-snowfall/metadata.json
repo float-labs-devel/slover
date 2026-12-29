@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Slover GNU/Linux"
+            }
+        ],
+        "Description": "Snowfall - Slover wallpaper",
+        "Id": "Slover-snowfall",
+        "License": "Slover Project",
+        "Name": "Snowfall"
+    },
+    "X-KDE-PluginInfo-Name": "Slover-snowfall"
+}

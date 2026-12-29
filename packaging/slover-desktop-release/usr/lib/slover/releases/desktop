@@ -1,0 +1,9 @@
+# Slover Desktop release identity
+EDITION="desktop"
+EDITION_NAME="Slover GNU/Linux"
+EDITION_KIND="Desktop"
+PROFILE="desktop"
+DISTRIB_ID="Slover"
+DESKTOP="1"
+SERVER="0"
+LTS="0"

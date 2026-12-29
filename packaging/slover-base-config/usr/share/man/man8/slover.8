@@ -1,0 +1,110 @@
+.TH SLOVER 8 "2026-12-29" "Slover GNU/Linux 26.12" "System Administration"
+.SH NAME
+slover \- utilitario UNIX para pacotes, servicos e informacao do Slover
+.SH SINOPSE
+.B slover
+.I comando
+.RI [ argumentos ]
+.SH DESCRICAO
+.B slover
+e um utilitario em shell POSIX que segue a filosofia UNIX: faz uma coisa
+bem feita, le e escreve arquivos de texto puro, escreve mensagens limpas e
+devolve codigos de saida padronizados.
+.br
+Os nomes de pacotes podem vir por argumentos ou pelo stdin, um por linha.
+Linhas vazias e comentarios iniciados por
+.B #
+sao ignorados.
+.SH COMANDOS
+.TP
+.BR get ", " install " " \fIPACOTE...\fR
+Instala pacotes com
+.BR slapt-get .
+Aceita lista de pacotes pelo stdin.
+Exemplo:
+.BR "printf 'nano\\nhtop\\n' | slover install" .
+.TP
+.BR remove " " \fIPACOTE...\fR
+Remove pacotes com
+.BR slapt-get .
+.TP
+.BR update ", " repo-update
+Atualiza os indices dos repositorios configurados em
+.I /etc/slapt-get/slapt-getrc
+(Slackware Current e repositorio Slover).
+.TP
+.B upgrade
+Atualiza os pacotes instalados.
+.TP
+.BR search " " \fITERMO\fR
+Busca pacotes nos repositorios.
+.TP
+.BR info " " \fIPACOTE\fR
+Mostra os detalhes de um pacote.
+.TP
+.BR list ", " installed
+Lista os pacotes instalados, um por linha, lendo
+.IR /var/log/packages .
+A saida e adequada para pipes.
+.TP
+.BI service " list"
+Lista os servicos em
+.I /etc/rc.d/rc.*
+com o estado habilitado/desabilitado.
+.TP
+.BR service " " start|stop|restart|status " " \fINOME\fR
+Controla o servico
+.IR /etc/rc.d/rc.NOME .
+.TP
+.BR service " " enable|disable " " \fINOME\fR
+Habilita ou desabilita o servico no boot apenas com chmod em
+.IR /etc/rc.d/rc.NOME .
+Nao usa banco de dados binario nem systemd.
+.TP
+.B version
+Mostra a versao, a edicao e a base do sistema.
+.TP
+.B conf
+Mostra o conteudo de
+.IR /etc/slover/slover.conf .
+.SH ARQUIVOS
+.TP
+.I /etc/slover/slover.conf
+Configuracao central em texto puro (key=value). Veja
+.BR slover.conf (5).
+.TP
+.I /etc/slapt-get/slapt-getrc
+Fontes do slapt-get: Slackware Current e repositorio Slover.
+.TP
+.I /etc/rc.d/rc.*
+Servicos SysVinit/BSD do Slackware. Habilitar e dar permissao de execucao.
+.TP
+.I /var/log/packages
+Registro dos pacotes instalados (pkgtools).
+.SH CODIGOS DE SAIDA
+.TP
+.B 0
+Sucesso.
+.TP
+.B 1
+Erro de operacao (sem root, pacote ausente, servico ausente).
+.TP
+.B 2
+Uso incorreto.
+.SH EXEMPLOS
+.PP
+.nf
+slover update && slover upgrade
+slover install firefox
+cat pacotes.txt | slover install
+slover list | grep nano
+slover service enable NetworkManager
+slover service restart NetworkManager
+.fi
+.SH VEJA TAMBEM
+.BR slover.conf (5),
+.BR slapt-get (8),
+.BR slackpkg (8)
+.SH HISTORICO
+Criado no fork Slover GNU/Linux, baseado no Clover GNU/Linux e no
+Slackware Current.

@@ -1,134 +1,104 @@
-# Clover (clover) - Makefile
-# Atalhos para validar, construir, testar, limpar e verificar as ISOs.
-#
-# Edições (build-iso separados, todos baseados no Devuan estável):
-#   make build         Clover GNU/Linux (Desktop)   -> clover-amd64.iso
-#   make build-summit  Clover Summit          -> clover-summit-amd64.iso
-#   make build-server  Clover Server       -> clover-server-amd64.iso
-#   make build-all     constrói as três ISOs em sequência
+# Slover GNU/Linux (fork do Clover, base Slackware Current)
+# Atalhos para validar, construir, empacotar e publicar.
+#   make build           Desktop (KDE Plasma 6)  -> slover-amd64.iso
+#   make build-lite      Lite (Xfce)             -> slover-lite-amd64.iso
+#   make build-server    Server (sem desktop)    -> slover-server-amd64.iso
+#   make build-netinstall Netinstall (mínimo)    -> slover-netinstall-amd64.iso
+#   make build-all       todas as edições em sequência
 
 SHELL       := /bin/bash
-WORK_DIR    ?= /tmp/clover-build
+WORK_DIR    ?= /tmp/slover-build
 DIST_DIR    ?= dist
-MAX_ISO_MB  ?= 2050
-ISO_NAME    ?= clover-amd64.iso
+MAX_ISO_MB  ?= 3584
+ISO_NAME    ?= slover-amd64.iso
 ISO_FILE    := $(DIST_DIR)/$(ISO_NAME)
 
-.PHONY: all build build-summit build-server build-netinstall build-trinity build-summit-trinity build-openbox build-summit-openbox build-all _build-edition \
-        clean check-size verify shellcheck smoke-iso repo upstream-rebuild help
+.PHONY: all build build-lite build-server build-netinstall build-all _build-edition \
+        clean check-size verify check-release smoke-iso repo help
 
 all: build
 
-## build: valida o repositório, constrói a ISO Desktop (root) e confere o tamanho
+## build: valida o repositório e constrói a ISO Desktop (KDE, Slackware Current)
 build: verify
-	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=desktop \
-		ISO_NAME=clover-amd64.iso MAX_ISO_MB=2050
+	@$(MAKE) --no-print-directory _build-edition SLOVER_EDITION=desktop \
+		ISO_NAME=slover-amd64.iso MAX_ISO_MB=3584
 
-## build-summit: valida o repositório, constrói a ISO Clover Summit e confere o tamanho
-build-summit: verify
-	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=summit \
-		ISO_NAME=clover-summit-amd64.iso MAX_ISO_MB=2050
+## build-lite: valida o repositório e constrói a ISO Lite (Xfce)
+build-lite: verify
+	@$(MAKE) --no-print-directory _build-edition SLOVER_EDITION=lite \
+		ISO_NAME=slover-lite-amd64.iso MAX_ISO_MB=3072
 
-## build-server: valida o repositório, constrói a ISO Clover Server e confere o tamanho
+## build-server: valida o repositório e constrói a ISO Server
 build-server: verify
-	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=server \
-		ISO_NAME=clover-server-amd64.iso MAX_ISO_MB=1200
+	@$(MAKE) --no-print-directory _build-edition SLOVER_EDITION=server \
+		ISO_NAME=slover-server-amd64.iso MAX_ISO_MB=2560
 
-## build-netinstall: valida o repositório, constrói a ISO Clover Netinstall e confere o tamanho
+## build-netinstall: valida o repositório e constrói a ISO Netinstall
 build-netinstall: verify
-	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=netinstall \
-		ISO_NAME=clover-netinstall-amd64.iso MAX_ISO_MB=1200
+	@$(MAKE) --no-print-directory _build-edition SLOVER_EDITION=netinstall \
+		ISO_NAME=slover-netinstall-amd64.iso MAX_ISO_MB=1024
 
-## build-trinity: valida o repositório, constrói a ISO Clover Lite Trinity
-build-trinity: verify
-	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=trinity \
-		ISO_NAME=clover-lite-trinity-amd64.iso MAX_ISO_MB=2050
-
-## build-summit-trinity: valida o repositório, constrói a ISO Clover Summit Lite Trinity
-build-summit-trinity: verify
-	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=summit-trinity \
-		ISO_NAME=clover-summit-lite-trinity-amd64.iso MAX_ISO_MB=2050
-
-## build-openbox: valida o repositório, constrói a ISO Clover Lite OpenBox
-build-openbox: verify
-	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=openbox \
-		ISO_NAME=clover-lite-openbox-amd64.iso MAX_ISO_MB=2050
-
-## build-summit-openbox: valida o repositório, constrói a ISO Clover Summit Lite OpenBox
-build-summit-openbox: verify
-	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=summit-openbox \
-		ISO_NAME=clover-summit-lite-openbox-amd64.iso MAX_ISO_MB=2050
-
-## build-all: constrói as ISOs Desktop, Summit, Lite Trinity, Summit Lite Trinity, Lite OpenBox, Summit Lite OpenBox, Server e Netinstall
-build-all: build-summit build-summit-trinity build-summit-openbox build-server build-netinstall build-trinity build-openbox build
-	@echo "[clover] Todas as ISOs foram construídas em $(DIST_DIR)."
+## build-all: constrói todas as ISOs
+build-all: build-lite build-server build-netinstall build
+	@echo "[slover] Todas as ISOs foram construídas em $(DIST_DIR)."
 
 _build-edition:
-	sudo env CLOVER_EDITION=$(CLOVER_EDITION) CLOVER_ISO_NAME=$(ISO_NAME) \
-		CLOVER_WORK=$(WORK_DIR) CLOVER_DIST=$(abspath $(DIST_DIR)) \
-		CLOVER_MAX_ISO_MB=$(MAX_ISO_MB) bash scripts/build.sh
+	sudo env SLOVER_EDITION=$(SLOVER_EDITION) SLOVER_ISO_NAME=$(ISO_NAME) \
+		SLOVER_WORK=$(WORK_DIR) SLOVER_DIST=$(abspath $(DIST_DIR)) \
+		SLOVER_MAX_ISO_MB=$(MAX_ISO_MB) bash scripts/build.sh
 	@$(MAKE) --no-print-directory check-size ISO_NAME=$(ISO_NAME) MAX_ISO_MB=$(MAX_ISO_MB)
 
-## verify: roda lint, checagem de pacotes .deb, políticas e smoke da ISO (se existir)
+## verify: lint, pacotes .txz, políticas Slackware/slapt-get e build do repositório
 verify:
-	bash scripts/verify-repo.sh
+	bash scripts/verify-repo.sh --no-iso
 
 ## check-release: confere versões e consistência antes de lançar (somente leitura)
 check-release:
 	bash scripts/check-release.sh
 
-## shellcheck: alias de verify (lint estático)
-shellcheck: verify
-
 ## check-size: verifica limite de $(MAX_ISO_MB) MB e o SHA256SUMS
 check-size:
 	@if [ ! -f "$(ISO_FILE)" ]; then \
-		echo "[clover] Nenhuma ISO encontrada em $(ISO_FILE)"; exit 1; \
+		echo "[slover] Nenhuma ISO encontrada em $(ISO_FILE)"; exit 1; \
 	fi; \
 	SIZE=$$(stat -c %s "$(ISO_FILE)"); \
 	MAXBYTES=$$(( $(MAX_ISO_MB) * 1000000 )); \
 	GB=$$(awk "BEGIN{printf \"%.2f\", $$SIZE/1000000000}"); \
-	printf "[clover] ISO: %s\n[clover] Tamanho: %s bytes (%s GB)\n" "$(ISO_FILE)" "$$SIZE" "$$GB"; \
+	printf "[slover] ISO: %s\n[slover] Tamanho: %s bytes (%s GB)\n" "$(ISO_FILE)" "$$SIZE" "$$GB"; \
 	if [ "$$SIZE" -gt "$$MAXBYTES" ]; then \
-		echo "[clover] FALHA: a ISO passou do limite de $(MAX_ISO_MB) MB!"; exit 1; \
+		echo "[slover] FALHA: a ISO passou do limite de $(MAX_ISO_MB) MB!"; exit 1; \
 	fi; \
-	echo "[clover] OK: dentro do limite de $(MAX_ISO_MB) MB."; \
+	echo "[slover] OK: dentro do limite de $(MAX_ISO_MB) MB."; \
 	if [ -f "$(DIST_DIR)/SHA256SUMS" ]; then \
 		( cd "$(DIST_DIR)" && sha256sum -c SHA256SUMS ); \
 	else \
-		echo "[clover] AVISO: $(DIST_DIR)/SHA256SUMS não encontrado."; \
+		echo "[slover] AVISO: $(DIST_DIR)/SHA256SUMS não encontrado."; \
 	fi
 
-## smoke-iso: boota a ISO em QEMU e espera o marcador de boot (CLOVER_BOOT_OK)
+## smoke-iso: boota a ISO em QEMU e espera o marcador de boot (SLOVER_BOOT_OK)
 smoke-iso:
 	bash scripts/smoke-iso.sh "$(ISO_FILE)"
 
-## repo: gera o repositório APT (mini-PPA) local em repo-out/ (opcional: GPG_KEY=...)
+## repo: gera o repositório Slackware/slapt-get local em repo-out/ (opcional: GPG_KEY=...)
 repo: verify
 	bash scripts/build-repo.sh --out repo-out $(if $(GPG_KEY),--gpg-key $(GPG_KEY),)
 
-## upstream-rebuild: recompila um pacote upstream com patches (ex.: make upstream-rebuild PKG=nano)
-upstream-rebuild:
-	@if [ -z "$(PKG)" ]; then echo "uso: make upstream-rebuild PKG=<pacote>"; exit 1; fi
-	sudo bash scripts/rebuild-upstream.sh "$(PKG)" "$(CURDIR)/upstream-pool"
-
-## clean: desmonta o chroot e remove temporários, ISO e artefatos
+## clean: remove temporários, chroots montados, ISOs e artefatos do repositório
 clean:
 	@if [ "$$(id -u)" -eq 0 ]; then \
-		for w in /tmp/clover-build /tmp/clover-build-summit /tmp/clover-build-server; do \
+		for w in /tmp/slover-build /tmp/slover-build-lite /tmp/slover-build-server /tmp/slover-build-netinstall; do \
 			for d in $$w/chroot/dev/pts $$w/chroot/dev $$w/chroot/proc $$w/chroot/sys $$w/chroot/run; do \
 				mountpoint -q "$$d" && umount "$$d" || true; \
 			done; \
 			rm -rf $$w; \
 		done; \
 	else \
-		sudo bash -c 'for w in /tmp/clover-build /tmp/clover-build-summit /tmp/clover-build-server; do for d in $$w/chroot/dev/pts $$w/chroot/dev $$w/chroot/proc $$w/chroot/sys $$w/chroot/run; do mountpoint -q "$$d" && umount "$$d" || true; done; rm -rf $$w; done'; \
+		sudo bash -c 'for w in /tmp/slover-build /tmp/slover-build-lite /tmp/slover-build-server /tmp/slover-build-netinstall; do for d in $$w/chroot/dev/pts $$w/chroot/dev $$w/chroot/proc $$w/chroot/sys $$w/chroot/run; do mountpoint -q "$$d" && umount "$$d" || true; done; rm -rf $$w; done'; \
 	fi
-	rm -rf $(DIST_DIR)/*.iso $(DIST_DIR)/SHA256SUMS $(DIST_DIR)/*.manifest $(DIST_DIR)/*.policy
-	rm -rf repo-out public upstream-pool
-	@echo "[clover] Limpeza concluída."
+	rm -rf $(DIST_DIR)/*.iso $(DIST_DIR)/SHA256SUMS $(DIST_DIR)/*.manifest repo-out public upstream-pool
+	@echo "[slover] Limpeza concluída."
 
 ## help: mostra os alvos disponíveis
 help:
-	@echo "Clover (clover) - alvos disponíveis:"
+	@echo "Slover GNU/Linux (base Slackware Current) - alvos disponíveis:"
 	@grep -E '^## ' $(MAKEFILE_LIST) | sed 's/^## /  make /'

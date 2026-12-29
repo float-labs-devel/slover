@@ -1,0 +1,3 @@
+#!/bin/sh
+# Slover GNU/Linux - Clonky command (Slover front-end)
+exec /usr/local/bin/slover-conky "$@"

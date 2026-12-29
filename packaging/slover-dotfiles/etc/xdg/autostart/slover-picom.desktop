@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Slover Picom compositor
+Comment=Start the Picom compositor for Trinity and OpenBox
+Exec=/usr/local/bin/slover-picom-start
+TryExec=/usr/local/bin/slover-picom-start
+NoDisplay=true
+OnlyShowIn=Trinity;TDE;openbox;OPENBOX;
+X-GNOME-Autostart-enabled=true

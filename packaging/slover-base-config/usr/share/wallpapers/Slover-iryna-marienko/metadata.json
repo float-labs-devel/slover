@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "slover@localhost",
+                "Name": "Slover Project"
+            }
+        ],
+        "Id": "Slover-iryna-marienko",
+        "License": "Unsplash License",
+        "Name": "Iryna Marienko"
+    }
+}

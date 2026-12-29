@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Slover Welcome
+Name[pt_BR]=Boas-vindas ao Slover
+Comment=Shows the welcome window on first login. Reopen it from the menu or Sucuri at any time.
+Comment[pt_BR]=Mostra a tela de boas-vindas no primeiro login. Reabra pelo menu ou pela Sucuri quando quiser.
+Exec=/usr/local/bin/slover-welcome --once
+Icon=slover-logo
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

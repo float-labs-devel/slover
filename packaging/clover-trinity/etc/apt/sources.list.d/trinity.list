@@ -1,3 +1,0 @@
-# Trinity Desktop Environment (TDE) R14.1.x para Devuan Excalibur (Debian 13).
-# Repositorio assinado; a chave vai em /usr/share/keyrings/trinity-archive-keyring.gpg.
-deb [signed-by=/usr/share/keyrings/trinity-archive-keyring.gpg] http://mirror.ppa.trinitydesktop.org/trinity/deb/trinity-r14.1.x excalibur main deps

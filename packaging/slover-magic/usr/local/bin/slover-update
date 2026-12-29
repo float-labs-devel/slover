@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Slover (slover) - slover-update
+# ---------------------------------------------------------------------------
+# Atualiza o sistema pelos repositórios oficiais (Slackware Current e o
+# repositório Slover em /etc/slapt-get/slapt-getrc) usando slapt-get.
+#
+# Uso:
+#   slover-update            atualiza índices, pacotes e limpa caches
+#   slover-update --check    só mostra o que há para atualizar (não instala)
+#   slover-update --dry-run  mostra os comandos, sem executar
+#   slover-update --help
+# ---------------------------------------------------------------------------
+set -u
+
+lang_is_pt() {
+    local cfg="${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/slover/language"
+    local lang="${SLOVER_LANG:-}" name value
+    [ -n "$lang" ] || lang="$(cat "$cfg" 2>/dev/null || true)"
+    if [ -z "$lang" ]; then
+        for name in LANGUAGE LC_ALL LC_MESSAGES LANG; do
+            value="${!name:-}"
+            [ -n "$value" ] || continue
+            value="${value%%:*}"
+            case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" in
+                c|posix|c.utf-8|c.utf8) continue ;;
+                *) lang="$value"; break ;;
+            esac
+        done
+    fi
+    case "$(printf '%s' "$lang" | tr '[:upper:]' '[:lower:]')" in
+        pt*) return 0 ;;
+    esac
+    return 1
+}
+t() { if lang_is_pt; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }
+
+MODE="update"
+DRY=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --check)   MODE="check"; shift ;;
+        --dry-run) DRY=1; shift ;;
+        --text|--update) shift ;;
+        -h|--help) MODE="help"; shift ;;
+        *) t "ERROR: unknown option: $1 (use --check, --dry-run or --help)" "ERRO: opcao desconhecida: $1 (use --check, --dry-run ou --help)" >&2; exit 2 ;;
+    esac
+done
+
+if [ "$MODE" = "help" ]; then
+    echo "$(t 'slover-update - updates Slover from the official Slackware/slapt-get repositories' 'slover-update - atualiza o Slover pelos repositorios oficiais (Slackware/slapt-get)')"
+    echo "  slover-update            slapt-get --update + --upgrade + --clean"
+    echo "  $(t 'slover-update --check    shows what can be updated' 'slover-update --check    mostra o que ha para atualizar')"
+    echo "  $(t 'slover-update --dry-run  only shows the commands' 'slover-update --dry-run  so mostra os comandos')"
+    echo "  $(t 'Repository: /etc/slapt-get/slapt-getrc (Slackware Current + Slover)' 'Repositorio: /etc/slapt-get/slapt-getrc (Slackware Current + Slover)')"
+    exit 0
+fi
+
+if [ "$MODE" = "check" ]; then
+    CMDS=("slapt-get --update" "slapt-get --upgrade --simulate")
+else
+    CMDS=("slapt-get --update" "slapt-get --upgrade --no-prompt" "slapt-get --clean")
+fi
+
+if [ "$DRY" -eq 1 ]; then
+    echo "$(t '# Slover: update from the official repositories (slapt-get)' '# Slover: atualizacao pelos repositorios oficiais (slapt-get)')"
+    echo "test -s /etc/slapt-get/slapt-getrc && echo 'Slapt-get configuration present'"
+    echo "command -v slapt-get >/dev/null && echo 'slapt-get installed'"
+    for c in "${CMDS[@]}"; do echo "$c"; done
+    exit 0
+fi
+
+if [ "$(id -u)" -ne 0 ]; then
+    if command -v sudo >/dev/null 2>&1; then
+        exec sudo /usr/local/bin/slover-update "$@"
+    elif command -v pkexec >/dev/null 2>&1; then
+        exec pkexec /usr/local/bin/slover-update "$@"
+    else
+        t "ERROR: run as root." "ERRO: execute como root." >&2
+        exit 1
+    fi
+fi
+
+if ! command -v slapt-get >/dev/null 2>&1; then
+    t "ERROR: slapt-get is not installed." "ERRO: slapt-get nao esta instalado." >&2
+    exit 1
+fi
+
+if [ ! -s /etc/slapt-get/slapt-getrc ]; then
+    t "WARNING: /etc/slapt-get/slapt-getrc missing; creating from slover-repo defaults..." "AVISO: /etc/slapt-get/slapt-getrc ausente; criando com os padroes do slover-repo..." >&2
+    mkdir -p /etc/slapt-get
+    cat > /etc/slapt-get/slapt-getrc <<'EOF'
+WORKINGDIR=/var/slapt-get
+EXCLUDE=^aaa_elflibs,^aaa_base,^devs,^glibc-.*,^kernel-.*,^slackpkg.*,^slackware-version
+SOURCE=https://mirror.us.leaseweb.net/slackware/slackware64-current/
+SOURCE=https://float-labs-devel.github.io/slover/slackware64/
+EOF
+fi
+
+for c in "${CMDS[@]}"; do
+    echo "==> $c"
+    # shellcheck disable=SC2086
+    if ! $c; then
+        echo "$(t "ERROR: failed: $c" "ERRO: falhou: $c")" >&2
+        exit 1
+    fi
+done
+if [ "$MODE" = "update" ]; then
+    t "Slover updated." "Slover atualizado."
+fi
+exit 0

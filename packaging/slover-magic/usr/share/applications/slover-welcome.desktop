@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Slover Welcome
+Name[pt_BR]=Boas-vindas ao Slover
+Comment=Reopen the Slover welcome wizard: settings, devices, maintenance and autostart choice.
+Comment[pt_BR]=Reabra a tela de boas-vindas do Slover: ajustes, dispositivos, manutencao e escolha do autostart.
+Exec=/usr/local/bin/slover-welcome
+Icon=slover-logo
+Terminal=false
+Categories=System;Settings;
+Keywords=slover;welcome;boas-vindas;tutorial;inicio;first;login;
+StartupNotify=true

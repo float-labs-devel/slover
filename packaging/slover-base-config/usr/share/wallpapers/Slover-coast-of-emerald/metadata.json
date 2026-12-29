@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Slover GNU/Linux"
+            }
+        ],
+        "Description": "Coast of Emerald - Slover wallpaper",
+        "Id": "Slover-coast-of-emerald",
+        "License": "Slover Project",
+        "Name": "Coast of Emerald"
+    },
+    "X-KDE-PluginInfo-Name": "Slover-coast-of-emerald"
+}

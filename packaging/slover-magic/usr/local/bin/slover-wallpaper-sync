@@ -1,0 +1,297 @@
+#!/usr/bin/env bash
+# Slover (slover) - slover-wallpaper-sync
+# ---------------------------------------------------------------------------
+# Copia o papel de parede atual do KDE Plasma para a tela de login (SDDM),
+# no tema Breeze, mantendo a logo do Slover. O fundo fica legivel pelo
+# usuario sddm.
+#
+# Uso:
+#   slover-wallpaper-sync                 sincroniza Plasma -> SDDM
+#   slover-wallpaper-sync --dry-run       so mostra o que seria feito
+#   slover-wallpaper-sync --file IMAGEM   usa uma imagem especifica
+#   slover-wallpaper-sync --help
+# ---------------------------------------------------------------------------
+set -u
+
+lang_is_pt() {
+    local cfg="${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/slover/language"
+    local lang="${SLOVER_LANG:-}" name value
+    [ -n "$lang" ] || lang="$(cat "$cfg" 2>/dev/null || true)"
+    if [ -z "$lang" ]; then
+        for name in LANGUAGE LC_ALL LC_MESSAGES LANG; do
+            value="${!name:-}"
+            [ -n "$value" ] || continue
+            value="${value%%:*}"
+            case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" in
+                c|posix|c.utf-8|c.utf8) continue ;;
+                *) lang="$value"; break ;;
+            esac
+        done
+    fi
+    case "$(printf '%s' "$lang" | tr '[:upper:]' '[:lower:]')" in
+        pt*) return 0 ;;
+    esac
+    return 1
+}
+t() { if lang_is_pt; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }
+
+DRY=0
+IMAGE=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --dry-run) DRY=1; shift ;;
+        --file)
+            if [ $# -lt 2 ] || [ -z "${2:-}" ]; then
+                t "ERROR: --file needs an image path." "ERRO: --file precisa do caminho de uma imagem." >&2
+                exit 2
+            fi
+            IMAGE="$2"; shift 2 ;;
+        --file=*) IMAGE="${1#--file=}"; shift ;;
+        -h|--help)
+            if lang_is_pt; then
+                cat <<'EOF'
+slover-wallpaper-sync - usa o wallpaper do KDE Plasma na tela de login (SDDM)
+  slover-wallpaper-sync                 le o wallpaper atual do Plasma e aplica no SDDM Breeze
+  slover-wallpaper-sync --dry-run       so mostra os caminhos, sem alterar nada
+  slover-wallpaper-sync --file IMAGEM   sincroniza uma imagem especifica
+O SDDM usa o tema Breeze; a logo do Slover e mantida.
+Depois de aplicar, o novo fundo aparece na proxima tela de login.
+EOF
+            else
+                cat <<'EOF'
+slover-wallpaper-sync - uses the KDE Plasma wallpaper on the login screen (SDDM)
+  slover-wallpaper-sync                 reads the current Plasma wallpaper and applies it to SDDM Breeze
+  slover-wallpaper-sync --dry-run       only shows the paths, changes nothing
+  slover-wallpaper-sync --file IMAGE    syncs a specific image
+The SDDM theme is Breeze; the Slover logo is kept.
+After applying, the new background shows on the next login screen.
+EOF
+            fi
+            exit 0 ;;
+        *) t "ERROR: unknown option: $1 (use --dry-run, --file or --help)" "ERRO: opcao desconhecida: $1 (use --dry-run, --file ou --help)" >&2; exit 2 ;;
+    esac
+done
+
+[ -n "$IMAGE" ] || IMAGE="${SLOVER_WALLPAPER_FILE:-}"
+
+SDDM_DIR="${SLOVER_SDDM_DIR:-/usr/share/sddm/themes/breeze}"
+THEME_CONF="$SDDM_DIR/theme.conf.user"
+BG_DIR="${SLOVER_BACKGROUNDS_DIR:-/usr/share/backgrounds/slover}"
+DEFAULT_WP="${SLOVER_DEFAULT_WALLPAPER:-/usr/share/backgrounds/slover/slover-coast-of-emerald.jpg}"
+
+# Usuario dono da sessao do Plasma: quem chamou o sudo/pkexec ou o usuario atual.
+if [ -n "${SLOVER_TARGET_USER:-}" ]; then
+    TARGET_USER="$SLOVER_TARGET_USER"
+elif [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
+    TARGET_USER="$SUDO_USER"
+else
+    TARGET_USER="$(id -un)"
+fi
+TARGET_HOME="$(getent passwd "$TARGET_USER" 2>/dev/null | cut -d: -f6)"
+[ -n "$TARGET_HOME" ] || TARGET_HOME="${HOME:-/root}"
+PLASMA_CONF="${SLOVER_PLASMA_CONFIG:-$TARGET_HOME/.config/plasma-org.kde.plasma.desktop-appletsrc}"
+
+if [ -z "$IMAGE" ]; then
+    IMAGE="$(python3 - "$PLASMA_CONF" "$DEFAULT_WP" <<'PY'
+import glob, os, sys, urllib.parse
+conf, default_wp = sys.argv[1], sys.argv[2]
+
+def unquote_file(v):
+    v = v.strip().strip('"').strip("'")
+    if v.startswith('file://'):
+        v = urllib.parse.unquote(v[7:])
+    elif v.startswith('file:'):
+        v = urllib.parse.unquote(v[5:])
+    return v
+
+def first_image_in_dir(d):
+    files = [f for f in glob.glob(os.path.join(d, 'contents', 'images', '*'))
+             if os.path.isfile(f)]
+    return sorted(files)[-1] if files else None
+
+def resolve(v):
+    v = unquote_file(v)
+    if not v:
+        return None
+    candidates = [v]
+    if not os.path.isabs(v):
+        candidates += [os.path.join('/usr/share/wallpapers', v), v]
+    for c in candidates:
+        if os.path.isdir(c):
+            img = first_image_in_dir(c)
+            if img:
+                return img
+        elif os.path.isfile(c):
+            return c
+    return None
+
+def parse(path):
+    images, slides = [], []
+    try:
+        lines = open(path, encoding='utf-8', errors='replace').read().splitlines()
+    except OSError:
+        return images, slides
+    section = ''
+    for raw in lines:
+        line = raw.strip()
+        if line.startswith('[') and line.endswith(']'):
+            section = line
+            continue
+        if '=' not in line or line.startswith('#'):
+            continue
+        key, val = line.split('=', 1)
+        key, val = key.strip(), val.strip()
+        if '[Wallpaper]' not in section:
+            continue
+        if key == 'Image':
+            p = resolve(val)
+            if p and p not in images:
+                images.append(p)
+        elif key == 'SlidePaths':
+            for part in val.split(','):
+                part = unquote_file(part)
+                if not part:
+                    continue
+                if os.path.isfile(part):
+                    slides.append(part)
+                elif os.path.isdir(part):
+                    for ext in ('jpg', 'jpeg', 'png'):
+                        slides.extend(sorted(glob.glob(os.path.join(part, '*.' + ext))))
+    return images, slides
+
+images, slides = parse(conf)
+if images:
+    print(images[0])
+elif slides:
+    print(sorted(slides)[0])
+elif os.path.isfile(default_wp):
+    print(default_wp)
+PY
+)"
+fi
+
+if [ -z "$IMAGE" ] || [ ! -f "$IMAGE" ]; then
+    t "ERROR: could not find the current Plasma wallpaper in $PLASMA_CONF." "ERRO: nao encontrei o wallpaper atual do Plasma em $PLASMA_CONF." >&2
+    t "Open KDE, choose a wallpaper or use --file IMAGE_PATH." "Abra o KDE, escolha um papel de parede ou use --file CAMINHO_DA_IMAGEM." >&2
+    exit 1
+fi
+
+EXT="${IMAGE##*.}"
+EXT="$(printf '%s' "$EXT" | tr '[:upper:]' '[:lower:]')"
+case "$EXT" in
+    jpg|jpeg|png) ;;
+    *) t "ERROR: .$EXT format is not supported by SDDM. Use JPG, JPEG or PNG." "ERRO: formato .$EXT nao suportado pelo SDDM. Use JPG, JPEG ou PNG." >&2; exit 1 ;;
+esac
+
+case "$IMAGE" in
+    /usr/share/backgrounds/slover/*|/usr/share/backgrounds/breath/*|/usr/share/wallpapers/*)
+        DEST="$IMAGE" ;;
+    *)
+        DEST="$BG_DIR/slover-sddm-wallpaper.$EXT" ;;
+esac
+
+if [ "$DRY" -eq 1 ]; then
+    echo "$(t 'Dry run: Plasma wallpaper:' 'Dry-run: wallpaper do Plasma:') $IMAGE"
+    echo "$(t 'Dry run: SDDM background:' 'Dry-run: fundo do SDDM:') $DEST"
+    echo "$(t 'Dry run: SDDM theme:' 'Dry-run: tema do SDDM:') $THEME_CONF"
+    exit 0
+fi
+
+if [ "$(id -u)" -ne 0 ] && [ "${SLOVER_WALLPAPER_SYNC_NO_SUDO:-0}" != "1" ]; then
+    if command -v sudo >/dev/null 2>&1; then
+        exec sudo env \
+            SLOVER_TARGET_USER="$TARGET_USER" \
+            SLOVER_PLASMA_CONFIG="$PLASMA_CONF" \
+            SLOVER_SDDM_DIR="$SDDM_DIR" \
+            SLOVER_BACKGROUNDS_DIR="$BG_DIR" \
+            SLOVER_DEFAULT_WALLPAPER="$DEFAULT_WP" \
+            SLOVER_WALLPAPER_FILE="$IMAGE" \
+            /usr/local/bin/slover-wallpaper-sync
+    elif command -v pkexec >/dev/null 2>&1; then
+        exec pkexec env \
+            SLOVER_TARGET_USER="$TARGET_USER" \
+            SLOVER_PLASMA_CONFIG="$PLASMA_CONF" \
+            SLOVER_SDDM_DIR="$SDDM_DIR" \
+            SLOVER_BACKGROUNDS_DIR="$BG_DIR" \
+            SLOVER_DEFAULT_WALLPAPER="$DEFAULT_WP" \
+            SLOVER_WALLPAPER_FILE="$IMAGE" \
+            /usr/local/bin/slover-wallpaper-sync
+    else
+        t "ERROR: run with sudo/root to update SDDM." "ERRO: execute com sudo/root para atualizar o SDDM." >&2
+        exit 1
+    fi
+fi
+
+mkdir -p "$BG_DIR" "$SDDM_DIR" || exit 1
+if [ "$DEST" != "$IMAGE" ]; then
+    install -m 0644 "$IMAGE" "$DEST" || exit 1
+fi
+
+python3 - "$THEME_CONF" "$DEST" <<'PY'
+import os, sys, tempfile
+path, background = sys.argv[1], sys.argv[2]
+try:
+    lines = open(path, encoding='utf-8', errors='replace').read().splitlines()
+except OSError:
+    lines = [
+        '# Slover GNU/Linux - tema Breeze do SDDM com a logo e o papel de parede do Plasma.',
+        '[General]',
+        'logo=/usr/share/pixmaps/slover-logo.png',
+        'showlogo=true',
+    ]
+
+out, in_general, seen_general, set_bg = [], False, False, False
+for line in lines:
+    s = line.strip()
+    if s.startswith('[') and s.endswith(']'):
+        if in_general and not set_bg:
+            out.append('background=' + background)
+            set_bg = True
+        in_general = s.lower() == '[general]'
+        if in_general:
+            seen_general = True
+        out.append(line)
+        continue
+    if in_general and s.startswith('background='):
+        if not set_bg:
+            out.append('background=' + background)
+            set_bg = True
+        continue
+    out.append(line)
+if in_general and not set_bg:
+    out.append('background=' + background)
+    set_bg = True
+if not seen_general:
+    out = ['[General]', 'background=' + background] + out
+if not any(x.strip().startswith('logo=') for x in out):
+    idx = out.index('[General]') + 1 if '[General]' in out else 0
+    out[idx:idx] = ['logo=/usr/share/pixmaps/slover-logo.png', 'showlogo=true']
+if not any(x.strip().startswith('showlogo=') for x in out):
+    idx = out.index('[General]') + 1 if '[General]' in out else 0
+    out[idx:idx] = ['showlogo=true']
+
+directory = os.path.dirname(path) or '.'
+os.makedirs(directory, exist_ok=True)
+fd, tmp = tempfile.mkstemp(prefix='.theme.conf.user.', dir=directory)
+try:
+    with os.fdopen(fd, 'w', encoding='utf-8') as fh:
+        fh.write('\n'.join(out).rstrip('\n') + '\n')
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, path)
+except Exception:
+    if os.path.exists(tmp):
+        os.unlink(tmp)
+    raise
+PY
+STATUS=$?
+if [ "$STATUS" -ne 0 ]; then
+    t "ERROR: could not update $THEME_CONF." "ERRO: nao foi possivel atualizar $THEME_CONF." >&2
+    exit 1
+fi
+
+echo "$(t 'Plasma wallpaper:' 'Wallpaper do Plasma:') $IMAGE"
+if [ "$DEST" != "$IMAGE" ]; then
+    echo "$(t 'Readable copy for SDDM:' 'Copia legivel para o SDDM:') $DEST"
+fi
+echo "$(t 'SDDM Breeze updated:' 'SDDM Breeze atualizado:') $THEME_CONF"
+t "The new background shows on the next login screen." "O novo fundo aparece na proxima tela de login."

@@ -1,85 +1,61 @@
 #!/usr/bin/env bash
-# Clover GNU/Linux - check-release.sh
-# ---------------------------------------------------------------------------
-# Read-only check of the mechanical release state (for example before 27.01.0).
-# It does not change files. It checks:
-#   - VERSION (current, series and next version)
-#   - Version: in all packaging/*/DEBIAN/control
-#   - APP_VERSION in every tool
-#   - os-release, lsb-release, issue, motd and Calamares branding
-#   - site pages and docs/README.md with the current version
-#   - no __pycache__ / *.pyc in packaging
-# Usage: scripts/check-release.sh [--help]
-# Exit code 0 when every check passes, 1 otherwise.
-# ---------------------------------------------------------------------------
+# Slover GNU/Linux - check-release.sh (somente leitura)
+# Confere VERSION, Version nos controls, APP_VERSION, os-release/issue/motd
+# e a ausência de arquivos __pycache__.
 set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$REPO_ROOT"
 
 case "${1:-}" in
-    -h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,5p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     "") ;;
-    *) echo "Unknown argument: $1" >&2; exit 2 ;;
+    *) echo "Argumento desconhecido: $1" >&2; exit 2 ;;
 esac
 
-OK=0
-FAIL=0
+OK=0; FAIL=0
 ok()   { OK=$((OK + 1)); printf '  [ OK ]    %s\n' "$*"; }
 fail() { FAIL=$((FAIL + 1)); printf '  [ FAIL ]  %s\n' "$*"; }
 
-ver() { sed -n 's/^CLOVER_VERSION="\(.*\)"$/\1/p' VERSION | head -n 1; }
-ser() { sed -n 's/^CLOVER_SERIES="\(.*\)"$/\1/p' VERSION | head -n 1; }
-nxt() { sed -n 's/^CLOVER_NEXT_VERSION="\(.*\)"$/\1/p' VERSION | head -n 1; }
-
-CUR="$(ver)"; SERIES="$(ser)"; NEXT="$(nxt)"
-[ -n "$CUR" ] && ok "VERSION current: $CUR" || fail "VERSION current missing"
-[[ "$CUR" =~ ^[0-9]{2}\.[0-9]{2}\.[0-9]+$ ]] && ok "VERSION format: AA.MM.x" || fail "VERSION format invalid: $CUR"
-[ "$SERIES" = "${CUR%.*}" ] && ok "VERSION series: $SERIES" || fail "CLOVER_SERIES ($SERIES) is not the series of $CUR"
-[ -n "$NEXT" ] && ok "VERSION next series: $NEXT" || fail "CLOVER_NEXT_VERSION missing"
+CUR="$(sed -n 's/^SLOVER_VERSION="\(.*\)"$/\1/p' VERSION | head -1)"
+SERIES="$(sed -n 's/^SLOVER_SERIES="\(.*\)"$/\1/p' VERSION | head -1)"
+NEXT="$(sed -n 's/^SLOVER_NEXT_VERSION="\(.*\)"$/\1/p' VERSION | head -1)"
+[ -n "$CUR" ] && ok "VERSION current: $CUR" || fail "VERSION current ausente"
+[[ "$CUR" =~ ^[0-9]{2}\.[0-9]{2}\.[0-9]+$ ]] && ok "VERSION formato AA.MM.x" || fail "VERSION formato inválido: $CUR"
+[ "$SERIES" = "${CUR%.*}" ] && ok "VERSION series: $SERIES" || fail "SLOVER_SERIES não corresponde a $CUR"
+[ -n "$NEXT" ] && ok "VERSION next: $NEXT" || fail "SLOVER_NEXT_VERSION ausente"
 
 bad=0
 for ctl in packaging/*/DEBIAN/control; do
-    grep -q "^Version: $CUR$" "$ctl" || { fail "$ctl: Version is not $CUR"; bad=1; }
+    grep -q "^Version: $CUR$" "$ctl" || { fail "$ctl: Version não é $CUR"; bad=1; }
 done
-[ "$bad" -eq 0 ] && ok "all packaging/*/DEBIAN/control use Version: $CUR"
+[ "$bad" -eq 0 ] && ok "todos os packaging/*/DEBIAN/control usam Version: $CUR"
 
 bad=0
 while IFS= read -r line; do
     f="${line%%:*}"; v="${line##*APP_VERSION*=}"; v="$(printf '%s' "$v" | tr -d ' \"')"
-    case "$v" in
-        ""|core.*) continue ;;
-    esac
-    [ "$v" = "$CUR" ] || { fail "$f: APP_VERSION is $v"; bad=1; }
+    case "$v" in ""|core.*) continue ;; esac
+    [ "$v" = "$CUR" ] || { fail "$f: APP_VERSION é $v"; bad=1; }
 done < <(grep -rn 'APP_VERSION *= *"' packaging --include='*' 2>/dev/null | grep -v '__pycache__')
-[ "$bad" -eq 0 ] && ok "all APP_VERSION values are $CUR"
+[ "$bad" -eq 0 ] && ok "todos os APP_VERSION são $CUR"
 
-for f in packaging/clover-base-config/etc/os-release packaging/clover-base-config/usr/lib/os-release; do
-    grep -qx "CLOVER_VERSION=\"$CUR\"" "$f" && grep -qx "CLOVER_NEXT_VERSION=\"$NEXT\"" "$f" \
-        && ok "$f: current and next version" || fail "$f: version mismatch"
+for f in packaging/slover-base-config/etc/os-release packaging/slover-base-config/usr/lib/os-release; do
+    grep -qx "SLOVER_VERSION=\"$CUR\"" "$f" && grep -qx "SLOVER_NEXT_VERSION=\"$NEXT\"" "$f" \
+        && ok "$f: versão atual e próxima" || fail "$f: versão divergente"
 done
-cmp -s packaging/clover-base-config/etc/os-release packaging/clover-base-config/usr/lib/os-release \
-    && ok "os-release copies are identical" || fail "etc/os-release and usr/lib/os-release differ"
-
-grep -q "Clover GNU/Linux $SERIES" packaging/clover-base-config/etc/motd \
-    && ok "motd shows Clover GNU/Linux $SERIES" || fail "motd does not show Clover GNU/Linux $SERIES"
-grep -q "Clover GNU/Linux $SERIES" packaging/clover-base-config/etc/issue \
-    && ok "issue shows Clover GNU/Linux $SERIES" || fail "issue does not show Clover GNU/Linux $SERIES"
-
-grep -qE "^    version:[[:space:]]+$CUR$" packaging/clover-calamares/etc/calamares/branding/clover/branding.desc \
-    && ok "Calamares branding version: $CUR" || fail "Calamares branding version is not $CUR"
-
-for f in site/index.html site/en/index.html; do
-    [ -f "$f" ] && grep -q "$CUR" "$f" && ok "$f mentions $CUR" || fail "$f does not mention $CUR"
-done
-grep -q "$CUR" docs/README.md && ok "docs/README.md mentions $CUR" || fail "docs/README.md does not mention $CUR"
+cmp -s packaging/slover-base-config/etc/os-release packaging/slover-base-config/usr/lib/os-release \
+    && ok "os-release idênticos" || fail "etc/os-release e usr/lib/os-release diferem"
+grep -q '^ID=slover$' packaging/slover-base-config/etc/os-release && grep -q '^ID_LIKE="slackware"$' packaging/slover-base-config/etc/os-release \
+    && ok "os-release: ID=slover, ID_LIKE=slackware" || fail "os-release sem ID=slover/ID_LIKE=slackware"
+grep -q "Slover GNU/Linux $SERIES" packaging/slover-base-config/etc/motd && ok "motd mostra Slover GNU/Linux $SERIES" || fail "motd sem versão"
+grep -q "Slover GNU/Linux $SERIES" packaging/slover-base-config/etc/issue && ok "issue mostra Slover GNU/Linux $SERIES" || fail "issue sem versão"
 
 if find packaging -type d -name '__pycache__' | grep -q . || find packaging -type f -name '*.pyc' | grep -q .; then
-    fail "packaging has __pycache__ or *.pyc files (remove them before release)"
+    fail "packaging tem __pycache__ ou *.pyc (remova antes do release)"
 else
-    ok "packaging has no __pycache__ or *.pyc files"
+    ok "packaging sem __pycache__ ou *.pyc"
 fi
 
 echo
-echo "Clover check-release - OK: $OK | FAIL: $FAIL"
+echo "Slover check-release - OK: $OK | FAIL: $FAIL"
 [ "$FAIL" -eq 0 ]

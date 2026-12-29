@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Install Slover
+Name[pt_BR]=Instalar Slover
+Comment=Install Slover GNU/Linux on the hard disk (Live/Install).
+Exec=/usr/local/bin/slover-install
+Icon=system-software-install
+Terminal=false
+Categories=Settings;System;
+Keywords=slover;install;installer;calamares;disk;instalar;
+StartupNotify=true

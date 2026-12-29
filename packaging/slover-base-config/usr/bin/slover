@@ -1,0 +1,207 @@
+#!/bin/sh
+# Slover GNU/Linux - slover (POSIX sh)
+# Utilitario unico e transparente para pacotes, servicos e informacao.
+# Documentacao: man slover
+set -u
+
+CONF="${SLOVER_CONF:-/etc/slover/slover.conf}"
+SLAPT_GET_BIN="/usr/sbin/slapt-get"
+SLOVER_RC_DIR="/etc/rc.d"
+
+# Le uma chave do slover.conf sem executar o arquivo (key=value puro).
+conf_get() {
+    key="$1"
+    [ -r "$CONF" ] || return 0
+    sed -n "s/^[[:space:]]*${key}[[:space:]]*=[[:space:]]*//p" "$CONF" \
+        | tail -n 1 | sed 's/[[:space:]]*$//' | sed 's/^"//;s/"$//'
+}
+
+load_conf() {
+    v="$(conf_get SLAPT_GET_BIN)"
+    [ -n "$v" ] && SLAPT_GET_BIN="$v"
+    v="$(conf_get SLOVER_RC_DIR)"
+    [ -n "$v" ] && SLOVER_RC_DIR="$v"
+}
+
+load_conf
+
+usage() {
+    cat <<'EOF'
+Uso: slover <comando> [argumentos]
+
+Pacotes (slapt-get):
+  get, install [PACOTE...]    instala pacotes (aceita nomes via stdin)
+  remove [PACOTE...]          remove pacotes
+  update                      atualiza indice dos repositorios
+  upgrade                     atualiza o sistema
+  search TERMO                busca pacotes
+  info PACOTE                 mostra detalhes
+  list, installed             lista pacotes instalados (um por linha)
+  repo-update                 alias de update
+
+Servicos (Slackware /etc/rc.d):
+  service list                lista servicos rc.*
+  service status NOME         mostra estado
+  service start NOME          inicia
+  service stop NOME           para
+  service restart NOME        reinicia
+  service enable NOME         liga no boot (chmod +x /etc/rc.d/rc.NOME)
+  service disable NOME        desliga no boot (chmod -x /etc/rc.d/rc.NOME)
+
+Sistema:
+  version                     mostra a versao e a edicao
+  conf                        mostra o /etc/slover/slover.conf
+  help                        mostra esta ajuda
+
+Codigos de saida: 0 sucesso, 1 erro, 2 uso incorreto.
+EOF
+}
+
+die() { printf 'slover: %s\n' "$2" >&2; exit "$1"; }
+
+require_root() {
+    [ "$(id -u)" -eq 0 ] || die 1 "precisa de root (use su ou sudo)."
+}
+
+require_slapt() {
+    [ -x "$SLAPT_GET_BIN" ] || command -v slapt-get >/dev/null 2>&1 \
+        || die 1 "slapt-get nao encontrado (instale o pacote slapt-get)."
+}
+
+# Le nomes de pacotes dos argumentos ou do stdin (um por linha, # comentario).
+read_names() {
+    if [ "$#" -gt 0 ]; then
+        for n in "$@"; do printf '%s\n' "$n"; done
+    elif [ ! -t 0 ]; then
+        sed 's/#.*//; s/[[:space:]]//g; /^$/d'
+    fi
+}
+
+pkg_install() {
+    require_root
+    require_slapt
+    names="$(read_names "$@")"
+    [ -n "$names" ] || die 2 "uso: slover install PACOTE... (ou lista no stdin)"
+    # shellcheck disable=SC2086
+    "$SLAPT_GET_BIN" --install --no-prompt $names
+}
+
+pkg_remove() {
+    require_root
+    require_slapt
+    names="$(read_names "$@")"
+    [ -n "$names" ] || die 2 "uso: slover remove PACOTE..."
+    # shellcheck disable=SC2086
+    "$SLAPT_GET_BIN" --remove --no-prompt $names
+}
+
+pkg_update() {
+    require_root
+    require_slapt
+    "$SLAPT_GET_BIN" --update
+}
+
+pkg_upgrade() {
+    require_root
+    require_slapt
+    "$SLAPT_GET_BIN" --upgrade --no-prompt
+}
+
+pkg_search() {
+    require_slapt
+    [ "$#" -ge 1 ] || die 2 "uso: slover search TERMO"
+    "$SLAPT_GET_BIN" --search "$*"
+}
+
+pkg_info() {
+    require_slapt
+    [ "$#" -eq 1 ] || die 2 "uso: slover info PACOTE"
+    "$SLAPT_GET_BIN" --show "$1"
+}
+
+pkg_list() {
+    if [ -d /var/log/packages ]; then
+        for f in /var/log/packages/*; do
+            [ -f "$f" ] || continue
+            b="${f##*/}"
+            # nome-versao-arquitetura-build: remove os tres ultimos campos
+            n="${b%-*-*-*}"
+            printf '%s\n' "$n"
+        done | LC_ALL=C sort -u
+    else
+        die 1 "/var/log/packages nao encontrado."
+    fi
+}
+
+svc_script() {
+    printf '%s/rc.%s\n' "$SLOVER_RC_DIR" "$1"
+}
+
+svc_enabled() {
+    [ -x "$(svc_script "$1")" ]
+}
+
+svc_cmd() {
+    action="$1"; name="$2"
+    script="$(svc_script "$name")"
+    [ -f "$script" ] || die 1 "servico nao encontrado: $script"
+    case "$action" in
+        enable)  require_root; chmod +x "$script" ;;
+        disable) require_root; chmod -x "$script" ;;
+        start|stop|restart)
+            require_root
+            [ -x "$script" ] || die 1 "servico desabilitado: $script"
+            "$script" "$action" ;;
+        status)
+            if [ -x "$script" ]; then
+                "$script" status 2>/dev/null || {
+                    command -v pgrep >/dev/null 2>&1 && pgrep -x "$name" >/dev/null 2>&1 \
+                        && printf 'running\n' || printf 'stopped\n'
+                }
+            else
+                printf 'disabled\n'
+            fi
+            ;;
+        *) die 2 "uso: slover service {list|status|start|stop|restart|enable|disable} NOME" ;;
+    esac
+}
+
+svc_main() {
+    [ "$#" -ge 1 ] || die 2 "uso: slover service {list|status|start|stop|restart|enable|disable} NOME"
+    action="$1"; shift
+    if [ "$action" = "list" ]; then
+        for f in "$SLOVER_RC_DIR"/rc.*; do
+            [ -f "$f" ] || continue
+            n="${f##*/rc.}"
+            case "$n" in local|S|K|M|0|1|2|3|4|5|6) continue ;; esac
+            if [ -x "$f" ]; then printf '%s enabled\n' "$n"; else printf '%s disabled\n' "$n"; fi
+        done
+        return 0
+    fi
+    [ "$#" -eq 1 ] || die 2 "uso: slover service $action NOME"
+    svc_cmd "$action" "$1"
+}
+
+cmd="${1:-help}"
+[ "$#" -gt 0 ] && shift || true
+
+case "$cmd" in
+    get|install)     pkg_install "$@" ;;
+    remove)          pkg_remove "$@" ;;
+    update|repo-update) pkg_update ;;
+    upgrade)         pkg_upgrade ;;
+    search)          pkg_search "$@" ;;
+    info)            pkg_info "$@" ;;
+    list|installed)  pkg_list ;;
+    service|svc)     svc_main "$@" ;;
+    version)
+        printf 'slover %s (%s, base %s)\n' \
+            "$(conf_get SLOVER_VERSION)" "$(conf_get SLOVER_EDITION)" "$(conf_get SLOVER_BASE)"
+        ;;
+    conf)
+        [ -r "$CONF" ] && cat "$CONF" || die 1 "$CONF nao encontrado."
+        ;;
+    help|-h|--help)  usage ;;
+    *) usage >&2; exit 2 ;;
+esac
+exit $?

@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Slover GNU/Linux"
+            }
+        ],
+        "Description": "Foxy - Slover wallpaper",
+        "Id": "Slover-foxy",
+        "License": "Slover Project",
+        "Name": "Foxy"
+    },
+    "X-KDE-PluginInfo-Name": "Slover-foxy"
+}

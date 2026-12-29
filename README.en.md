@@ -1,63 +1,101 @@
-# Clover GNU/Linux
+# Slover GNU/Linux
 
 **English** | [Português](README.md)
 
-Clover is a system for people who want to use their computer every day without fighting the system. The base is **stable Devuan Excalibur** (Debian 13 without `systemd`), with **KDE Plasma 6** on Desktop and **SysVinit** on every edition, keeping `apt`, Devuan repositories and Debian tools working as expected.
+Slover is a fork of [Clover GNU/Linux](https://github.com/clover-devel/clover) based on **Slackware Current**. It keeps the UNIX style of Slackware: SysVinit, scripts in `/etc/rc.d/`, plain-text configuration and `.txz` packages managed by `pkgtools`. On top, it brings Clover's ease of use and modern package management with **slapt-get** and **slackpkg**.
+
+- Repository: https://github.com/float-labs-devel/slover
+- Slackware/slapt-get repository (GitHub Pages): https://float-labs-devel.github.io/slover/slackware64/
 
 ## Editions
 
-- **Clover GNU/Linux (Desktop)** and **Clover Summit (LTS)**: flagship editions with KDE Plasma 6.
-- **Clover Lite Trinity** and **Clover Summit Lite Trinity**: Trinity Desktop (TDE R14.1.x), TDM, Picom, Conky, without KDE Plasma or SDDM.
-- **Clover Lite OpenBox** and **Clover Summit Lite OpenBox**: pure OpenBox with LightDM, Polybar, Rofi, Dunst, Picom and Conky.
-- **Clover Server**: server edition without a graphical environment.
+| Edition | ISO | Profile |
+|---|---|---|
+| **Desktop** | `slover-amd64.iso` | KDE Plasma 6 on Slackware Current |
+| **Lite** | `slover-lite-amd64.iso` | Light Xfce, Salix/SLAX style |
+| **Server** | `slover-server-amd64.iso` | No graphical environment |
+| **Netinstall** | `slover-netinstall-amd64.iso` | Minimal image with `slapt-get` |
 
-See [Clover For Everyone](docs/en/clover-for-everyone.md), [Clover Server](docs/en/servidor.md), [Clover Summit](docs/en/lts.md) and [ISO build](docs/en/build.md).
+All editions use SysVinit and `/etc/rc.d/`. There is no systemd.
 
-## What matters in daily use
+## Package management
 
-- **Base and init under your control:** Devuan Excalibur without systemd, SysVinit default, optional runit with `clover-init set runit`, LTS kernel on Summit, opt-in backports (priority 100), zram with lz4 at 75% of RAM, `zswap.enabled=0 nowatchdog`, AppArmor and hardened UFW firewall.
-- **Ready KDE Plasma 6 on X11:** Dolphin, Konsole, Kate, Spectacle, Gwenview, Okular, Ark, KCalc, printing and scanning, Bluetooth, SMART, Thunderbolt, firewall, cron, tablet, display colour and network settings, without PIM, snap or telemetry.
-- **Clover Fluent theme by default:** Desktop and Summit use **Clover Fluent** (Fluent KDE, Kvantum, Aurorae, Fluent icons and GTK 3/4 recoloured with the Clover Breath teal `#35bfa4`), with the **Coast of Emerald** wallpaper in Plasma. **Clover Light/Dark** (Clover Breath base) and **Breeze/Breeze Dark** stay available through `clover-look` and Clover Themes, which also brings the BigLinux layouts. GRUB 2, SDDM and Plasma use Coast of Emerald as default wallpaper. `clover-look` switches Clover Fluent/Fluent Dark (default), Clover Light/Dark and Breeze/Breeze Dark live across Plasma, Trinity, OpenBox, GTK 2/3/4 and login screens.
-- **Yogurt package manager:** APT, Flatpak, Homebrew and AM in one GTK 3 window and CLI, with profiles for student, office, developer, musician, gamer and infrastructure (`clover-profile`).
-- **Sucuri with transparency:** diagnostics, services, recovery, updates, drivers, kernel, zram, TRIM, power and cleanup. Every action shows the command before running and logs to `/var/log/clover/`. Medictwo explains problems; Firewatch brings GParted, TestDisk, ddrescue and Timeshift.
-- **Snapshot, backup and migration:** `clover-snapshot` builds a bootable BIOS/UEFI live ISO of the current system; `clover-backup` saves your home; `clover-migrate` updates without reinstalling or deleting files.
-- **Hardware, laptops and MacBooks:** `clover-hardware` detects CPU, GPU, Wi-Fi and Bluetooth and installs drivers/firmware; `clover-power` and `clover-thermal` handle power profiles, fans and Wi-Fi on battery; `clover-liquorix` optionally installs the Liquorix kernel.
-- **Offline work and documents:** Sucuri installs LibreOffice, Word-compatible fonts, HomeBank, KeePassXC, PDF Arranger, OCR, scanner and Poppler. Firefox ESR includes the *Work & Study* bookmarks folder. ONLYOFFICE and Zoom are optional from Flathub.
-- **Development and multimedia via APT:** `clover-devel`, `clover-multimedia`, `clover-design`, `clover-gaming`, `clover-vscode` and `clover-vscodium` from the signed Clover repository.
-- **Init and services:** `clover-services` shows real status, reloads services and repairs permissions and `rc*.d` links for runlevels 2 to 5.
-- **Recovery and safety:** `clover-doctor` read-only checks, `clover-apt-guard`, `clover-safety`, `clover-rescue`, `clover-conky`/Clonky, `clover-sound` and `clover-themes` (layouts change only the panel and never overwrite user settings).
-- **Server and enterprise:** `clover-server` CLI for services, SSH, firewall, users, Samba, homelab apps and enterprise hardening, always with SysVinit.
-- **Visible command before every change** and logs in `/var/log/clover/`.
-
-## Team and credits
-
-- **floatingskies:** founder and lead developer
-- **Gugamineyt13:** co-founder and tester
-- **Narayanls:** tester
-- **Casual Knowledge Group (Fluxer):** main promoter, community at https://fluxer.gg/EFkj5lJ9
-
-See [Team and credits](docs/en/creditos.md).
-
-**Current version:** `26.12.36` (Summit LTS, branch `main`, APT component `main`). Desktop/Lite alpha: `27.01.6~alfa` (tag `27.01.6-alfa`, branch `alfa-27.01`, APT component `alfa`). Project: `https://github.com/clover-devel/clover` · site: `https://clover-devel.github.io/site/` · signed APT repository: `https://clover-devel.github.io/clover/debian`.
-
-## Documentation
-
-- [English documentation](docs/en/README.md)
-- [Documentação em português](docs/README.md)
-- [Contributing guide](docs/en/contributing.md)
-
-## Download and write to USB
-
-| File | Description |
-|---|---|
-| `clover-amd64.iso` | Desktop: hybrid BIOS/UEFI live and installer ISO, SysVinit (optional runit) |
-| `clover-summit-amd64.iso` | Clover Summit: Desktop with LTS kernel and conservative updates |
-| `clover-lite-trinity-amd64.iso` | Clover Lite Trinity: TDE with TDM, Picom and Conky |
-| `clover-summit-lite-trinity-amd64.iso` | Clover Summit Lite Trinity: TDE with LTS kernel and LibreOffice Fresh |
-| `clover-lite-openbox-amd64.iso` | Clover Lite OpenBox: OpenBox with LightDM, Polybar, Rofi and Conky |
-| `clover-summit-lite-openbox-amd64.iso` | Clover Summit Lite OpenBox: OpenBox + Polybar with LTS kernel and LibreOffice Fresh |
-| `clover-server-amd64.iso` | Clover Server: no graphical environment, SSH, sysadmin/homelab/enterprise helpers |
+- **slapt-get** ships in the ISO with `/etc/slapt-get/slapt-getrc` pointing to Slackware Current and the Slover repository.
+- **slackpkg** is also available and configured in `/etc/slackpkg/mirrors`.
+- The Slover repository is indexed in Slackware format: `PACKAGES.TXT`, `PACKAGES.TXT.gz`, `MANIFEST.bz2`, `FILELIST.TXT`, `CHECKSUMS.md5` and optional GPG signature `CHECKSUMS.md5.asc`.
+- **yogurt** (CLI and GTK 3) uses `slapt-get` and `pkgtools` (`/var/log/packages`) as its native backend.
 
 ```bash
-sudo dd if=clover-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+sudo slapt-get --update
+sudo slapt-get --upgrade
+sudo slapt-get --install firefox
 ```
+
+## `slover` utility (POSIX sh) and `/etc/slover/`
+
+`/usr/bin/slover` is one small POSIX shell tool with clean output, standard exit codes, stdin support and plain-text configuration:
+
+```bash
+slover install firefox          # alias: slover get
+printf 'nano\nhtop\n' | slover install
+slover remove firefox
+slover update && slover upgrade
+slover search browser
+slover info firefox
+slover list | grep nano
+slover service list
+slover service enable NetworkManager   # chmod +x /etc/rc.d/rc.NetworkManager
+slover service restart NetworkManager
+slover conf                     # prints /etc/slover/slover.conf
+```
+
+The central configuration is `/etc/slover/slover.conf` (`KEY=value`): edition, desktop environment, language, keymap, `slapt-get` path, `/etc/rc.d` directory, accent colour `#35bfa4` and automatic updates. The graphical interface is only an optional layer over the same text files.
+
+Offline documentation:
+
+```bash
+man slover
+man slover.conf
+```
+
+## Services (SysVinit/BSD)
+
+Services live in `/etc/rc.d/rc.NAME`. To enable one at boot, give it execute permission:
+
+```bash
+slover service enable NetworkManager
+# same as: chmod +x /etc/rc.d/rc.NetworkManager
+```
+
+`slover-services` is also adapted to Slackware `/etc/rc.d`.
+
+## Adapted Clover apps
+
+- `slover-update`: uses `slapt-get --update`, `--upgrade` and `--clean`.
+- `yogurt` and `yogurt-gui`: native `slapt-get` + `/var/log/packages` backend; builds Slackware `.txz` packages.
+- `slover-doctor`, `slover-magic`, `central-slover` (Sucuri): commands adapted to `slapt-get` and `/etc/rc.d` services.
+- Slover branding across packages and files (`slover-*`, teal `#35bfa4` theme, `os-release` with `ID=slover`, `ID_LIKE=slackware`, `INIT=sysvinit`).
+
+## Build and CI
+
+- `.github/workflows/build-iso.yml`: validates the tree, downloads Slackware Current, builds the rootfs with `pkgtools`, installs Slover packages and `slapt-get`, builds `rootfs.squashfs`, busybox `initrd.img` and a hybrid BIOS/UEFI ISO with `grub-mkrescue` (volume `SLOVER`), runs QEMU smoke tests and publishes releases on `v*` tags.
+- `.github/workflows/build-repo.yml`: builds the Slackware/slapt-get repository from `packaging/` (`.txz`), includes the `slapt-get` package, signs `CHECKSUMS.md5` when secret `SLOVER_GPG_PRIVATE_KEY` is set and publishes to `gh-pages`.
+
+Local build:
+
+```bash
+make verify
+make repo
+make build
+make build-lite
+make build-server
+make build-netinstall
+```
+
+## Credits
+
+- Fork maintained by **Float Labs** (`float-labs-devel`).
+- Original base: **Clover GNU/Linux**.
+- Package base: **Slackware Current**, by Patrick Volkerding and the community.
+
+**Current version:** `26.12.36`.

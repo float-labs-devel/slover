@@ -1,0 +1,16 @@
+Package: slover-desktop-release
+Version: 26.12.36
+Architecture: all
+Maintainer: Slover GNU/Linux <slover@localhost>
+Installed-Size: 1
+Depends: slover-base-config, slover-edition (>= 26.12.27), slover-desktop
+Conflicts: slover-desktop-release, slover-server-release, slover-desktop-release, slover-desktop-release, slover-desktop-release, slover-desktop-release
+Replaces: slover-desktop-release, slover-server-release, slover-desktop-release, slover-desktop-release, slover-desktop-release, slover-desktop-release
+Provides: slover-release
+Section: admin
+Priority: optional
+Description: Slover Desktop release identity and packages
+ Marks the system as Slover Desktop (Slover GNU/Linux), pulls the desktop
+ package set and writes the identity to /etc/os-release, /usr/lib/os-release,
+ /etc/lsb-release, /etc/issue, /etc/motd, GRUB and /etc/slover-release.
+ Cannot be installed with slover-desktop-release or slover-server-release.

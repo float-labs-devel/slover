@@ -1,0 +1,10 @@
+#!/bin/sh
+# Slover GNU/Linux - compatibility wrapper.
+# Older tools and postinst scripts call apply-edition. The release identity is
+# now handled by apply-release, which reads the installed release package.
+set -e
+helper="$(dirname "$0")/apply-release"
+if [ -x "$helper" ]; then
+    exec "$helper" "$@"
+fi
+exit 0

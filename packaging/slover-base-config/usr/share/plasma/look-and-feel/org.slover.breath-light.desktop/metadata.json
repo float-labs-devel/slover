@@ -1,0 +1,19 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Manjaro Team"
+      },
+      {
+        "Name": "Slover Project (adaptation)"
+      }
+    ],
+    "Description": "Slover Branded Theme based on Manjaro Breath (Light Variant)",
+    "Id": "org.slover.breath-light.desktop",
+    "License": "CC-BY-SA-4.0",
+    "Name": "Slover Breath Light",
+    "Name[x-test]": "xxBreath Lightxx",
+    "Website": "https://github.com/float-labs-devel/slover"
+  }
+}

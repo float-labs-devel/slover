@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "slover@localhost",
+                "Name": "Slover Project"
+            }
+        ],
+        "Id": "Slover-stock-1",
+        "License": "Slover Project",
+        "Name": "Stock 1"
+    }
+}

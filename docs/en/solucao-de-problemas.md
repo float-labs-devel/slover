@@ -12,10 +12,10 @@
 | Aborts with "systemd was installed" | Some package pulled systemd | Remove that package from `config/packages.list` |
 | `grub-mkrescue: unknown mode '-rock'` | `-rock` was passed to xorriso | Fixed in `03-build-iso.sh` (`grub-mkrescue` already uses Rock Ridge) |
 | ISO does not boot on UEFI | Missing `grub-efi-amd64-bin` or `mtools` on host | Install the packages and retry |
-| GRUB shows `error: ... sparse file not allowed` on btrfs | `GRUB_DEFAULT=saved` with `GRUB_SAVEDEFAULT=true` writes `grubenv`, which GRUB cannot do on btrfs, ZFS or LVM | Fixed in `clover-base-config`: `GRUB_DEFAULT=0` and `GRUB_SAVEDEFAULT=false` in `/etc/default/grub.d/99-clover-branding.cfg`. Update the package or edit the file and run `sudo update-grub`. If the warning remains, check `grep -rn 'save_env\|load_env' /etc/grub.d/`, comment `save_env` lines in custom scripts and run `sudo update-grub` again |
+| GRUB shows `error: ... sparse file not allowed` on btrfs | `GRUB_DEFAULT=saved` with `GRUB_SAVEDEFAULT=true` writes `grubenv`, which GRUB cannot do on btrfs, ZFS or LVM | Fixed in `slover-base-config`: `GRUB_DEFAULT=0` and `GRUB_SAVEDEFAULT=false` in `/etc/default/grub.d/99-slover-branding.cfg`. Update the package or edit the file and run `sudo update-grub`. If the warning remains, check `grep -rn 'save_env\|load_env' /etc/grub.d/`, comment `save_env` lines in custom scripts and run `sudo update-grub` again |
 | ISO larger than 2050 MB | Docs or locales not cleaned, or a new large package | Check step 03 log and run `make clean` |
 | "target is busy" on umount | A process is using a file in the chroot | The trap uses `umount -l`. Run `make clean` and retry |
-| Build stuck with a held mount | A previous run was interrupted | `make clean` unmounts `/proc`, `/sys`, `/dev`, `/dev/pts` and `/run`, and cleans `/tmp/clover-build` |
+| Build stuck with a held mount | A previous run was interrupted | `make clean` unmounts `/proc`, `/sys`, `/dev`, `/dev/pts` and `/run`, and cleans `/tmp/slover-build` |
 
 ## Live system
 
@@ -23,41 +23,41 @@
 |---|---|---|
 | No network in live mode | `network-manager` stopped | `sudo /etc/init.d/network-manager start` |
 | Login screen does not appear | `sddm` service stopped | `sudo /etc/init.d/sddm start` and check `tail -f /var/log/syslog` |
-| Autologin does not enter Plasma | Wayland session instead of X11 | Adjust `Session=` in `/etc/sddm.conf.d/10-clover.conf` |
-| Desktop does not open Sucuri | `.desktop` without execute permission | `chmod +x ~/Desktop/central-clover.desktop` |
-| zram is not active | Service stopped or kernel without zram | `sudo /etc/init.d/zramswap start` and `clover-doctor --text` |
+| Autologin does not enter Plasma | Wayland session instead of X11 | Adjust `Session=` in `/etc/sddm.conf.d/10-slover.conf` |
+| Desktop does not open Sucuri | `.desktop` without execute permission | `chmod +x ~/Desktop/central-slover.desktop` |
+| zram is not active | Service stopped or kernel without zram | `sudo /etc/init.d/zramswap start` and `slover-doctor --text` |
 | Store (KDE Discover) shows no packages or fails to install | PackageKit cache or outdated APT lists | `sudo pkill packagekitd` and reopen the store; run `sudo apt update` |
-| Store shows "Could not load applications" on home screen | Missing AppStream catalog | Run `sudo clover-store-catalog` or the Sucuri action "Update store catalog" |
+| Store shows "Could not load applications" on home screen | Missing AppStream catalog | Run `sudo slover-store-catalog` or the Sucuri action "Update store catalog" |
 
 ## Disk installation
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | Installer fails to create partitions | Disk busy or mounted | Close programs using the disk and retry; check `dmesg` |
-| System does not boot after install | Wrong GRUB target or UEFI mode | Boot the live ISO and run `clover-install` again or repair GRUB with `chroot` |
-| Wrong edition identity after install | Release package missing | Run `sudo clover-migrate` or install the correct `clover-*-release` package |
-| SDDM or LightDM does not start | Service disabled or wrong display manager | Enable the service with `update-rc.d` and check `clover-services` |
-| Login screen does not show the desktop background | SDDM wallpaper not synced | `sudo clover-wallpaper-sync` |
+| System does not boot after install | Wrong GRUB target or UEFI mode | Boot the live ISO and run `slover-install` again or repair GRUB with `chroot` |
+| Wrong edition identity after install | Release package missing | Run `sudo slover-migrate` or install the correct `slover-*-release` package |
+| SDDM or LightDM does not start | Service disabled or wrong display manager | Enable the service with `update-rc.d` and check `slover-services` |
+| Login screen does not show the desktop background | SDDM wallpaper not synced | `sudo slover-wallpaper-sync` |
 
 ## APT repository and CI
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| `apt update` fails with signature error | Old key or wrong `clover.list` | Run `sudo bash scripts/fix-old-repo-url.sh` or `sudo clover-migrate`, then `sudo apt update` |
+| `apt update` fails with signature error | Old key or wrong `slover.list` | Run `sudo bash scripts/fix-old-repo-url.sh` or `sudo slover-migrate`, then `sudo apt update` |
 | `apt update` fails with "not valid yet" | Client clock a few minutes behind | Sync the clock (`date -s` or NTP) and retry; the repository backdates `Release` by 2 hours |
-| Packages not found after adding repository | Component or suite wrong | Use `excalibur main` for Summit LTS; Desktop/Lite alfa uses `excalibur main alfa` through `clover-upgrade-27.01` |
-| GitHub Actions publish fails | Missing `CLOVER_GPG_PRIVATE_KEY` secret | Configure the signing key secret; see [ci-cd.md](ci-cd.md) |
+| Packages not found after adding repository | Component or suite wrong | Use `excalibur main` for Summit LTS; Desktop/Lite alfa uses `excalibur main alfa` through `slover-upgrade-27.01` |
+| GitHub Actions publish fails | Missing `SLOVER_GPG_PRIVATE_KEY` secret | Configure the signing key secret; see [ci-cd.md](ci-cd.md) |
 | ISO workflow fails | Build dependency missing or mirror down | Check the failed step log; retry workflow |
 
 ## Useful checks
 
 ```bash
-clover-doctor --text
-clover-migrate --check
-clover-services
-clover-server status
+slover-doctor --text
+slover-migrate --check
+slover-services
+slover-server status
 ps -p 1 -o comm=
 /etc/init.d/zramswap status
 free -h
-tail -f /var/log/clover/central-clover.log
+tail -f /var/log/slover/central-slover.log
 ```

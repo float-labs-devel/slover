@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Slover GNU/Linux"
+            }
+        ],
+        "Description": "Tails on Slover - Slover wallpaper",
+        "Id": "Slover-tails-on-slover",
+        "License": "Slover Project",
+        "Name": "Tails on Slover"
+    },
+    "X-KDE-PluginInfo-Name": "Slover-tails-on-slover"
+}

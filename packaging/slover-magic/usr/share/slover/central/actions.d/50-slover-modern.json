@@ -1,0 +1,40 @@
+[
+  {
+    "id": "snapshot",
+    "title": "Slover Snapshot (create ISO)",
+    "title_pt": "Slover Snapshot (criar ISO)",
+    "desc": "Turns this Slover system into a bootable live ISO with your apps and settings, like MX Snapshot. Choose the name, version, output file and whether to include /home.",
+    "desc_pt": "Transforma este sistema Slover em uma ISO live inicializável com seus apps e ajustes, como o MX Snapshot. Escolha nome, versão, arquivo de saída e se inclui /home.",
+    "cat": "tools",
+    "icon": "media-record",
+    "badge": "ISO",
+    "profiles": [
+      "desktop",
+      "summit",
+      "netinstall"
+    ],
+    "pkgs": [
+      "slover-snapshot"
+    ],
+    "tool": "/usr/local/bin/slover-snapshot"
+  },
+  {
+    "id": "conky",
+    "title": "Conky widgets (Clonky)",
+    "title_pt": "Widgets Conky (Clonky)",
+    "desc": "Opens Clonky with Slover presets: system monitor, network, clock, top processes, power and storage.",
+    "desc_pt": "Abre o Clonky com presets do Slover: monitor do sistema, rede, relógio, principais processos, energia e armazenamento.",
+    "cat": "appearance",
+    "icon": "utilities-system-monitor",
+    "badge": "Widgets",
+    "profiles": [
+      "desktop",
+      "summit",
+      "netinstall"
+    ],
+    "pkgs": [
+      "slover-conky"
+    ],
+    "tool": "/usr/local/bin/slover-conky"
+  }
+]

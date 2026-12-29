@@ -1,0 +1,14 @@
+Package: slover-power
+Version: 26.12.36
+Architecture: all
+Maintainer: Slover GNU/Linux <slover@localhost>
+Installed-Size: 1
+Depends: python3, power-profiles-daemon, iw, lm-sensors, pciutils, coreutils, procps, sysvinit-utils
+Section: admin
+Priority: optional
+Description: Power profiles and thermal tuning for Slover without systemd
+ Adds a SysVinit service for power-profiles-daemon and the slover-power
+ command (status, list, set balanced|power-saver|performance, thermal).
+ Adds slover-thermal: audio power save, Wi-Fi power save via iw, safe
+ MacBook fan floor on applesmc and temperature readings. Useful for
+ MacBooks, Broadcom Wi-Fi and laptops. No systemd and no systemctl.

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=Slover Fluent Dark
+Comment=Fluent GTK theme recoloured with the Slover Breath palette
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=SloverFluent-dark
+MetacityTheme=SloverFluent-dark
+IconTheme=SloverFluent-dark
+CursorTheme=breeze_cursors
+ButtonLayout=close,minimize,maximize:menu

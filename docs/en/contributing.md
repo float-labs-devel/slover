@@ -1,8 +1,8 @@
-# Contributing to Clover GNU/Linux
+# Contributing to Slover GNU/Linux
 
 **English** | [Português](../contribuindo.md)
 
-Thank you for helping Clover. This guide shows where things live, how to test changes and how to release them safely.
+Thank you for helping Slover. This guide shows where things live, how to test changes and how to release them safely.
 
 ## Repository map
 
@@ -11,19 +11,19 @@ Thank you for helping Clover. This guide shows where things live, how to test ch
 | `packaging/` | Sources of every local `.deb` package (`DEBIAN/` + files). Edit tools here. |
 | `config/` | Parent package lists, Devuan sources, apt preferences and edition definitions (`config/editions/`). |
 | `scripts/` | ISO build, package builder, repository builder, verification and release scripts. |
-| `upstream/` | `rebuild.conf` and patches for upstream packages built as `<version>+cloverN`. |
-| `site/` | Source of the official website (published to `clover-devel/site`). `site/index.html` is pt-BR, `site/en/index.html` is English. |
+| `upstream/` | `rebuild.conf` and patches for upstream packages built as `<version>+sloverN`. |
+| `site/` | Source of the official website (published to `float-labs-devel/site`). `site/index.html` is pt-BR, `site/en/index.html` is English. |
 | `docs/` | Documentation in Portuguese; `docs/en/` has the English translation. |
-| `repo/` | Public archive keyring and `clover.list`. |
+| `repo/` | Public archive keyring and `slover.list`. |
 | `.github/workflows/` | CI: ISO builds, APT repository and site publishing. |
-| `org-profile/` | Source of the `clover-devel` organization profile. |
+| `org-profile/` | Source of the `float-labs-devel` organization profile. |
 
 ## Where to change what
 
-- **Tool behavior or UI text:** `packaging/clover-magic/usr/local/bin/` (`central-clover` is Sucuri; `clover_i18n.py` has pt-BR strings; `clover_ui.py` is shared UI).
-- **Default theme, skeleton files, wallpapers:** `packaging/clover-base-config/`.
-- **Lite Trinity:** `packaging/clover-trinity/`; **Lite OpenBox:** `packaging/clover-openbox/`.
-- **Calamares installer:** `packaging/clover-calamares/`.
+- **Tool behavior or UI text:** `packaging/slover-magic/usr/local/bin/` (`central-slover` is Sucuri; `slover_i18n.py` has pt-BR strings; `slover_ui.py` is shared UI).
+- **Default theme, skeleton files, wallpapers:** `packaging/slover-base-config/`.
+- **Lite Trinity:** `packaging/slover-trinity/`; **Lite OpenBox:** `packaging/slover-openbox/`.
+- **Calamares installer:** `packaging/slover-calamares/`.
 - **Package lists per edition:** `config/packages.list`, `config/packages-trinity.list`, `config/packages-openbox.list`, `config/packages-server.list` and `config/editions/*.env`.
 - **Website copy:** both `site/index.html` and `site/en/index.html` (keep both languages in sync).
 - **Documentation:** Portuguese file in `docs/` and English mirror in `docs/en/` (keep both in sync).
@@ -42,16 +42,16 @@ Remove any `__pycache__` created by tests before committing. `verify-repo.sh` ch
 ## Building packages and testing
 
 ```bash
-bash scripts/make-local-pkgs.sh /tmp/clover-pkgs
-ls /tmp/clover-pkgs
+bash scripts/make-local-pkgs.sh /tmp/slover-pkgs
+ls /tmp/slover-pkgs
 # inspect a package:
-dpkg-deb -c /tmp/clover-pkgs/clover-magic_*.deb
+dpkg-deb -c /tmp/slover-pkgs/slover-magic_*.deb
 # test installing on a disposable system or build the ISO:
 sudo make build
 make verify
 ```
 
-To test a single binary without installing, run it with `PYTHONDONTWRITEBYTECODE=1`, `--dry-run` or `--text` when available (for example `CLOVER_LANG=en python3 packaging/clover-themes/usr/local/bin/clover-themes --dry-run apply-layout modern`).
+To test a single binary without installing, run it with `PYTHONDONTWRITEBYTECODE=1`, `--dry-run` or `--text` when available (for example `SLOVER_LANG=en python3 packaging/slover-themes/usr/local/bin/slover-themes --dry-run apply-layout modern`).
 
 ## Repository line rules
 
@@ -63,10 +63,10 @@ To test a single binary without installing, run it with `PYTHONDONTWRITEBYTECODE
 ## Commit and release conventions
 
 - Write clear commits in Portuguese or English, one topic per commit.
-- Use project identity: `git -c user.name='Clover GNU/Linux' -c user.email='clover@localhost' commit ...`.
+- Use project identity: `git -c user.name='Slover GNU/Linux' -c user.email='slover@localhost' commit ...`.
 - Do not add co-authorship trailers for this project.
 - Release flow: bump versions, update docs and site, run `check-release.sh` and `verify-repo.sh`, build packages/ISOs, commit, tag (`v26.12.x` on `main`, `27.01.6-alfa` on `alfa-27.01`) and push the branch and tag.
-- Never commit private signing keys. The repository key lives in the `CLOVER_GPG_PRIVATE_KEY` GitHub secret.
+- Never commit private signing keys. The repository key lives in the `SLOVER_GPG_PRIVATE_KEY` GitHub secret.
 
 ## Documentation and translation
 
@@ -76,4 +76,4 @@ To test a single binary without installing, run it with `PYTHONDONTWRITEBYTECODE
 
 ## Reporting bugs and suggesting features
 
-Open a GitHub issue with: edition, Clover version, `clover-doctor --text` output when relevant, steps to reproduce and what you expected. Hardware tests, translations and small pull requests are welcome.
+Open a GitHub issue with: edition, Slover version, `slover-doctor --text` output when relevant, steps to reproduce and what you expected. Hardware tests, translations and small pull requests are welcome.

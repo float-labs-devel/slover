@@ -1,0 +1,674 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Slover GNU/Linux - slover-help (Python 3 + GTK 3)
+=====================================================================
+Offline help guide. Uses the native GTK 3 theme (no custom CSS).
+Without GTK or display it works in text mode.
+
+Usage:
+  slover-help                 open the window (text without display)
+  slover-help --text          print all topics
+  slover-help --text TOPIC    print one topic
+  slover-help --topic TOPIC   print one topic
+  slover-help --dry-run       list topics without opening a window
+  slover-help --version
+"""
+import os
+import signal
+import sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+if os.path.isdir("/usr/lib/slover/ui") and "/usr/lib/slover/ui" not in sys.path:
+    sys.path.insert(0, "/usr/lib/slover/ui")
+try:
+    import slover_ui
+except Exception:
+    slover_ui = None
+from slover_i18n import tr, tr_help
+
+APP_NAME = "Helper"
+APP_VERSION = "26.12.36"
+RELEASE = "26.12"
+
+TOPICS = [
+    ("start", "First steps", """Welcome to Slover GNU/Linux 26.12
+
+Slover is a universal, friendly Linux distribution based on Devuan Excalibur
+(Debian 13 Trixie without systemd). It works with SysVinit by default and lets
+you choose runit as an alternative at boot.
+
+Where to click:
+  - Sucuri (desktop icon): drivers, firmware, apps, themes,
+    settings for the whole desktop, updates, repair, backup and tools.
+  - Install Slover (Live ISO only): installs to the disk with GRUB BIOS/UEFI.
+  - Slover Help: this guide, always available offline.
+  - Slover Recovery: GParted, TestDisk, smartctl, Timeshare, diagnostics.
+
+Everything is safe to repeat and the Sucuri always shows the exact
+command before it runs. You can close any window and keep working.
+"""),
+    ("themes", "Themes: Slover Breath (default) and extras", """Slover Breath is the Slover default (based on Manjaro Breath)
+
+Slover Breath is built on Manjaro Breath
+(https://gitlab.manjaro.org/artwork/themes/breath, CC-BY-SA-4.0):
+  - SloverBreath / SloverBreathDark colour schemes and Plasma styles:
+    original Manjaro Breath colours (same values as Breath Light/Dark),
+    with the Slover logo and Breath layout.
+  - Breeze / Breeze Dark icons with the Slover logo in the Start menus
+    (Kickoff, Kicker and Dashboard).
+  - Breeze window decoration (the same decoration used by Manjaro Breath).
+  - Breath / Breath-Dark GTK theme for GTK 2/3/4 apps (Sucuri, Yogurt and the
+    Slover tools), with real dark mode (gtk-application-prefer-dark-theme,
+    color-scheme and XSETTINGS through xsettingsd).
+  - Slover logo in the Breath splash screen; Pamac launchers replaced by
+    Slover Store (Yogurt).
+Only the Slover Breath colour schemes, Plasma styles and look-and-feel themes
+are installed (Slover Breath, Slover Breath Light and Slover Breath Dark), with
+no duplicate Breath entries in KDE. The default wallpaper is Coast of Emerald,
+on GRUB 2, on Plasma, on the SDDM login screen and on the KDE splash, with
+47 Slover images (including Foxy) plus the Manjaro Breath wallpapers (Bamboo, Bamboo at Night,
+North and Foreland). The Slover Breath wallpaper pack (in the SloverBreath
+desktop themes) holds Coast of Emerald, Emerald Coast, Bliss, Lake and
+Yosemite Valley Daytime/Nighttime; the other Slover images stay in the common
+wallpaper grid.
+
+Typography is aligned on purpose: Noto Sans 10 in Qt and GTK, DejaVu Sans
+Mono 10 in the Konsole profile Slover (7 px margin, Slover Low Contrast
+scheme), hinting hintslight/RGB and 96 DPI in /etc/fonts/conf.d/99-slover-hinting.conf,
+/etc/gtk-3.0/settings.ini, /etc/gtk-4.0/settings.ini and kdeglobals.
+slover-typography-sync adds only missing keys to an existing user profile.
+
+Slover Light and Slover Dark (the default, Slover Breath base), Slover Fluent /
+Slover Fluent Dark (Fluent KDE style, Aurorae window decoration, icons and
+SloverFluent GTK with the Slover Breath colours) and Breeze / Breeze Dark are the looks. Open Sucuri >
+Appearance and click a theme, or:
+  slover-look light     (Slover Light; breath is an alias)
+  slover-look dark      (Slover Dark; breath-dark is an alias)
+  slover-look fluent     (Slover Fluent, Fluent KDE and Aurorae with Breath colours)
+  slover-look fluent-dark
+  slover-look breeze
+  slover-look breeze-dark
+
+The change is live on every Slover ecosystem, with no logout and no restart:
+KDE Plasma, Trinity Desktop (colour scheme and icons), OpenBox (decorations,
+Polybar, Rofi, Dunst and Clonky/Conky), GTK 2/3/4 apps (Sucuri, Yogurt and all
+Slover tools) and, when run with root, the TDM and LightDM login screens.
+
+Wallpapers: 47 Slover wallpapers come in the base package (including Foxy,
+Noronha, Snowfall, Sugarloaf and updated Bliss), plus the Manjaro Breath wallpapers
+(Bamboo, Bamboo at Night, North and Foreland). The default
+is Coast of Emerald, on GRUB 2, the Plasma desktop, the SDDM Breeze login
+screen and the KDE splash. The Slover Breath wallpaper pack (SloverBreath
+desktop themes) includes Coast of Emerald, Emerald Coast, Bliss, Lake,
+Yosemite Valley Daytime and Yosemite Valley Nighttime. Right click the
+desktop > Configure Desktop > Wallpaper and choose any Slover image (Slover,
+Coast of Emerald, Emerald Coast, Bliss, Lake, Yosemite Valley, Slover
+Islands, and more).
+
+Use the current Plasma wallpaper on the login screen:
+  slover-wallpaper-sync
+It copies the wallpaper to the SDDM Breeze theme and keeps the Slover logo
+(the new background appears on the next login screen).
+"""),
+    ("settings", "Configure everything", """One place for every setting
+
+Open Sucuri > Settings. Each entry opens the right page:
+  - Language and region
+  - Keyboard
+  - Mouse and touchpad
+  - Display and monitors (kscreen)
+  - Monitor color and gamma (kgamma)
+  - Power and battery (powerdevil)
+  - Software update settings (kde-config-updates)
+  - Bluetooth (bluedevil; enable Bluetooth first in the Sucuri)
+  - Flatpak permissions and Firewall (after enabling Flatpak/UFW in the Sucuri)
+  - Sound and microphone
+  - Network settings (Wi-Fi, wired, VPN)
+  - Users and accounts
+  - Date and time
+  - Power and battery
+  - Accessibility (zoom, screen reader, sticky keys)
+  - Default applications
+  - Desktop style (icons, cursors, fonts, effects)
+  - Hardware information (KInfoCenter)
+
+Hardware and network actions:
+  - Printers and scanners (CUPS, SANE)
+  - Bluetooth (BlueZ + Blueman)
+  - Power profiles (power-profiles-daemon)
+  - MacBook and Broadcom thermal tuning (slover-thermal)
+  - Webcam test (Cheese)
+  - Simple firewall (UFW)
+"""),
+    ("init", "Init: SysVinit (runit optional)", """Slover uses SysVinit by default
+
+Default: SysVinit (PID 1 = /sbin/init). You can select runit for the next
+boot, or go back to SysVinit at any time:
+
+  slover-init status
+  slover-init list
+  slover-init set sysvinit
+  slover-init set runit
+
+slover-init installs the package, writes /etc/slover-init.conf and adds the
+kernel parameter init=/sbin/runit-init to GRUB through
+/etc/default/grub.d/99-slover-init.cfg.
+
+If runit does not boot, choose the GRUB entry without that parameter:
+it always boots SysVinit. systemd is never installed or required.
+
+Services without systemd:
+  /etc/init.d/SERVICE status
+  sudo /etc/init.d/SERVICE start|stop|restart
+  sudo chmod +x /etc/rc.d/rc.SERVICE     (enable at boot)
+  sudo chmod +x /etc/rc.d/rc.SERVICE SERVICE remove       (disable at boot)
+Or use Sucuri > Tools > Services.
+"""),
+    ("internet", "Internet and Wi-Fi", """Internet and Wi-Fi
+
+1. Click the network icon in the system tray (bottom right).
+2. Choose a Wi-Fi network and type the password.
+3. Wired network: plug the cable; NetworkManager gets an address alone.
+
+In the terminal:
+  nmcli device wifi list
+  nmcli device wifi connect "NAME" password "PASSWORD"
+  nmcli connection show
+  ip a
+
+Broadcom Wi-Fi: Sucuri > Hardware > Broadcom Wi-Fi. It installs
+firmware-brcm80211 and broadcom-sta-dkms (wl), with firmware-b43-installer as
+fallback for old cards.
+
+Network service: /etc/init.d/network-manager (SysVinit).
+"""),
+    ("apps", "Programs and repositories", """Install programs
+
+Software store: Slover Store is Yogurt. Open the application menu > Slover
+Store, the Slover Store icon on the desktop, or Sucuri >
+Software > Slover Store (Yogurt). Search, install, remove and update APT
+packages, local .deb files and Flatpak apps. Yogurt uses APT (the Slover,
+Devuan and Debian repositories), shows the exact command before it runs and
+asks for the admin password when needed. Updates: Yogurt > Updates tab or
+Sucuri > System > Updates center (Yogurt). Flatpak apps: enable
+Flatpak + Flathub (Sucuri > Network > Flatpak + Flathub). KDE
+Discover remains an optional legacy fallback.
+
+Easiest for drivers, firmware and whole sets of apps: Sucuri.
+In the terminal (system repositories):
+  sudo apt update
+  sudo slapt-get --install PACKAGE_NAME
+  apt search keyword
+
+Slover metapackages:
+  slover-extras   LibreOffice Fresh 26.x, GIMP, Inkscape, Krita, Blender,
+                  Kdenlive, OBS Studio and developer tools
+  slover-gaming   GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine
+  float-labs-devel    GCC/G++ and Clang/LLD, make, cmake, ninja, gdb, Rust
+                  (rustc and cargo), Python 3, Node.js/npm, git, jq, shellcheck
+  slover-design   GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio
+  slover-multimedia  VLC, MPV, Audacity, FFmpeg, HandBrake, yt-dlp,
+                  GStreamer plugins
+  slover-rescue   recovery tools
+
+Editors for programmers (Slover repository + official signed repos):
+  sudo slapt-get --install slover-vscode && sudo slapt-get --install code     # VS Code
+  sudo slapt-get --install slover-vscodium && sudo slapt-get --install codium  # VSCodium
+The slover-vscode and slover-vscodium packages add the signed APT sources
+and keys (no snap and no installer scripts from the web). Updates arrive with
+apt update && apt upgrade.
+In Sucuri > Software use VS Code (slover-vscode) or
+VSCodium (slover-vscodium).
+
+Flatpak (universal apps):
+  sudo slapt-get --install flatpak
+  flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+  flatpak install flathub APP_NAME
+
+Work and documents (any country or language):
+  Sucuri > Software > Work and documents
+  Installs LibreOffice, Word-compatible fonts, HomeBank, KeePassXC,
+  PDF Arranger, qpdf, OCRmyPDF with Tesseract, Simple Scan and Poppler.
+Apps outside Debian (OnlyOffice and Zoom, from Flathub):
+  Sucuri > Software > OnlyOffice and Zoom (Flatpak)
+
+Included: Firefox, Dolphin (files), Konsole (terminal), Kate (text), Okular
+(PDF), Ark (zip), calculator, image viewer and KDE utilities.
+"""),
+    ("work", "Work, office and documents", """Work, office and documents
+
+Works offline, without a cloud account and with your files on your computer.
+Works in any country or language: English is built into LibreOffice and the
+Portuguese language pack is included.
+
+Install from Sucuri > Software > Work and documents, or:
+  sudo slapt-get --install libreoffice-writer libreoffice-calc libreoffice-impress \\
+    libreoffice-draw libreoffice-gtk3 libreoffice-l10n-pt-br \\
+    fonts-crosextra-carlito fonts-crosextra-caladea fonts-liberation \\
+    homebank keepassxc pdfarranger qpdf ocrmypdf tesseract-ocr \\
+    simple-scan poppler-utils
+
+Office (LibreOffice):
+  - Writer, Calc, Impress and Draw for text, spreadsheets and slides.
+  - Word-compatible fonts: Carlito, Caladea and Liberation.
+  - ONLYOFFICE Desktop Editors (via Flatpak) for newer Office files.
+
+Money, passwords and documents:
+  - HomeBank: personal accounts, bills to pay and monthly budget.
+  - KeePassXC: password and key vault (one strong password).
+  - PDF Arranger and qpdf: merge, split or rotate PDFs.
+  - OCRmyPDF with Tesseract: make scanned PDFs searchable.
+  - Simple Scan: scan documents with a scanner or camera.
+
+Meetings and remote work:
+  - Zoom and ONLYOFFICE: Sucuri > Software > OnlyOffice and Zoom (Flatpak).
+  - Print and scan: Sucuri > Network > Printers.
+
+Updates: keep the system current in Sucuri > System >
+Update the system or Updates center (Yogurt).
+"""),
+    ("update", "Update system and kernel", """Update the system and the kernel
+
+Security and fixes:
+  sudo apt update
+  sudo apt upgrade
+  sudo apt autoremove --purge
+
+Or Sucuri > System > Update the system, or Updates center
+(Yogurt), or:
+  slover-update
+  yogurt updates      (list packages with updates)
+  yogurt upgrade      (update everything with Yogurt: APT and Flatpak)
+KDE Discover remains an optional legacy fallback.
+
+The signed Slover repository is already installed:
+  /etc/apt/sources.list.d/slover.list
+  /usr/share/keyrings/slover-archive-keyring.gpg
+
+Newer kernel (Excalibur backports, optional):
+  sudo apt update
+  sudo apt -t excalibur-backports install linux-image-amd64 linux-headers-amd64
+  sudo update-grub
+
+Backports have priority 100: nothing from backports installs unless you ask.
+The LTS 6.12 kernel stays in GRUB. Reboot after a kernel update.
+"""),
+    ("migrar", "Atualizar sem reinstalar (migração)", """Atualizar e sincronizar sem reinstalar
+
+Para levar uma instalacao existente a versao atual sem apagar arquivos nem
+reinstalar o sistema:
+  sudo slover-migrate            atualiza e sincroniza
+  slover-migrate --check         versao atual e estado do repositorio
+  slover-migrate --dry-run       mostra os comandos, sem executar
+
+O que o slover-migrate faz:
+  1. Garante o repositorio assinado (slover-archive-keyring e slover-repo).
+  2. Roda slapt-get --update e slapt-get full-upgrade.
+  3. Reativa elogind e dbus no boot, se existirem.
+  4. Aplica as versoes novas dos arquivos de identidade (*.dpkg-dist).
+  5. Sincroniza o papel de parede do Plasma com a tela de login (SDDM).
+  6. Aplica tipografia, perfil do Konsole, pastas XDG e icones aos
+     utilizadores existentes, sem sobrescrever preferencias.
+  7. Confere a versao e avisa se houver um kernel novo esperando reinicio.
+
+Ele tambem aparece em Sucuri > System >
+Atualizar e sincronizar (sem reinstalar) e no menu Iniciar.
+
+Se a tela de login ficar com outro fundo depois de trocar o papel de parede:
+  slover-wallpaper-sync
+"""),
+    ("hardware", "Drivers, firmware, games and zram", """Drivers, firmware, games and zram
+
+  - NVIDIA: Sucuri > Hardware > NVIDIA drivers (nvidia-driver,
+    nvidia-settings, nvidia-vulkan-icd, firmware-nvidia-gsp).
+  - Broadcom Wi-Fi: firmware-brcm80211 + broadcom-sta-dkms.
+  - Extra firmware: Sucuri > Hardware > Extra firmware.
+  - Graphics stack: Mesa and Vulkan drivers for Intel, AMD and NVIDIA.
+  - Printers, Bluetooth, scanner, webcam, laptop battery: Hardware/Network.
+  - Games: Sucuri > Software > Gaming setup (slover-gaming) and
+    Steam/Lutris (Flatpak). Use: gamemoderun %command% and MANGOHUD=1.
+  - Low RAM: zram is ready (75% of RAM, lz4 with zstd fallback).
+
+In the terminal:
+  /etc/init.d/zramswap status
+  free -h
+  lspci -k
+  lsusb
+"""),
+    ("enterprise", "Enterprise, servers and homelabs", """Slover for companies, offices, servers and homelabs
+
+One command center for serious work and for fun:
+  slover-enterprise                dashboard (host, disk, memory, safety)
+  slover-enterprise audit          read-only checklist (OK / TODO)
+  slover-enterprise list           profiles and packages
+  slover-enterprise plan office    exact commands, changes nothing
+  sudo slover-enterprise apply office
+  sudo slover-enterprise apply server
+  sudo slover-enterprise apply homelab
+
+Profiles:
+  office    LibreOffice, Word-compatible fonts, KeePassXC, HomeBank,
+            PDF Arranger, qpdf, OCRmyPDF, Simple Scan, rsync and Timeshift.
+  server    Slover Server helpers, OpenSSH, UFW firewall, fail2ban,
+            unattended-upgrades, chrony, Borg, tmux, htop, SSH root login
+            disabled, kernel/network hardening and firewall enabled.
+  homelab   OpenSSH, UFW, Samba, NFS, Avahi, Borg, Glances, tmux and htop,
+            with the services enabled at boot.
+
+Slover Enterprise also has a GTK 3 + Slover-UI dashboard:
+  slover-enterprise-gui (or slover-enterprise gui)
+It shows the overview, a read-only audit and Plan/Apply for each profile.
+
+Slover Server (slover-server) also manages services, SSH, firewall, users,
+Samba shares and homelab apps. All commands use SysVinit (chmod +x /etc/rc.d/rc.SERVICE and
+/etc/init.d), never systemctl. Run with --dry-run to see every command first.
+Open Sucuri > Enterprise and servers for the same actions with a
+click.
+
+Firewall and AppArmor (hardening in Sucuri > Security and hardening):
+  sudo slover-firewall harden
+  sudo slover-apparmor harden
+  slover-apparmor status
+The UFW firewall denies incoming and routed traffic, allows outgoing, uses low
+logging and applies kernel network hardening. AppArmor ships with profiles and
+utilities, the SysVinit service enabled at boot and loaded profiles in enforce.
+
+Terminal used by Sucuri and other apps:
+  slover-terminal                 choose the terminal (system default or another)
+  slover-terminal list
+  slover-terminal set xfce4-terminal
+  slover-terminal set system
+slover-magic-cmd follows this choice automatically.
+
+Safety guards (anti-mistake):
+  - APT guard blocks systemd, snap and removal of the Slover base packages.
+  - rm, dd, mkfs, wipefs, fdisk, parted, chmod and chown are checked before
+    running; rm -rf /, rm -rf /etc, dd of=/dev/sda and chmod -R 777 / are
+    blocked, including through sudo.
+  - See the state with: slover-safety status
+  - Override on purpose: SLOVER_ALLOW_DESTRUCTIVE=1 comando
+    and for APT: SLOVER_ALLOW_BREAK=1 apt ...
+"""),
+    ("install", "Install to disk and make a USB stick", """Install Slover on the disk
+
+1. Click Install Slover on the desktop (opens Calamares).
+2. Choose the disk (WARNING: the whole disk is erased).
+3. The installer creates an EFI partition (512 MB, FAT32) and a root
+   partition (ext4), copies the system, writes fstab, installs GRUB for UEFI
+   and/or BIOS, removes live-mode leftovers and asks for user and password.
+4. Type any password you want: no minimum length, no maximum length, and no dictionary or strength check.
+
+Write the ISO to a USB stick:
+  lsblk                      # check the USB stick name (e.g. sdb)
+  sudo dd if=slover-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+
+The ISO boots on BIOS and on UEFI.
+"""),
+    ("shortcuts", "Shortcuts and daily tips", """Shortcuts and daily tips
+
+  - Meta (Windows key) opens the application menu.
+  - Close the focused window: SUPER+Q or Alt+F4 (or click the X in the title bar).
+  - OpenBox top bar: launcher and workspaces on the left, window title in the
+    center, and system modules (network, CPU, memory, temperature, disk,
+    volume, battery, clock and power) on the right. Click the network icon
+    for connection settings, the speaker for volume, and the power icon for
+    lock, suspend, restart, power off or log out.
+  - Bottom panel: menu on the left, pinned apps, task manager, system tray
+    (network, sound, notifications, clipboard, devices) and clock.
+  - Right click the desktop > Configure Desktop: change the wallpaper.
+  - In the Sucuri, open an action to see the exact command before it
+    runs. "Copy command" copies it for you.
+  - Help with a command:
+      man COMMAND       or       COMMAND --help
+      df -h                      # free disk space
+      free -h                    # memory and swap
+      slover-doctor --text       # system diagnosis
+      slover-init status         # boot system
+"""),
+    ("credits", "Team and community", """Slover GNU/Linux team and community
+
+  - floatingskies: founder and lead developer
+  - Gugamineyt13: co-founder and tester
+  - Narayanls: tester
+  - Casual Knowledge Group (Fluxer): main promoter
+
+Fluxer community: https://fluxer.gg/EFkj5lJ9
+Project: https://github.com/float-labs-devel/slover
+"""),
+]
+
+TOPICS_BY_ID = {tid: (title, text) for tid, title, text in TOPICS}
+
+
+def localized_topics():
+    out = []
+    for tid, title, text in TOPICS:
+        ltitle, ltext = tr_help(tid, title, text)
+        out.append((tid, ltitle, ltext))
+    return out
+
+
+def print_text(topic_id=None):
+    if topic_id:
+        if topic_id not in TOPICS_BY_ID:
+            print(f"Unknown topic: {topic_id}", file=sys.stderr)
+            return 2
+        title, text = TOPICS_BY_ID[topic_id]
+        print(tr_help(topic_id, title, text)[1])
+        return 0
+    print(f"{APP_NAME} {APP_VERSION} - Slover {RELEASE}")
+    for tid, title, text in localized_topics():
+        print(f"\n=== {title} ({tid}) ===")
+        print(text)
+    return 0
+
+
+def run_gui():
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        gi.require_version("Gdk", "3.0")
+        from gi.repository import Gdk, Gtk, GLib
+    except Exception:
+        return None
+
+    image_icon = "/usr/share/pixmaps/slover-help.png"
+    win = Gtk.Window(title=f"{APP_NAME} {APP_VERSION} - Slover {RELEASE}")
+    sw, sh = slover_ui.adaptive_window_size(960, 660) if slover_ui else (960, 660)
+    win.set_default_size(sw, sh)
+    win.set_size_request(min(680, sw), min(460, sh))
+    for icon_path in (image_icon,
+                      "/usr/share/icons/hicolor/256x256/apps/slover-help.png",
+                      "/usr/share/pixmaps/slover-logo.png"):
+        if os.path.isfile(icon_path):
+            try:
+                win.set_icon_from_file(icon_path)
+            except Exception:
+                pass
+            break
+
+    header = Gtk.HeaderBar()
+    header.set_show_close_button(True)
+    header.set_title(tr("Helper"))
+    header.set_subtitle(f"Slover GNU/Linux {RELEASE}")
+    win.set_titlebar(header)
+
+    root = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+    win.add(root)
+
+    side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    side.set_size_request(240, -1)
+    side.set_border_width(10)
+    root.pack_start(side, False, False, 0)
+
+    search = Gtk.SearchEntry()
+    search.set_placeholder_text(tr("Search topics..."))
+    search.set_tooltip_text(tr("Press Enter to show the first topic"))
+    side.pack_start(search, False, False, 0)
+
+    nav = Gtk.ListBox()
+    nav.set_selection_mode(Gtk.SelectionMode.SINGLE)
+    nav_scroll = Gtk.ScrolledWindow()
+    nav_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    nav_scroll.add(nav)
+    side.pack_start(nav_scroll, True, True, 0)
+
+    root.pack_start(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL), False, False, 0)
+
+    right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+    right.set_border_width(14)
+    root.pack_start(right, True, True, 0)
+
+    head = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+    topic_title = Gtk.Label()
+    topic_title.set_xalign(0)
+    topic_title.set_markup("<b>First steps</b>")
+    head.pack_start(topic_title, True, True, 0)
+    copy_btn = Gtk.Button(label=tr("Copy"))
+    copy_btn.set_tooltip_text(tr("Copy topic"))
+    head.pack_end(copy_btn, False, False, 0)
+    right.pack_start(head, False, False, 0)
+
+    scroller = Gtk.ScrolledWindow()
+    scroller.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+    view = Gtk.TextView()
+    view.set_editable(False)
+    view.set_cursor_visible(False)
+    view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+    view.set_left_margin(8)
+    view.set_right_margin(8)
+    view.set_top_margin(8)
+    view.set_bottom_margin(8)
+    try:
+        view.set_monospace(True)
+    except Exception:
+        pass
+    buf = view.get_buffer()
+    scroller.add(view)
+    right.pack_start(scroller, True, True, 0)
+
+    row_by_id = {}
+    current_topic = {"text": ""}
+
+    def show_topic(tid):
+        title, text = TOPICS_BY_ID.get(tid, TOPICS[0])
+        title, text = tr_help(tid, title, text)
+        current_topic["text"] = text
+        topic_title.set_markup(f"<b>{GLib.markup_escape_text(title)}</b>")
+        copy_btn.set_label(tr("Copy"))
+        buf.set_text(text)
+        buf.place_cursor(buf.get_start_iter())
+
+    def on_copy(_btn):
+        text = current_topic["text"]
+        if not text:
+            return
+        Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(text, -1)
+        copy_btn.set_label(tr("Copied!"))
+
+    def on_row(_lb, row):
+        if row is not None:
+            show_topic(row.topic_id)
+
+    nav.connect("row-selected", on_row)
+
+    def populate(flt=""):
+        for row in nav.get_children():
+            nav.remove(row)
+        row_by_id.clear()
+        flt = flt.strip().lower()
+        first = None
+        for tid, title, text in localized_topics():
+            hay = (title + " " + text).lower()
+            if flt and flt not in hay:
+                continue
+            row = Gtk.ListBoxRow()
+            lbl = Gtk.Label(label=title)
+            lbl.set_xalign(0)
+            lbl.set_margin_start(8)
+            lbl.set_margin_end(8)
+            lbl.set_margin_top(6)
+            lbl.set_margin_bottom(6)
+            row.add(lbl)
+            row.topic_id = tid
+            nav.add(row)
+            row_by_id[tid] = row
+            if first is None:
+                first = row
+        nav.show_all()
+        if first is not None:
+            nav.select_row(first)
+            show_topic(first.topic_id)
+        else:
+            topic_title.set_markup(f"<b>{tr('No topic found')}</b>")
+            buf.set_text(tr("Try another word."))
+
+    def on_search(entry):
+        populate(entry.get_text())
+
+    def on_search_activate(_entry):
+        first = nav.get_row_at_index(0)
+        if first is not None:
+            show_topic(first.topic_id)
+
+    search.connect("search-changed", on_search)
+    search.connect("activate", on_search_activate)
+    copy_btn.connect("clicked", on_copy)
+
+    def on_key(_widget, event):
+        ctrl = bool(event.state & Gdk.ModifierType.CONTROL_MASK)
+        if ctrl and Gdk.keyval_to_lower(event.keyval) == Gdk.KEY_f:
+            search.grab_focus()
+            return True
+        if event.keyval == Gdk.KEY_Escape and search.get_text():
+            search.set_text("")
+            return True
+        return False
+
+    win.connect("key-press-event", on_key)
+    populate()
+
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    # Logout/shutdown: KDE sends SIGTERM; close the window and exit cleanly.
+    for _sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, _sig, lambda: (Gtk.main_quit(), False)[1])
+    Gtk.main()
+    return 0
+
+
+def main():
+    args = sys.argv[1:]
+    if "--version" in args:
+        print(f"{APP_NAME} {APP_VERSION} - Slover {RELEASE}")
+        return 0
+    if "-h" in args or "--help" in args:
+        print(__doc__.strip())
+        return 0
+    if "--dry-run" in args:
+        for tid, title, _ in localized_topics():
+            print(f"{tid:<10} {title}")
+        return 0
+    if "--text" in args or "--topic" in args:
+        tid = None
+        if "--topic" in args:
+            i = args.index("--topic")
+            if i + 1 < len(args):
+                tid = args[i + 1]
+        elif len(args) >= 2 and not args[1].startswith("-"):
+            tid = args[1]
+        return print_text(tid)
+    if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        return print_text()
+    try:
+        rc = run_gui()
+    except Exception:
+        rc = None
+    if rc is None:
+        return print_text()
+    return int(rc)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

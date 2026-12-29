@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Slover GNU/Linux"
+            }
+        ],
+        "Description": "Yosemite Valley Nighttime - Slover wallpaper",
+        "Id": "Slover-yosemite-valley-nighttime",
+        "License": "Slover Project",
+        "Name": "Yosemite Valley Nighttime"
+    },
+    "X-KDE-PluginInfo-Name": "Slover-yosemite-valley-nighttime"
+}

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Clover GNU/Linux - website builder (separate site repository).
+"""Slover GNU/Linux - website builder (separate site repository).
 
 Renders the Portuguese (index.html) and English (en/index.html) templates
 into an output directory and copies the static assets. Used by
-.github/workflows/pages.yml (clover-devel/site) and for local previews.
+.github/workflows/pages.yml (float-labs-devel/site) and for local previews.
 
 Usage:
   python3 build.py --out public --version 26.12.36 --count 26
@@ -14,7 +14,7 @@ import shutil
 import sys
 from pathlib import Path
 
-PLACEHOLDERS = ("{{CLOVER_VERSION}}", "{{REPO_PACKAGE_COUNT}}")
+PLACEHOLDERS = ("{{SLOVER_VERSION}}", "{{REPO_PACKAGE_COUNT}}")
 PAGES = (
     ("index.html", Path("index.html")),
     ("en/index.html", Path("en/index.html")),
@@ -30,7 +30,7 @@ def render(template_path: Path, out_path: Path, version: str, count: str) -> Non
         raise SystemExit(
             f"ERRO: {template_path} sem placeholder: " + ", ".join(missing)
         )
-    html = html.replace("{{CLOVER_VERSION}}", version)
+    html = html.replace("{{SLOVER_VERSION}}", version)
     html = html.replace("{{REPO_PACKAGE_COUNT}}", count)
     if "{{" in html:
         raise SystemExit(f"ERRO: {template_path} ficou com placeholder nao substituido")
@@ -39,9 +39,9 @@ def render(template_path: Path, out_path: Path, version: str, count: str) -> Non
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Render the Clover website")
+    ap = argparse.ArgumentParser(description="Render the Slover website")
     ap.add_argument("--out", required=True, help="output directory (published as-is)")
-    ap.add_argument("--version", required=True, help="Clover version, e.g. 26.12.36")
+    ap.add_argument("--version", required=True, help="Slover version, e.g. 26.12.36")
     ap.add_argument("--count", required=True, help="number of packages in the APT repository")
     args = ap.parse_args()
 

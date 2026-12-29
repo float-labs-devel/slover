@@ -1,0 +1,17 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Vince Liuice"
+      },
+      {
+        "Name": "Slover GNU/Linux"
+      }
+    ],
+    "Description": "Slover Fluent - Fluent teal wallpaper with Slover Breath colours",
+    "Id": "Slover-fluent",
+    "License": "GPL-3.0",
+    "Name": "Slover Fluent"
+  },
+  "X-KDE-PluginInfo-Name": "Slover-fluent"
+}

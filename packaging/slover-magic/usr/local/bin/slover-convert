@@ -1,0 +1,141 @@
+#!/usr/bin/env bash
+# Slover GNU/Linux - slover-convert
+# Converts an installed Slover system between Desktop, Summit (LTS) and Server
+# by installing the matching release package. The release package owns the
+# identity (os-release, lsb-release, issue, motd, GRUB, /etc/slover-release)
+# and the packages the edition needs.
+# Usage: slover-convert desktop|summit|server [--dry-run]
+set -u
+
+lang_is_pt() {
+    local cfg="${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/slover/language"
+    local lang="${SLOVER_LANG:-}" name value
+    [ -n "$lang" ] || lang="$(cat "$cfg" 2>/dev/null || true)"
+    if [ -z "$lang" ]; then
+        for name in LANGUAGE LC_ALL LC_MESSAGES LANG; do
+            value="${!name:-}"
+            [ -n "$value" ] || continue
+            value="${value%%:*}"
+            case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" in
+                c|posix|c.utf-8|c.utf8) continue ;;
+                *) lang="$value"; break ;;
+            esac
+        done
+    fi
+    case "$(printf '%s' "$lang" | tr '[:upper:]' '[:lower:]')" in
+        pt*) return 0 ;;
+    esac
+    return 1
+}
+t() { if lang_is_pt; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }
+
+MODE="convert"
+DRY=0
+TARGET=""
+for arg in "$@"; do
+    case "$arg" in
+        --dry-run) DRY=1 ;;
+        -h|--help) MODE="help" ;;
+        desktop|summit|server) TARGET="$arg" ;;
+        *) t "ERROR: unknown option: $arg" "ERRO: opcao desconhecida: $arg" >&2; exit 2 ;;
+    esac
+done
+
+if [ "$MODE" = "help" ]; then
+    if lang_is_pt; then
+        cat <<'EOF'
+slover-convert - converte entre Slover Desktop, Slover Summit e Slover Server
+  slover-convert desktop   instala slover-desktop-release (Slover Desktop)
+  slover-convert summit    instala slover-desktop-release (Slover Summit, LTS)
+  slover-convert server    instala slover-server-release (Slover Server)
+  --dry-run                mostra os comandos, sem executar
+Os pacotes de release conflitam entre si: so um identifica o sistema.
+EOF
+    else
+        cat <<'EOF'
+slover-convert - convert between Slover Desktop, Slover Summit and Slover Server
+  slover-convert desktop   installs slover-desktop-release (Slover Desktop)
+  slover-convert summit    installs slover-desktop-release (Slover Summit, LTS)
+  slover-convert server    installs slover-server-release (Slover Server)
+  --dry-run                show the commands without running them
+The release packages conflict with each other: only one identifies the system.
+EOF
+    fi
+    exit 0
+fi
+
+if [ -z "$TARGET" ]; then
+    t "ERROR: give 'desktop', 'summit' or 'server'." "ERRO: informe 'desktop', 'summit' ou 'server'." >&2
+    exit 2
+fi
+
+if [ "$(id -u)" -ne 0 ] && [ "$DRY" -eq 0 ]; then
+    if command -v sudo >/dev/null 2>&1; then
+        exec sudo env SLOVER_TARGET="$TARGET" /usr/local/bin/slover-convert "$TARGET"
+    elif command -v pkexec >/dev/null 2>&1; then
+        exec pkexec env SLOVER_TARGET="$TARGET" /usr/local/bin/slover-convert "$TARGET"
+    else
+        t "ERROR: run as root." "ERRO: execute como root." >&2
+        exit 1
+    fi
+fi
+
+CURRENT=""
+if [ -r /etc/slover-release ]; then
+    CURRENT="$(grep '^SLOVER_RELEASE=' /etc/slover-release 2>/dev/null | head -n 1 | cut -d= -f2 | tr -d '"\047 ')"
+fi
+if [ -z "$CURRENT" ] && [ -r /etc/slover/edition ]; then
+    CURRENT="$(tr -d '[:space:]' < /etc/slover/edition 2>/dev/null || true)"
+fi
+case "$CURRENT" in
+    desktop|summit|server) ;;
+    *) CURRENT="desktop" ;;
+esac
+
+REL_PKG="slover-${TARGET}-release"
+if [ "$CURRENT" = "$TARGET" ] && command -v dpkg-query >/dev/null 2>&1 \
+    && dpkg-query -W -f='${Status}' "$REL_PKG" 2>/dev/null | grep -q 'install ok installed'; then
+    t "The system is already the $TARGET release. Applying its identity again." "O sistema ja esta na release $TARGET. Reaplicando a identidade."
+    if [ "$DRY" -eq 0 ] && [ -x /usr/lib/slover/apply-release ]; then
+        /usr/lib/slover/apply-release || true
+    fi
+    exit 0
+fi
+
+run() {
+    if [ "$DRY" -eq 1 ]; then
+        echo "+ $*"
+    else
+        echo "==> $*"
+        bash -c "$*" || { echo "$(t "ERROR: failed: $*" "ERRO: falhou: $*")" >&2; exit 1; }
+    fi
+}
+
+echo "==> $(t "Converting Slover $CURRENT -> $TARGET" "Convertendo Slover $CURRENT -> $TARGET")"
+
+# Backup de /etc antes de converter.
+if [ "$DRY" -eq 0 ]; then
+    mkdir -p /var/backups/slover
+    tar -C / -czf "/var/backups/slover/slover-convert-$(date +%Y%m%d-%H%M%S).tar.gz" etc >/dev/null 2>&1 || true
+fi
+
+# O pacote de release instala a identidade e os pacotes da edicao. Os pacotes
+# de release conflitam entre si, entao o antigo e removido pelo APT.
+run "slapt-get --update"
+run "slapt-get --install $REL_PKG"
+run "if [ -x /usr/lib/slover/apply-release ]; then /usr/lib/slover/apply-release; fi"
+
+# Kernel: Desktop usa o kernel atual dos backports; Summit e Server usam o LTS.
+if [ "$TARGET" = "desktop" ]; then
+    run "slapt-get --install linux-image-amd64 linux-headers-amd64"
+else
+    run "slapt-get --install linux-image-amd64 linux-headers-amd64"
+fi
+
+run "slapt-get full-upgrade -y"
+if [ "$TARGET" != "server" ]; then
+    run "update-grub"
+fi
+
+echo "$(t "Conversion complete: $CURRENT -> $TARGET. Reboot to apply the kernel." "Conversao concluida: $CURRENT -> $TARGET. Reinicie para aplicar o kernel.")"
+exit 0
