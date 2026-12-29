@@ -14,7 +14,7 @@ ISO_NAME    ?= slover-amd64.iso
 ISO_FILE    := $(DIST_DIR)/$(ISO_NAME)
 
 .PHONY: all build build-lite build-server build-netinstall build-all _build-edition \
-        clean check-size verify check-release smoke-iso repo help
+        clean check-size verify check check-release smoke-iso repo help
 
 all: build
 
@@ -56,6 +56,15 @@ verify:
 check-release:
 	bash scripts/check-release.sh
 
+## shellcheck: alias de verify (lint estático)
+shellcheck: verify
+
+## check: validação estática (bash/sh -n, python compile, shellcheck, JSON)
+check:
+	bash scripts/check.sh
+
+## lint: alias de check
+lint: check
 ## check-size: verifica limite de $(MAX_ISO_MB) MB e o SHA256SUMS
 check-size:
 	@if [ ! -f "$(ISO_FILE)" ]; then \
