@@ -46,4 +46,4 @@ ISO images and checksums are published on the [releases page](https://github.com
 
 ## Version
 
-Current line: `27.01.4~alfa` (Desktop/Lite, branch `alfa-27.01`). Summit LTS: `26.12.33` (branch `main`). Project: https://github.com/clover-devel/clover
+Current line: `27.01.5~alfa` (Desktop/Lite, branch `alfa-27.01`). Summit LTS: `26.12.33` (branch `main`). Project: https://github.com/clover-devel/clover

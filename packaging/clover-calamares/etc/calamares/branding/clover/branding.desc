@@ -10,8 +10,8 @@ windowPlacement: center
 strings:
     productName:         Clover GNU/Linux
     shortProductName:    Clover
-    version:             27.01.4~alfa
-    shortVersion:        27.01.4~alfa
+    version:             27.01.5~alfa
+    shortVersion:        27.01.5~alfa
     versionedName:       Clover GNU/Linux 27.01
     shortVersionedName:  Clover 27.01
     bootloaderEntryName: Clover GNU/Linux
