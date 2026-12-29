@@ -1,0 +1,590 @@
+
+PACKAGES.TXT;  Tue Dec 29 23:57:30 UTC 2026
+
+This file provides details on the Slover packages found
+in the ./slover/ directory (slover-*, slapt-get, slapt-src, sbopkg).
+
+Total size of all packages (compressed):  99 MB
+Total size of all packages (uncompressed):  136 MB
+
+
+PACKAGE NAME:  sbopkg-0.38.3-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  108 K
+PACKAGE SIZE (uncompressed):  333 K
+PACKAGE REQUIRED:  
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+# HOW TO EDIT THIS FILE:
+# The "handy ruler" below makes it easier to edit a package description.
+# Line up the first '|' above the ':' following the base package name, and
+# the '|' on the right side marks the last column you can put a character in.
+# You must make exactly 11 lines for the formatting to be correct.  It's also
+# customary to leave one space after the ':' except on otherwise blank lines.
+
+      |-----handy-ruler------------------------------------------------------|
+sbopkg: sbopkg  (SlackBuilds.org Package Browser)
+sbopkg:
+sbopkg: Sbopkg is a command-line and dialog-based tool to interact with the
+
+PACKAGE NAME:  slapt-get-0.11.11-x86_64-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  157 K
+PACKAGE SIZE (uncompressed):  722 K
+PACKAGE REQUIRED:  aaa_libraries|curl,aaa_libraries|keyutils,aaa_libraries|krb5,aaa_libraries|libidn2,aaa_libraries|libnsl,aaa_libraries|libpsl,aaa_libraries|libtirpc,aaa_libraries|zlib,aaa_libraries|zstd,brotli,cyrus-sasl,e2fsprogs,gnupg2,gpgme,libassuan,libgpg-error,libunistring,nghttp2,openssl|openssl-solibs,pkgtools
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+# HOW TO EDIT THIS FILE:
+# The "handy ruler" below makes it easier to edit a package description.  Line
+# up the first '|' above the ':' following the base package name, and the '|'
+# on the right side marks the last column you can put a character in.  You must
+# make exactly 11 lines for the formatting to be correct.  It's also
+# customary to leave one space after the ':'.
+
+         |-----handy-ruler------------------------------------------------------|
+slapt-get: slapt-get (an apt-like front-end to Slackware's pkgtools)
+slapt-get: 
+slapt-get: slapt-get is an apt like system for Slackware package management.
+
+PACKAGE NAME:  slapt-src-0.3.9-x86_64-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  44 K
+PACKAGE SIZE (uncompressed):  180 K
+PACKAGE REQUIRED:  slapt-get
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+# HOW TO EDIT THIS FILE:
+# The "handy ruler" below makes it easier to edit a package description.  Line
+# up the first '|' above the ':' following the base package name, and the '|'
+# on the right side marks the last column you can put a character in.  You must
+# make exactly 11 lines for the formatting to be correct.  It's also
+# customary to leave one space after the ':'.
+
+         |-----handy-ruler------------------------------------------------------|
+slapt-src: slapt-src (slapt slackbuild utility)
+slapt-src: slapt-src is a utility to make querying, retrieving, and building
+slapt-src: slackbuilds as easy as working with binary packages with slapt-get.
+
+PACKAGE NAME:  slover-base-config-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  90754 K
+PACKAGE SIZE (uncompressed):  114363 K
+PACKAGE REQUIRED:  aaa_base,bash,coreutils,etc,pkgtools,sysvinit-scripts,util-linux
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+slover-base-config: Slover branding, defaults and SysVinit helpers
+slover-base-config: Branding (os-release), sysctl tuning, zram SysVinit service, SDDM live
+slover-base-config: autologin, skeleton files (KDE layout, KWin low-consumption config),
+slover-base-config: wallpapers/icons and the Flathub remote file. All files are owned by this
+slover-base-config: package; /etc/os-release and /usr/lib/os-release use dpkg-divert because
+slover-base-config: base-files owns them in Debian/Devuan.
+slover-base-config: Homepage: https://github.com/float-labs-devel/slover
+slover-base-config: Built from packaging/slover-base-config (.txz Slackware package)
+slover-base-config:
+slover-base-config:
+slover-base-config:
+
+PACKAGE NAME:  slover-conky-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  11 K
+PACKAGE SIZE (uncompressed):  44 K
+PACKAGE REQUIRED:  slover-ui,python3,pygobject3,gtk+3
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+slover-conky: Clonky presets and Clonky front-end
+slover-conky: Ships ready-to-use Clonky presets (system, network, clock, processes,
+slover-conky: power and storage) and a GTK 3/CLI manager compatible with Clonky
+slover-conky: preset folders. Presets are live widgets with the Slover Breath colours.
+slover-conky: Homepage: https://github.com/float-labs-devel/slover
+slover-conky: Built from packaging/slover-conky (.txz Slackware package)
+slover-conky:
+slover-conky:
+slover-conky:
+slover-conky:
+slover-conky:
+
+PACKAGE NAME:  slover-design-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  1 K
+PACKAGE SIZE (uncompressed):  1 K
+PACKAGE REQUIRED:  slover-ui,python3,pygobject3,gtk+3,bash
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+slover-design: Ferramentas para designers e criadores no Slover (metapacote)
+slover-design: GIMP (imagem), Inkscape (vetor), Krita (pintura digital), Blender (3D),
+slover-design: Kdenlive (video) e OBS Studio (gravacao/transmissao).
+slover-design: Homepage: https://github.com/float-labs-devel/slover
+slover-design: Built from packaging/slover-design (.txz Slackware package)
+slover-design:
+slover-design:
+slover-design:
+slover-design:
+slover-design:
+slover-design:
+
+PACKAGE NAME:  slover-desktop-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  1 K
+PACKAGE SIZE (uncompressed):  1 K
+PACKAGE REQUIRED:  slover-base-config,slover-edition,slover-ui,slover-magic,slover-conky,slover-snapshot,slover-power,slover-sound,slover-themes,yogurt,slover-repo,slapt-get,slackpkg
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+slover-desktop: Slover desktop package set (Slackware Current + KDE Plasma 6)
+slover-desktop: Pulls the Slover desktop on Slackware Current: identity, Sucuri
+slover-desktop: (Python + GTK 3), Conky presets with Clonky, Slover Snapshot, power
+slover-desktop: profiles and thermal tuning, Yogurt (CLI + GUI) and the Slover Store,
+slover-desktop: slapt-get/slackpkg repository configuration and KDE Plasma 6.
+slover-desktop: Homepage: https://github.com/float-labs-devel/slover
+slover-desktop: Built from packaging/slover-desktop (.txz Slackware package)
+slover-desktop:
+slover-desktop:
+slover-desktop:
+slover-desktop:
+
+PACKAGE NAME:  slover-desktop-release-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  1 K
+PACKAGE SIZE (uncompressed):  1 K
+PACKAGE REQUIRED:  slover-base-config,slover-edition,slover-desktop
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+slover-desktop-release: Slover Desktop release identity and packages
+slover-desktop-release: Marks the system as Slover Desktop (Slover GNU/Linux), pulls the desktop
+slover-desktop-release: package set and writes the identity to /etc/os-release, /usr/lib/os-release,
+slover-desktop-release: /etc/lsb-release, /etc/issue, /etc/motd, GRUB and /etc/slover-release.
+slover-desktop-release: Cannot be installed with slover-desktop-release or slover-server-release.
+slover-desktop-release: Homepage: https://github.com/float-labs-devel/slover
+slover-desktop-release: Built from packaging/slover-desktop-release (.txz Slackware package)
+slover-desktop-release:
+slover-desktop-release:
+slover-desktop-release:
+slover-desktop-release:
+
+PACKAGE NAME:  slover-devel-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  1 K
+PACKAGE SIZE (uncompressed):  1 K
+PACKAGE REQUIRED:  git,cmake,ninja,python3,nodejs,jq,tree,vim,rust,gdb
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+slover-devel: Ferramentas para desenvolvedores no Slover (metapacote)
+slover-devel: Git, compiladores GCC/G++ e Clang/LLD, make, cmake e ninja, pkg-config,
+slover-devel: GDB, Rust (rustc e cargo), Python 3 com pip/venv e headers, Node.js com
+slover-devel: npm, jq, tree, shellcheck e vim-tiny. Base pronta para C/C++, Rust,
+slover-devel: Python, JavaScript/Node e shell. O comando slover-dev prepara Podman
+slover-devel: rootless ou Docker com SysVinit (sem systemd) e abre um shell no projeto
+slover-devel: com slover-dev shell.
+slover-devel: Homepage: https://github.com/float-labs-devel/slover
+slover-devel: Built from packaging/slover-devel (.txz Slackware package)
+slover-devel:
+slover-devel:
+
+PACKAGE NAME:  slover-dotfiles-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  5 K
+PACKAGE SIZE (uncompressed):  14 K
+PACKAGE REQUIRED:  bash,less
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+slover-dotfiles: Slover Lite shared dotfiles and desktop helpers
+slover-dotfiles: Usable shell defaults (bash prompt, aliases, history, completion, inputrc),
+slover-dotfiles: Picom and Conky defaults, and small startup helpers shared by the Slover Lite
+slover-dotfiles: editions (Trinity and OpenBox). Files go to /etc/skel so new users get
+slover-dotfiles: them automatically without overwriting existing user settings.
+slover-dotfiles: Homepage: https://github.com/float-labs-devel/slover
+slover-dotfiles: Built from packaging/slover-dotfiles (.txz Slackware package)
+slover-dotfiles:
+slover-dotfiles:
+slover-dotfiles:
+slover-dotfiles:
+
+PACKAGE NAME:  slover-edition-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  3 K
+PACKAGE SIZE (uncompressed):  9 K
+PACKAGE REQUIRED:  slover-base-config
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+slover-edition: Slover release helper (edition identity scripts)
+slover-edition: Provides /usr/lib/slover/apply-release and the apply-edition wrapper. The
+slover-edition: installed release package (slover-desktop-release, slover-desktop-release or
+slover-edition: slover-server-release) determines the edition identity written to
+slover-edition: /etc/os-release, /usr/lib/os-release, /etc/lsb-release, /etc/issue,
+slover-edition: /etc/motd, GRUB and /etc/slover-release.
+slover-edition: Homepage: https://github.com/float-labs-devel/slover
+slover-edition: Built from packaging/slover-edition (.txz Slackware package)
+slover-edition:
+slover-edition:
+slover-edition:
+
+PACKAGE NAME:  slover-extras-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  1 K
+PACKAGE SIZE (uncompressed):  1 K
+PACKAGE REQUIRED:  slover-ui,python3,pygobject3,gtk+3,git,cmake,python3-pip,jq,tree,vim
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+slover-extras: Extras do Slover: escritorio, design e desenvolvimento (metapacote)
+slover-extras: Instala os aplicativos pesados que nao cabem no ISO padrao (~1 GB):
+slover-extras: LibreOffice Fresh 26.x do backports (a restricao >= 4:26~ forca a serie
+slover-extras: Fresh em vez da 25.2 da base), GIMP, Inkscape, Krita, Blender, Kdenlive,
+slover-extras: OBS Studio, git, build-essential, cmake, gdb, Python 3 com pip/venv, jq,
+slover-extras: tree, shellcheck e vim-tiny. Saida de ~1,5-2 GB extras no sistema.
+slover-extras: Os 47 wallpapers do Slover (Emerald Coast padrao, Foxy incluido) e os wallpapers Breath
+slover-extras: (Bamboo, North, Foreland) ja vem no pacote base.
+slover-extras: Homepage: https://github.com/float-labs-devel/slover
+slover-extras: Built from packaging/slover-extras (.txz Slackware package)
+slover-extras:
+
+PACKAGE NAME:  slover-gaming-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  3 K
+PACKAGE SIZE (uncompressed):  8 K
+PACKAGE REQUIRED:  slover-ui,python3,pygobject3,gtk+3,bash,mesa
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+slover-gaming: Otimizacao para jogos no Slover (metapacote, estilo MX Linux)
+slover-gaming: Pilha de jogos do Slover: GameMode (gamemoderun), MangoHud e GOverlay
+slover-gaming: (desempenho na tela), vkBasalt, Vulkan/Mesa (radv/ANV), ferramentas Vulkan,
+slover-gaming: validacao Vulkan, Wine 10, Winetricks e utilitarios Mesa. O comando
+slover-gaming: slover-gaming aplica vm.max_map_count alto, limites altos de descritores
+slover-gaming: para Wine/Proton, adiciona o usuario aos grupos input/video/render e traz
+slover-gaming: MangoHud padrao em /etc/skel. Usa SysVinit, sem systemd. Junto com o
+slover-gaming: Steam/Lutris via Flatpak (acao Jogos da Central), deixa o sistema pronto
+slover-gaming: para Proton, Wine e emuladores. Para NVIDIA, instale tambem o driver pela
+slover-gaming: Homepage: https://github.com/float-labs-devel/slover
+slover-gaming: Built from packaging/slover-gaming (.txz Slackware package)
+
+PACKAGE NAME:  slover-installer-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  5 K
+PACKAGE SIZE (uncompressed):  14 K
+PACKAGE REQUIRED:  slover-base-config,slover-magic,pkgtools,bash,dialog,parted,e2fsprogs,dosfstools,grub,efibootmgr,mkinitrd,dracut,util-linux,squashfs-tools,rsync,coreutils
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+slover-installer: Salix-style GTK installer for Slover GNU/Linux
+slover-installer: Graphical installer for Slover GNU/Linux on Slackware Current. Partitions the
+slover-installer: disk, creates swap, copies the live rootfs, installs the Slover .txz packages
+slover-installer: with installpkg on the target, creates the user account and password, sets the
+slover-installer: locale and keyboard, generates the initrd with mkinitrd (or dracut), installs
+slover-installer: GRUB for BIOS/UEFI and removes the installer from the installed system.
+slover-installer: Homepage: https://github.com/float-labs-devel/slover
+slover-installer: Built from packaging/slover-installer (.txz Slackware package)
+slover-installer:
+slover-installer:
+slover-installer:
+
+PACKAGE NAME:  slover-magic-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  224 K
+PACKAGE SIZE (uncompressed):  1172 K
+PACKAGE REQUIRED:  slover-ui,python3,pygobject3,gtk+3,bash,coreutils,util-linux,curl,wget,xz,unzip,file,desktop-file-utils,xdg-utils,sudo
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+slover-magic: Sucuri and tools (Python + GTK 3, native theme)
+slover-magic: Tools of the Slover desktop: central-slover (control center with categories,
+slover-magic: search, action list with install state and exact command preview), slover-
+slover-magic: magic-cmd (shows and runs the exact command in a terminal), slover-services
+slover-magic: (service manager for SysVinit with repair), slover-hardware (detects and installs
+slover-magic: GPU, Wi-Fi, firmware and microcode drivers), slover-init (SysVinit or runit at boot),
+slover-magic: slover-doctor (local health check with sanitized report), slover-terminal (picks
+slover-magic: the terminal used by Sucuri and apps), slover-apparmor (AppArmor status and
+slover-magic: hardening), slover-firewall (UFW and kernel network hardening),
+slover-magic: Homepage: https://github.com/float-labs-devel/slover
+slover-magic: Built from packaging/slover-magic (.txz Slackware package)
+
+PACKAGE NAME:  slover-multimedia-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  1 K
+PACKAGE SIZE (uncompressed):  1 K
+PACKAGE REQUIRED:  slover-ui,python3,pygobject3,gtk+3,ffmpeg,mpv,pipewire
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+slover-multimedia: Kit multimidia do Slover: video, audio e downloads (metapacote)
+slover-multimedia: VLC e MPV (reproduzir qualquer video e musica), Audacity (gravar e editar
+slover-multimedia: audio), FFmpeg e HandBrake (converter video), yt-dlp (baixar videos e
+slover-multimedia: musicas) e os plugins do GStreamer (formatos e codecs). Tudo nos
+slover-multimedia: repositorios oficiais e do Slover, com atualizacao pelo APT.
+slover-multimedia: Homepage: https://github.com/float-labs-devel/slover
+slover-multimedia: Built from packaging/slover-multimedia (.txz Slackware package)
+slover-multimedia:
+slover-multimedia:
+slover-multimedia:
+slover-multimedia:
+
+PACKAGE NAME:  slover-power-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  7 K
+PACKAGE SIZE (uncompressed):  26 K
+PACKAGE REQUIRED:  python3,lm_sensors,iw,pciutils,coreutils,procps-ng
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+slover-power: Power profiles and thermal tuning for Slover without systemd
+slover-power: Adds a SysVinit service for power-profiles-daemon and the slover-power
+slover-power: command (status, list, set balanced|power-saver|performance, thermal).
+slover-power: Adds slover-thermal: audio power save, Wi-Fi power save via iw, safe
+slover-power: MacBook fan floor on applesmc and temperature readings. Useful for
+slover-power: MacBooks, Broadcom Wi-Fi and laptops. No systemd and no systemctl.
+slover-power: Homepage: https://github.com/float-labs-devel/slover
+slover-power: Built from packaging/slover-power (.txz Slackware package)
+slover-power:
+slover-power:
+slover-power:
+
+PACKAGE NAME:  slover-repo-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  1 K
+PACKAGE SIZE (uncompressed):  2 K
+PACKAGE REQUIRED:  slapt-get
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+slover-repo: Slover Slackware repository configuration (slapt-get/slackpkg)
+slover-repo: Configures /etc/slapt-get/slapt-getrc with the Slackware Current mirror and
+slover-repo: the official Slover repository (https://float-labs-devel.github.io/slover/slackware64/),
+slover-repo: and /etc/slackpkg/mirrors. Works with slapt-get and slackpkg.
+slover-repo: Homepage: https://github.com/float-labs-devel/slover
+slover-repo: Built from packaging/slover-repo (.txz Slackware package)
+slover-repo:
+slover-repo:
+slover-repo:
+slover-repo:
+slover-repo:
+
+PACKAGE NAME:  slover-rescue-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  1 K
+PACKAGE SIZE (uncompressed):  1 K
+PACKAGE REQUIRED:  slover-ui,python3,pygobject3,gtk+3,gparted,smartmontools,ddrescue,parted
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+slover-rescue: Ferramentas de recuperacao e manutencao do Slover (metapacote)
+slover-rescue: GParted, TestDisk/PhotoRec, smartmontools, GNU ddrescue, partclone,
+slover-rescue: fsarchiver, memtest86+ e Timeshift, integrados ao slover-rescue.
+slover-rescue: Homepage: https://github.com/float-labs-devel/slover
+slover-rescue: Built from packaging/slover-rescue (.txz Slackware package)
+slover-rescue:
+slover-rescue:
+slover-rescue:
+slover-rescue:
+slover-rescue:
+slover-rescue:
+
+PACKAGE NAME:  slover-server-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  7 K
+PACKAGE SIZE (uncompressed):  25 K
+PACKAGE REQUIRED:  slover-base-config,bash,python3,openssh,dcron,sudo
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+slover-server: Slover Server admin helpers (sysadmin, homelab and enterprise)
+slover-server: Command line helpers for Slover Server: slover-server with status,
+slover-server: doctor, service, ssh, firewall, user, share, homelab, enterprise check and
+slover-server: enterprise harden; slover-server-install starts the Slover installer from
+slover-server: the live console. No desktop environment, SysVinit only, no systemd.
+slover-server: Homepage: https://github.com/float-labs-devel/slover
+slover-server: Built from packaging/slover-server (.txz Slackware package)
+slover-server:
+slover-server:
+slover-server:
+slover-server:
+
+PACKAGE NAME:  slover-server-release-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  1 K
+PACKAGE SIZE (uncompressed):  1 K
+PACKAGE REQUIRED:  slover-base-config,slover-edition,slover-server
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+slover-server-release: Slover Server release identity and packages
+slover-server-release: Marks the system as Slover Server, pulls the server helpers and writes the
+slover-server-release: identity to /etc/os-release, /usr/lib/os-release, /etc/lsb-release,
+slover-server-release: /etc/issue, /etc/motd, GRUB and /etc/slover-release. A Server system can
+slover-server-release: have a desktop after migrating its release to Desktop with slover-convert.
+slover-server-release: Cannot be installed with slover-desktop-release.
+slover-server-release: Homepage: https://github.com/float-labs-devel/slover
+slover-server-release: Built from packaging/slover-server-release (.txz Slackware package)
+slover-server-release:
+slover-server-release:
+slover-server-release:
+
+PACKAGE NAME:  slover-snapshot-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  9 K
+PACKAGE SIZE (uncompressed):  31 K
+PACKAGE REQUIRED:  slover-base-config,slover-ui,python3,pygobject3,gtk+3,rsync,squashfs-tools,xorriso,mtools,zstd,grub,e2fsprogs,util-linux
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+slover-snapshot: Slover Snapshot: turn this Slover system into a live ISO
+slover-snapshot: Creates a bootable hybrid BIOS/UEFI ISO from the current Slover system,
+slover-snapshot: like MX Snapshot. It copies the installed packages, settings and optional
+slover-snapshot: home folders, builds a zstd or xz SquashFS, adds the Slover GRUB theme and
+slover-snapshot: menu, and writes the ISO plus a SHA256 checksum. Includes a GTK 3 window
+slover-snapshot: and command line options for name, version, output, /home and exclusions.
+slover-snapshot: Slover stays a solid base for building and sharing custom distros.
+slover-snapshot: Homepage: https://github.com/float-labs-devel/slover
+slover-snapshot: Built from packaging/slover-snapshot (.txz Slackware package)
+slover-snapshot:
+slover-snapshot:
+
+PACKAGE NAME:  slover-sound-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  53 K
+PACKAGE SIZE (uncompressed):  138 K
+PACKAGE REQUIRED:  slover-ui,slover-sound-models,python3,pygobject3,gtk+3,pipewire,wireplumber
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+slover-sound: Slover Sound (GTK 3 audio control center, no systemd)
+slover-sound: Native GTK 3 + Slover-UI sound center adapted from the ideas of BigLinux
+slover-sound: BigSound without BigLinux components. Controls outputs, microphones and
+slover-sound: per-program volume/mute through PipeWire/WirePlumber (wpctl), with pactl and
+slover-sound: amixer fallbacks. Includes sound modes, saved profiles, a 6-band PipeWire
+slover-sound: filter-chain equalizer sink, microphone and sound-output noise reduction
+slover-sound: with native DeepFilterNet3 and DPDFNet models, a voice gate, diagnostics and
+slover-sound: a command line. It never calls systemctl and works on SysVinit, runit and
+slover-sound: any other init.
+slover-sound: Homepage: https://github.com/float-labs-devel/slover
+slover-sound: Built from packaging/slover-sound (.txz Slackware package)
+
+PACKAGE NAME:  slover-sound-models-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  9400 K
+PACKAGE SIZE (uncompressed):  21379 K
+PACKAGE REQUIRED:  
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+slover-sound-models: Slover Sound native noise reduction models (DFN3 and DPDFNet)
+slover-sound-models: LADSPA plugins built from biglinux/speech-enhancement-native for the
+slover-sound-models: Slover Sound microphone and sound output noise reduction. Includes
+slover-sound-models: DeepFilterNet3 (libdfn3_ladspa.so), DPDFNet (libdpdfnet_native.so) and
+slover-sound-models: the BigLinux look-ahead limiter (liblimiter_ladspa.so). Upstream code is
+slover-sound-models: Apache-2.0/MIT; model notices are in /usr/share/doc/slover-sound-models.
+slover-sound-models: Homepage: https://github.com/float-labs-devel/slover
+slover-sound-models: Built from packaging/slover-sound-models (.txz Slackware package)
+slover-sound-models:
+slover-sound-models:
+slover-sound-models:
+
+PACKAGE NAME:  slover-themes-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  83 K
+PACKAGE SIZE (uncompressed):  133 K
+PACKAGE REQUIRED:  slover-ui,slover-magic,python3,pygobject3,gtk+3,librsvg
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+slover-themes: Slover Themes (GTK 3 themes, layouts and wallpapers for Plasma 6 and TDE)
+slover-themes: Native GTK 3 + Slover-UI theme center adapted from the ideas of BigLinux
+slover-themes: Themes GUI, without BigLinux components. Applies Slover Light, Slover Dark,
+slover-themes: Breeze and Breeze Dark through slover-look to KDE Plasma 6, Trinity Desktop,
+slover-themes: OpenBox and GTK 2/3/4 apps. Includes Slover desktop layouts (panel height,
+slover-themes: visibility, floating style; layouts change only the panel and never the theme
+slover-themes: or wallpaper), Slover wallpaper selection and previews. It never re-applies
+slover-themes: settings after the user changes them by hand; settings change only when the
+slover-themes: user clicks Apply.
+slover-themes: Homepage: https://github.com/float-labs-devel/slover
+slover-themes: Built from packaging/slover-themes (.txz Slackware package)
+
+PACKAGE NAME:  slover-ui-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  8 K
+PACKAGE SIZE (uncompressed):  30 K
+PACKAGE REQUIRED:  python3,pygobject3,gtk+3,librsvg
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+slover-ui:   Shared UI tokens, icon resolver, metrics guards and edition profile
+slover-ui:   Small shared module used by the Slover GTK 3 tools (central-slover,
+slover-ui:   slover-doctor-gui, slover-rescue and yogurt-gui). It keeps one deterministic
+slover-ui:   icon resolver (active theme icon, then a bundled Slover icon, then one clean
+slover-ui:   fallback), shared design tokens (spacing, card/sidebar sizes, line limits),
+slover-ui:   guarded read-only system metrics (memory, disk, kernel, init) with an
+slover-ui:   explicit fallback instead of "?", and edition profile detection
+slover-ui:   (desktop, Summit LTS, Server, netinstall) from /etc/slover-release,
+slover-ui:   /etc/os-release or /etc/slover/edition. No custom GTK CSS is used.
+slover-ui:   Homepage: https://github.com/float-labs-devel/slover
+slover-ui:   Built from packaging/slover-ui (.txz Slackware package)
+
+PACKAGE NAME:  slover-vscode-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  2 K
+PACKAGE SIZE (uncompressed):  2 K
+PACKAGE REQUIRED:  sudo,curl,ca-certificates
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+slover-vscode: Repositorio oficial do Visual Studio Code para o Slover
+slover-vscode: Adiciona a chave da Microsoft e a fonte APT assinada (deb822) do Visual
+slover-vscode: Studio Code em /etc/apt/sources.list.d/vscode.sources, com Signed-By em
+slover-vscode: /usr/share/keyrings/microsoft.gpg, e atualiza as listas do APT. Depois,
+slover-vscode: instale o editor com: sudo apt install code (ou pela Sucuri, acao
+slover-vscode: VS Code). O proprio APT cuida das atualizacoes, sem snap e sem baixar
+slover-vscode: instaladores soltos. O repositorio do Slover nao hospeda o .deb do editor:
+slover-vscode: o APT baixa direto do repositorio oficial da Microsoft.
+slover-vscode: Homepage: https://github.com/float-labs-devel/slover
+slover-vscode: Built from packaging/slover-vscode (.txz Slackware package)
+slover-vscode:
+
+PACKAGE NAME:  slover-vscodium-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  2 K
+PACKAGE SIZE (uncompressed):  2 K
+PACKAGE REQUIRED:  sudo,curl,ca-certificates
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+slover-vscodium: Repositorio oficial do VSCodium para o Slover
+slover-vscodium: Adiciona a chave do VSCodium e a fonte APT assinada (deb822) do VSCodium
+slover-vscodium: em /etc/apt/sources.list.d/vscodium.sources, com Signed-By em
+slover-vscodium: /usr/share/keyrings/vscodium.gpg, e atualiza as listas do APT. Depois,
+slover-vscodium: instale o editor com: sudo apt install codium (ou pela Sucuri, acao
+slover-vscodium: VSCodium). O VSCodium e um VS Code livre, sem telemetria da Microsoft, e as
+slover-vscodium: atualizacoes vem pelo APT. O repositorio do Slover nao hospeda o .deb do
+slover-vscodium: editor: o APT baixa direto do repositorio oficial do VSCodium.
+slover-vscodium: Homepage: https://github.com/float-labs-devel/slover
+slover-vscodium: Built from packaging/slover-vscodium (.txz Slackware package)
+slover-vscodium:
+
+PACKAGE NAME:  yogurt-26.12.36-noarch-1.txz
+PACKAGE LOCATION:  ./slover
+PACKAGE SIZE (compressed):  697 K
+PACKAGE SIZE (uncompressed):  865 K
+PACKAGE REQUIRED:  slover-ui,python3,pygobject3,gtk+3,curl,xz
+PACKAGE CONFLICTS:  
+PACKAGE SUGGESTS:  
+PACKAGE DESCRIPTION:
+yogurt:      Yogurt unified package manager (APT, Flatpak, Homebrew, AM) and .deb builder
+yogurt:      Yogurt gives Slover GNU/Linux one interface for four package sources:
+yogurt:      APT/dpkg, Flatpak, Homebrew/Linuxbrew and AM AppImages. The CLI 'yogurt'
+yogurt:      searches, inspects, installs, removes, updates and upgrades packages across
+yogurt:      all sources (with source prefixes such as apt:, flatpak:, brew: and am:).
+yogurt:      It also turns compatible GitHub/GitLab releases with Linux binaries into
+yogurt:      .deb packages that apt and yogurt can install (yogurt build / yogurt install URL).
+yogurt:      The graphical tool 'yogurt-gui' (Python 3 + GTK 3, native theme) offers
+yogurt:      tabs (Explore, Installed, Sources, GitHub/GitLab), a sidebar with categories
+yogurt:      Homepage: https://github.com/float-labs-devel/slover
+yogurt:      Built from packaging/yogurt (.txz Slackware package)
+

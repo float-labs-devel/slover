@@ -1,0 +1,6 @@
+# Slover GNU/Linux - repositório Slackware (slapt-get)
+# 1) Instale /etc/slapt-get/slapt-getrc (pacote slover-repo) ou copie este arquivo.
+# 2) Sources configurados:
+#    SOURCE=https://mirror.us.leaseweb.net/slackware/slackware64-current/
+#    SOURCE=https://float-labs-devel.github.io/slover/slackware64/
+# 3) Atualize com: slapt-get --update
