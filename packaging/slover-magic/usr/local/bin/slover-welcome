@@ -492,6 +492,20 @@ def show_window(Gdk, GdkPixbuf, GLib, Gtk, Pango):
     root.set_border_width(14)
     win.add(root)
 
+    # ---- Hardware pending banner (first boot after offline install) ----
+    if os.path.isfile("/etc/slover/hardware-pending"):
+        hw_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        hw_box.set_border_width(8)
+        hw_lbl = Gtk.Label(label=tr("Driver and firmware detection was skipped due to no internet during install. Click to install now."))
+        hw_lbl.set_line_wrap(True)
+        hw_box.pack_start(hw_lbl, True, True, 0)
+        hw_btn = Gtk.Button(label=tr("Install now"))
+        def _run_hw(_b):
+            spawn(["/usr/local/bin/slover-hardware", "apply", "--auto"])
+        hw_btn.connect("clicked", _run_hw)
+        hw_box.pack_end(hw_btn, False, False, 0)
+        root.pack_start(hw_box, False, False, 0)
+
     # ---- Header: logo, title, language ----
     head = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
     for p in ("/usr/share/pixmaps/slover-logo.png",
