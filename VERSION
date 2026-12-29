@@ -1,7 +1,7 @@
 # Clover GNU/Linux - release plan
 # Version scheme: YY.MM.x (last two digits of year, month and hotpatch).
 # No codenames: the release is only the date (YY.MM) plus the hotpatch number.
-# Current release: 27.01.6~alfa (Stracciatella; Desktop and Lite alpha of the 27.01 series; Summit LTS stays on 26.12.33 until 27.06).
+# Current release: 27.01.6~alfa (Stracciatella; Desktop and Lite alpha of the 27.01 series; Summit LTS stays on 26.12.36 until 27.06).
 # The 26.12 series (Summit LTS) keeps receiving fixes and security updates until 27.06.
 # Next regular series: 27.01.0 (January 2027). Next LTS: 27.06.0 (June 2027).
 # Use these values in branding, Sucuri, Calamares and docs.

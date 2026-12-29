@@ -30,7 +30,7 @@ Description: Sucuri and tools (Python + GTK 3, native theme)
  typography/hinting/DPI into existing profiles without overwriting
  preferences), clover-wallpaper-sync (copy the Plasma wallpaper to the
  SDDM Breeze theme), clover-update-check (daily update notification), clover-upgrade-27.01
- (Desktop/Lite upgrade to the 27.01 alfa component; Summit LTS stays on 26.12.33 main),
+ (Desktop/Lite upgrade to the 27.01 alfa component; Summit LTS stays on 26.12.36 main),
  clover-backup (simple home folder backup), clover-store-catalog
  (Discover AppStream catalog) and clover-am (AppImage apps with AM and AM-GUI).
  AM (ivan-hc/AM, GPL-3.0-or-later) is vendored in /opt/am with the /usr/local/bin/am

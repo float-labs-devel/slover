@@ -27,7 +27,7 @@ except Exception:
 from clover_i18n import get_language, tr
 
 APP_NAME = "Initmanager"
-APP_VERSION = "26.12.35"
+APP_VERSION = "27.01.6~alfa"
 INIT_CMD = "/usr/local/bin/clover-init"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 
@@ -126,7 +126,7 @@ def build_window():
     header = Gtk.HeaderBar()
     header.set_show_close_button(True)
     header.set_title(tr(APP_NAME))
-    header.set_subtitle(f"Clover GNU/Linux 26.12")
+    header.set_subtitle(f"Clover GNU/Linux 27.01")
     win.set_titlebar(header)
 
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)

@@ -483,7 +483,7 @@ CAT_DESC_PT.setdefault("home", CAT_DESC_PT.get("home", ""))
 # --- Sucuri: id -> (titulo, descricao, selo) em pt-BR ---
 ACTION_PT = {
     "update": ("Atualizar o sistema", "apt update + upgrade + autoremove + clean. Mantém o Clover atualizado.", "Manutenção"),
-    "upgrade-27.01": ("Atualizar para 27.01 alfa (Desktop/Lite)", "Abre o clover-upgrade-27.01: ativa o componente alfa no APT do Desktop/Lite e atualiza para a 27.01 alfa. O Clover Summit LTS continua no 26.12.33 (componente main) e nao e alterado.", "27.01 alfa"),
+    "upgrade-27.01": ("Atualizar para 27.01 alfa (Desktop/Lite)", "Abre o clover-upgrade-27.01: ativa o componente alfa no APT do Desktop/Lite e atualiza para a 27.01 alfa. O Clover Summit LTS continua no 26.12.36 (componente main) e nao e alterado.", "27.01 alfa"),
     "init": ("Sistema de boot (init)", "Abre o clover-init: SysVinit por padrão, runit opcional para o próximo boot. O systemd nunca é imposto.", "Init"),
     "doctor": ("Diagnóstico do sistema", "Verificação só de leitura: init, APT, backports, GPU, memória, serviços e firmware.", "Só leitura"),
     "office": ("LibreOffice Fresh", "Instala o LibreOffice Fresh dos backports: Writer, Calc, Impress, Draw, GTK3, com suporte a inglês e português.", "Escritório"),

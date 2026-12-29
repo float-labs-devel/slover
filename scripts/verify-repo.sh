@@ -3484,10 +3484,10 @@ else
     fail "System check inconsistencies remain (doctor/apparmor/README)"
 fi
 
-# --- 27.01 alfa upgrade for Desktop/Lite (Summit LTS stays on 26.12.33) ---
+# --- 27.01 alfa upgrade for Desktop/Lite (Summit LTS stays on 26.12.36) ---
 UP27="packaging/clover-magic/usr/local/bin/clover-upgrade-27.01"
 if [ -x "$UP27" ] && grep -q 'TARGET_VERSION="27.01.6~alfa"' "$UP27" \
-    && grep -q 'LTS_VERSION="26.12.33"' "$UP27" \
+    && grep -q 'LTS_VERSION="26.12.36"' "$UP27" \
     && grep -q 'enable_alfa_component' "$UP27" \
     && grep -qE 'excalibur main alfa$' packaging/clover-repo/etc/apt/sources.list.d/clover.list \
     && grep -qE 'excalibur main alfa$' repo/clover.list \
@@ -3498,7 +3498,7 @@ if [ -x "$UP27" ] && grep -q 'TARGET_VERSION="27.01.6~alfa"' "$UP27" \
     for ed in desktop trinity openbox; do
         rm -rf "$UR"; mkdir -p "$UR/etc/clover" "$UR/usr/lib"
         printf 'CLOVER_RELEASE="%s"\n' "$ed" > "$UR/etc/clover-release"
-        printf 'CLOVER_VERSION="26.12.33"\n' > "$UR/usr/lib/os-release"
+        printf 'CLOVER_VERSION="26.12.36"\n' > "$UR/usr/lib/os-release"
         printf 'deb [signed-by=/usr/share/keyrings/clover-archive-keyring.gpg] https://clover-devel.github.io/clover/debian excalibur main\n' > "$UR/etc/apt/sources.list.d/clover.list"
         CLOVER_LANG=en CLOVER_ROOT="$UR" bash "$UP27" --dry-run >"$TMP/up27dry" 2>&1 || UP_OK=0
         grep -q 'apt-get dist-upgrade -y' "$TMP/up27dry" || UP_OK=0
@@ -3509,19 +3509,19 @@ if [ -x "$UP27" ] && grep -q 'TARGET_VERSION="27.01.6~alfa"' "$UP27" \
     done
     US="$TMP/up27-summit"; rm -rf "$US"; mkdir -p "$US/etc/clover" "$US/usr/lib" "$US/etc/apt/sources.list.d"
     printf 'CLOVER_RELEASE="summit"\n' > "$US/etc/clover-release"
-    printf 'CLOVER_VERSION="26.12.33"\n' > "$US/usr/lib/os-release"
+    printf 'CLOVER_VERSION="26.12.36"\n' > "$US/usr/lib/os-release"
     printf 'deb [signed-by=/usr/share/keyrings/clover-archive-keyring.gpg] https://clover-devel.github.io/clover/debian excalibur main\n' > "$US/etc/apt/sources.list.d/clover.list"
     if CLOVER_LANG=en CLOVER_ROOT="$US" bash "$UP27" --dry-run >"$TMP/up27sum" 2>&1; then UP_OK=0; fi
-    grep -q 'stays on the 26.12 series (26.12.33)' "$TMP/up27sum" || UP_OK=0
+    grep -q 'stays on the 26.12 series (26.12.36)' "$TMP/up27sum" || UP_OK=0
     ! grep -q 'apt-get dist-upgrade' "$TMP/up27sum" || UP_OK=0
     ! grep -q 'alfa' "$US/etc/apt/sources.list.d/clover.list" || UP_OK=0
     if [ "$UP_OK" -eq 1 ]; then
-        ok "27.01 alfa: clover-upgrade-27.01 switches Desktop/Lite APT to main+alfa and refuses Summit LTS 26.12.33; main repo stays on 26.12.33"
+        ok "27.01 alfa: clover-upgrade-27.01 switches Desktop/Lite APT to main+alfa and refuses Summit LTS 26.12.36; main repo stays on 26.12.36"
     else
         fail "clover-upgrade-27.01 behavior or Summit LTS protection failed"
     fi
 else
-    fail "clover-upgrade-27.01 missing, without target 27.01.6~alfa / LTS 26.12.33, or alpha APT list/repo separation missing"
+    fail "clover-upgrade-27.01 missing, without target 27.01.6~alfa / LTS 26.12.36, or alpha APT list/repo separation missing"
 fi
 
 # --- Bilingual docs, contributor guides and feature-focused site ---
@@ -3559,7 +3559,7 @@ if grep -q '^CLOVER_VERSION="27.01.6~alfa"$' VERSION && grep -q '^CLOVER_SERIES=
     && grep -q 'novos recursos e apps' docs/roadmap-27.01.md \
     && grep -q 'Checklist de preparação para 27.01.0' docs/roadmap-27.01.md \
     && grep -q 'add-ons' docs/roadmap-27.01.md; then
-    ok "VERSION: 27.01.6~alfa current for Desktop/Lite (series 27.01), Summit LTS stays on 26.12.33, 27.01.0 final next and 27.06.0 next LTS"
+    ok "VERSION: 27.01.6~alfa current for Desktop/Lite (series 27.01), Summit LTS stays on 26.12.36, 27.01.0 final next and 27.06.0 next LTS"
 else
     fail "VERSION missing or not in the 27.01.6~alfa / 27.01.0 / 27.06.0 numeric plan"
 fi
@@ -4483,7 +4483,7 @@ PYDATE
         if grep -qE '^Version: 27\.01\.' "$RPACK"; then
             fail "repository: componente main tem versao 27.01 (alfa vazou para o Summit LTS)"
         else
-            ok "repository: componente main permanece na linha LTS 26.12.33 (sem 27.01)"
+            ok "repository: componente main permanece na linha LTS 26.12.36 (sem 27.01)"
         fi
         if [ -s "$RAPACK" ]; then
             if grep -qx 'Package: clover-magic' "$RAPACK" && grep -q '^Version: 27.01.6~alfa' "$RAPACK" \

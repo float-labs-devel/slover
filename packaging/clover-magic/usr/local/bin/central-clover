@@ -217,7 +217,7 @@ ACTIONS = [
     {
         "id": "upgrade-27.01",
         "title": "Upgrade to 27.01 alfa (Desktop/Lite)",
-        "desc": "Opens clover-upgrade-27.01: switches Desktop and Lite to the 27.01 alfa component and upgrades. Clover Summit LTS stays on 26.12.33 (component main) and is not moved.",
+        "desc": "Opens clover-upgrade-27.01: switches Desktop and Lite to the 27.01 alfa component and upgrades. Clover Summit LTS stays on 26.12.36 (component main) and is not moved.",
         "cat": "system",
         "icon": "system-software-update",
         "badge": "27.01 alfa",
