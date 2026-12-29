@@ -1,0 +1,29 @@
+# Slover GNU/Linux - Portuguese (Brazil) translation
+msgid ""
+msgstr ""
+"Project-Id-Version: slover 26.12.36\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-29 19:00+0000\n"
+"PO-Revision-Date: 2026-12-29 19:00+0000\n"
+"Last-Translator: Slover Team <slover@example.org>\n"
+"Language-Team: pt_BR <LL@li.org>\n"
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: slover-welcome
+msgid "Welcome to Slover"
+msgstr "Bem-vindo ao Slover"
+
+#: slover-services
+msgid "Start, stop and enable services"
+msgstr "Iniciar, parar e habilitar servicos"
+
+#: slover-hardware
+msgid "Hardware manager"
+msgstr "Gerenciador de hardware"
+
+#: slover-thermal
+msgid "Thermal tuning"
+msgstr "Ajuste termico"
