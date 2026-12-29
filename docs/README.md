@@ -38,7 +38,7 @@ slover install firefox          # utilitário POSIX sh (+ slover get)
 slover service enable NetworkManager
 man slover
 man slover.conf
-calamares                       # instalador na ISO live
+slover-install                       # instalador na ISO live
 central-slover                 # Sucuri (Python + GTK 3)
 slover-doctor --text
 slover-services

@@ -392,7 +392,7 @@ Safety guards (anti-mistake):
 """),
     ("install", "Install to disk and make a USB stick", """Install Slover on the disk
 
-1. Click Install Slover on the desktop (opens Calamares).
+1. Click Install Slover on the desktop (opens the Slover installer).
 2. Choose the disk (WARNING: the whole disk is erased).
 3. The installer creates an EFI partition (512 MB, FAT32) and a root
    partition (ext4), copies the system, writes fstab, installs GRUB for UEFI

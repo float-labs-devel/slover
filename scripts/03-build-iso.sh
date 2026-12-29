@@ -38,7 +38,7 @@ mkdir -p "$DIST_DIR" "$WORK_DIR"
 ISO_DIR="$WORK_DIR/iso"
 rm -rf "$ISO_DIR"
 mkdir -p "$ISO_DIR/live" "$ISO_DIR/boot/grub" "$ISO_DIR/slover/pkgs"
-# Pacotes Slover .txz na ISO: o instalador Calamares roda installpkg no destino.
+# Pacotes Slover .txz na ISO: o instalador slover-install roda installpkg no destino.
 if ls "$WORK_DIR"/pkgs/*.txz >/dev/null 2>&1; then
     cp -a "$WORK_DIR"/pkgs/*.txz "$ISO_DIR/slover/pkgs/"
     log "Pacotes Slover incluídos na ISO: $(ls -1 "$ISO_DIR/slover/pkgs" | wc -l)"

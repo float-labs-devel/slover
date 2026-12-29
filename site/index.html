@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Slover GNU/Linux | Slackware Current, simples e livre</title>
-  <meta name="description" content="Slover GNU/Linux é um fork do Clover baseado no Slackware Current, com SysVinit, slapt-get, slackpkg, slapt-src, sbopkg, repositório próprio e instalador Calamares adaptado.">
+  <meta name="description" content="Slover GNU/Linux é um fork do Clover baseado no Slackware Current, com SysVinit, slapt-get, slackpkg, slapt-src, sbopkg, repositório próprio e instalador Slover installer adaptado.">
   <meta name="theme-color" content="#35bfa4">
   <meta property="og:title" content="Slover GNU/Linux">
-  <meta property="og:description" content="Slackware Current com SysVinit, slapt-get, repositório próprio e Calamares adaptado.">
+  <meta property="og:description" content="Slackware Current com SysVinit, slapt-get, repositório próprio e Slover installer adaptado.">
   <meta property="og:image" content="https://float-labs-devel.github.io/site/assets/screenshot-central.png">
   <meta property="og:type" content="website">
   <link rel="icon" type="image/png" href="assets/slover-logo.png">
@@ -43,7 +43,7 @@
         <div class="hero-copy">
           <p class="hero-meta">Versão {{SLOVER_VERSION}} &middot; Slackware Current &middot; SysVinit</p>
           <h1>Seu computador,<br>simples e livre.</h1>
-          <p class="hero-text">O Slover GNU/Linux é um fork do Clover baseado no <strong>Slackware Current</strong>. Mantém a filosofia UNIX: SysVinit, serviços em <code>/etc/rc.d</code>, configuração em texto puro e pacotes <code>.txz</code>. Entrega <strong>slapt-get</strong>, <strong>slackpkg</strong>, <strong>slapt-src</strong>, <strong>sbopkg</strong>, repositório próprio com dependências resolvidas, ferramentas GTK 3 e o instalador <strong>Calamares</strong> adaptado ao Slackware.</p>
+          <p class="hero-text">O Slover GNU/Linux é um fork do Clover baseado no <strong>Slackware Current</strong>. Mantém a filosofia UNIX: SysVinit, serviços em <code>/etc/rc.d</code>, configuração em texto puro e pacotes <code>.txz</code>. Entrega <strong>slapt-get</strong>, <strong>slackpkg</strong>, <strong>slapt-src</strong>, <strong>sbopkg</strong>, repositório próprio com dependências resolvidas, ferramentas GTK 3 e o instalador <strong>Slover installer</strong> adaptado ao Slackware.</p>
           <div class="hero-actions">
             <a class="btn btn-lg" href="#baixar">Baixar</a>
             <a class="btn btn-lg btn-hero-outline" href="#instalar">Como instalar</a>
@@ -86,7 +86,7 @@ sudo slapt-get --install slapt-src sbopkg</code></pre>
         </div>
         <div class="feature-row">
           <div class="feature-text">
-            <h2>Calamares adaptado ao Slackware</h2>
+            <h2>Slover installer adaptado ao Slackware</h2>
             <p>O instalador particiona o disco, descompacta o rootfs live no destino, roda <code>installpkg -root /target</code> nos pacotes Slover da ISO, gera o initrd com <code>mkinitrd</code> (ou <code>dracut</code>), instala o GRUB em UEFI ou BIOS e se remove do sistema instalado ao final.</p>
           </div>
           <div class="feature-media">
@@ -106,11 +106,11 @@ sudo slapt-get --install slapt-src sbopkg</code></pre>
         <div class="feature-row">
           <div class="feature-text">
             <h2>Desktop</h2>
-            <p><code>slover-amd64.iso</code> — KDE Plasma 6, temas Slover Fluent/Breath, Sucuri, Yogurt, Slover Sound, Slover Themes, Slover Power e instalador Calamares.</p>
+            <p><code>slover-amd64.iso</code> — KDE Plasma 6, temas Slover Fluent/Breath, Sucuri, Yogurt, Slover Sound, Slover Themes, Slover Power e instalador Slover installer.</p>
           </div>
           <div class="feature-text">
             <h2>Lite</h2>
-            <p><code>slover-lite-amd64.iso</code> — Xfce leve, estilo Salix/SLAX, com as mesmas ferramentas, repositório e Calamares.</p>
+            <p><code>slover-lite-amd64.iso</code> — Xfce leve, estilo Salix/SLAX, com as mesmas ferramentas, repositório e Slover installer.</p>
           </div>
         </div>
         <div class="feature-row">
@@ -151,9 +151,9 @@ sudo slapt-get --install slapt-src sbopkg</code></pre>
         </div>
         <ol>
           <li>Grave a ISO em um pendrive ou use em máquina virtual/VM.</li>
-          <li>Inicie pelo pendrive e abra <strong>Instalar Slover</strong> (Calamares).</li>
+          <li>Inicie pelo pendrive e abra <strong>Instalar Slover</strong> (Slover installer).</li>
           <li>Escolha idioma, teclado, disco e usuário. O instalador descompacta o sistema, roda <code>installpkg</code> no destino, gera o initrd e instala o GRUB.</li>
-          <li>Reinicie. O Calamares e o antigo <code>slover-install</code> são removidos do sistema instalado.</li>
+          <li>Reinicie. O Slover installer e o antigo <code>slover-install</code> são removidos do sistema instalado.</li>
           <li>Atualize com <code>sudo slapt-get --update &amp;&amp; sudo slapt-get --upgrade</code> ou <code>slover update &amp;&amp; slover upgrade</code>.</li>
         </ol>
       </div>

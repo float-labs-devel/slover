@@ -72,7 +72,7 @@ SERVICES = "/usr/local/bin/slover-services"
 RESCUE = "/usr/local/bin/slover-rescue"
 AM = "/usr/local/bin/slover-am"
 HELP = "/usr/local/bin/slover-help"
-INSTALL = "/usr/bin/calamares"
+INSTALL = "/usr/bin/slover-install"
 WELCOME = "/usr/local/bin/slover-welcome"
 SETTINGS = "/usr/local/bin/slover-settings"
 ZRAM = "/usr/local/bin/slover-zram"
@@ -291,7 +291,7 @@ ACTIONS = [
     {
         "id": "hardware-auto",
         "title": "Install hardware drivers (auto)",
-        "desc": "Detects CPU, GPU, Wi-Fi and Bluetooth and installs the correct drivers, firmware and microcode: NVIDIA via backports, AMD/Intel graphics, Broadcom, Intel, Realtek, Atheros or MediaTek Wi-Fi. The Calamares installer runs the same detector on the new system.",
+        "desc": "Detects CPU, GPU, Wi-Fi and Bluetooth and installs the correct drivers, firmware and microcode: NVIDIA via backports, AMD/Intel graphics, Broadcom, Intel, Realtek, Atheros or MediaTek Wi-Fi. The Slover installer runs the same detector on the new system.",
         "cat": "hardware",
         "icon": "applications-system",
         "badge": "Auto",
@@ -1104,7 +1104,7 @@ ACTIONS = [
     {
         "id": "install",
         "title": "Install Slover on the disk",
-        "desc": "Opens the Calamares installer (or the simple installer) to copy the live system to the disk.",
+        "desc": "Opens the Slover installer to copy the live system to the disk.",
         "cat": "tools",
         "icon": "system-run",
         "badge": "Installer",

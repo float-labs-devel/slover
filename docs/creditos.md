@@ -5,6 +5,6 @@ O Slover GNU/Linux é um fork do [Clover GNU/Linux](https://github.com/clover-de
 - Slackware Linux: Patrick Volkerding e colaboradores.
 - slapt-get e slapt-src: Jason Woodward e colaboradores.
 - sbopkg: equipe do SlackBuilds.org.
-- Calamares: equipe do Calamares.
+- Slover installer: equipe do Slover installer.
 - Clover: base original das ferramentas e da interface.
 - Comunidade e contribuidores do Slover.

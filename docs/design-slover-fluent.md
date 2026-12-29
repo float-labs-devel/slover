@@ -4,5 +4,5 @@ O visual do Slover usa a cor de destaque teal `#35bfa4`, fundos escuros em `#123
 
 - Fonte de marca: Zilla Slab (OFL 1.1).
 - Papel de parede padrão: Coast of Emerald.
-- Tema do Calamares: `branding/slover/branding.desc` com a mesma paleta e `show.qml`.
-- Ícones das ferramentas: Sucuri, Ajuda, Instalador (Calamares), Rescue, Doctor e Services.
+- Tema do Slover installer: `branding/slover/branding.desc` com a mesma paleta e `show.qml`.
+- Ícones das ferramentas: Sucuri, Ajuda, Instalador (Slover installer), Rescue, Doctor e Services.

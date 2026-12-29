@@ -62,7 +62,7 @@ SOURCE=https://float-labs-devel.github.io/slover/slackware64/
 sudo slapt-get --update
 sudo slapt-get --upgrade
 slapt-get --search slover
-sudo slapt-get --install slover-calamares
+sudo slapt-get --install slover-slover-install
 ```
 
 ## Gerar localmente

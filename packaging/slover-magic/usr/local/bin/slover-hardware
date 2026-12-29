@@ -5,7 +5,7 @@ Slover GNU/Linux - slover-hardware (hardware detection and driver setup)
 =====================================================================
 Detects the CPU, GPU, Wi-Fi and Bluetooth hardware and installs the right
 drivers, firmware and microcode with APT (SysVinit friendly, no systemd).
-The Calamares post-install calls it inside the new system, so the installed
+The Slover installer post-install calls it inside the new system, so the installed
 system really gets the drivers for its hardware. Sucuri also uses it.
 
 Usage:
@@ -301,7 +301,7 @@ def apply(info=None, edition=None, dry_run=False, quiet=False):
                     "Sem rede ou APT indisponivel; os drivers nao foram instalados. Rode slover-hardware apply depois."))
         return 0
     # Never kill slapt-get in the middle of an update or install. The only total
-    # time limit is in the Calamares module (shellprocess@slover-hardware).
+    # time limit is in the installer module (shellprocess@slover-hardware).
     if run(["slapt-get"] + APT_OPTS + ["update"], quiet=quiet_run) != 0:
         if not quiet:
             print(t("No network or APT unavailable; drivers were not installed. You can run slover-hardware apply later.",

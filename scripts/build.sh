@@ -27,7 +27,7 @@ if [ -z "${SLOVER_WORK:-}" ]; then
 fi
 export SLOVER_WORK
 export SLOVER_DIST="${SLOVER_DIST:-$REPO_ROOT/dist}"
-export SLOVER_MAX_ISO_MB="${SLOVER_MAX_ISO_MB:-3584}"
+export SLOVER_MAX_ISO_MB="${SLOVER_MAX_ISO_MB:-1900}"
 CHROOT_DIR="$SLOVER_WORK/chroot"
 LOG_DIR="$SLOVER_WORK/logs"
 

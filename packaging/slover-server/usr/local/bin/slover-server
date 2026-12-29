@@ -17,7 +17,7 @@ Usage:
   slover-server share list|add PATH NAME|remove NAME
   slover-server homelab list|install APP|remove APP
   slover-server enterprise check|harden
-  slover-server install                start the Calamares installer (live)
+  slover-server install                start the Slover installer (live)
   slover-server --help | --version
 Global flag: --dry-run (show the commands, change nothing).
 """
@@ -542,7 +542,7 @@ def cmd_install():
         os.execv(installer, [installer])
         return 0
     if not os.path.exists(installer):
-        print("The Calamares installer launcher is not installed on this system.", file=sys.stderr)
+        print("The Slover installer launcher is not installed on this system.", file=sys.stderr)
         return 1
     os.execv(installer, [installer])
 

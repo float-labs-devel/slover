@@ -7,7 +7,7 @@ A ISO é gerada em três etapas pelo `scripts/build.sh`, sempre a partir do **Sl
 - Linux x86_64 com root (o build usa `chroot`, `mount` e `installpkg -root`).
 - Ferramentas no host: `curl`, `tar`, `xz`, `python3`, `mksquashfs`, `xorriso`, `grub-mkrescue`, `cpio`, `busybox` (estático ou dinâmico), `grub-pc-bin`/`grub-efi-amd64-bin`.
 - Cerca de 10 GB livres em `/tmp` e acesso ao espelho do Slackware Current.
-- Para as edições Desktop/Lite: cmake, gcc, make, Qt6, KF6 e KPMcore do próprio Slackware Current (usados para compilar o Calamares no chroot).
+- Para as edições Desktop/Lite: cmake, gcc, make, Qt6, KF6 e KPMcore do próprio Slackware Current (usados para compilar o Slover installer no chroot).
 
 ## Variáveis
 
@@ -21,7 +21,7 @@ A ISO é gerada em três etapas pelo `scripts/build.sh`, sempre a partir do **Sl
 | `SLOVER_ZSTD_LEVEL` | `19` | Nível zstd |
 | `SLOVER_MAX_ISO_MB` | conforme edição | Limite de tamanho da ISO |
 | `SLACKWARE_MIRROR` | `config/slackware-mirror` | Espelho do Slackware Current |
-| `SLOVER_CALAMARES` | `1` em Desktop/Lite | Compila e instala o Calamares no chroot |
+| `SLOVER_INSTALLER` | `1` em Desktop/Lite | Compila e instala o Slover installer no chroot |
 
 ## Etapas
 
@@ -36,14 +36,14 @@ A ISO é gerada em três etapas pelo `scripts/build.sh`, sempre a partir do **Sl
 
 1. Constrói e instala os pacotes locais do Slover (`scripts/make-slover-pkgs.sh`), com `install/slack-required` a partir de `config/package-requires`.
 2. Instala `slapt-get`, `slapt-src` e `sbopkg`.
-3. Compila e instala o Calamares (`scripts/build-calamares.sh`) nas edições Desktop/Lite.
+3. Compila e instala o Slover installer (`scripts/make-slover-pkgs.sh`) nas edições Desktop/Lite.
 4. Configura `/etc/slapt-get/slapt-getrc`, `/etc/slackpkg/mirrors`, identidade do Slover, `/etc/slover/slover.conf`.
 5. Cria o usuário live `slover`, autologin no tty1, sessão gráfica, serviços `/etc/rc.d` e `rc.local`.
 6. Gera locale, `depmod` e limpa caches.
 
 ### 03-build-iso.sh
 
-1. Gera `rootfs.squashfs` e copia os pacotes Slover `.txz` para `/slover/pkgs` na ISO (o Calamares usa `installpkg` no destino).
+1. Gera `rootfs.squashfs` e copia os pacotes Slover `.txz` para `/slover/pkgs` na ISO (o Slover installer usa `installpkg` no destino).
 2. Gera o initrd com busybox e os módulos do kernel; o init monta a ISO, o SquashFS com overlay e move a mídia para `/run/slover-media` antes do `switch_root`.
 3. Cria o `grub.cfg` e empacota a ISO híbrida BIOS+UEFI com `grub-mkrescue` (volume `SLOVER`).
 4. Grava `packages.manifest` e `SHA256SUMS` e confere o limite de tamanho.

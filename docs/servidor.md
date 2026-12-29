@@ -12,7 +12,7 @@ slover service enable sshd       # chmod +x /etc/rc.d/rc.sshd
 slover service start sshd
 ```
 
-O `slover-server-install` inicia o Calamares em um X11 mínimo quando a edição tem o instalador; a instalação também pode ser feita com os comandos do Slackware (`setup`, `installpkg`).
+O `slover-server-install` inicia o Slover installer em um X11 mínimo quando a edição tem o instalador; a instalação também pode ser feita com os comandos do Slackware (`setup`, `installpkg`).
 
 ## Comandos úteis
 

@@ -9,7 +9,7 @@
 SHELL       := /bin/bash
 WORK_DIR    ?= /tmp/slover-build
 DIST_DIR    ?= dist
-MAX_ISO_MB  ?= 3584
+MAX_ISO_MB  ?= 1900
 ISO_NAME    ?= slover-amd64.iso
 ISO_FILE    := $(DIST_DIR)/$(ISO_NAME)
 
@@ -21,17 +21,17 @@ all: build
 ## build: valida o repositório e constrói a ISO Desktop (KDE, Slackware Current)
 build: verify
 	@$(MAKE) --no-print-directory _build-edition SLOVER_EDITION=desktop \
-		ISO_NAME=slover-amd64.iso MAX_ISO_MB=3584
+		ISO_NAME=slover-amd64.iso MAX_ISO_MB=1900
 
 ## build-lite: valida o repositório e constrói a ISO Lite (Xfce)
 build-lite: verify
 	@$(MAKE) --no-print-directory _build-edition SLOVER_EDITION=lite \
-		ISO_NAME=slover-lite-amd64.iso MAX_ISO_MB=3072
+		ISO_NAME=slover-lite-amd64.iso MAX_ISO_MB=1900
 
 ## build-server: valida o repositório e constrói a ISO Server
 build-server: verify
 	@$(MAKE) --no-print-directory _build-edition SLOVER_EDITION=server \
-		ISO_NAME=slover-server-amd64.iso MAX_ISO_MB=2560
+		ISO_NAME=slover-server-amd64.iso MAX_ISO_MB=1900
 
 ## build-netinstall: valida o repositório e constrói a ISO Netinstall
 build-netinstall: verify

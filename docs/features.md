@@ -22,13 +22,13 @@
 - Configuração central em `/etc/slover/slover.conf` (`CHAVE=valor`): edição, ambiente gráfico, idioma, teclado, cor `#35bfa4`, caminho do `slapt-get` e diretório `/etc/rc.d`.
 - Páginas de manual offline: `man slover`, `man slover.conf`.
 
-## Instalador Calamares adaptado ao Slackware
+## Instalador Slover installer adaptado ao Slackware
 
 - Particionamento com KPMcore (ext4, xfs, btrfs, fat32, swap) e opção de apagar o disco.
 - Descompacta `/live/rootfs.squashfs` no destino com `unpackfs`.
 - Roda `installpkg -root /target` nos pacotes Slover `.txz` da ISO (`/slover/pkgs`).
 - Gera initrd com `mkinitrd` (fallback `dracut`), instala GRUB em UEFI ou BIOS e grava `grub.cfg`.
-- Remove o Calamares e o antigo `slover-install` após a instalação.
+- Remove o Slover installer e o antigo `slover-install` após a instalação.
 
 ## Aplicativos e ferramentas
 

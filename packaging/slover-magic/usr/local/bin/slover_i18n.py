@@ -362,7 +362,7 @@ UI_PT.update({
     "Quick diagnosis": "Diagnóstico rápido",
     "Checks the boot system (init), APT, backports, GPU, memory and services.": "Verifica o sistema de boot (init), APT, backports, GPU, memória e serviços.",
     "Install Slover on the disk": "Instalar o Slover no disco",
-    "Opens the installer (Calamares): choose the disk and go. Works on BIOS and UEFI.": "Abre o instalador (Calamares): escolha o disco e pronto. Funciona em BIOS e UEFI.",
+    "Opens the installer (Slover): choose the disk and go. Works on BIOS and UEFI.": "Abre o instalador (Slover): escolha o disco e pronto. Funciona em BIOS e UEFI.",
     "Mode: Live (ISO) - the installer is available.": "Modo: Live (ISO) - o instalador está disponível.",
     "Mode: installed system - the install option is hidden.": "Modo: sistema instalado - a opção de instalar fica oculta.",
     "Open Sucuri": "Abrir a Sucuri",
@@ -490,7 +490,7 @@ ACTION_PT = {
     "kernel": ("Kernel atual (backports)", "Instala o kernel mais novo do excalibur-backports com headers. O kernel LTS continua no GRUB.", "Backports"),
     "zram": ("zram (mais swap)", "Usa zram com lz4, 75% da RAM e prioridade 100 pelo serviço SysVinit do Slover. Rápido em CPUs antigas e notebooks com pouca RAM.", "Pouca RAM"),
     "rescue": ("Ferramentas de recuperação", "Abre o slover-rescue: GParted, TestDisk, smartctl, ddrescue/fsarchiver, Timeshift e diagnóstico.", "Resgate"),
-    "hardware-auto": ("Instalar drivers de hardware (automático)", "Detecta CPU, GPU, Wi-Fi e Bluetooth e instala os drivers, firmware e microcódigo certos: NVIDIA pelos backports, vídeo AMD/Intel e Wi-Fi Broadcom, Intel, Realtek, Atheros ou MediaTek. O instalador Calamares roda o mesmo detector no sistema novo.", "Auto"),
+    "hardware-auto": ("Instalar drivers de hardware (automático)", "Detecta CPU, GPU, Wi-Fi e Bluetooth e instala os drivers, firmware e microcódigo certos: NVIDIA pelos backports, vídeo AMD/Intel e Wi-Fi Broadcom, Intel, Realtek, Atheros ou MediaTek. O instalador Slover roda o mesmo detector no sistema novo.", "Auto"),
     "hardware-report": ("Relatório de drivers de hardware", "Mostra a CPU, GPU, Wi-Fi e Bluetooth detectados e quais pacotes de driver, firmware ou microcódigo faltam.", "Relatório"),
     "nvidia": ("Drivers NVIDIA", "Driver proprietário NVIDIA dos backports: nvidia-driver, nvidia-settings, nvidia-vulkan-icd e firmware-nvidia-gsp.", "Backports"),
     "graphics": ("Pilha gráfica (Mesa / Vulkan)", "Mesa, drivers Vulkan, aceleração de vídeo VA-API e ferramentas Mesa para GPUs Intel, AMD e NVIDIA.", "Gráficos"),
@@ -568,7 +568,7 @@ ACTION_PT = {
     "hardwareinfo": ("Informações de hardware", "Abre o KInfoCenter: CPU, memória, discos, GPU, rede e dispositivos.", "Info"),
     "services": ("Serviços (init)", "Gerenciador gráfico de serviços: status, iniciar, parar, reiniciar, habilitar ou desabilitar no boot.", "Serviços"),
     "help": ("Helper", "Guia rápido: internet, apps, atualizações, temas, liberdade de init, drivers e instalação.", "Ajuda"),
-    "install": ("Instalar o Slover no disco", "Abre o instalador Calamares (ou o instalador simples) para copiar o sistema live para o disco.", "Instalador"),
+    "install": ("Instalar o Slover no disco", "Abre o instalador Slover para copiar o sistema live para o disco.", "Instalador"),
     "logs": ("Logs da Sucuri", "Mostra as últimas linhas de /var/log/slover/central-slover.log, o histórico de comandos executados.", "Histórico"),
     "about": ("Sobre o Slover", "Informações do sistema (versão, kernel, init, memória, disco e nome do computador), com opção de copiar.", "Sistema"),
     "updates": ("Central de atualizações (Yogurt)", "Mostra todos os pacotes com atualização disponível (nome, versão nova e atual), roda yogurt upgrade, atualiza as listas do APT e abre o Slover Store (Yogurt). O Discover é uma alternativa legada opcional.", "Atualizações"),
@@ -963,7 +963,7 @@ Proteções contra acidentes:
 """),
     "install": ("Instalar no disco e criar o pendrive", """Instalar o Slover no disco
 
-1. Clique em Instalar o Slover na área de trabalho (abre o Calamares).
+1. Clique em Instalar o Slover na área de trabalho (abre o instalador Slover).
 2. Escolha o disco (AVISO: o disco inteiro é apagado).
 3. O instalador cria uma partição EFI (512 MB, FAT32) e uma partição raiz
    (ext4), copia o sistema, grava o fstab, instala o GRUB para UEFI e/ou

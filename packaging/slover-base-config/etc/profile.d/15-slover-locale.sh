@@ -1,4 +1,4 @@
-# Slover GNU/Linux - load the locale chosen by Calamares in login shells.
+# Slover GNU/Linux - load the locale chosen by the installer in login shells.
 # Installed systems get /etc/default/locale and /etc/locale.conf from localecfg.
 if [ -r /etc/default/locale ]; then
     while IFS='=' read -r key value; do

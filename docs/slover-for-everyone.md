@@ -2,7 +2,7 @@
 
 Todas as edições usam **Slackware Current**, SysVinit (`/etc/rc.d`), `slapt-get`, `slackpkg`, `slapt-src` e `sbopkg`.
 
-| Edição | ISO | Perfil | Série Slackware | Desktop | Calamares |
+| Edição | ISO | Perfil | Série Slackware | Desktop | Slover installer |
 |---|---|---|---|---|---|
 | **Desktop** | `slover-amd64.iso` | Uso diário com KDE Plasma 6 | `a ap d l n x xap kde` | KDE Plasma 6 | sim |
 | **Lite** | `slover-lite-amd64.iso` | Leve, estilo Salix/SLAX | `a ap d l n x xap xfce` | Xfce | sim |
@@ -11,11 +11,11 @@ Todas as edições usam **Slackware Current**, SysVinit (`/etc/rc.d`), `slapt-ge
 
 ## Desktop
 
-KDE Plasma 6, temas Slover Fluent/Breath, Sucuri, Yogurt, Slover Sound, Slover Themes, Slover Power e instalador Calamares. O repositório Slover e o Slackware Current são atualizados com `slapt-get` ou `slover update && slover upgrade`.
+KDE Plasma 6, temas Slover Fluent/Breath, Sucuri, Yogurt, Slover Sound, Slover Themes, Slover Power e instalador Slover installer. O repositório Slover e o Slackware Current são atualizados com `slapt-get` ou `slover update && slover upgrade`.
 
 ## Lite
 
-Xfce com as mesmas ferramentas e repositório do Desktop, em uma ISO menor. O pós-instalação do Calamares remove o instalador do sistema instalado.
+Xfce com as mesmas ferramentas e repositório do Desktop, em uma ISO menor. O pós-instalação do Slover installer remove o instalador do sistema instalado.
 
 ## Server
 

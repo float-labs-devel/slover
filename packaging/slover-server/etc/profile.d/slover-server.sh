@@ -7,7 +7,7 @@ if [ -t 1 ]; then
                 printf 'Slover Server live: login slover / password slover. Run "sudo slover-server-install" to install, or "slover-server --help".\n'
                 ;;
             netinstall)
-                printf 'Slover Netinstall live: login slover / password slover. Run "sudo slover-server-install" to open the Calamares installer.\n'
+                printf 'Slover Netinstall live: login slover / password slover. Run "sudo slover-server-install" to open the Slover installer.\n'
                 ;;
         esac
     else

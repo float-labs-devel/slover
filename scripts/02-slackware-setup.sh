@@ -124,21 +124,6 @@ fi
 install_txz_root "$SBOPKG_CACHE"
 log "  + $SBOPKG_TXZ (sbopkg)"
 
-# --- 2c. Calamares (instalador gráfico adaptado ao Slackware) ---
-if [ "${SLOVER_CALAMAIRES:-${SLOVER_CALAMARES:-0}}" = "1" ]; then
-    log "Construindo Calamares (Qt6/KF6) no chroot Slackware..."
-    if CHROOT_DIR="$CHROOT_DIR" CACHE_DIR="$CACHE_DIR" bash "$SCRIPT_DIR/build-calamares.sh"; then
-        for cal_pkg in "$CACHE_DIR"/calamares-*.txz; do
-            [ -f "$cal_pkg" ] || continue
-            install_txz_root "$cal_pkg"
-            log "  + $(basename "$cal_pkg") (Calamares)"
-        done
-        in_chroot /sbin/ldconfig >/dev/null 2>&1 || true
-    else
-        warn "Calamares não foi compilado (dependências ausentes); a ISO continua sem o instalador gráfico."
-    fi
-fi
-
 # --- 3. Configuração do slapt-get e slackpkg ---
 mkdir -p "$CHROOT_DIR/etc/slapt-get" "$CHROOT_DIR/var/slapt-get/archives" "$CHROOT_DIR/etc/slackpkg"
 cp "$REPO_ROOT/config/slapt-getrc" "$CHROOT_DIR/etc/slapt-get/slapt-getrc"

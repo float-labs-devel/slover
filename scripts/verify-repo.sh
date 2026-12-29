@@ -200,48 +200,49 @@ if grep -q 'Slackware Current' site/index.html site/en/index.html 2>/dev/null &&
 else
     fail "site sem Slackware Current ou slapt-get"
 fi
-# --- Calamares adaptado ao Slackware ---
-CALDIR=packaging/slover-calamares
-if [ -f "$CALDIR/etc/calamares/settings.conf" ] && [ -f "$CALDIR/usr/lib/slover/calamares-install.sh" ] \
-    && [ -f "$CALDIR/usr/lib/slover/calamares-boot.sh" ] && [ -f "$CALDIR/usr/lib/slover/calamares-postremove.sh" ] \
-    && [ -f "$CALDIR/DEBIAN/control" ]; then
-    ok "slover-calamares: settings.conf, scripts Slackware e control presentes"
+# --- Instalador GTK estilo Salix (slover-installer) ---
+INSTDIR=packaging/slover-installer
+if [ -f "$INSTDIR/DEBIAN/control" ] && [ -f "$INSTDIR/usr/bin/slover-install" ] \
+    && [ -f "$INSTDIR/usr/lib/slover/installer/slover-install.py" ]; then
+    ok "slover-installer: control, launcher e instalador GTK presentes"
 else
-    fail "slover-calamares incompleto"
+    fail "slover-installer incompleto"
 fi
-for mod in partition users unpackfs fstab machineid welcome locale keyboard summary done; do
-    if [ -f "$CALDIR/etc/calamares/modules/$mod.conf" ]; then ok "calamares: módulo $mod"; else fail "calamares: módulo $mod ausente"; fi
-done
-for inst in slover-install slover-boot slover-postremove; do
-    if grep -q "shellprocess@$inst" "$CALDIR/etc/calamares/settings.conf" \
-        && [ -f "$CALDIR/etc/calamares/modules/shellprocess-$inst.conf" ]; then
-        ok "calamares: shellprocess@$inst configurado"
-    else
-        fail "calamares: shellprocess@$inst ausente"
-    fi
-done
-if grep -q 'installpkg' "$CALDIR/usr/lib/slover/calamares-install.sh" \
-    && grep -q 'mkinitrd' "$CALDIR/usr/lib/slover/calamares-boot.sh" \
-    && grep -q 'grub-install' "$CALDIR/usr/lib/slover/calamares-boot.sh" \
-    && grep -q 'removepkg' "$CALDIR/usr/lib/slover/calamares-postremove.sh"; then
-    ok "calamares: installpkg no destino, mkinitrd/GRUB e remoção pós-instalação"
+if grep -q 'python3' "$INSTDIR/usr/bin/slover-install" \
+    && grep -q 'slover-install.py' "$INSTDIR/usr/bin/slover-install"; then
+    ok "slover-installer: launcher executa o instalador GTK"
 else
-    fail "calamares: falta installpkg, mkinitrd/GRUB ou remoção pós-instalação"
+    fail "slover-installer: launcher inválido"
+fi
+if grep -q 'Gtk' "$INSTDIR/usr/lib/slover/installer/slover-install.py" \
+    && grep -q 'parted' "$INSTDIR/usr/lib/slover/installer/slover-install.py" \
+    && grep -q 'mkfs.ext4' "$INSTDIR/usr/lib/slover/installer/slover-install.py" \
+    && grep -q 'grub-install' "$INSTDIR/usr/lib/slover/installer/slover-install.py" \
+    && grep -q 'mkinitrd\|dracut' "$INSTDIR/usr/lib/slover/installer/slover-install.py"; then
+    ok "slover-installer: GTK, particionamento, GRUB e initrd presentes"
+else
+    fail "slover-installer: falta GTK, particionamento, GRUB ou initrd"
+fi
+if [ ! -e packaging/slover-calamares ] \
+    && [ ! -f scripts/build-calamares.sh ]; then
+    ok "Calamares removido (pacote e build script ausentes)"
+else
+    fail "Calamares ainda presente"
 fi
 if [ ! -e packaging/slover-magic/usr/local/bin/slover-install ] \
-    && grep -q '^Exec=/usr/bin/calamares$' packaging/slover-base-config/etc/skel/Desktop/slover-install.desktop \
-    && grep -q '^Exec=/usr/bin/calamares$' packaging/slover-magic/usr/share/applications/slover-install.desktop; then
-    ok "slover-install antigo removido; atalhos executam /usr/bin/calamares"
+    && grep -q '^Exec=/usr/bin/slover-install$' packaging/slover-base-config/etc/skel/Desktop/slover-install.desktop \
+    && grep -q '^Exec=/usr/bin/slover-install$' packaging/slover-magic/usr/share/applications/slover-install.desktop; then
+    ok "atalhos executam /usr/bin/slover-install"
 else
-    fail "slover-install antigo ainda presente ou atalhos sem /usr/bin/calamares"
+    fail "atalhos sem /usr/bin/slover-install"
 fi
-for ed in desktop lite; do
-    if grep -q '^SLOVER_CALAMARES=.*1' "config/editions/$ed.env"; then ok "edição $ed inclui Calamares"; else fail "edição $ed sem SLOVER_CALAMARES=1"; fi
+for ed in desktop lite server; do
+    if grep -q '^SLOVER_INSTALLER=.*1' "config/editions/$ed.env"; then ok "edição $ed inclui slover-installer"; else fail "edição $ed sem SLOVER_INSTALLER=1"; fi
 done
-if [ -f scripts/build-calamares.sh ] && grep -q 'calamares' scripts/02-slackware-setup.sh && grep -q 'build-calamares' scripts/02-slackware-setup.sh; then
-    ok "build-calamares.sh integrado à etapa 02"
+if ! grep -q 'build-calamares' scripts/02-slackware-setup.sh; then
+    ok "etapa 02 sem build-calamares"
 else
-    fail "build-calamares.sh não integrado à etapa 02"
+    fail "etapa 02 ainda referencia build-calamares"
 fi
 BAD_REPO="$(grep -RnE 'trusted=yes|allow-unauthenticated' config packaging scripts Makefile .github 2>/dev/null | grep -v 'scripts/verify-repo.sh' | grep -v 'packaging/slover-magic/usr/local/bin/slover-doctor' || true)"
 [ -n "$BAD_REPO" ] && fail "repositório inseguro detectado: $(printf '%s' "$BAD_REPO" | head -1)" || ok "sem repositório inseguro (trusted=yes)"

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Slover GNU/Linux - slover-install (launcher)
+# Launches the Salix-style GTK installer.
+exec /usr/bin/python3 /usr/lib/slover/installer/slover-install.py "$@"

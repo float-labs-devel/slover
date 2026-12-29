@@ -5,7 +5,7 @@ Slover GNU/Linux is a fork of Clover based on **Slackware Current**. It keeps Sl
 - `slapt-get` and `slackpkg` configured for Slackware Current and the Slover repository;
 - a Slackware/slapt-get repository with `PACKAGE REQUIRED` metadata for real dependency resolution, plus `slapt-src` and `sbopkg`;
 - the POSIX sh `slover` helper and central configuration in `/etc/slover/slover.conf`, with offline man pages (`man slover`, `man slover.conf`);
-- a Calamares installer adapted to Slackware (partitioning, `installpkg` on the target, `mkinitrd`/`dracut`, GRUB BIOS/UEFI);
+- a Slover installer installer adapted to Slackware (partitioning, `installpkg` on the target, `mkinitrd`/`dracut`, GRUB BIOS/UEFI);
 - Python + GTK 3 tools (Sucuri, Yogurt, Slover Sound, Slover Themes, Slover Power) as an optional graphical layer over the same files and commands.
 
 There is no systemd. The goal is a Slackware distribution that is easy for newcomers without hiding how the system works.

@@ -8,7 +8,7 @@
 #     oferecer instalador para quem ja instalou).
 # Tambem garante o perfil do Konsole, as pastas XDG e a tipografia alinhada
 # para utilizadores novos e antigos, sem sobrescrever preferencias.
-# Roda no login (autostart) e na pos-instalacao do Calamares.
+# Roda no login (autostart) e na pos-instalacao do instalador Slover.
 # ---------------------------------------------------------------------------
 set -u
 

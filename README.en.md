@@ -16,7 +16,7 @@ Slover is a fork of [Clover GNU/Linux](https://github.com/clover-devel/clover) b
 | **Server** | `slover-server-amd64.iso` | No graphical environment |
 | **Netinstall** | `slover-netinstall-amd64.iso` | Minimal image with `slapt-get` |
 
-All editions use SysVinit and `/etc/rc.d/`. There is no systemd. Desktop and Lite include the **Calamares** installer adapted to Slackware (partitioning, `installpkg` on the target, `mkinitrd`/`dracut`, GRUB BIOS/UEFI and installer self-removal after install).
+All editions use SysVinit and `/etc/rc.d/`. There is no systemd. Desktop and Lite include the **Slover installer** installer adapted to Slackware (partitioning, `installpkg` on the target, `mkinitrd`/`dracut`, GRUB BIOS/UEFI and installer self-removal after install).
 
 ## Package management
 
@@ -36,15 +36,15 @@ sudo slapt-get --install sbopkg      # SlackBuilds.org via sbopkg
 sudo slapt-src --update && sudo slapt-src --install firefox
 ```
 
-## Calamares installer (Slackware)
+## Slover installer installer (Slackware)
 
-The live ISO starts Calamares from the **Install Slover** shortcut (`/usr/bin/calamares`). The `slover-calamares` package ships the configuration and Slackware scripts:
+The live ISO starts Slover installer from the **Install Slover** shortcut (`/usr/bin/slover-install`). The `slover-slover-install` package ships the configuration and Slackware scripts:
 
 - partitioning with `partition` (KPMcore) and erase-disk option;
 - `unpackfs` unpacks `/live/rootfs.squashfs` to the target (`/target`);
 - `installpkg -root /target` installs the Slover `.txz` packages shipped on the ISO in `/slover/pkgs`;
 - Slackware `mkinitrd` (fallback `dracut`) creates the initrd and GRUB is installed for UEFI or BIOS;
-- post-install removes Calamares and the old `slover-install` from the installed system.
+- post-install removes Slover installer and the old `slover-install` from the installed system.
 
 ## `slover` utility (POSIX sh) and `/etc/slover/`
 

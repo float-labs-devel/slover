@@ -44,7 +44,7 @@ RELEASE = "26.12"
 CENTRAL = "/usr/local/bin/central-slover"
 HELP = "/usr/local/bin/slover-help"
 RESCUE = "/usr/local/bin/slover-rescue"
-INSTALL = "/usr/bin/calamares"
+INSTALL = "/usr/bin/slover-install"
 DOCTOR = "/usr/local/bin/slover-doctor"
 INIT = "/usr/local/bin/slover-init"
 MAGIC = "/usr/local/bin/slover-magic-cmd"
@@ -333,7 +333,7 @@ def base_actions():
         acts.insert(1, {
             "id": "install", "page": "start", "icon": "slover-logo",
             "title": "Install Slover on the disk",
-            "desc": "Opens the installer (Calamares): choose the disk and go. Works on BIOS and UEFI.",
+            "desc": "Opens the installer (Slover): choose the disk and go. Works on BIOS and UEFI.",
             "exec": [INSTALL], "primary": True,
         })
     return acts

@@ -10,5 +10,5 @@ Priority: optional
 Description: Slover Server admin helpers (sysadmin, homelab and enterprise)
  Command line helpers for Slover Server: slover-server with status,
  doctor, service, ssh, firewall, user, share, homelab, enterprise check and
- enterprise harden; slover-server-install starts the Calamares installer from
+ enterprise harden; slover-server-install starts the Slover installer from
  the live console. No desktop environment, SysVinit only, no systemd.

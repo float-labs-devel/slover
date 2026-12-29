@@ -9,7 +9,7 @@ config/                 espelho, URLs de slapt-get/slapt-src/sbopkg, slapt-getrc
 packaging/              25+ pacotes Slover (control = metadados; payload vira .txz)
 scripts/                01-fetch-slackware.sh, 02-slackware-setup.sh, 03-build-iso.sh,
                         build.sh, make-slover-pkgs.sh, build-repo.sh, verify-repo.sh,
-                        build-calamares.sh, smoke-iso.sh
+                        build-slover-install.sh, smoke-iso.sh
 .github/workflows/      build-iso.yml (matriz das 4 edições + smoke QEMU) e build-repo.yml
 docs/                   documentação pt-BR e en
 site/                   site estático pt-BR e en
@@ -18,12 +18,12 @@ site/                   site estático pt-BR e en
 ## Fluxo de build
 
 1. `01-fetch-slackware.sh`: baixa `PACKAGES.TXT` e os `.txz` do Slackware Current e instala no chroot com `installpkg -root`.
-2. `02-slackware-setup.sh`: gera/instala os pacotes Slover, `slapt-get`, `slapt-src`, `sbopkg`; nas edições Desktop/Lite compila o Calamares com Qt6/KF6/KPMcore do Slackware; configura usuário live, `/etc/slapt-get/slapt-getrc`, `/etc/slackpkg/mirrors`, `/etc/slover/slover.conf` e serviços `/etc/rc.d`.
+2. `02-slackware-setup.sh`: gera/instala os pacotes Slover, `slapt-get`, `slapt-src`, `sbopkg`; nas edições Desktop/Lite compila o Slover installer com Qt6/KF6/KPMcore do Slackware; configura usuário live, `/etc/slapt-get/slapt-getrc`, `/etc/slackpkg/mirrors`, `/etc/slover/slover.conf` e serviços `/etc/rc.d`.
 3. `03-build-iso.sh`: cria `rootfs.squashfs`, inclui os `.txz` do Slover em `/slover/pkgs`, monta initrd com busybox + módulos, gera `grub.cfg` e empacota a ISO híbrida BIOS+UEFI com `grub-mkrescue`.
 
 ## Edições
 
-| Edição | ISO | Séries Slackware | Desktop | Calamares |
+| Edição | ISO | Séries Slackware | Desktop | Slover installer |
 |---|---|---|---|---|
 | Desktop | `slover-amd64.iso` | `a ap d l n x xap kde` | KDE Plasma 6 | sim |
 | Lite | `slover-lite-amd64.iso` | `a ap d l n x xap xfce` | Xfce | sim |
@@ -34,7 +34,7 @@ site/                   site estático pt-BR e en
 
 Os pacotes ficam em `packaging/<nome>/`. O arquivo `control` é usado apenas como metadado (nome, versão, descrição); `make-slover-pkgs.sh` gera um pacote Slackware `.txz` com `install/slack-desc`, `install/doinst.sh` opcional e `install/slack-required` (dependências de `config/package-requires`).
 
-Principais pacotes: `slover-base-config` (identidade, `/etc/slover/slover.conf`, `/usr/bin/slover`, páginas de manual), `slover-repo` (`slapt-getrc`, `slackpkg` mirrors), `slover-magic` (Sucuri e ferramentas GTK 3), `slover-ui`, `slover-desktop`, `slover-edition`, `slover-conky`, `slover-snapshot`, `slover-power`, `slover-sound`, `slover-themes`, `slover-server`, `slover-calamares`, `yogurt`.
+Principais pacotes: `slover-base-config` (identidade, `/etc/slover/slover.conf`, `/usr/bin/slover`, páginas de manual), `slover-repo` (`slapt-getrc`, `slackpkg` mirrors), `slover-magic` (Sucuri e ferramentas GTK 3), `slover-ui`, `slover-desktop`, `slover-edition`, `slover-conky`, `slover-snapshot`, `slover-power`, `slover-sound`, `slover-themes`, `slover-server`, `slover-slover-install`, `yogurt`.
 
 ## Repositório slapt-get
 
@@ -52,12 +52,12 @@ O `build-repo.sh` gera em `slackware64/`:
 - Serviços: `/etc/rc.d/rc.NOME`; habilitar é `chmod +x` (`slover service enable NOME`).
 - Man pages offline: `man slover` e `man slover.conf`.
 
-## Instalador Calamares
+## Instalador Slover installer
 
-O pacote `slover-calamares` traz `settings.conf`, branding teal `#35bfa4`, módulos (`partition`, `users`, `unpackfs`, `fstab`, `machineid`, `shellprocess`) e os scripts `/usr/lib/slover/calamares-*.sh`:
+O pacote `slover-slover-install` traz `settings.conf`, branding teal `#35bfa4`, módulos (`partition`, `users`, `unpackfs`, `fstab`, `machineid`, `shellprocess`) e os scripts `/usr/lib/slover/slover-install-*.sh`:
 
-- `calamares-install.sh`: `installpkg -root /target` nos pacotes da ISO, hostname, locale, teclado, limpeza do live e marcador `/etc/slover/installed`;
-- `calamares-boot.sh`: `mkinitrd` (fallback `dracut`), GRUB UEFI/BIOS e `grub.cfg`;
-- `calamares-postremove.sh`: remove Calamares e o antigo `slover-install` do sistema instalado e agenda a remoção no live.
+- `slover-install-install.sh`: `installpkg -root /target` nos pacotes da ISO, hostname, locale, teclado, limpeza do live e marcador `/etc/slover/installed`;
+- `slover-install-boot.sh`: `mkinitrd` (fallback `dracut`), GRUB UEFI/BIOS e `grub.cfg`;
+- `slover-install-postremove.sh`: remove Slover installer e o antigo `slover-install` do sistema instalado e agenda a remoção no live.
 
-O binário do Calamares é compilado no chroot pelo `scripts/build-calamares.sh` (Calamares 3.3.14 + yaml-cpp 0.8.0).
+O binário do Slover installer é compilado no chroot pelo `scripts/build-slover-install.sh` (Slover installer 3.3.14 + yaml-cpp 0.8.0).

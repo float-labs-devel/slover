@@ -16,7 +16,7 @@ slover-server	slover-base-config,bash,python3,openssh,dcron,sudo
 slover-server-release	slover-base-config,slover-edition,slover-server
 slover-desktop	slover-base-config,slover-edition,slover-ui,slover-magic,slover-conky,slover-snapshot,slover-power,slover-sound,slover-themes,yogurt,slover-repo,slapt-get,slackpkg
 slover-desktop-release	slover-base-config,slover-edition,slover-desktop
-slover-calamares	slover-base-config,pkgtools,parted,e2fsprogs,dosfstools,grub,efibootmgr,mkinitrd,dracut,util-linux
+slover-installer	slover-base-config,slover-magic,pkgtools,python3,pygobject3,gtk+3,parted,e2fsprogs,dosfstools,grub,efibootmgr,mkinitrd,dracut,util-linux,squashfs-tools,rsync
 slover-dotfiles	bash,less
 slover-devel	git,cmake,ninja,python3,nodejs,jq,tree,vim,rust,gdb
 slover-design	slover-ui,python3,pygobject3,gtk+3,bash

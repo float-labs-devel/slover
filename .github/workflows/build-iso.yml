@@ -52,13 +52,13 @@ jobs:
         include:
           - edition: desktop
             iso: slover-amd64.iso
-            max_mb: 3584
+            max_mb: 1900
           - edition: lite
             iso: slover-lite-amd64.iso
-            max_mb: 3072
+            max_mb: 1900
           - edition: server
             iso: slover-server-amd64.iso
-            max_mb: 4096
+            max_mb: 1900
           - edition: netinstall
             iso: slover-netinstall-amd64.iso
             max_mb: 1024
