@@ -2,7 +2,7 @@
 
 **Português** | [English](en/features.md)
 
-O Clover é uma distro profissional e divertida, feita para a comunidade de hardware livre e software livre: funciona em PCs antigos e atuais, usa padrões abertos e não esconde dependências proprietárias. A base é enxuta, mas completa para o uso diário no KDE Plasma 6.
+O Clover é uma distribuição profissional para a comunidade de hardware livre e software livre: funciona em PCs antigos e atuais, usa padrões abertos e não esconde dependências proprietárias. A base é enxuta, mas completa para o uso diário no KDE Plasma 6.
 
 ## Base do sistema e escolha do init
 
@@ -45,7 +45,7 @@ Todas as ferramentas gráficas do Clover usam Python 3 e GTK 3 (PyGObject) com o
 - **`clover-rescue`:** GParted, TestDisk, smartctl, instruções de ddrescue e fsarchiver, Timeshift, pacote de diagnóstico (`/tmp/clover-diagnostico-*.tar.gz`) e terminal.
 - **`clover-init`:** escolha do init (veja acima).
 - **`clover-look`:** aplica na hora, em todo o ecossistema Clover, o visual escolhido: KDE Plasma (esquema, estilo, ícones e decoração), Trinity Desktop (esquema de cores e ícones via DCOP), OpenBox (decoração, Polybar, Rofi, Dunst e Clonky/Conky), apps GTK 2/3/4 (Sucuri, Yogurt e ferramentas do Clover, via `settings.ini` e XSETTINGS do `xsettingsd`) e, como root, as telas de login TDM e LightDM. Tem **Clover Light** (padrão, base Clover Breath), **Clover Dark** (modo escuro real nos apps GTK) e **Breeze** / **Breeze Dark**. O motor compartilhado fica em `/usr/lib/clover/clover_theme.py`.
-- **`clover-doctor`:** verificação de saúde, sem alterar nada (init, ausência de systemd, disco, APT, backports, zram, GPU, snap e telemetria, serviços, tipografia e perfil do Konsole, papel de parede do SDDM, elogind/PipeWire, ferramentas do Clover, 47 wallpapers (todos no seletor comum do KDE e disponíveis no Trinity e no OpenBox), proteções contra acidentes (`clover-apt-guard`, wrapper de `rm`/`clover-safety`) e kernel novo esperando reinício).
+- **`clover-doctor`:** verificação de saúde, sem alterar nada (init, ausência de systemd, disco, APT, backports, zram, GPU, snap e telemetria, serviços, tipografia e perfil do Konsole, papel de parede do SDDM, elogind/PipeWire, ferramentas do Clover, wallpapers incluídos (disponíveis no seletor comum do KDE, Trinity e OpenBox), proteções contra acidentes (`clover-apt-guard`, wrapper de `rm`/`clover-safety`) e kernel novo esperando reinício).
 - **`clover-install`:** abre o Calamares (ou o modo simples com zenity e rsync). Não roda em um sistema já instalado. O Calamares traz a apresentação em slides com `clover-wordmark.png` e a fonte Zilla Slab (Google Fonts, licença OFL 1.1), apresentando a distro, o SysVinit, o KDE Plasma 6, o Yogurt unificado (APT/Flatpak/Homebrew/AM + releases GitHub/GitLab em `.deb`), a Sucuri, o suporte a hardware e o repositório assinado. As 6 telas foram verificadas visualmente em render Qt Quick offscreen.
 - **`clover-update`:** atualiza pelos repositórios oficiais e conserta o repositório assinado do Clover.
 - **`clover-magic-cmd`:** mostra o comando exato e depois o executa no terminal escolhido pelo `clover-terminal` (padrão do sistema `x-terminal-emulator`, Konsole, Xfce Terminal, LXTerminal, GNOME Terminal, MATE Terminal, Ptyxis, Alacritty, Kitty, Foot, WezTerm ou XTerm), ou só mostra o comando (`zenity`, GTK 3).
@@ -62,7 +62,7 @@ Todas as ferramentas gráficas do Clover usam Python 3 e GTK 3 (PyGObject) com o
 - **`clover-store-catalog`:** baixa para `/var/lib/swcatalog` os dados AppStream do Debian trixie (mapeado de `excalibur`, `excalibur-updates` e `excalibur-backports`), troca o componente do sistema operacional por `org.devuan.devuan`, baixa os ícones e roda `appstreamcli refresh-cache --force`. Sem internet, mantém o catálogo atual e avisa. Funciona em `--dry-run` e `--help`.
 - **Trabalho e documentos (ação da Central):** instala LibreOffice (Writer, Calc, Impress, Draw, GTK 3) com suporte a inglês e português, fontes compatíveis com Word (Carlito, Caladea e Liberation), HomeBank, KeePassXC, PDF Arranger, qpdf, OCRmyPDF com Tesseract, Simple Scan e Poppler. Funciona offline e serve para qualquer país.
 
-## Temas (Clover Fluent padrão, Clover Breath base Manjaro Breath, claro e escuro, extras)
+## Temas disponíveis
 
 | Família | Base | Claro | Escuro | Cor |
 |---|---|---|---|---|

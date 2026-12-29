@@ -2,7 +2,7 @@
 
 [Português](../features.md) | **English**
 
-Clover is a professional and fun distribution for the free hardware and software community. It runs on old and new PCs, uses open standards and does not hide proprietary dependencies. The base is lean but complete for daily use on KDE Plasma 6.
+Clover is a professional distribution for the free hardware and software community. It runs on old and new PCs, uses open standards and does not hide proprietary dependencies. The base is lean but complete for daily use on KDE Plasma 6.
 
 ## System base and init choice
 

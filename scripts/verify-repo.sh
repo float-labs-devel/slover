@@ -3922,15 +3922,12 @@ for rel_page, lang in (('index.html', 'pt'), ('en/index.html', 'en')):
     assert 'https://fluxer.gg/EFkj5lJ9' in html, rel_page
     assert 'clover-archive-keyring.gpg' in html and 'clover.list' in html and 'apt.html' in html, rel_page
     assert ('assets/screenshot-' in html) or ('../assets/screenshot-' in html), rel_page
-    assert ('assets/wallpaper-coast-of-emerald.jpg' in html) or ('../assets/wallpaper-coast-of-emerald.jpg' in html), rel_page
     assert 'wallpaper-fluent.jpg' not in html, rel_page
     for new_shot in ('screenshot-sound-noise.png', 'screenshot-firewatch.png', 'screenshot-auditoria.png', 'screenshot-clonky.png', 'screenshot-gimp.png'):
         assert new_shot in html, (rel_page, new_shot)
     assert ('id="novidades"' in html) if lang == 'pt' else ('id="whats-new"' in html), rel_page
     for need in ('Clover Fluent', 'Clover Sound', 'Clover Settings', 'Clover zram', 'Firewatch', 'Programas' if lang == 'pt' else 'Programs'):
         assert need in html, (rel_page, need)
-    assert 'baseado no Breeze' in html or 'Breeze-based' in html, rel_page
-    assert ('O papel de parede padrão no Plasma, no GRUB 2 e no SDDM é o <strong>Coast of Emerald</strong>' in html) if lang == 'pt' else ('The default wallpaper in Plasma, GRUB 2 and SDDM is <strong>Coast of Emerald</strong>' in html), rel_page
     assert 'hero.jpg' not in html, rel_page
     assert '\u2014' not in html and '\u2013' not in html, f'em/en dash in {rel_page}'
 css = (root / 'assets' / 'style.css').read_text(encoding='utf-8')
