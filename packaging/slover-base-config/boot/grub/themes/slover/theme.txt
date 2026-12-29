@@ -1,4 +1,5 @@
-# Slover GNU/Linux - GRUB theme with a dark wallpaper, teal selection, Zilla Slab and Slover logo.
+# Slover GNU/Linux - GRUB2 theme (EndeavourOS-inspired layout)
+# Dark wallpaper, emerald (#35bfa4) accent, Zilla Slab + Slover logo.
 title-text: ""
 desktop-image: "background.jpg"
 desktop-color: "#0a1822"
@@ -6,45 +7,57 @@ desktop-image-scale-method: "stretch"
 
 terminal-font: "Zilla Slab Regular 14"
 terminal-box: "terminal_box_*.png"
-terminal-left: "20%"
-terminal-top: "22%"
-terminal-width: "60%"
-terminal-height: "60%"
+terminal-left: "15%"
+terminal-top: "15%"
+terminal-width: "70%"
+terminal-height: "70%"
 terminal-border: "2"
 message-font: "Zilla Slab Regular 14"
 message-color: "#eef5f7"
 message-bg-color: "#0b1822"
 
+# Logo + distro name, top-left (EndeavourOS-style header).
 + image {
     top = 4%
-    left = 6%
-    width = 96
-    height = 96
+    left = 4%
+    width = 64
+    height = 64
     file = "slover-logo.png"
 }
 
 + label {
-    top = 4%
-    left = 13%
-    width = 70%
+    top = 5%
+    left = 9%
+    width = 40%
     align = "left"
     text = "Slover GNU/Linux"
-    font = "Zilla Slab Bold 24"
+    font = "Zilla Slab Bold 22"
     color = "#ffffff"
 }
 
++ label {
+    top = 9%
+    left = 9%
+    width = 40%
+    align = "left"
+    text = "SysVinit - Slackware Current"
+    font = "Zilla Slab Regular 12"
+    color = "#a9c5cc"
+}
+
+# Boot menu, centered.
 + boot_menu {
-    left = 20%
-    top = 22%
-    width = 60%
-    height = 54%
-    item_font = "Zilla Slab Regular 18"
+    left = 15%
+    top = 18%
+    width = 70%
+    height = 52%
+    item_font = "Zilla Slab Regular 16"
     item_color = "#d8e7ea"
     selected_item_color = "#ffffff"
-    selected_item_font = "Zilla Slab Bold 18"
-    item_height = 38
-    item_padding = 10
-    item_spacing = 12
+    selected_item_font = "Zilla Slab Bold 16"
+    item_height = 34
+    item_padding = 8
+    item_spacing = 8
     icon_width = 0
     icon_height = 0
     menu_pixmap_style = "menu_*.png"
@@ -52,13 +65,14 @@ message-bg-color: "#0b1822"
     scrollbar = false
 }
 
+# Timeout progress bar.
 + progress_bar {
     id = "__timeout__"
-    left = 24%
-    top = 80%
-    width = 52%
-    height = 20
-    font = "Zilla Slab Regular 14"
+    left = 20%
+    top = 74%
+    width = 60%
+    height = 18
+    font = "Zilla Slab Regular 12"
     text_color = "#eef5f7"
     fg_color = "#35bfa4"
     bg_color = "#122c3a"
@@ -66,12 +80,13 @@ message-bg-color: "#0b1822"
     text = "Automatic boot in %d seconds"
 }
 
+# Footer help.
 + label {
-    left = 16%
+    left = 10%
     top = 90%
-    width = 68%
+    width = 80%
     align = "center"
     text = "Up/Down: select    Enter: boot    E: edit    C: GRUB console    Esc: back"
-    font = "Zilla Slab Regular 14"
+    font = "Zilla Slab Regular 12"
     color = "#a9c5cc"
 }
