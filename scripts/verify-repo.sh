@@ -436,9 +436,9 @@ else
     fail "SDDM still offers Wayland, misses the X11 session/kwin-x11/diversion, or live autologin is not protected from /etc/sddm.conf written by live-config"
 fi
 # Default wallpaper: Coast of Emerald in Plasma, SDDM Breeze theme and GRUB (Clover Fluent look).
-DEFWP="clover-coast-of-emerald.jpg"
+DEFWP="clover-candyland.jpg"
 DEFWP_PATH="/usr/share/backgrounds/clover/$DEFWP"
-SDDM_BG="/usr/share/sddm/themes/breeze/Coast-of-Emerald.jpg"
+SDDM_BG="/usr/share/sddm/themes/breeze/Candyland.jpg"
 SDDMU="packaging/clover-base-config/usr/share/sddm/themes/breeze/theme.conf.user"
 LNFD="packaging/clover-base-config/usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults"
 if [ -s "packaging/clover-base-config$DEFWP_PATH" ] \
@@ -446,7 +446,7 @@ if [ -s "packaging/clover-base-config$DEFWP_PATH" ] \
     && [ -s "$SDDMU" ] && grep -q '^type=image$' "$SDDMU" \
     && grep -qx "background=$SDDM_BG" "$SDDMU" \
     && [ -s "$LNFD" ] \
-    && awk '/^\[Wallpaper\]/{f=1;next} /^\[/{f=0} f && /^Image=Clover-coast-of-emerald$/{ok=1} END{exit !ok}' "$LNFD" \
+    && awk '/^\[Wallpaper\]/{f=1;next} /^\[/{f=0} f && /^Image=Clover-candyland$/{ok=1} END{exit !ok}' "$LNFD" \
     && ! grep -rq '^Image=Bamboo$' packaging/clover-base-config/usr/share/plasma/look-and-feel \
     && grep -q '^\[kdeglobals\]\[General\]$' "$LNFD" \
     && grep -q '^ColorScheme=CloverFluent$' "$LNFD" \
@@ -455,20 +455,20 @@ if [ -s "packaging/clover-base-config$DEFWP_PATH" ] \
     && grep -q '^theme=__aurorae__svg__CloverFluent$' "$LNFD" \
     && grep -q '^name=CloverFluent$' "$LNFD" \
     && grep -q '^Theme=org\.clover\.fluent\.desktop$' "$LNFD" \
-    && grep -q '^defaultWallpaperTheme=Clover-coast-of-emerald$' packaging/clover-base-config/usr/share/plasma/desktoptheme/CloverBreath/plasmarc \
+    && grep -q '^defaultWallpaperTheme=Clover-candyland$' packaging/clover-base-config/usr/share/plasma/desktoptheme/CloverBreath/plasmarc \
     && ! grep -rq '^defaultWallpaperTheme=Bamboo$' packaging/clover-base-config/usr/share/plasma/desktoptheme \
-    && [ -s packaging/clover-base-config/usr/share/wallpapers/Clover-coast-of-emerald/metadata.json ] \
-    && [ "$(readlink packaging/clover-base-config/usr/share/wallpapers/Clover-coast-of-emerald/contents/images/1920x1080.jpeg)" = "/usr/share/backgrounds/clover/clover-coast-of-emerald.jpg" ] \
-    && grep -q 'backgrounds/clover/clover-coast-of-emerald.jpg' packaging/clover-magic/usr/local/bin/clover-wallpaper-sync \
+    && [ -s packaging/clover-base-config/usr/share/wallpapers/Clover-candyland/metadata.json ] \
+    && [ "$(readlink packaging/clover-base-config/usr/share/wallpapers/Clover-candyland/contents/images/1920x1080.jpeg)" = "/usr/share/backgrounds/clover/clover-candyland.jpg" ] \
+    && grep -q 'backgrounds/clover/clover-candyland.jpg' packaging/clover-magic/usr/local/bin/clover-wallpaper-sync \
     && grep -q 'Bamboo' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'Clover-emerald-coast' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'Clover-fluent' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
-    && grep -q 'Clover-coast-of-emerald' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
-    && grep -q 'clover-coast-of-emerald.jpg' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'Clover-candyland' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'clover-candyland.jpg' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'defaults.upstream' packaging/clover-base-config/DEBIAN/preinst \
     && grep -q 'org.kde.breeze.desktop/contents/defaults' packaging/clover-base-config/DEBIAN/preinst \
     && grep -q 'org.kde.breeze.desktop/contents/defaults' packaging/clover-base-config/DEBIAN/postrm; then
-    ok "default look + wallpaper: Clover Fluent in Plasma/Quick Settings/splash (CloverFluent scheme, Kvantum, CloverFluent icons, Aurorae) with Coast of Emerald as wallpaper in Plasma, GRUB and SDDM; old Bamboo/Emerald Coast/Clover-fluent migrated"
+    ok "default look + wallpaper: Clover Fluent in Plasma/Quick Settings/splash (CloverFluent scheme, Kvantum, CloverFluent icons, Aurorae) with Candyland as wallpaper in Plasma, GRUB and SDDM; old Bamboo/Emerald Coast/Clover-fluent migrated"
 else
     fail "default Clover Fluent look, SDDM/GRUB wallpaper or migration missing"
 fi
@@ -1634,7 +1634,7 @@ grep -q 'clover-dotfiles' scripts/02-chroot-setup.sh \
     && grep -q 'clover-polybar-start' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
     && grep -q 'clover-picom-start' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
     && grep -q 'clover-conky-start' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
-    && grep -q 'clover-coast-of-emerald.jpg' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
+    && grep -q 'clover-candyland.jpg' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
     && grep -q '35bfa4' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
     && grep -q '^radius = 10$' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
     && grep -q '^modules-left = launcher xworkspaces$' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
@@ -1673,7 +1673,7 @@ grep -q 'clover-dotfiles' scripts/02-chroot-setup.sh \
     && grep -q '^user-session=clover-openbox$' packaging/clover-openbox/etc/lightdm/lightdm.conf.d/10-clover.conf \
     && grep -q '^autologin-session=clover-openbox$' packaging/clover-openbox/etc/lightdm/lightdm.conf.d/10-clover.conf \
     && grep -q '^autologin-user=clover$' packaging/clover-openbox/etc/lightdm/lightdm.conf.d/10-clover.conf \
-    && grep -q '^background=/usr/share/backgrounds/clover/clover-coast-of-emerald.jpg$' packaging/clover-openbox/etc/lightdm/lightdm-gtk-greeter.conf.d/10-clover.conf \
+    && grep -q '^background=/usr/share/backgrounds/clover/clover-candyland.jpg$' packaging/clover-openbox/etc/lightdm/lightdm-gtk-greeter.conf.d/10-clover.conf \
     && grep -q '/etc/trinity/tdm/tdmrc' packaging/clover-trinity/DEBIAN/preinst \
     && grep -q '/etc/trinity/tdm/tdmrc' packaging/clover-trinity/DEBIAN/postrm \
     && grep -q 'tdm-trinity' packaging/clover-trinity/DEBIAN/control \
@@ -2572,8 +2572,8 @@ if grep -q "Icon=clover-" packaging/clover-magic/usr/local/bin/clover-desktop-sy
     && grep -q 'plasma-apply-colorscheme' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'Bamboo' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'Clover-emerald-coast' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
-    && grep -q 'Clover-coast-of-emerald' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
-    && grep -q 'backgrounds/clover/clover-coast-of-emerald.jpg' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'Clover-candyland' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'backgrounds/clover/clover-candyland.jpg' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'Name=Sucuri' packaging/clover-base-config/etc/skel/Desktop/central-clover.desktop \
     && grep -q 'Name=Sucuri' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'desktop_dirs' packaging/clover-magic/usr/local/bin/clover-desktop-sync; then

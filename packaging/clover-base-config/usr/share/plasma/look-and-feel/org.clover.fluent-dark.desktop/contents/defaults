@@ -24,7 +24,7 @@ library=org.kde.kwin.aurorae
 theme=__aurorae__svg__CloverFluentDark
 
 [Wallpaper]
-Image=Clover-coast-of-emerald
+Image=Clover-candyland
 
 [ksplashrc][KSplash]
 Theme=org.clover.fluent-dark.desktop
