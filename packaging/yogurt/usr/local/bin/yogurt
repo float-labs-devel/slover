@@ -37,6 +37,8 @@ Usage:
   yogurt --version
 """
 import os
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -258,6 +260,25 @@ def cmd_list(opts):
     return 0
 
 
+def _apt_locked():
+    """Return True if an APT/dpkg process is already running."""
+    for proc in ("dpkg", "apt-get", "apt", "aptitude", "dpkg-deb"):
+        try:
+            r = subprocess.run(["pgrep", "-x", proc], capture_output=True)
+            if r.returncode == 0:
+                return True
+        except Exception:
+            pass
+    return False
+
+
+def _disk_free_bytes(path="/"):
+    try:
+        return shutil.disk_usage(path).free
+    except Exception:
+        return 0
+
+
 def cmd_action(action, args, opts):
     if action == "update":
         commands = core.build_commands("update", [], opts["sources"] or None)
@@ -300,6 +321,17 @@ def cmd_action(action, args, opts):
     if not commands:
         print(paint(tr("No package source is available for this action.", "Nenhuma fonte de pacotes disponível para esta ação."), YELLOW))
         return 1
+    # Avoid silent failures when APT/dpkg is already running.
+    if action in ("install", "remove", "purge", "upgrade", "update", "clean", "autoremove") and _apt_locked() and not opts["dry_run"]:
+        print(paint(tr("APT/dpkg is busy (lock held). Wait for the other operation to finish or retry later.",
+                       "APT/dpkg esta ocupado (lock ativo). Aguarde a outra operacao terminar ou tente novamente."), RED), file=sys.stderr)
+        return 1
+    # Clear summary and disk space estimate before running.
+    if action in ("install", "remove", "purge", "upgrade"):
+        print(paint(tr(f"Summary: {action} {len(args)} item(s), {len(commands)} command(s)",
+                       f"Resumo: {action} {len(args)} item(ns), {len(commands)} comando(s)"), BOLD))
+        free_mb = _disk_free_bytes() // (1024 * 1024)
+        print(paint(tr(f"Free disk space: {free_mb} MiB", f"Espaco livre em disco: {free_mb} MiB"), DIM))
     rc = core.run_commands(commands, dry_run=opts["dry_run"])
     if action in ("install", "remove", "purge", "upgrade", "update"):
         core.invalidate_search_cache()
