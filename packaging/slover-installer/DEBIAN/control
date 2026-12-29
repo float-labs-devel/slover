@@ -3,7 +3,7 @@ Version: 26.12.36
 Architecture: all
 Maintainer: Slover GNU/Linux <slover@localhost>
 Installed-Size: 1
-Depends: slover-base-config, slover-magic, python3, pygobject3, gtk+3, parted, e2fsprogs, dosfstools, grub, efibootmgr, mkinitrd, dracut, util-linux, squashfs-tools, rsync
+Depends: slover-base-config, slover-magic, bash, dialog, parted, e2fsprogs, dosfstools, grub, efibootmgr, mkinitrd, dracut, util-linux, squashfs-tools, rsync, coreutils
 Section: admin
 Priority: optional
 Description: Salix-style GTK installer for Slover GNU/Linux

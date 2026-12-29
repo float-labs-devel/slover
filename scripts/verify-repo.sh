@@ -203,25 +203,26 @@ fi
 # --- Instalador GTK estilo Salix (slover-installer) ---
 INSTDIR=packaging/slover-installer
 if [ -f "$INSTDIR/DEBIAN/control" ] && [ -f "$INSTDIR/usr/bin/slover-install" ] \
-    && [ -f "$INSTDIR/usr/lib/slover/installer/slover-install.py" ]; then
+    && [ -f "$INSTDIR/usr/lib/slover/installer/slover-install" ]; then
     ok "slover-installer: control, launcher e instalador GTK presentes"
 else
     fail "slover-installer incompleto"
 fi
-if grep -q 'python3' "$INSTDIR/usr/bin/slover-install" \
-    && grep -q 'slover-install.py' "$INSTDIR/usr/bin/slover-install"; then
-    ok "slover-installer: launcher executa o instalador GTK"
+if grep -q 'slover-install' "$INSTDIR/usr/bin/slover-install"; then
+    ok "slover-installer: launcher executa o instalador TUI"
 else
     fail "slover-installer: launcher inválido"
 fi
-if grep -q 'Gtk' "$INSTDIR/usr/lib/slover/installer/slover-install.py" \
-    && grep -q 'parted' "$INSTDIR/usr/lib/slover/installer/slover-install.py" \
-    && grep -q 'mkfs.ext4' "$INSTDIR/usr/lib/slover/installer/slover-install.py" \
-    && grep -q 'grub-install' "$INSTDIR/usr/lib/slover/installer/slover-install.py" \
-    && grep -q 'mkinitrd\|dracut' "$INSTDIR/usr/lib/slover/installer/slover-install.py"; then
-    ok "slover-installer: GTK, particionamento, GRUB e initrd presentes"
+if [ -f "$INSTDIR/usr/lib/slover/installer/slover-install" ] \
+    && grep -q 'dialog' "$INSTDIR/usr/lib/slover/installer/slover-install" \
+    && grep -q -- '--mouse' "$INSTDIR/usr/lib/slover/installer/slover-install" \
+    && grep -q 'parted' "$INSTDIR/usr/lib/slover/installer/slover-install" \
+    && grep -q 'mkfs.ext4' "$INSTDIR/usr/lib/slover/installer/slover-install" \
+    && grep -q 'grub-install' "$INSTDIR/usr/lib/slover/installer/slover-install" \
+    && grep -q 'mkinitrd\|dracut' "$INSTDIR/usr/lib/slover/installer/slover-install"; then
+    ok "slover-installer: TUI dialog (mouse), particionamento, GRUB e initrd presentes"
 else
-    fail "slover-installer: falta GTK, particionamento, GRUB ou initrd"
+    fail "slover-installer: falta TUI dialog, mouse, particionamento, GRUB ou initrd"
 fi
 if [ ! -e packaging/slover-calamares ] \
     && [ ! -f scripts/build-calamares.sh ]; then

@@ -1,0 +1,304 @@
+#!/usr/bin/env bash
+# Slover GNU/Linux - slover-install (classic TUI, dialog/ncurses)
+# Salix-style installer: text user interface with mouse support.
+# Uses only standard POSIX tools and dialog(1) (ncurses), keeping the
+# UNIX philosophy: small composable tools, plain text configuration.
+set -euo pipefail
+
+APP_NAME="Slover Installer"
+LOG="/var/log/slover-install.log"
+ROOT_TARGET="/target"
+MEDIA="${SLOVER_MEDIA:-/run/slover-media}"
+SLOVER_PKGS="$MEDIA/slover/pkgs"
+ROOTFS="$MEDIA/live/rootfs.squashfs"
+
+mkdir -p "$(dirname "$LOG")"
+: > "$LOG"
+log() { printf '%s %s\n' "$(date -u +%H:%M:%S)" "$*" >> "$LOG"; echo "$*" >&2; }
+
+DIALOG="${DIALOG:-dialog}"
+export DIALOGRC="${DIALOGRC:-}"
+# Enable mouse support in dialog (ncurses) when the terminal allows it.
+DIALOG_OPTS=(--mouse --title "$APP_NAME")
+
+msg() { $DIALOG "${DIALOG_OPTS[@]}" --msgbox "$1" 10 60; }
+inf() { $DIALOG "${DIALOG_OPTS[@]}" --infobox "$1" 6 60; }
+input() { $DIALOG "${DIALOG_OPTS[@]}" --inputbox "$1" 9 60 "$2" 2>&1 1>&3; }
+passbox() { $DIALOG "${DIALOG_OPTS[@]}" --passwordbox "$1" 9 60 2>&1 1>&3; }
+menu() { $DIALOG "${DIALOG_OPTS[@]}" --menu "$1" 16 60 8 "${@:2}" 2>&1 1>&3; }
+
+# fd 3 for dialog output
+exec 3>&1
+
+cleanup() {
+    rc=$?
+    umount "$ROOT_TARGET" 2>/dev/null || true
+    [ -n "${SWAP_DEV:-}" ] && swapoff "$SWAP_DEV" 2>/dev/null || true
+    exec 3>&- 2>/dev/null || true
+    exit $rc
+}
+trap cleanup EXIT INT TERM
+
+# --- sanity ---
+if [ "$(id -u)" -ne 0 ]; then
+    echo "Run as root: sudo slover-install" >&2
+    exit 1
+fi
+if [ -e /etc/slover/installed ]; then
+    msg "Slover is already installed on this system."
+    exit 0
+fi
+if ! command -v "$DIALOG" >/dev/null 2>&1; then
+    echo "dialog(1) is required for the TUI installer." >&2
+    exit 1
+fi
+
+# --- welcome ---
+msg "Welcome to the Slover installer.\n\nThis wizard will install Slover GNU/Linux on your disk.\nAll data on the selected disk will be erased."
+
+# --- disk selection ---
+DISKS=""
+while IFS= read -r line; do
+    name=$(echo "$line" | awk '{print $1}')
+    size=$(echo "$line" | awk '{print $2}')
+    model=$(echo "$line" | cut -d' ' -f3-)
+    DISKS="$DISKS $name \"${size} ${model}\""
+done < <(lsblk -d -n -o NAME,SIZE,MODEL,TYPE | awk '$NF=="disk"{print $1, $2, substr($0, index($0,$3))}')
+# Build menu args array
+DISK_ARGS=()
+while IFS= read -r line; do
+    [ -z "$line" ] && continue
+    name=$(echo "$line" | awk '{print $1}')
+    size=$(echo "$line" | awk '{print $2}')
+    model=$(echo "$line" | cut -d' ' -f3-)
+    DISK_ARGS+=("$name" "$size $model")
+done < <(lsblk -d -n -o NAME,SIZE,MODEL,TYPE | awk '$NF=="disk"')
+
+if [ "${#DISK_ARGS[@]}" -eq 0 ]; then
+    msg "No disks found."
+    exit 1
+fi
+
+DISK=$(menu "Select the target disk:" "${DISK_ARGS[@]}") || exit 1
+TARGET_DISK="/dev/$DISK"
+log "Target disk: $TARGET_DISK"
+
+SWAP_MB=$(input "Swap size in MB (0 = none):" "2048") || exit 1
+case "$SWAP_MB" in ''|*[!0-9]*) SWAP_MB=0 ;; esac
+log "Swap: $SWAP_MB MB"
+
+# --- user account ---
+USERNAME=$(input "Username:" "slover") || exit 1
+[ -n "$USERNAME" ] || USERNAME=slover
+PASSWORD=$(passbox "Password for $USERNAME:") || exit 1
+PASSWORD2=$(passbox "Confirm password:") || exit 1
+if [ "$PASSWORD" != "$PASSWORD2" ]; then
+    msg "Passwords do not match."
+    exit 1
+fi
+HOSTNAME=$(input "Hostname:" "slover") || exit 1
+[ -n "$HOSTNAME" ] || HOSTNAME=slover
+
+# --- locale / keymap ---
+LOCALES="en_US.UTF-8 pt_BR.UTF-8 es_ES.UTF-8 fr_FR.UTF-8 de_DE.UTF-8 it_IT.UTF-8"
+LOCALE=$(menu "Select locale:" $(for l in $LOCALES; do echo "$l" "$l"; done)) || exit 1
+KEYMAPS="us br-abnt2 es fr de it"
+KEYMAP=$(menu "Select keyboard layout:" $(for k in $KEYMAPS; do echo "$k" "$k"; done)) || exit 1
+
+# --- confirm ---
+if ! $DIALOG "${DIALOG_OPTS[@]}" --yesno "Install Slover on $TARGET_DISK?\nAll data will be erased." 8 50; then
+    exit 0
+fi
+
+# --- partition ---
+inf "Partitioning $TARGET_DISK..."
+log "Partitioning..."
+parted -s "$TARGET_DISK" mklabel gpt
+if [ "$SWAP_MB" -gt 0 ]; then
+    parted -s "$TARGET_DISK" mkpart primary ext4 1MiB "-${SWAP_MB}MiB"
+    parted -s "$TARGET_DISK" mkpart primary linux-swap "-${SWAP_MB}MiB" 100%
+else
+    parted -s "$TARGET_DISK" mkpart primary ext4 1MiB 100%
+fi
+partprobe "$TARGET_DISK" 2>/dev/null || true
+sleep 1
+
+if echo "$TARGET_DISK" | grep -qE 'nvme|mmcblk'; then
+    ROOT_DEV="${TARGET_DISK}p1"
+    SWAP_DEV=$([ "$SWAP_MB" -gt 0 ] && echo "${TARGET_DISK}p2" || echo "")
+else
+    ROOT_DEV="${TARGET_DISK}1"
+    SWAP_DEV=$([ "$SWAP_MB" -gt 0 ] && echo "${TARGET_DISK}2" || echo "")
+fi
+log "Root: $ROOT_DEV Swap: ${SWAP_DEV:-none}"
+
+# --- format ---
+inf "Formatting partitions..."
+mkfs.ext4 -F "$ROOT_DEV"
+[ -n "$SWAP_DEV" ] && mkswap "$SWAP_DEV"
+
+# --- mount ---
+inf "Mounting target..."
+mkdir -p "$ROOT_TARGET"
+mount "$ROOT_DEV" "$ROOT_TARGET"
+[ -n "$SWAP_DEV" ] && swapon "$SWAP_DEV"
+
+# --- copy rootfs ---
+inf "Copying live rootfs..."
+if [ -f "$ROOTFS" ]; then
+    unsquashfs -f -d "$ROOT_TARGET" "$ROOTFS" >>"$LOG" 2>&1
+else
+    rsync -aHx --exclude=/proc --exclude=/sys --exclude=/dev --exclude=/run --exclude=/target / "$ROOT_TARGET/" >>"$LOG" 2>&1
+fi
+
+# --- install pkgs ---
+inf "Installing Slover packages..."
+count=0
+if [ -d "$SLOVER_PKGS" ]; then
+    for pkg in "$SLOVER_PKGS"/*.txz; do
+        [ -f "$pkg" ] || continue
+        inf "Installing $(basename "$pkg")..."
+        if installpkg -root "$ROOT_TARGET" -terse "$pkg" >>"$LOG" 2>&1; then
+            count=$((count+1))
+        fi
+    done
+fi
+log "Slover packages installed: $count"
+
+# --- configure ---
+inf "Configuring system..."
+echo "$HOSTNAME" > "$ROOT_TARGET/etc/Hostname"
+echo "$HOSTNAME" > "$ROOT_TARGET/etc/hostname"
+printf '127.0.0.1\tlocalhost\n127.0.1.1\t%s\n' "$HOSTNAME" > "$ROOT_TARGET/etc/hosts"
+
+mkdir -p "$ROOT_TARGET/etc/profile.d"
+printf '# Slover GNU/Linux - locale chosen by installer\nexport LANG="%s"\n' "$LOCALE" > "$ROOT_TARGET/etc/profile.d/lang.sh"
+printf 'LANG=%s\n' "$LOCALE" > "$ROOT_TARGET/etc/locale.conf"
+
+# keymap
+case "$KEYMAP" in
+    br*) printf '#!/bin/sh\nloadkeys br-abnt2\n' > "$ROOT_TARGET/etc/rc.d/rc.keymap" ;;
+    us*) printf '#!/bin/sh\nloadkeys us\n' > "$ROOT_TARGET/etc/rc.d/rc.keymap" ;;
+    *) printf '#!/bin/sh\nloadkeys %s\n' "$KEYMAP" > "$ROOT_TARGET/etc/rc.d/rc.keymap" ;;
+esac
+chmod 0755 "$ROOT_TARGET/etc/rc.d/rc.keymap"
+
+# user
+chroot "$ROOT_TARGET" env HOME=/root LC_ALL=C PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    /usr/sbin/useradd -m -s /bin/bash -G wheel,audio,cdrom,plugdev,power,video,users "$USERNAME" >/dev/null 2>&1 || true
+chroot "$ROOT_TARGET" env HOME=/root LC_ALL=C PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    /bin/sh -c "echo '$USERNAME:$PASSWORD' | /usr/sbin/chpasswd" >/dev/null 2>&1 || true
+mkdir -p "$ROOT_TARGET/etc/sudoers.d"
+printf '%s ALL=(ALL) ALL\n' "$USERNAME" > "$ROOT_TARGET/etc/sudoers.d/$USERNAME"
+chmod 0440 "$ROOT_TARGET/etc/sudoers.d/$USERNAME"
+
+# fstab
+uuid_root=$(blkid -s UUID -o value "$ROOT_DEV" 2>/dev/null || true)
+uuid_swap=""
+[ -n "$SWAP_DEV" ] && uuid_swap=$(blkid -s UUID -o value "$SWAP_DEV" 2>/dev/null || true)
+{
+    if [ -n "$uuid_root" ]; then echo "UUID=$uuid_root  /  ext4  defaults  1  1"; else echo "$ROOT_DEV  /  ext4  defaults  1  1"; fi
+    if [ -n "$SWAP_DEV" ]; then
+        if [ -n "$uuid_swap" ]; then echo "UUID=$uuid_swap  swap  swap  defaults  0  0"; else echo "$SWAP_DEV  swap  swap  defaults  0  0"; fi
+    fi
+} > "$ROOT_TARGET/etc/fstab"
+
+# localedef
+base="${LOCALE%%.*}"; codeset="${LOCALE#*.}"; [ "$codeset" = "$LOCALE" ] && codeset="UTF-8"
+chroot "$ROOT_TARGET" env HOME=/root LC_ALL=C PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    /usr/bin/localedef -i "$base" -f "$codeset" "$LOCALE" >/dev/null 2>&1 || true
+
+# services
+for svc in rc.messagebus rc.dbus rc.elogind rc.networkmanager rc.haveged rc.chronyd rc.syslog; do
+    [ -f "$ROOT_TARGET/etc/rc.d/$svc" ] && chmod 0755 "$ROOT_TARGET/etc/rc.d/$svc"
+done
+
+# live cleanup
+rm -f "$ROOT_TARGET/.slover-live" "$ROOT_TARGET/etc/slover/live-session" 2>/dev/null || true
+rm -f "$ROOT_TARGET/etc/sudoers.d/slover-live" 2>/dev/null || true
+if [ -f "$ROOT_TARGET/etc/inittab" ]; then
+    sed -i -E 's/^id:.*:initdefault:/id:3:initdefault:/' "$ROOT_TARGET/etc/inittab"
+fi
+
+mkdir -p "$ROOT_TARGET/etc/slover"
+date -u '+%Y-%m-%dT%H:%M:%SZ' > "$ROOT_TARGET/etc/slover/installed"
+
+# --- initrd ---
+inf "Generating initrd..."
+KVER=$(ls -1 "$ROOT_TARGET/lib/modules" 2>/dev/null | sort -V | tail -1 || true)
+INITRD_NAME="initrd-${KVER}.img"
+if [ -n "$KVER" ]; then
+    if [ -x "$ROOT_TARGET/usr/share/mkinitrd/mkinitrd_command_generator.sh" ]; then
+        CMD=$(chroot "$ROOT_TARGET" env HOME=/root LC_ALL=C PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            /usr/share/mkinitrd/mkinitrd_command_generator.sh -k "$KVER" -r "$ROOT_DEV" 2>/dev/null | grep '^mkinitrd ' | head -1 || true)
+        [ -n "$CMD" ] && chroot "$ROOT_TARGET" env HOME=/root LC_ALL=C PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            /bin/sh -c "$CMD" >>"$LOG" 2>&1 || true
+    fi
+    if [ ! -s "$ROOT_TARGET/boot/$INITRD_NAME" ]; then
+        chroot "$ROOT_TARGET" env HOME=/root LC_ALL=C PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            mkinitrd -c -k "$KVER" -f ext4 -o "/boot/$INITRD_NAME" >>"$LOG" 2>&1 || true
+    fi
+    if [ ! -s "$ROOT_TARGET/boot/$INITRD_NAME" ] && command -v dracut >/dev/null 2>&1; then
+        chroot "$ROOT_TARGET" env HOME=/root LC_ALL=C PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            dracut --force --kver "$KVER" "/boot/$INITRD_NAME" >>"$LOG" 2>&1 || true
+    fi
+fi
+INITRD_NAME=$(cd "$ROOT_TARGET/boot" 2>/dev/null && ls -1 initrd*.img initrd*.gz 2>/dev/null | sort -V | tail -1 || true)
+[ -n "$INITRD_NAME" ] || INITRD_NAME="initrd-${KVER}.img"
+KERNEL_NAME=$(cd "$ROOT_TARGET/boot" 2>/dev/null && ls -1 vmlinuz-generic* vmlinuz* 2>/dev/null | head -1 || true)
+[ -n "$KERNEL_NAME" ] || KERNEL_NAME="vmlinuz-generic-${KVER}"
+
+# --- grub ---
+inf "Installing GRUB..."
+if [ -d /sys/firmware/efi ]; then
+    mkdir -p "$ROOT_TARGET/boot/efi"
+    EFI_SRC=$(awk '$2 == "/boot/efi" { print $1; exit }' "$ROOT_TARGET/etc/fstab" 2>/dev/null || true)
+    [ -n "$EFI_SRC" ] && mount "$EFI_SRC" "$ROOT_TARGET/boot/efi" 2>/dev/null || true
+    chroot "$ROOT_TARGET" env HOME=/root LC_ALL=C PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+        grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Slover --recheck >>"$LOG" 2>&1 || true
+    mkdir -p "$ROOT_TARGET/boot/efi/EFI/BOOT"
+    chroot "$ROOT_TARGET" env HOME=/root LC_ALL=C PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+        grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --recheck >>"$LOG" 2>&1 || true
+else
+    PKNAME=$(lsblk -no PKNAME "$ROOT_DEV" 2>/dev/null | head -1 || true)
+    [ -n "$PKNAME" ] && DISK="/dev/$PKNAME" || DISK=""
+    if [ -n "$DISK" ]; then
+        chroot "$ROOT_TARGET" env HOME=/root LC_ALL=C PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            grub-install --target=i386-pc --recheck "$DISK" >>"$LOG" 2>&1 || true
+    fi
+fi
+
+ROOTUUID=$(blkid -s UUID -o value "$ROOT_DEV" 2>/dev/null || true)
+mkdir -p "$ROOT_TARGET/boot/grub"
+{
+    echo "set default=0"
+    echo "set timeout=5"
+    echo "insmod part_gpt"
+    echo "insmod part_msdos"
+    echo "insmod ext2"
+    echo "insmod all_video"
+    echo
+    echo "menuentry \"Slover GNU/Linux\" {"
+    if [ -n "$ROOTUUID" ]; then
+        echo "    search --no-floppy --fs-uuid --set=root $ROOTUUID"
+        echo "    linux /boot/$KERNEL_NAME root=UUID=$ROOTUUID ro quiet"
+    else
+        echo "    linux /boot/$KERNEL_NAME root=$ROOT_DEV ro quiet"
+    fi
+    echo "    initrd /boot/$INITRD_NAME"
+    echo "}"
+} > "$ROOT_TARGET/boot/grub/grub.cfg"
+
+# --- cleanup installer from target ---
+inf "Cleaning up..."
+chroot "$ROOT_TARGET" env HOME=/root LC_ALL=C PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    removepkg slover-installer >/dev/null 2>&1 || true
+rm -rf "$ROOT_TARGET/etc/calamares" "$ROOT_TARGET/usr/share/calamares" "$ROOT_TARGET/usr/lib/calamares" 2>/dev/null || true
+
+# --- unmount ---
+umount "$ROOT_TARGET" 2>/dev/null || true
+[ -n "$SWAP_DEV" ] && swapoff "$SWAP_DEV" 2>/dev/null || true
+
+msg "Installation complete.\n\nReboot to use Slover GNU/Linux.\n\nLog: $LOG"
+log "Done."
+exit 0
