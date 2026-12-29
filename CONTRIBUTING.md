@@ -25,4 +25,4 @@ Mapa rápido / Quick map:
 | `docs/` | Portuguese docs; `docs/en/` has English translations |
 | `.github/workflows/` | CI builds and publishing |
 
-Keep `main` for the Summit LTS line (`26.12.34`) and `alfa-27.01` for the Desktop/Lite alpha line (`27.01.3~alfa`). Update Portuguese and English docs and both site pages together. Use `git -c user.name='Clover GNU/Linux' -c user.email='clover@localhost'` and never commit private keys.
+Keep `main` for the Summit LTS line (`26.12.35`) and `alfa-27.01` for the Desktop/Lite alpha line (`27.01.3~alfa`). Update Portuguese and English docs and both site pages together. Use `git -c user.name='Clover GNU/Linux' -c user.email='clover@localhost'` and never commit private keys.

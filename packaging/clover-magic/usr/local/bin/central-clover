@@ -65,7 +65,7 @@ except Exception:  # pragma: no cover - clover-ui is a hard dependency
     clover_ui = None
 
 APP_NAME = "Sucuri"
-APP_VERSION = "26.12.34"
+APP_VERSION = "26.12.35"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 DOCTOR = "/usr/local/bin/clover-doctor"
 SERVICES = "/usr/local/bin/clover-services"
@@ -217,7 +217,7 @@ ACTIONS = [
     {
         "id": "upgrade-27.01",
         "title": "Upgrade to 27.01 alfa (Desktop/Lite)",
-        "desc": "Opens clover-upgrade-27.01: switches Desktop and Lite to the 27.01 alfa component and upgrades. Clover Summit LTS stays on 26.12.34 (component main) and is not moved.",
+        "desc": "Opens clover-upgrade-27.01: switches Desktop and Lite to the 27.01 alfa component and upgrades. Clover Summit LTS stays on 26.12.35 (component main) and is not moved.",
         "cat": "system",
         "icon": "system-software-update",
         "badge": "27.01 alfa",

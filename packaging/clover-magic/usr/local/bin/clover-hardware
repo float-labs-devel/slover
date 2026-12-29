@@ -27,7 +27,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 
 APP_NAME = "Hardware manager"
-APP_VERSION = "26.12.34"
+APP_VERSION = "26.12.35"
 EDITION_FILE = Path("/etc/clover/edition")
 
 GPU_PKGS = {

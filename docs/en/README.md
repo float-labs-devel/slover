@@ -4,7 +4,7 @@
 
 Clover GNU/Linux is a Linux distribution based on **Devuan Excalibur** (Debian 13 without systemd) with **SysVinit** (optional runit), KDE Plasma 6 on X11, Trinity Desktop, OpenBox and a Server edition. It keeps `apt`, the Devuan repositories and the Debian tools working as expected. Clover adds a signed APT repository with its own packages, practical system tools and a small set of rebuilt upstream packages (`+cloverN`).
 
-Current release line: **26.12.34** (Summit LTS, branch `main`, APT component `main`). Desktop/Lite alfa: **27.01.3~alfa** (tag `27.01.3-alfa`, branch `alfa-27.01`, APT component `alfa`). Version scheme: `YY.MM.x`.
+Current release line: **26.12.35** (Summit LTS, branch `main`, APT component `main`). Desktop/Lite alfa: **27.01.3~alfa** (tag `27.01.3-alfa`, branch `alfa-27.01`, APT component `alfa`). Version scheme: `YY.MM.x`.
 
 ## Guides
 
