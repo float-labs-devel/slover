@@ -1,0 +1,387 @@
+#!/usr/bin/env bash
+# Clover (clover) - clover-migrate
+# ---------------------------------------------------------------------------
+# Atualiza uma instalacao existente do Clover sem reinstalar: garante o
+# repositorio assinado, roda apt full-upgrade, sincroniza o fundo do SDDM com
+# o Plasma, aplica tipografia/pastas XDG/perfil do Konsole aos utilizadores
+# existentes (sem sobrescrever preferencias) e confere a versao no final.
+#
+# Uso:
+#   clover-migrate            atualiza e sincroniza a instalacao
+#   clover-migrate --check    mostra a versao atual e o estado do repositorio
+#   clover-migrate --dry-run  mostra os comandos, sem executar
+#   clover-migrate --help
+# ---------------------------------------------------------------------------
+set -u
+
+lang_is_pt() {
+    local cfg="${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/clover/language"
+    local lang="${CLOVER_LANG:-}" name value
+    [ -n "$lang" ] || lang="$(cat "$cfg" 2>/dev/null || true)"
+    if [ -z "$lang" ]; then
+        for name in LANGUAGE LC_ALL LC_MESSAGES LANG; do
+            value="${!name:-}"
+            [ -n "$value" ] || continue
+            value="${value%%:*}"
+            case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" in
+                c|posix|c.utf-8|c.utf8) continue ;;
+                *) lang="$value"; break ;;
+            esac
+        done
+    fi
+    case "$(printf '%s' "$lang" | tr '[:upper:]' '[:lower:]')" in
+        pt*) return 0 ;;
+    esac
+    return 1
+}
+t() { if lang_is_pt; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }
+
+MODE="migrate"
+DRY=0
+ROLLBACK_FILE=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --check) MODE="check"; shift ;;
+        --dry-run) DRY=1; shift ;;
+        --rollback)
+            MODE="rollback"; shift
+            if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then ROLLBACK_FILE="$1"; shift; fi ;;
+        --text) shift ;;
+        -h|--help) MODE="help"; shift ;;
+        *) t "ERROR: unknown option: $1 (use --check, --rollback, --dry-run or --help)" "ERRO: opcao desconhecida: $1 (use --check, --rollback, --dry-run ou --help)" >&2; exit 2 ;;
+    esac
+done
+
+REPO_LIST="/etc/apt/sources.list.d/clover.list"
+REPO_KEY="/usr/share/keyrings/clover-archive-keyring.gpg"
+REPO_PREFS="/etc/apt/preferences.d/99-clover-repo"
+NEW_REPO_HOST="clover-devel.github.io"
+
+# Migra fontes/pin do endereco antigo (floatingskies.github.io) para clover-devel.
+migrate_repo_urls() {
+    if [ -s "$REPO_LIST" ] && grep -q 'floatingskies\.github\.io/clover/debian' "$REPO_LIST" 2>/dev/null; then
+        sed -i -E 's#https://floatingskies\.github\.io/clover/debian#https://clover-devel.github.io/clover/debian#g' "$REPO_LIST" 2>/dev/null || true
+        echo "==> $(t 'Clover repository migrated to' 'Repositorio do Clover migrado para') https://clover-devel.github.io/clover/debian"
+    fi
+    if [ -s "$REPO_PREFS" ] && grep -q '^Pin: origin floatingskies\.github\.io' "$REPO_PREFS" 2>/dev/null; then
+        sed -i -E 's/^Pin: origin floatingskies\.github\.io/Pin: origin clover-devel.github.io/' "$REPO_PREFS" 2>/dev/null || true
+    fi
+}
+
+if [ "$MODE" = "help" ]; then
+    if lang_is_pt; then
+        cat <<'EOF'
+clover-migrate - atualiza uma instalacao existente do Clover sem reinstalar
+  clover-migrate            garante o repo, atualiza os pacotes, sincroniza o SDDM,
+                            aplica tipografia/pastas/perfil do Konsole e confere a versao
+  clover-migrate-lite       (Lite) migra do SDDM para TDM/LightDM; chamado sozinho
+  clover-migrate --check    mostra a versao atual e o estado do repositorio
+  clover-migrate --rollback [ARQUIVO]
+                            restaura /etc a partir do backup feito antes da ultima migracao
+  clover-migrate --dry-run  mostra os comandos, sem executar
+Nada e reinstalado: /home, programas e ajustes do usuario continuam.
+Antes do full-upgrade, /etc vai para /var/backups/clover (ultimos 3 backups).
+EOF
+    else
+        cat <<'EOF'
+clover-migrate - updates an existing Clover installation without reinstalling
+  clover-migrate            ensures the repo, updates packages, syncs SDDM,
+                            applies typography/folders/Konsole profile and checks the version
+  clover-migrate-lite       (Lite) migrates SDDM to TDM/LightDM; called automatically
+  clover-migrate --check    shows the current version and repository state
+  clover-migrate --rollback [FILE]
+                            restores /etc from the backup made before the last migration
+  clover-migrate --dry-run  shows the commands without running them
+Nothing is reinstalled: /home, programs and user settings stay.
+Before full-upgrade, /etc goes to /var/backups/clover (last 3 backups).
+EOF
+    fi
+    exit 0
+fi
+
+read_version() {
+    local v="" p=""
+    if [ -r /etc/os-release ]; then
+        v="$(. /etc/os-release 2>/dev/null; printf '%s' "${VERSION_ID:-}")"
+        p="$(. /etc/os-release 2>/dev/null; printf '%s' "${PRETTY_NAME:-}")"
+    fi
+    if [ -z "$v" ] && command -v dpkg-query >/dev/null 2>&1; then
+        v="$(dpkg-query -W -f='${Version}' clover-base-config 2>/dev/null || true)"
+    fi
+    if [ -n "$p" ] || [ -n "$v" ]; then
+        printf '%s' "${p:-$v}"
+    else
+        t "unknown" "desconhecida" | tr -d '\n'
+    fi
+}
+
+CURRENT="$(read_version)"
+
+if [ "$MODE" = "check" ]; then
+    echo "$(t "Current Clover version: $CURRENT" "Versao atual do Clover: $CURRENT")"
+    if [ -s "$REPO_LIST" ] && [ -s "$REPO_KEY" ]; then
+        echo "$(t "Repository: $REPO_LIST present (signed key present)." "Repositorio: $REPO_LIST presente (chave assinada presente).")"
+    else
+        echo "$(t 'Repository: missing; clover-migrate tries to reinstall clover-archive-keyring and clover-repo.' 'Repositorio: ausente; o clover-migrate tenta reinstalar clover-archive-keyring e clover-repo.')"
+    fi
+    echo "$(t 'To update and sync without reinstalling: sudo clover-migrate.' 'Para atualizar e sincronizar sem reinstalar: sudo clover-migrate.')"
+    exit 0
+fi
+
+if [ -n "${CLOVER_TARGET_USER:-}" ]; then
+    TARGET_USER="$CLOVER_TARGET_USER"
+elif [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
+    TARGET_USER="$SUDO_USER"
+else
+    TARGET_USER="$(id -un)"
+fi
+TARGET_HOME="$(getent passwd "$TARGET_USER" 2>/dev/null | cut -d: -f6)"
+[ -n "$TARGET_HOME" ] || TARGET_HOME="${HOME:-/root}"
+
+DESIRED=""
+HAS_RELEASE=0
+for _ed in desktop summit server trinity summit-trinity openbox summit-openbox; do
+    [ -f "/usr/lib/clover/releases/$_ed" ] && HAS_RELEASE=1
+done
+if [ "$HAS_RELEASE" = 1 ] && [ -r /etc/clover-release ]; then
+    DESIRED="$(grep '^CLOVER_RELEASE=' /etc/clover-release 2>/dev/null | head -n 1 | cut -d= -f2 | tr -d '"\047 ')"
+fi
+_inst() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok'; }
+case "$DESIRED" in
+    desktop|summit|server|trinity|summit-trinity|openbox|summit-openbox) ;;
+    *)
+        # Legacy install (or no release package yet): infer from installed packages.
+        # The old /etc/clover/edition marker is not trusted here because the
+        # 26.12.16 repository package could overwrite Summit/Server with desktop.
+        DESIRED="desktop"
+        if command -v dpkg-query >/dev/null 2>&1; then
+            if _inst clover-summit-openbox-release; then
+                DESIRED="summit-openbox"
+            elif _inst clover-summit-trinity-release; then
+                DESIRED="summit-trinity"
+            elif _inst clover-openbox-release; then
+                DESIRED="openbox"
+            elif _inst clover-trinity-release; then
+                DESIRED="trinity"
+            elif _inst clover-server && ! _inst plasma-desktop; then
+                DESIRED="server"
+            elif _inst clover-openbox && ! _inst plasma-desktop; then
+                if _inst libreoffice-writer; then DESIRED="summit-openbox"; else DESIRED="openbox"; fi
+            elif _inst clover-trinity && ! _inst plasma-desktop; then
+                if _inst libreoffice-writer; then DESIRED="summit-trinity"; else DESIRED="trinity"; fi
+            elif _inst clover-magic && _inst libreoffice-writer; then
+                _kernels="$(ls /boot/vmlinuz-* 2>/dev/null | wc -l)"
+                [ "$_kernels" -lt 2 ] && DESIRED="summit"
+            fi
+        fi
+        ;;
+esac
+REL_PKG="clover-${DESIRED}-release"
+IS_LITE=0
+case "$DESIRED" in
+    trinity|summit-trinity|openbox|summit-openbox) IS_LITE=1 ;;
+esac
+
+if [ "$DRY" -eq 1 ]; then
+    echo "$(t "# Clover: update and sync without reinstalling ($CURRENT)" "# Clover: atualizacao e sincronizacao sem reinstalar ($CURRENT)")"
+    echo "# migra clover.list/99-clover-repo de floatingskies.github.io para clover-devel.github.io (se necessario)"
+    echo "mkdir -p /var/backups/clover && tar -C / -czf /var/backups/clover/clover-etc-<data>.tar.gz etc"
+    echo "ls -1t /var/backups/clover/clover-etc-*.tar.gz 2>/dev/null | tail -n +4 | xargs -r rm -f"
+    if [ ! -s "$REPO_KEY" ]; then
+        echo "apt-get update && apt-get install -y --reinstall clover-archive-keyring clover-repo"
+    fi
+    echo "apt-get update"
+    echo "DEBIAN_FRONTEND=noninteractive apt-get full-upgrade -y"
+    echo "if ! dpkg-query -W -f='\${Status}' $REL_PKG 2>/dev/null | grep -q 'install ok installed'; then apt-get install -y --no-install-recommends $REL_PKG; fi"
+    echo "if [ -x /etc/init.d/elogind ]; then update-rc.d elogind defaults >/dev/null 2>&1 || true; fi"
+    echo "if [ -x /etc/init.d/dbus ]; then update-rc.d dbus defaults >/dev/null 2>&1 || true; fi"
+    echo 'for s in clover-shutdown clover-thermal power-profiles-daemon polkitd apparmor; do if [ -x "/etc/init.d/$s" ]; then update-rc.d "$s" defaults >/dev/null 2>&1 || true; fi; done'
+    echo "if [ -S /run/dbus/system_bus_socket ] && [ -x /etc/init.d/power-profiles-daemon ]; then /etc/init.d/power-profiles-daemon restart >/dev/null 2>&1 || true; fi"
+    echo "if [ -x /usr/local/bin/clover-thermal ]; then /usr/local/bin/clover-thermal apply --quiet >/dev/null 2>&1 || true; fi"
+    echo "if dpkg-query -W -f='\${Status}' clover-desktop 2>/dev/null | grep -q 'install ok installed'; then apt-get install -y --no-install-recommends clover-power; fi"
+    echo "apt-get autoremove --purge -y"
+    echo "apt-get clean"
+    echo "if [ -x /usr/lib/clover/apply-release ]; then /usr/lib/clover/apply-release; elif [ -x /usr/lib/clover/apply-edition ]; then /usr/lib/clover/apply-edition; fi"
+    echo "if [ -x /usr/local/bin/clover-store-catalog ]; then /usr/local/bin/clover-store-catalog; elif command -v appstreamcli >/dev/null 2>&1; then appstreamcli refresh-cache --force; fi"
+    echo "for home in /home/*; do u=\$(basename \"\$home\"); id \"\$u\" >/dev/null 2>&1 && runuser -u \"\$u\" -- env HOME=\"\$home\" /usr/local/bin/clover-typography-sync; done"
+    echo "for home in /home/*; do u=\$(basename \"\$home\"); id \"\$u\" >/dev/null 2>&1 && runuser -u \"\$u\" -- env HOME=\"\$home\" /usr/local/bin/clover-desktop-sync; done"
+    if [ "$IS_LITE" = 1 ]; then
+        echo "CLOVER_LITE_SKIP_UPDATE=1 /usr/local/bin/clover-migrate-lite   # disable/uninstall sddm, install $( [ "$DESIRED" = trinity ] || [ "$DESIRED" = summit-trinity ] && printf 'TDM' || printf 'LightDM' ) and configure the login"
+        echo "# KDE-only step skipped on Lite: clover-wallpaper-sync"
+    else
+        echo "if [ -x /usr/local/bin/clover-wallpaper-sync ]; then clover-wallpaper-sync; fi"
+    fi
+    echo "grep '^PRETTY_NAME=' /etc/os-release"
+    echo "if newest /boot/vmlinuz-* differs from uname -r: warn to reboot"
+    exit 0
+fi
+
+if [ "$(id -u)" -ne 0 ]; then
+    if command -v sudo >/dev/null 2>&1; then
+        exec sudo env CLOVER_TARGET_USER="$TARGET_USER" /usr/local/bin/clover-migrate
+    elif command -v pkexec >/dev/null 2>&1; then
+        exec pkexec env CLOVER_TARGET_USER="$TARGET_USER" /usr/local/bin/clover-migrate
+    else
+        t "ERROR: run as root (sudo clover-migrate)." "ERRO: execute como root (sudo clover-migrate)." >&2
+        exit 1
+    fi
+fi
+
+export DEBIAN_FRONTEND=noninteractive
+
+if [ "$MODE" = "rollback" ]; then
+    if [ -n "$ROLLBACK_FILE" ] && [ -f "$ROLLBACK_FILE" ]; then
+        BACKUP="$ROLLBACK_FILE"
+    else
+        BACKUP="$(ls -1t /var/backups/clover/clover-etc-*.tar.gz 2>/dev/null | head -1)"
+    fi
+    if [ -z "$BACKUP" ] || [ ! -f "$BACKUP" ]; then
+        t "ERROR: no /etc backup found in /var/backups/clover." "ERRO: nenhum backup de /etc encontrado em /var/backups/clover." >&2
+        exit 1
+    fi
+    echo "==> $(t 'Restoring /etc from:' 'Restaurando /etc a partir de:') $BACKUP"
+    if ! tar -xzf "$BACKUP" -C /; then
+        t "ERROR: failed to restore the backup." "ERRO: falha ao restaurar o backup." >&2
+        exit 1
+    fi
+    t "Settings restored. If a package complains, run: sudo apt-get update && sudo apt-get install -f" "Configuracao restaurada. Se algum pacote reclamar, rode: sudo apt-get update && sudo apt-get install -f"
+    exit 0
+fi
+
+echo "==> $(t 'Clover: updating and syncing without reinstalling' 'Clover: atualizando e sincronizando sem reinstalar')"
+
+# Backup de /etc antes de atualizar (para voltar atras com --rollback).
+BACKUP_DIR="/var/backups/clover"
+mkdir -p "$BACKUP_DIR" 2>/dev/null || true
+BACKUP_FILE="$BACKUP_DIR/clover-etc-$(date +%Y%m%d-%H%M%S).tar.gz"
+echo "==> $(t 'Saving /etc backup to' 'Salvando backup de /etc em') $BACKUP_FILE"
+tar -C / -czf "$BACKUP_FILE" etc >/dev/null 2>&1 || t "WARNING: could not save the /etc backup." "AVISO: nao foi possivel salvar o backup de /etc." >&2
+ls -1t "$BACKUP_DIR"/clover-etc-*.tar.gz 2>/dev/null | tail -n +4 | xargs -r rm -f
+migrate_repo_urls
+
+if [ ! -s "$REPO_KEY" ] || [ ! -s "$REPO_LIST" ]; then
+    echo "==> $(t 'Clover repository missing; ensuring clover-archive-keyring and clover-repo' 'Repositorio do Clover ausente; garantindo clover-archive-keyring e clover-repo')"
+    apt-get update -qq >/dev/null 2>&1 || true
+    apt-get install -y --reinstall clover-archive-keyring clover-repo >/dev/null 2>&1 || true
+fi
+
+run_cmd() {
+    echo "==> $1"
+    if ! bash -c "$1"; then
+        echo "$(t "ERROR: failed: $1" "ERRO: falhou: $1")" >&2
+        exit 1
+    fi
+}
+
+run_cmd "apt-get update"
+run_cmd "apt-get full-upgrade -y"
+
+# Garante o pacote de release da edicao instalada (Desktop, Summit ou Server).
+if command -v dpkg-query >/dev/null 2>&1 \
+    && ! dpkg-query -W -f='${Status}' "$REL_PKG" 2>/dev/null | grep -q 'install ok installed'; then
+    echo "==> $(t "Installing the release package $REL_PKG" "Instalando o pacote de release $REL_PKG")"
+    apt-get install -y --no-install-recommends "$REL_PKG" || \
+        t "WARNING: could not install $REL_PKG (not in the repository yet?)." "AVISO: nao foi possivel instalar $REL_PKG (ainda nao esta no repositorio?)." >&2
+fi
+
+# Se o DPkg manteve arquivos de identidade antigos por conflito de conffile,
+# aplica a versao nova deixada pelo dpkg (*.dpkg-dist).
+for f in /etc/os-release /usr/lib/os-release /etc/issue /etc/issue.net /etc/motd /etc/lsb-release; do
+    if [ -f "$f.dpkg-dist" ]; then
+        install -m 0644 "$f.dpkg-dist" "$f" 2>/dev/null || true
+        rm -f "$f.dpkg-dist" 2>/dev/null || true
+    fi
+done
+
+# Reaplica a identidade da release (Desktop, Summit ou Server) em os-release.
+if [ -x /usr/lib/clover/apply-release ]; then
+    echo "==> $(t 'Reapplying the release identity in /etc/os-release' 'Reaplicando a identidade da release em /etc/os-release')"
+    /usr/lib/clover/apply-release || true
+elif [ -x /usr/lib/clover/apply-edition ]; then
+    /usr/lib/clover/apply-edition || true
+fi
+
+# Nas edicoes Lite, migra o login do SDDM para TDM (Trinity) ou LightDM
+# (OpenBox), com a configuracao da edicao e sem autologin live.
+if [ "$IS_LITE" = 1 ]; then
+    if [ -x /usr/local/bin/clover-migrate-lite ]; then
+        echo "==> $(t 'Migrating the Lite display manager (SDDM -> TDM/LightDM)' 'Migrando o gerenciador de login Lite (SDDM -> TDM/LightDM)')"
+        if ! CLOVER_LITE_SKIP_UPDATE=1 CLOVER_TARGET_USER="$TARGET_USER" /usr/local/bin/clover-migrate-lite; then
+            echo "$(t 'ERROR: the Lite display manager migration failed. Run sudo clover-migrate-lite to see the details.' 'ERRO: a migracao do gerenciador de login Lite falhou. Rode sudo clover-migrate-lite para ver os detalhes.')" >&2
+            exit 1
+        fi
+    else
+        echo "$(t 'WARNING: clover-migrate-lite not found (reinstall clover-magic).' 'AVISO: clover-migrate-lite nao encontrado (reinstale clover-magic).')" >&2
+    fi
+fi
+
+for s in elogind dbus polkitd apparmor clover-shutdown clover-thermal power-profiles-daemon; do
+    if [ -x "/etc/init.d/$s" ]; then
+        update-rc.d "$s" defaults >/dev/null 2>&1 || true
+    fi
+done
+if [ -S /run/dbus/system_bus_socket ] && [ -x /etc/init.d/power-profiles-daemon ]; then
+    /etc/init.d/power-profiles-daemon restart >/dev/null 2>&1 || true
+fi
+if [ -x /usr/local/bin/clover-thermal ]; then
+    /usr/local/bin/clover-thermal apply --quiet >/dev/null 2>&1 || true
+fi
+if dpkg-query -W -f='${Status}' clover-desktop 2>/dev/null | grep -q 'install ok installed'; then
+    run_cmd "apt-get install -y --no-install-recommends clover-power"
+fi
+run_cmd "apt-get autoremove --purge -y"
+run_cmd "apt-get clean"
+if [ -x /usr/local/bin/clover-store-catalog ]; then
+    echo "==> $(t 'Updating the Store catalog (AppStream for Discover)' 'Atualizando o catalogo da Loja (AppStream para o Discover)')"
+    /usr/local/bin/clover-store-catalog || t "WARNING: Store catalog not updated (no internet?)." "AVISO: catalogo da Loja nao atualizado (sem internet?)." >&2
+elif command -v appstreamcli >/dev/null 2>&1; then
+    appstreamcli refresh-cache --force >/dev/null 2>&1 || true
+fi
+
+# Aplica tipografia/hinting/DPI, perfil do Konsole, pastas XDG e atalhos a TODOS
+# os utilizadores existentes, preservando qualquer preferencia ja definida.
+SYNCED_USERS=" "
+sync_existing_user() {
+    local user="$1" home="$2"
+    [ -n "$user" ] && [ "$user" != "root" ] && [ -d "$home" ] || return 0
+    case "$SYNCED_USERS" in *" $user "*) return 0 ;; esac
+    SYNCED_USERS="$SYNCED_USERS$user "
+    if command -v runuser >/dev/null 2>&1; then
+        if [ -x /usr/local/bin/clover-typography-sync ]; then
+            runuser -u "$user" -- env HOME="$home" \
+                /usr/local/bin/clover-typography-sync >/dev/null 2>&1 || true
+        fi
+        if [ -x /usr/local/bin/clover-desktop-sync ]; then
+            runuser -u "$user" -- env HOME="$home" \
+                /usr/local/bin/clover-desktop-sync >/dev/null 2>&1 || true
+        fi
+    fi
+}
+echo "==> $(t 'Applying typography, shortcuts, XDG folders and Konsole profile to existing users' 'Aplicando tipografia, atalhos, pastas XDG e perfil do Konsole aos utilizadores existentes')"
+for home in /home/*; do
+    [ -d "$home" ] || continue
+    u="$(basename "$home")"
+    id "$u" >/dev/null 2>&1 || continue
+    [ "$(getent passwd "$u" 2>/dev/null | cut -d: -f6)" = "$home" ] || continue
+    sync_existing_user "$u" "$home"
+done
+if [ -n "$TARGET_USER" ]; then
+    sync_existing_user "$TARGET_USER" "$TARGET_HOME"
+fi
+
+# Deixa o fundo do SDDM com o wallpaper atual do Plasma (depois de migrar o
+# padrao antigo Bamboo para Emerald Coast nos utilizadores existentes).
+if [ "$IS_LITE" -eq 0 ] && [ -x /usr/local/bin/clover-wallpaper-sync ] && [ -n "$TARGET_USER" ] && [ "$TARGET_USER" != "root" ]; then
+    echo "==> $(t "Syncing the Plasma wallpaper with SDDM ($TARGET_USER)" "Sincronizando o wallpaper do Plasma com o SDDM ($TARGET_USER)")"
+    CLOVER_TARGET_USER="$TARGET_USER" /usr/local/bin/clover-wallpaper-sync || true
+fi
+
+echo
+echo "==> $(t 'System version:' 'Versao do sistema:') $(read_version)"
+LATEST_KERNEL="$(ls -1 /boot/vmlinuz-* 2>/dev/null | sort -V | tail -1 | sed 's|.*/vmlinuz-||')"
+RUNNING_KERNEL="$(uname -r 2>/dev/null || true)"
+if [ -n "$LATEST_KERNEL" ] && [ -n "$RUNNING_KERNEL" ] && [ "$LATEST_KERNEL" != "$RUNNING_KERNEL" ]; then
+    echo "$(t "WARNING: new kernel installed ($LATEST_KERNEL). Reboot to use it (running: $RUNNING_KERNEL)." "AVISO: kernel novo instalado ($LATEST_KERNEL). Reinicie para usa-lo (em uso: $RUNNING_KERNEL).")"
+fi
+t "Clover updated and synced. Nothing was reinstalled; your files and programs stay." "Clover atualizado e sincronizado. Nada foi reinstalado; seus arquivos e programas continuam."
+exit 0

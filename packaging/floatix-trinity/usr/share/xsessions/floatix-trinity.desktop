@@ -1,8 +1,0 @@
-[Desktop Entry]
-Version=1.0
-Name=Floatix Lite Trinity
-Comment=Floatix Lite desktop with Trinity Desktop, Floatix Breath theme and floatix-wave wallpaper
-Exec=/usr/local/bin/floatix-trinity-session
-TryExec=/usr/local/bin/floatix-trinity-session
-Type=Application
-DesktopNames=Trinity;TDE;

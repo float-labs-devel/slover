@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Floatix (floatix) - build.sh
+# Clover (clover) - build.sh
 # ---------------------------------------------------------------------------
 # Orquestrador principal: executa as 3 etapas em ordem e garante que nenhuma
 # montagem fique presa (trap de desmontagem segura em EXIT/INT/TERM).
@@ -8,11 +8,11 @@
 #
 # Variáveis úteis:
 #   CLOVER_DIR=dist            diretório de saída da ISO
-#   CLOVER_WORK=/tmp/floatix-build  diretório de trabalho
+#   CLOVER_WORK=/tmp/clover-build  diretório de trabalho
 #   CLOVER_SQUASH_COMP=zstd    zstd | xz
 #   CLOVER_ZSTD_LEVEL=19       nível de compressão zstd
 #   CLOVER_MAX_ISO_MB=2050     limite rígido de tamanho da ISO
-#   CLOVER_ISO_NAME=...        nome do arquivo ISO (padrão: floatix-amd64.iso)
+#   CLOVER_ISO_NAME=...        nome do arquivo ISO (padrão: clover-amd64.iso)
 # ---------------------------------------------------------------------------
 set -Eeuo pipefail
 
@@ -21,13 +21,13 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 # shellcheck source=scripts/edition.sh
 . "$SCRIPT_DIR/edition.sh"
-floatix_load_edition "$REPO_ROOT" || exit 1
+clover_load_edition "$REPO_ROOT" || exit 1
 
 if [ -z "${CLOVER_WORK:-}" ]; then
     if [ "$CLOVER_EDITION" = "desktop" ]; then
-        CLOVER_WORK="/tmp/floatix-build"
+        CLOVER_WORK="/tmp/clover-build"
     else
-        CLOVER_WORK="/tmp/floatix-build-$CLOVER_EDITION"
+        CLOVER_WORK="/tmp/clover-build-$CLOVER_EDITION"
     fi
 fi
 export CLOVER_WORK
@@ -36,7 +36,7 @@ export CLOVER_MAX_ISO_MB="${CLOVER_MAX_ISO_MB:-2050}"
 CHROOT_DIR="$CLOVER_WORK/chroot"
 LOG_DIR="$CLOVER_WORK/logs"
 
-log() { printf '\033[1;34m[floatix]\033[0m %s\n' "$*"; }
+log() { printf '\033[1;34m[clover]\033[0m %s\n' "$*"; }
 
 # --- Verificação de root ---
 if [ "$(id -u)" -ne 0 ]; then
@@ -56,14 +56,14 @@ SAFE_UMOUNT() {
             sleep 0.3
         done
         if mountpoint -q "$d" 2>/dev/null; then
-            printf '\033[1;33m[floatix]\033[0m AVISO: não foi possível desmontar %s\n' "$d" >&2
+            printf '\033[1;33m[clover]\033[0m AVISO: não foi possível desmontar %s\n' "$d" >&2
         fi
     done
 }
 
 on_error() {
     local code=$?
-    printf '\033[1;31m[floatix] ERRO na linha %s (código %s). Desmontando...\033[0m\n' "${BASH_LINENO[0]:-?}" "$code" >&2
+    printf '\033[1;31m[clover] ERRO na linha %s (código %s). Desmontando...\033[0m\n' "${BASH_LINENO[0]:-?}" "$code" >&2
     SAFE_UMOUNT
     exit "$code"
 }

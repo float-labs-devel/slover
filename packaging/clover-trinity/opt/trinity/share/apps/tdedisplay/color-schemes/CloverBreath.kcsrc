@@ -1,0 +1,23 @@
+[Color Scheme]
+Name=Clover Breath
+Name[pt_BR]=Clover Breath
+activeBackground=227,229,231
+activeBlend=53,191,164
+activeForeground=35,38,41
+activeTitleBtnBg=227,229,231
+alternateBackground=227,229,231
+background=239,240,241
+buttonBackground=252,252,252
+buttonForeground=35,38,41
+contrast=4
+foreground=35,38,41
+inactiveBackground=239,240,241
+inactiveBlend=239,240,241
+inactiveForeground=112,125,138
+inactiveTitleBtnBg=239,240,241
+linkColor=41,128,185
+selectBackground=53,191,164
+selectForeground=255,255,255
+visitedLinkColor=155,89,182
+windowBackground=255,255,255
+windowForeground=35,38,41

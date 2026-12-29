@@ -1,0 +1,233 @@
+#!/usr/bin/env bash
+# Clover GNU/Linux - clover-init
+# ---------------------------------------------------------------------------
+# Init choice: Clover uses SysVinit by default and lets you pick runit as an
+# alternative while keeping SysVinit available. This tool:
+#   - shows the current init (PID 1) and the selected boot init
+#   - lists the free inits (sysvinit, runit) and their package state
+#   - selects an init for the next boot through a GRUB kernel parameter
+#     (init=/sbin/runit-init). The default sysvinit needs no parameter, so a
+#     bad choice never locks you out: the GRUB menu always boots SysVinit if
+#     you remove the parameter.
+# systemd is never installed or required.
+#
+# Usage:
+#   clover-init status
+#   clover-init list
+#   clover-init set sysvinit|runit [--dry-run]
+#   clover-init --help
+# ---------------------------------------------------------------------------
+set -u
+
+lang_is_pt() {
+    local cfg="${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/clover/language"
+    local lang="${CLOVER_LANG:-}" name value
+    [ -n "$lang" ] || lang="$(cat "$cfg" 2>/dev/null || true)"
+    if [ -z "$lang" ]; then
+        for name in LANGUAGE LC_ALL LC_MESSAGES LANG; do
+            value="${!name:-}"
+            [ -n "$value" ] || continue
+            value="${value%%:*}"
+            case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" in
+                c|posix|c.utf-8|c.utf8) continue ;;
+                *) lang="$value"; break ;;
+            esac
+        done
+    fi
+    case "$(printf '%s' "$lang" | tr '[:upper:]' '[:lower:]')" in
+        pt*) return 0 ;;
+    esac
+    return 1
+}
+t() { if lang_is_pt; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }
+
+CONF="/etc/clover-init.conf"
+GRUB_CFG="/etc/default/grub.d/99-clover-init.cfg"
+DRY=0
+
+current_pid1() {
+    cat /proc/1/comm 2>/dev/null || echo unknown
+}
+
+selected_init() {
+    if [ -f "$CONF" ]; then
+        sed -n 's/^INIT=//p' "$CONF" | head -1
+    elif grep -qE 'init=/sbin/runit-init' /proc/cmdline 2>/dev/null; then
+        echo runit
+    else
+        echo sysvinit
+    fi
+}
+
+pkg_state() {
+    if command -v dpkg-query >/dev/null 2>&1 && \
+       dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok installed'; then
+        echo "installed"
+    else
+        echo "not installed"
+    fi
+}
+
+init_binary() {
+    case "$1" in
+        runit)  echo "/sbin/runit-init" ;;
+        *)      echo "/sbin/init" ;;
+    esac
+}
+
+init_package() {
+    case "$1" in
+        sysvinit) echo "sysvinit-core" ;;
+        runit)    echo "runit-init" ;;
+    esac
+}
+
+show_status() {
+    _sel="$(selected_init)"
+    _pid1="$(current_pid1)"
+    echo "$(t 'initmaster status' 'Estado do init do Clover')"
+    echo "  $(t 'PID 1 now:        ' 'PID 1 agora:      ')$_pid1"
+    echo "  $(t 'Selected on boot: ' 'Escolhido no boot: ')$_sel ($(init_binary "$_sel"))"
+    if [ "$_sel" = sysvinit ] && [ "$_pid1" != "init" ] && [ "$_pid1" != "sysvinit" ] && [ "$_pid1" != "runit-init" ]; then
+        echo "  $(t 'Note:              current PID 1 is not SysVinit; reboot to apply the selected init.' 'Nota:             o PID 1 atual nao e o SysVinit; reinicie para aplicar o init escolhido.')"
+    elif [ "$_sel" = runit ] && [ "$_pid1" != "runit-init" ] && [ "$_pid1" != "runit" ]; then
+        echo "  $(t 'Note:              runit is selected; reboot to boot with runit.' 'Nota:             runit esta escolhido; reinicie para iniciar com runit.')"
+    fi
+    if [ -x "$(init_binary "$_sel")" ]; then
+        echo "  $(t 'Init binary:       present' 'Binario do init:   presente')"
+    else
+        echo "  $(t 'Init binary:       missing (run: clover-init set sysvinit)' 'Binario do init:   ausente (rode: clover-init set sysvinit)')"
+    fi
+    echo "  $(t 'Init freedom:     sysvinit, runit (systemd is not installed)' 'Liberdade de init: sysvinit, runit (o systemd nao esta instalado)')"
+    if [ -d /etc/service ]; then
+        _runit_count="$(find /etc/service -mindepth 1 -maxdepth 1 2>/dev/null | wc -l | tr -d ' ')"
+        echo "  $(t 'Runit services:    /etc/service (' "$_runit_count" ' entries, managed with sv)' 'Servicos runit:    /etc/service (' "$_runit_count" ' entradas, gerenciadas com sv)')"
+    else
+        echo "  $(t 'Runit services:    /etc/service not created yet (clover-init set runit creates it)' 'Servicos runit:    /etc/service ainda nao criado (clover-init set runit cria)')"
+    fi
+    if [ "$_sel" = runit ] && [ ! -x /sbin/init ]; then
+        echo "  $(t 'Note:              runit-init replaces sysvinit-core; run clover-init set sysvinit to restore SysVinit' 'Nota:             runit-init substitui sysvinit-core; rode clover-init set sysvinit para restaurar o SysVinit')"
+    fi
+}
+
+show_list() {
+    echo "$(t 'Available inits in Clover GNU/Linux:' 'Inits disponiveis no Clover GNU/Linux:')"
+    for i in sysvinit runit; do
+        state="$(pkg_state "$(init_package "$i")")"
+        if lang_is_pt; then
+            [ "$state" = "installed" ] && state="instalado" || state="nao instalado"
+            printf '  %-9s pacote %-13s %s\n' "$i" "$(init_package "$i")" "$state"
+        else
+            printf '  %-9s package %-13s %s\n' "$i" "$(init_package "$i")" "$state"
+        fi
+    done
+    t '  systemd   blocked (Clover keeps your boot simple and free)' '  systemd   bloqueado (o Clover mantem o boot simples e livre)'
+}
+
+if [ $# -lt 1 ]; then
+    show_status
+    exit 0
+fi
+
+CMD="$1"; shift
+TARGET=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --dry-run) DRY=1; shift ;;
+        sysvinit|runit) TARGET="$1"; shift ;;
+        *) echo "$(t "ERROR: unknown option: $1" "ERRO: opcao desconhecida: $1")" >&2; exit 2 ;;
+    esac
+done
+
+case "$CMD" in
+    status) show_status ;;
+    list)   show_list ;;
+    set)
+        [ -n "$TARGET" ] || { echo "$(t 'ERROR: use: clover-init set sysvinit|runit' 'ERRO: use: clover-init set sysvinit|runit')" >&2; exit 2; }
+        BIN="$(init_binary "$TARGET")"
+        PKG="$(init_package "$TARGET")"
+        if [ "$DRY" -eq 1 ]; then
+            echo "apt-get update && apt-get install -y $PKG"
+            if [ "$TARGET" = "runit" ]; then
+                echo "mkdir -p /etc/service"
+                echo "# runit-init conflicts with sysvinit-core; clover-init set sysvinit restores SysVinit"
+                echo "# runit supervision: sv status /etc/service/* (create links in /etc/service from /etc/sv or /etc/init.d)"
+            else
+                echo "$(t 'apt-get purge -y runit-init  # if installed (restores /sbin/init as SysVinit)' 'apt-get purge -y runit-init  # se instalado (restaura /sbin/init como SysVinit)')"
+            fi
+            echo "write $CONF: INIT=$TARGET"
+            if [ "$TARGET" = "sysvinit" ]; then
+                echo "$(t "write $GRUB_CFG: no init= parameter (SysVinit is the default)" "gravar $GRUB_CFG: sem parametro init= (o SysVinit e o padrao)")"
+            else
+                echo "$(t "write $GRUB_CFG: GRUB_CMDLINE_LINUX_DEFAULT=\"\$GRUB_CMDLINE_LINUX_DEFAULT init=$BIN\"" "gravar $GRUB_CFG: GRUB_CMDLINE_LINUX_DEFAULT=\"\$GRUB_CMDLINE_LINUX_DEFAULT init=$BIN\"")"
+            fi
+            echo "test -x $BIN"
+            echo "update-initramfs -u"
+            echo "update os-release: INIT=$TARGET"
+            echo "update-grub"
+            exit 0
+        fi
+        if [ "$(id -u)" -ne 0 ]; then
+            if command -v sudo >/dev/null 2>&1; then
+                exec sudo /usr/local/bin/clover-init set "$TARGET"
+            elif command -v pkexec >/dev/null 2>&1; then
+                exec pkexec /usr/local/bin/clover-init set "$TARGET"
+            fi
+            echo "$(t 'ERROR: run as root.' 'ERRO: execute como root.')" >&2
+            exit 1
+        fi
+        export DEBIAN_FRONTEND=noninteractive
+        if [ "$(pkg_state "$PKG")" != "installed" ]; then
+            echo "==> $(t "Installing $PKG (init: $TARGET)" "Instalando $PKG (init: $TARGET)")"
+            apt-get update && apt-get install -y --no-install-recommends "$PKG" || {
+                echo "$(t "ERROR: could not install $PKG." "ERRO: nao foi possivel instalar $PKG.")" >&2; exit 1; }
+        fi
+        if [ "$TARGET" = "sysvinit" ] && pkg_state runit-init | grep -qx installed; then
+            # sysvinit-core conflicts with runit-init; install may have already removed it.
+            dpkg --purge runit-init >/dev/null 2>&1 || true
+        fi
+        if [ ! -x "$BIN" ]; then
+            echo "$(t "ERROR: $BIN is missing after installing $PKG." "ERRO: $BIN esta ausente depois de instalar $PKG.")" >&2
+            exit 1
+        fi
+        if [ "$TARGET" = "runit" ]; then
+            mkdir -p /etc/service
+            if ! command -v sv >/dev/null 2>&1; then
+                apt-get install -y --no-install-recommends runit >/dev/null 2>&1 || true
+            fi
+        fi
+        mkdir -p /etc/default/grub.d
+        printf '# Clover GNU/Linux - selected init (clover-init)\nINIT=%s\n' "$TARGET" > "$CONF"
+        if [ "$TARGET" = "sysvinit" ]; then
+            rm -f "$GRUB_CFG"
+        else
+            cat > "$GRUB_CFG" <<EOF
+# Clover GNU/Linux - init choice: boot with $TARGET
+GRUB_CMDLINE_LINUX_DEFAULT="\${GRUB_CMDLINE_LINUX_DEFAULT} init=$BIN"
+EOF
+        fi
+        # Keep os-release INIT= aligned with the selected init.
+        for osr in /etc/os-release /usr/lib/os-release; do
+            [ -f "$osr" ] && sed -i "s/^INIT=.*/INIT=$TARGET/" "$osr" 2>/dev/null || true
+        done
+        if command -v update-initramfs >/dev/null 2>&1; then
+            update-initramfs -u >/dev/null 2>&1 || true
+        fi
+        if command -v update-grub >/dev/null 2>&1; then
+            update-grub >/dev/null 2>&1 || true
+        elif [ -x /usr/sbin/update-grub ]; then
+            /usr/sbin/update-grub >/dev/null 2>&1 || true
+        fi
+        echo "$(t "Clover: $TARGET selected for the next boot" "Clover: $TARGET escolhido para o proximo boot")"
+        if [ "$TARGET" = "runit" ]; then
+            t '  (runit service directory: /etc/service; manage with: ls /etc/service && sudo sv status /etc/service/*)' '  (diretorio de servicos runit: /etc/service; gerencie com: ls /etc/service && sudo sv status /etc/service/*)'
+            t '  (runit-init replaces sysvinit-core; run clover-init set sysvinit to restore SysVinit)' '  (runit-init substitui sysvinit-core; rode clover-init set sysvinit para restaurar o SysVinit)'
+        else
+            t '  (GRUB menu entry without the init= parameter always boots SysVinit)' '  (a entrada do GRUB sem o parametro init= sempre inicia o SysVinit)'
+        fi
+        ;;
+    -h|--help)
+        sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'
+        ;;
+    *) echo "$(t "ERROR: unknown command: $CMD (use status, list or set)" "ERRO: comando desconhecido: $CMD (use status, list ou set)")" >&2; exit 2 ;;
+esac

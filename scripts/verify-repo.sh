@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Floatix GNU/Linux - verify-repo.sh
+# Clover GNU/Linux - verify-repo.sh
 # ---------------------------------------------------------------------------
 # Automatic validation of the repository (runs locally and in CI):
 #   1. Static lint: bash -n / sh -n, python compile, shellcheck (if installed), YAML
 #   2. Packaging: DEBIAN/control, permissions and content of the local .deb files
 #   3. Policies: no curl|sh, no apt-mark hold, no insecure repositories
 #      (trusted=yes / testing / sid), backports pin 100, no snap/systemd/PIM,
-#      Floatix branding (os-release ID=floatix), init freedom, assets
-#   4. Themes: Floatix / Raspberry / Pop (light and dark) for GTK 3, KDE and Konsole
+#      Clover branding (os-release ID=clover), init freedom, assets
+#   4. Themes: Clover / Raspberry / Pop (light and dark) for GTK 3, KDE and Konsole
 #   5. Tools: dry-run and text modes of the Sucuri and helpers
 #   6. ISO smoke test (when an ISO exists) and APT repository test (--repo DIR)
 #
@@ -34,7 +34,7 @@ while [ $# -gt 0 ]; do
         *) echo "Unknown argument: $1" >&2; exit 2 ;;
     esac
 done
-[ -z "$ISO_PATH" ] && ISO_PATH="$REPO_ROOT/dist/floatix-amd64.iso"
+[ -z "$ISO_PATH" ] && ISO_PATH="$REPO_ROOT/dist/clover-amd64.iso"
 MAX_ISO_MB="${CLOVER_MAX_ISO_MB:-2050}"
 
 FAILS=0
@@ -45,7 +45,7 @@ warn() { WARNS=$((WARNS + 1));  printf '  [ WARN ]  %s\n' "$*"; }
 fail() { FAILS=$((FAILS + 1));  printf '  [ FAIL ]  %s\n' "$*"; }
 sec()  { printf '\n== %s ==\n' "$*"; }
 
-TMP="$(mktemp -d /tmp/floatix-verify-XXXXXX)"
+TMP="$(mktemp -d /tmp/clover-verify-XXXXXX)"
 trap 'rm -rf "$TMP"' EXIT
 # Testes deterministicos: idioma neutro por padrao (o usuario pode ter pt-BR).
 export CLOVER_LANG=en
@@ -154,11 +154,11 @@ for pkgdir in packaging/*/; do
     fi
 done
 
-for f in packaging/floatix-magic/usr/local/bin/* packaging/yogurt/usr/local/bin/* packaging/floatix-server/usr/local/bin/* packaging/floatix-base-config/etc/init.d/*; do
+for f in packaging/clover-magic/usr/local/bin/* packaging/yogurt/usr/local/bin/* packaging/clover-server/usr/local/bin/* packaging/clover-base-config/etc/init.d/*; do
     [ -e "$f" ] || continue
     [ -x "$f" ] && ok "executable: $f" || fail "not executable (chmod +x): $f"
 done
-for f in packaging/floatix-base-config/etc/skel/Desktop/*.desktop; do
+for f in packaging/clover-base-config/etc/skel/Desktop/*.desktop; do
     [ -e "$f" ] || continue
     [ -x "$f" ] && ok "trusted desktop icon (executable): $f" || fail "desktop icon without +x: $f"
 done
@@ -225,7 +225,7 @@ else
     fail "config: apt-preferences without Pin-Priority 100 for backports"
 fi
 
-BAD_REPO="$(grep -RnE 'trusted=yes|allow-unauthenticated|AllowInsecureRepositories|AllowInsecure' config packaging scripts Makefile .github 2>/dev/null | grep -vE '^(scripts/verify-repo.sh|packaging/floatix-magic/usr/local/bin/floatix-doctor):' | grep -vE ':[0-9]+:[[:space:]]*#' || true)"
+BAD_REPO="$(grep -RnE 'trusted=yes|allow-unauthenticated|AllowInsecureRepositories|AllowInsecure' config packaging scripts Makefile .github 2>/dev/null | grep -vE '^(scripts/verify-repo.sh|packaging/clover-magic/usr/local/bin/clover-doctor):' | grep -vE ':[0-9]+:[[:space:]]*#' || true)"
 if [ -n "$BAD_REPO" ]; then fail "policy: insecure repository detected: $(printf '%s' "$BAD_REPO" | head -1)"; else ok "policy: no insecure repository"; fi
 if grep -rnE '(curl|wget)[^|#]*\|[[:space:]]*(sudo[[:space:]]+)?(ba)?sh' scripts packaging Makefile .github 2>/dev/null | grep -v 'scripts/verify-repo.sh' | grep -v 'scripts/smoke-iso.sh' | grep -q .; then
     fail "policy: curl|sh pattern found"
@@ -249,7 +249,7 @@ done
 printf '%s\n' "${PKGS[@]}" | grep -x 'python3-pyqt6' >/dev/null && fail "packages.list still has python3-pyqt6 (tools now use GTK 3)" || ok "packages.list: no PyQt6 (tools use GTK 3)"
 
 if grep -rnE '\bsystemctl[[:space:]]+(enable|start|stop|restart|mask|set-default)' scripts packaging Makefile .github 2>/dev/null | grep -v 'scripts/verify-repo.sh' | grep -q .; then
-    fail "scripts use systemctl; Floatix services use update-rc.d and /etc/init.d"
+    fail "scripts use systemctl; Clover services use update-rc.d and /etc/init.d"
 else
     ok "scripts without systemctl calls"
 fi
@@ -259,82 +259,82 @@ if grep -rnE '^(ID=kurumin|ID_LIKE=.*kurumin)|^Package: kurumin-' packaging conf
 else
     ok "branding: no residual old name"
 fi
-OSR="packaging/floatix-base-config/etc/os-release"
-if grep -q '^ID=floatix$' "$OSR" && grep -q '^INIT=sysvinit$' "$OSR" \
-    && grep -q '^PRETTY_NAME="Floatix GNU/Linux 26.12 (Cioccolato)"$' "$OSR" \
+OSR="packaging/clover-base-config/etc/os-release"
+if grep -q '^ID=clover$' "$OSR" && grep -q '^INIT=sysvinit$' "$OSR" \
+    && grep -q '^PRETTY_NAME="Clover GNU/Linux 26.12 (Cioccolato)"$' "$OSR" \
     && grep -q '^VERSION_ID="26.12"$' "$OSR" \
     && grep -q '^BUILD_ID="26.12.34"$' "$OSR" \
     && ! grep -qi 'alfredo' "$OSR" \
     && grep -q '^INIT_FREEDOM="sysvinit runit"' "$OSR"; then
-    ok "branding: os-release with ID=floatix, Floatix GNU/Linux 26.12 (no codename, build 26.12.34) and init freedom"
+    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.34) and init freedom"
 else
-    fail "branding: os-release without ID=floatix/INIT_FREEDOM/PRETTY_NAME"
+    fail "branding: os-release without ID=clover/INIT_FREEDOM/PRETTY_NAME"
 fi
-if cmp -s packaging/floatix-base-config/etc/os-release packaging/floatix-base-config/usr/lib/os-release; then
+if cmp -s packaging/clover-base-config/etc/os-release packaging/clover-base-config/usr/lib/os-release; then
     ok "branding: /usr/lib/os-release aligned (dpkg-divert in preinst)"
 else
     fail "branding: /usr/lib/os-release differs from /etc/os-release"
 fi
-if [ -s packaging/floatix-base-config/etc/xdg/kcm-about-distrorc ] \
-    && grep -q '^\[General\]$' packaging/floatix-base-config/etc/xdg/kcm-about-distrorc \
-    && grep -q '^LogoPath=/usr/share/pixmaps/floatix-logo.png$' packaging/floatix-base-config/etc/xdg/kcm-about-distrorc \
-    && grep -q '^/etc/xdg/kcm-about-distrorc$' packaging/floatix-base-config/DEBIAN/conffiles \
-    && grep -q '^LOGO=floatix-logo$' "$OSR" \
-    && grep -q '^LOGO=floatix-logo$' packaging/floatix-base-config/usr/lib/os-release; then
-    ok "KDE About this System: kcm-about-distrorc LogoPath points to floatix-logo.png and os-release LOGO=floatix-logo"
+if [ -s packaging/clover-base-config/etc/xdg/kcm-about-distrorc ] \
+    && grep -q '^\[General\]$' packaging/clover-base-config/etc/xdg/kcm-about-distrorc \
+    && grep -q '^LogoPath=/usr/share/pixmaps/clover-logo.png$' packaging/clover-base-config/etc/xdg/kcm-about-distrorc \
+    && grep -q '^/etc/xdg/kcm-about-distrorc$' packaging/clover-base-config/DEBIAN/conffiles \
+    && grep -q '^LOGO=clover-logo$' "$OSR" \
+    && grep -q '^LOGO=clover-logo$' packaging/clover-base-config/usr/lib/os-release; then
+    ok "KDE About this System: kcm-about-distrorc LogoPath points to clover-logo.png and os-release LOGO=clover-logo"
 else
     fail "KDE About logo: kcm-about-distrorc or os-release LOGO missing"
 fi
-if grep -q 'dpkg-divert' packaging/floatix-base-config/DEBIAN/preinst; then
+if grep -q 'dpkg-divert' packaging/clover-base-config/DEBIAN/preinst; then
     ok "unavoidable conflict: os-release uses dpkg-divert (base-files)"
 else
     fail "os-release without dpkg-divert"
 fi
 
-# --- Assets: Floatix logo (color PNG/SVG only, no symbolic variant), new wallpapers ---
+# --- Assets: Clover logo (color PNG/SVG only, no symbolic variant), new wallpapers ---
 for asset in \
-    usr/share/pixmaps/floatix-logo.png \
-    usr/share/pixmaps/floatix-wordmark.png \
+    usr/share/pixmaps/clover-logo.png \
+    usr/share/pixmaps/clover-wordmark.png \
     usr/share/pixmaps/distributor-logo.png \
-    usr/share/icons/hicolor/256x256/apps/floatix-logo.png \
-    usr/share/icons/hicolor/512x512/apps/floatix-logo.png \
-    usr/share/icons/hicolor/scalable/apps/floatix-logo.svg \
-    usr/share/icons/hicolor/scalable/apps/floatix-tux.svg \
+    usr/share/icons/hicolor/256x256/apps/clover-logo.png \
+    usr/share/icons/hicolor/512x512/apps/clover-logo.png \
+    usr/share/icons/hicolor/scalable/apps/clover-logo.svg \
+    usr/share/icons/hicolor/scalable/apps/clover-tux.svg \
     etc/xdg/fastfetch/config.jsonc \
     etc/xdg/kcm-about-distrorc; do
-    [ -s "packaging/floatix-base-config/$asset" ] && ok "visual asset: $asset" || fail "visual asset missing: $asset"
+    [ -s "packaging/clover-base-config/$asset" ] && ok "visual asset: $asset" || fail "visual asset missing: $asset"
 done
-WP_ROOT="packaging/floatix-base-config"
-WP_COUNT=$(find "$WP_ROOT/usr/share/backgrounds/floatix" -maxdepth 1 -type f \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)
+WP_ROOT="packaging/clover-base-config"
+WP_COUNT=$(find "$WP_ROOT/usr/share/backgrounds/clover" -maxdepth 1 -type f \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)
 BREATH_COUNT=$(find "$WP_ROOT/usr/share/backgrounds/breath" -maxdepth 1 -type f \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)
-if [ "$WP_COUNT" -eq 49 ]; then ok "Floatix wallpapers: $WP_COUNT project images installed in floatix-base-config (Foxy, Candyland, Summit and Floatix Fluent included)"; else fail "expected 49 Floatix wallpapers in floatix-base-config ($WP_COUNT found)"; fi
-if [ "$BREATH_COUNT" -eq 6 ]; then ok "Manjaro Breath wallpapers: $BREATH_COUNT images installed in floatix-base-config (Bamboo, Bamboo at Night, North, Foreland + dark variants)"; else fail "expected 6 Breath wallpapers in floatix-base-config ($BREATH_COUNT found)"; fi
+if [ "$WP_COUNT" -eq 49 ]; then ok "Clover wallpapers: $WP_COUNT project images installed in clover-base-config (Foxy, Candyland, Summit and Clover Fluent included)"; else fail "expected 49 Clover wallpapers in clover-base-config ($WP_COUNT found)"; fi
+if [ "$BREATH_COUNT" -eq 6 ]; then ok "Manjaro Breath wallpapers: $BREATH_COUNT images installed in clover-base-config (Bamboo, Bamboo at Night, North, Foreland + dark variants)"; else fail "expected 6 Breath wallpapers in clover-base-config ($BREATH_COUNT found)"; fi
 if python3 - <<'PYW'
 import json, os
 from pathlib import Path
-root = Path('packaging/floatix-base-config')
-floatix_bg = root/'usr/share/backgrounds/floatix'
+root = Path('packaging/clover-base-config')
+clover_bg = root/'usr/share/backgrounds/clover'
 breath_bg = root/'usr/share/backgrounds/breath'
 wp = root/'usr/share/wallpapers'
-floatix_imgs = sorted(p.name for p in floatix_bg.iterdir() if p.suffix.lower() in ('.jpg', '.jpeg', '.png') and 'wordmark' not in p.name)
+clover_imgs = sorted(p.name for p in clover_bg.iterdir() if p.suffix.lower() in ('.jpg', '.jpeg', '.png') and 'wordmark' not in p.name)
 breath_imgs = sorted(p.name for p in breath_bg.iterdir() if p.suffix.lower() in ('.jpg', '.jpeg', '.png'))
-assert len(floatix_imgs) == 49, floatix_imgs
+assert len(clover_imgs) == 49, clover_imgs
 assert breath_imgs == ['Bamboo-at-Night.jpg', 'Bamboo.jpg', 'Foreland-dark.jpg', 'Foreland.jpg', 'North-dark.jpg', 'North.jpg'], breath_imgs
-floatix_pkgs = [d for d in wp.iterdir() if d.is_dir() and d.name.startswith('Floatix')]
+clover_pkgs = [d for d in wp.iterdir() if d.is_dir() and d.name.startswith('Clover')]
 breath_pkgs = [d for d in wp.iterdir() if d.is_dir() and d.name in ('Bamboo', 'Bamboo_at_Night', 'North', 'Foreland')]
-assert len(floatix_pkgs) == 49, len(floatix_pkgs)
+assert len(clover_pkgs) == 49, len(clover_pkgs)
 assert len(breath_pkgs) == 4, len(breath_pkgs)
-special = {'Floatix-bliss', 'Floatix-coast-of-emerald', 'Floatix-emerald-coast', 'Floatix-lake',
-           'Floatix-foxy', 'Floatix-yosemite-valley-daytime', 'Floatix-yosemite-valley-nighttime'}
-assert special <= {d.name for d in floatix_pkgs}, sorted(special - {d.name for d in floatix_pkgs})
-# All 47 wallpapers live in the common KDE picker; the FloatixBreath and FloatixFluent themes
+special = {'Clover-bliss', 'Clover-coast-of-emerald', 'Clover-emerald-coast', 'Clover-lake',
+           'Clover-foxy', 'Clover-yosemite-valley-daytime', 'Clover-yosemite-valley-nighttime'}
+assert special <= {d.name for d in clover_pkgs}, sorted(special - {d.name for d in clover_pkgs})
+# All 47 wallpapers live in the common KDE picker; the CloverBreath and CloverFluent themes
 # point to the common packages instead of duplicating them.
-for theme_name in ('FloatixBreath', 'FloatixBreathDark', 'FloatixBreathLight', 'FloatixFluent', 'FloatixFluentDark'):
+for theme_name in ('CloverBreath', 'CloverBreathDark', 'CloverBreathLight', 'CloverFluent', 'CloverFluentDark'):
     pdir = root/'usr/share/plasma/desktoptheme'/theme_name/'wallpapers'
     assert not pdir.exists(), pdir
 # Validate the global packages and the Breath packages.
 ids = set(); linked = set()
-for d in floatix_pkgs + breath_pkgs:
+for d in clover_pkgs + breath_pkgs:
     m = d/'metadata.json'
     assert m.is_file(), d
     data = json.loads(m.read_text(encoding='utf-8'))
@@ -358,119 +358,119 @@ for d in floatix_pkgs + breath_pkgs:
             if f.parts[len(d.parts)+1] == 'images_dark':
                 assert tgt.startswith('/usr/share/backgrounds/breath/'), tgt
                 assert (breath_bg/Path(tgt).name).is_file(), tgt
-            elif d in floatix_pkgs:
-                assert tgt.startswith('/usr/share/backgrounds/floatix/'), tgt
-                assert (floatix_bg/Path(tgt).name).is_file(), tgt
+            elif d in clover_pkgs:
+                assert tgt.startswith('/usr/share/backgrounds/clover/'), tgt
+                assert (clover_bg/Path(tgt).name).is_file(), tgt
                 linked.add(Path(tgt).name)
             else:
                 assert tgt.startswith('/usr/share/backgrounds/breath/'), tgt
                 assert (breath_bg/Path(tgt).name).is_file(), tgt
-assert linked == set(floatix_imgs), sorted(set(floatix_imgs) - linked)
-# Floatix Lite uses the base wallpapers: Trinity gets floatix-wave in floatix-trinity,
-# OpenBox uses feh with /usr/share/backgrounds/floatix/floatix-coast-of-emerald.jpg.
-wave = Path('packaging/floatix-trinity/usr/share/backgrounds/floatix-breath/floatix-wave.jpg')
+assert linked == set(clover_imgs), sorted(set(clover_imgs) - linked)
+# Clover Lite uses the base wallpapers: Trinity gets clover-wave in clover-trinity,
+# OpenBox uses feh with /usr/share/backgrounds/clover/clover-coast-of-emerald.jpg.
+wave = Path('packaging/clover-trinity/usr/share/backgrounds/clover-breath/clover-wave.jpg')
 assert wave.is_file() and wave.stat().st_size > 0, wave
-link = Path('packaging/floatix-trinity/opt/trinity/share/wallpapers/floatix-wave.jpg')
-assert link.is_symlink() and os.readlink(link) == '/usr/share/backgrounds/floatix-breath/floatix-wave.jpg', link
-foxy_wp = wp/'Floatix-foxy'
+link = Path('packaging/clover-trinity/opt/trinity/share/wallpapers/clover-wave.jpg')
+assert link.is_symlink() and os.readlink(link) == '/usr/share/backgrounds/clover-breath/clover-wave.jpg', link
+foxy_wp = wp/'Clover-foxy'
 foxy_meta = json.loads((foxy_wp/'metadata.json').read_text(encoding='utf-8'))['KPlugin']
-assert foxy_meta['Id'] == 'Floatix-foxy' and foxy_meta['Name'] == 'Foxy', foxy_meta
-assert (floatix_bg/'floatix-foxy.jpg').is_file(), 'floatix-foxy.jpg missing'
-foxy_tlink = Path('packaging/floatix-trinity/opt/trinity/share/wallpapers/floatix-foxy.jpg')
-assert foxy_tlink.is_symlink() and os.readlink(foxy_tlink) == '/usr/share/backgrounds/floatix/floatix-foxy.jpg', foxy_tlink
-assert Path('packaging/floatix-trinity/opt/trinity/share/applnk/Floatix/floatix-themes.desktop').is_file()
-assert 'floatix-foxy' in Path('packaging/floatix-themes/usr/local/bin/floatix-themes').read_text(encoding='utf-8')
-assert 'floatix-themes wallpaper set floatix-foxy' in Path('packaging/floatix-openbox/etc/skel/.config/openbox/menu.xml').read_text(encoding='utf-8')
+assert foxy_meta['Id'] == 'Clover-foxy' and foxy_meta['Name'] == 'Foxy', foxy_meta
+assert (clover_bg/'clover-foxy.jpg').is_file(), 'clover-foxy.jpg missing'
+foxy_tlink = Path('packaging/clover-trinity/opt/trinity/share/wallpapers/clover-foxy.jpg')
+assert foxy_tlink.is_symlink() and os.readlink(foxy_tlink) == '/usr/share/backgrounds/clover/clover-foxy.jpg', foxy_tlink
+assert Path('packaging/clover-trinity/opt/trinity/share/applnk/Clover/clover-themes.desktop').is_file()
+assert 'clover-foxy' in Path('packaging/clover-themes/usr/local/bin/clover-themes').read_text(encoding='utf-8')
+assert 'clover-themes wallpaper set clover-foxy' in Path('packaging/clover-openbox/etc/skel/.config/openbox/menu.xml').read_text(encoding='utf-8')
 PYW
-then ok "47 Floatix images (Foxy and Floatix Fluent included): 47 common KDE packages + 4 Breath packages; Foxy in Trinity selector/menu and OpenBox menu; no duplicate screenshot symlinks"; else fail "invalid KDE wallpaper packages, Foxy or Trinity/OpenBox wallpaper selectors"; fi
+then ok "47 Clover images (Foxy and Clover Fluent included): 47 common KDE packages + 4 Breath packages; Foxy in Trinity selector/menu and OpenBox menu; no duplicate screenshot symlinks"; else fail "invalid KDE wallpaper packages, Foxy or Trinity/OpenBox wallpaper selectors"; fi
 
-# Floatix Fluent default: no custom Plasma layout/lock; skel kwinrc with Aurorae FloatixFluent.
+# Clover Fluent default: no custom Plasma layout/lock; skel kwinrc with Aurorae CloverFluent.
 for f in \
     etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc \
     etc/skel/.config/plasmarc \
     etc/skel/.config/ksplashrc \
     etc/skel/.config/kscreenlockerrc; do
-    [ ! -e "packaging/floatix-base-config/$f" ] || fail "unexpected KDE layout/lock override in the base: $f"
+    [ ! -e "packaging/clover-base-config/$f" ] || fail "unexpected KDE layout/lock override in the base: $f"
 done
-ok "KDE default: no custom appletsrc/plasmarc/ksplash/kscreenlocker (Floatix Fluent uses kwinrc + color schemes)"
-if [ -s packaging/floatix-base-config/etc/skel/.config/kdeglobals ] \
-    && awk '/^\[Icons\]/{f=1;next} /^\[/{f=0} f && /^Theme=FloatixFluent$/{ok=1} END{exit !ok}' packaging/floatix-base-config/etc/skel/.config/kdeglobals \
-    && grep -q '^ColorScheme=FloatixFluent$' packaging/floatix-base-config/etc/skel/.config/kdeglobals \
-    && ! grep -qE '^(AccentColor|Font|MenuFont|ToolbarFont)=' packaging/floatix-base-config/etc/skel/.config/kdeglobals; then
-    ok "kdeglobals default: ColorScheme=FloatixFluent + [Icons] Theme=FloatixFluent with typography keys"
+ok "KDE default: no custom appletsrc/plasmarc/ksplash/kscreenlocker (Clover Fluent uses kwinrc + color schemes)"
+if [ -s packaging/clover-base-config/etc/skel/.config/kdeglobals ] \
+    && awk '/^\[Icons\]/{f=1;next} /^\[/{f=0} f && /^Theme=CloverFluent$/{ok=1} END{exit !ok}' packaging/clover-base-config/etc/skel/.config/kdeglobals \
+    && grep -q '^ColorScheme=CloverFluent$' packaging/clover-base-config/etc/skel/.config/kdeglobals \
+    && ! grep -qE '^(AccentColor|Font|MenuFont|ToolbarFont)=' packaging/clover-base-config/etc/skel/.config/kdeglobals; then
+    ok "kdeglobals default: ColorScheme=CloverFluent + [Icons] Theme=CloverFluent with typography keys"
 else
-    fail "kdeglobals must set FloatixFluent and FloatixFluent icons plus typography"
+    fail "kdeglobals must set CloverFluent and CloverFluent icons plus typography"
 fi
-if [ -s packaging/floatix-base-config/etc/skel/.config/kwinrc ] \
-    && grep -q '^library=org.kde.kwin.aurorae$' packaging/floatix-base-config/etc/skel/.config/kwinrc \
-    && grep -q '^theme=__aurorae__svg__FloatixFluent$' packaging/floatix-base-config/etc/skel/.config/kwinrc \
-    && [ -d packaging/floatix-base-config/usr/share/aurorae/themes/FloatixFluent ] \
-    && [ -d packaging/floatix-base-config/usr/share/aurorae/themes/FloatixFluentDark ] \
-    && [ "$(find packaging/floatix-base-config/usr/share/aurorae/themes -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 2 ]; then
-    ok "kwinrc default: Floatix Fluent window decoration (aurorae __aurorae__svg__FloatixFluent); both Floatix Fluent Aurorae themes installed"
+if [ -s packaging/clover-base-config/etc/skel/.config/kwinrc ] \
+    && grep -q '^library=org.kde.kwin.aurorae$' packaging/clover-base-config/etc/skel/.config/kwinrc \
+    && grep -q '^theme=__aurorae__svg__CloverFluent$' packaging/clover-base-config/etc/skel/.config/kwinrc \
+    && [ -d packaging/clover-base-config/usr/share/aurorae/themes/CloverFluent ] \
+    && [ -d packaging/clover-base-config/usr/share/aurorae/themes/CloverFluentDark ] \
+    && [ "$(find packaging/clover-base-config/usr/share/aurorae/themes -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 2 ]; then
+    ok "kwinrc default: Clover Fluent window decoration (aurorae __aurorae__svg__CloverFluent); both Clover Fluent Aurorae themes installed"
 else
-    fail "skel kwinrc must select Floatix Fluent Aurorae decoration and only the two Floatix Fluent Aurorae themes may be installed"
+    fail "skel kwinrc must select Clover Fluent Aurorae decoration and only the two Clover Fluent Aurorae themes may be installed"
 fi
-SDDM="packaging/floatix-base-config/etc/sddm.conf.d/10-floatix.conf"
-if [ -s "$SDDM" ] && grep -q '^Current=breeze$' "$SDDM" && grep -q '^User=floatix$' "$SDDM" \
+SDDM="packaging/clover-base-config/etc/sddm.conf.d/10-clover.conf"
+if [ -s "$SDDM" ] && grep -q '^Current=breeze$' "$SDDM" && grep -q '^User=clover$' "$SDDM" \
     && grep -q '^MinimumUid=1000$' "$SDDM" && grep -q '^RememberLastUser=true$' "$SDDM" \
     && ! grep -qE '^(background|logo|color|fontSize|Numlock)=' "$SDDM"; then
     ok "SDDM vanilla: upstream Breeze theme, user list settings, only Live autologin configured"
 else
     fail "SDDM is not vanilla Breeze with Live autologin"
 fi
-LCONF="packaging/floatix-base-config/etc/live/config.conf.d/10-floatix.conf"
+LCONF="packaging/clover-base-config/etc/live/config.conf.d/10-clover.conf"
 if grep -q '^Session=plasmax11.desktop$' "$SDDM" \
-    && grep -q 'desktopFile: "plasmax11"' packaging/floatix-calamares/etc/calamares/modules/displaymanager.conf \
+    && grep -q 'desktopFile: "plasmax11"' packaging/clover-calamares/etc/calamares/modules/displaymanager.conf \
     && grep -qx 'kwin-x11' config/packages.list \
-    && grep -q 'wayland-sessions' packaging/floatix-base-config/DEBIAN/preinst \
-    && grep -q 'floatix-disabled' packaging/floatix-base-config/DEBIAN/preinst \
-    && grep -q 'wayland-sessions' packaging/floatix-base-config/DEBIAN/postrm \
-    && [ ! -e packaging/floatix-base-config/usr/share/wayland-sessions ] \
+    && grep -q 'wayland-sessions' packaging/clover-base-config/DEBIAN/preinst \
+    && grep -q 'clover-disabled' packaging/clover-base-config/DEBIAN/preinst \
+    && grep -q 'wayland-sessions' packaging/clover-base-config/DEBIAN/postrm \
+    && [ ! -e packaging/clover-base-config/usr/share/wayland-sessions ] \
     && grep -q '^LIVE_CONFIG_NOX11AUTOLOGIN="true"$' "$LCONF" \
-    && grep -q 'rm -f /etc/sddm.conf' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh \
-    && grep -q 'SDDM_AUTOLOGIN_USER' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh \
-    && grep -q 'rm -f "$TARGET/etc/sddm.conf"' packaging/floatix-magic/usr/local/bin/floatix-install; then
-    ok "SDDM sessions: Plasma X11 with kwin-x11 only; Wayland session files are diverted to *.floatix-disabled and live autologin avoids the live-config /etc/sddm.conf conflict"
+    && grep -q 'rm -f /etc/sddm.conf' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'SDDM_AUTOLOGIN_USER' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'rm -f "$TARGET/etc/sddm.conf"' packaging/clover-magic/usr/local/bin/clover-install; then
+    ok "SDDM sessions: Plasma X11 with kwin-x11 only; Wayland session files are diverted to *.clover-disabled and live autologin avoids the live-config /etc/sddm.conf conflict"
 else
     fail "SDDM still offers Wayland, misses the X11 session/kwin-x11/diversion, or live autologin is not protected from /etc/sddm.conf written by live-config"
 fi
-# Default wallpaper: Coast of Emerald in Plasma, SDDM Breeze theme and GRUB (Floatix Fluent look).
-DEFWP="floatix-coast-of-emerald.jpg"
-DEFWP_PATH="/usr/share/backgrounds/floatix/$DEFWP"
+# Default wallpaper: Coast of Emerald in Plasma, SDDM Breeze theme and GRUB (Clover Fluent look).
+DEFWP="clover-coast-of-emerald.jpg"
+DEFWP_PATH="/usr/share/backgrounds/clover/$DEFWP"
 SDDM_BG="/usr/share/sddm/themes/breeze/Coast-of-Emerald.jpg"
-SDDMU="packaging/floatix-base-config/usr/share/sddm/themes/breeze/theme.conf.user"
-LNFD="packaging/floatix-base-config/usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults"
-if [ -s "packaging/floatix-base-config$DEFWP_PATH" ] \
-    && [ -s "packaging/floatix-base-config$SDDM_BG" ] \
+SDDMU="packaging/clover-base-config/usr/share/sddm/themes/breeze/theme.conf.user"
+LNFD="packaging/clover-base-config/usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults"
+if [ -s "packaging/clover-base-config$DEFWP_PATH" ] \
+    && [ -s "packaging/clover-base-config$SDDM_BG" ] \
     && [ -s "$SDDMU" ] && grep -q '^type=image$' "$SDDMU" \
     && grep -qx "background=$SDDM_BG" "$SDDMU" \
     && [ -s "$LNFD" ] \
-    && awk '/^\[Wallpaper\]/{f=1;next} /^\[/{f=0} f && /^Image=Floatix-coast-of-emerald$/{ok=1} END{exit !ok}' "$LNFD" \
-    && ! grep -rq '^Image=Bamboo$' packaging/floatix-base-config/usr/share/plasma/look-and-feel \
+    && awk '/^\[Wallpaper\]/{f=1;next} /^\[/{f=0} f && /^Image=Clover-coast-of-emerald$/{ok=1} END{exit !ok}' "$LNFD" \
+    && ! grep -rq '^Image=Bamboo$' packaging/clover-base-config/usr/share/plasma/look-and-feel \
     && grep -q '^\[kdeglobals\]\[General\]$' "$LNFD" \
-    && grep -q '^ColorScheme=FloatixFluent$' "$LNFD" \
-    && grep -q '^Theme=FloatixFluent$' "$LNFD" \
+    && grep -q '^ColorScheme=CloverFluent$' "$LNFD" \
+    && grep -q '^Theme=CloverFluent$' "$LNFD" \
     && grep -q '^library=org\.kde\.kwin\.aurorae$' "$LNFD" \
-    && grep -q '^theme=__aurorae__svg__FloatixFluent$' "$LNFD" \
-    && grep -q '^name=FloatixFluent$' "$LNFD" \
-    && grep -q '^Theme=org\.floatix\.fluent\.desktop$' "$LNFD" \
-    && grep -q '^defaultWallpaperTheme=Floatix-coast-of-emerald$' packaging/floatix-base-config/usr/share/plasma/desktoptheme/FloatixBreath/plasmarc \
-    && ! grep -rq '^defaultWallpaperTheme=Bamboo$' packaging/floatix-base-config/usr/share/plasma/desktoptheme \
-    && [ -s packaging/floatix-base-config/usr/share/wallpapers/Floatix-coast-of-emerald/metadata.json ] \
-    && [ "$(readlink packaging/floatix-base-config/usr/share/wallpapers/Floatix-coast-of-emerald/contents/images/1920x1080.jpeg)" = "/usr/share/backgrounds/floatix/floatix-coast-of-emerald.jpg" ] \
-    && grep -q 'backgrounds/floatix/floatix-coast-of-emerald.jpg' packaging/floatix-magic/usr/local/bin/floatix-wallpaper-sync \
-    && grep -q 'Bamboo' packaging/floatix-magic/usr/local/bin/floatix-desktop-sync \
-    && grep -q 'Floatix-emerald-coast' packaging/floatix-magic/usr/local/bin/floatix-desktop-sync \
-    && grep -q 'Floatix-fluent' packaging/floatix-magic/usr/local/bin/floatix-desktop-sync \
-    && grep -q 'Floatix-coast-of-emerald' packaging/floatix-magic/usr/local/bin/floatix-desktop-sync \
-    && grep -q 'floatix-coast-of-emerald.jpg' packaging/floatix-magic/usr/local/bin/floatix-desktop-sync \
-    && grep -q 'defaults.upstream' packaging/floatix-base-config/DEBIAN/preinst \
-    && grep -q 'org.kde.breeze.desktop/contents/defaults' packaging/floatix-base-config/DEBIAN/preinst \
-    && grep -q 'org.kde.breeze.desktop/contents/defaults' packaging/floatix-base-config/DEBIAN/postrm; then
-    ok "default look + wallpaper: Floatix Fluent in Plasma/Quick Settings/splash (FloatixFluent scheme, Kvantum, FloatixFluent icons, Aurorae) with Coast of Emerald as wallpaper in Plasma, GRUB and SDDM; old Bamboo/Emerald Coast/Floatix-fluent migrated"
+    && grep -q '^theme=__aurorae__svg__CloverFluent$' "$LNFD" \
+    && grep -q '^name=CloverFluent$' "$LNFD" \
+    && grep -q '^Theme=org\.clover\.fluent\.desktop$' "$LNFD" \
+    && grep -q '^defaultWallpaperTheme=Clover-coast-of-emerald$' packaging/clover-base-config/usr/share/plasma/desktoptheme/CloverBreath/plasmarc \
+    && ! grep -rq '^defaultWallpaperTheme=Bamboo$' packaging/clover-base-config/usr/share/plasma/desktoptheme \
+    && [ -s packaging/clover-base-config/usr/share/wallpapers/Clover-coast-of-emerald/metadata.json ] \
+    && [ "$(readlink packaging/clover-base-config/usr/share/wallpapers/Clover-coast-of-emerald/contents/images/1920x1080.jpeg)" = "/usr/share/backgrounds/clover/clover-coast-of-emerald.jpg" ] \
+    && grep -q 'backgrounds/clover/clover-coast-of-emerald.jpg' packaging/clover-magic/usr/local/bin/clover-wallpaper-sync \
+    && grep -q 'Bamboo' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'Clover-emerald-coast' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'Clover-fluent' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'Clover-coast-of-emerald' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'clover-coast-of-emerald.jpg' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'defaults.upstream' packaging/clover-base-config/DEBIAN/preinst \
+    && grep -q 'org.kde.breeze.desktop/contents/defaults' packaging/clover-base-config/DEBIAN/preinst \
+    && grep -q 'org.kde.breeze.desktop/contents/defaults' packaging/clover-base-config/DEBIAN/postrm; then
+    ok "default look + wallpaper: Clover Fluent in Plasma/Quick Settings/splash (CloverFluent scheme, Kvantum, CloverFluent icons, Aurorae) with Coast of Emerald as wallpaper in Plasma, GRUB and SDDM; old Bamboo/Emerald Coast/Clover-fluent migrated"
 else
-    fail "default Floatix Fluent look, SDDM/GRUB wallpaper or migration missing"
+    fail "default Clover Fluent look, SDDM/GRUB wallpaper or migration missing"
 fi
 if grep -rnE 'cp -a .*overlay|overlay/' scripts/*.sh 2>/dev/null | grep -v 'scripts/verify-repo.sh' | grep -vE '^[^:]+:[0-9]+:\s*#' | grep -q .; then
     fail "build still copies overlay/ directly to the chroot"
@@ -479,155 +479,155 @@ else
 fi
 
 # ===========================================================================
-sec "4. Themes: Floatix Fluent default + Floatix Breath/Fluent/Breeze assets and GTK extras"
-for t in Breath Breath-Dark FloatixFluent FloatixFluent-dark; do
-    d="packaging/floatix-base-config/usr/share/themes/$t"
+sec "4. Themes: Clover Fluent default + Clover Breath/Fluent/Breeze assets and GTK extras"
+for t in Breath Breath-Dark CloverFluent CloverFluent-dark; do
+    d="packaging/clover-base-config/usr/share/themes/$t"
     if [ -s "$d/gtk-3.0/gtk.css" ] && [ -s "$d/index.theme" ] && grep -q "GtkTheme=$t" "$d/index.theme"; then
         ok "GTK theme: $t"
     else
         fail "GTK theme missing or invalid: $t"
     fi
 done
-for t in Floatix Floatix-Dark Raspberry Raspberry-Dark Pop Pop-Dark; do
-    if [ -e "packaging/floatix-base-config/usr/share/themes/$t" ]; then
+for t in Clover Clover-Dark Raspberry Raspberry-Dark Pop Pop-Dark; do
+    if [ -e "packaging/clover-base-config/usr/share/themes/$t" ]; then
         fail "removed GTK theme still present: $t"
     else
         ok "removed GTK theme absent: $t"
     fi
 done
-if ! grep -qE '"id": "theme-(floatix|raspberry|pop)' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && ! grep -qE '^\s*(floatix|raspberry|pop)(-dark)?\)' packaging/floatix-magic/usr/local/bin/floatix-look; then
-    ok "only Floatix Breath and Breeze looks remain (Floatix/Raspberry/Pop actions and modes removed)"
+if ! grep -qE '"id": "theme-(clover|raspberry|pop)' packaging/clover-magic/usr/local/bin/central-clover \
+    && ! grep -qE '^\s*(clover|raspberry|pop)(-dark)?\)' packaging/clover-magic/usr/local/bin/clover-look; then
+    ok "only Clover Breath and Breeze looks remain (Clover/Raspberry/Pop actions and modes removed)"
 else
-    fail "old Floatix/Raspberry/Pop theme actions or floatix-look modes still present"
+    fail "old Clover/Raspberry/Pop theme actions or clover-look modes still present"
 fi
 THEME_OK=1
-for c in FloatixBreath FloatixBreathLight FloatixBreathDark FloatixFluent FloatixFluentDark Bamboo Blender GimpDark Mojito YouTube; do
-    [ -s "packaging/floatix-base-config/usr/share/color-schemes/$c.colors" ] || { THEME_OK=0; fail "color scheme missing: $c"; }
+for c in CloverBreath CloverBreathLight CloverBreathDark CloverFluent CloverFluentDark Bamboo Blender GimpDark Mojito YouTube; do
+    [ -s "packaging/clover-base-config/usr/share/color-schemes/$c.colors" ] || { THEME_OK=0; fail "color scheme missing: $c"; }
 done
-for t in FloatixBreath FloatixBreathDark FloatixBreathLight FloatixFluent FloatixFluentDark; do
-    [ -s "packaging/floatix-base-config/usr/share/plasma/desktoptheme/$t/metadata.json" ] || { THEME_OK=0; fail "Plasma style missing: $t"; }
+for t in CloverBreath CloverBreathDark CloverBreathLight CloverFluent CloverFluentDark; do
+    [ -s "packaging/clover-base-config/usr/share/plasma/desktoptheme/$t/metadata.json" ] || { THEME_OK=0; fail "Plasma style missing: $t"; }
 done
-for l in org.floatix.breath.desktop org.floatix.breath-dark.desktop org.floatix.breath-light.desktop org.floatix.fluent.desktop org.floatix.fluent-dark.desktop; do
-    { [ -s "packaging/floatix-base-config/usr/share/plasma/look-and-feel/$l/metadata.json" ] || [ -s "packaging/floatix-base-config/usr/share/plasma/look-and-feel/$l/metadata.desktop" ]; } \
-        && [ -s "packaging/floatix-base-config/usr/share/plasma/look-and-feel/$l/contents/defaults" ] \
+for l in org.clover.breath.desktop org.clover.breath-dark.desktop org.clover.breath-light.desktop org.clover.fluent.desktop org.clover.fluent-dark.desktop; do
+    { [ -s "packaging/clover-base-config/usr/share/plasma/look-and-feel/$l/metadata.json" ] || [ -s "packaging/clover-base-config/usr/share/plasma/look-and-feel/$l/metadata.desktop" ]; } \
+        && [ -s "packaging/clover-base-config/usr/share/plasma/look-and-feel/$l/contents/defaults" ] \
         || { THEME_OK=0; fail "Plasma look-and-feel missing: $l"; }
 done
-# No duplicate upstream Breath entries in KDE pickers: only Floatix Breath.
+# No duplicate upstream Breath entries in KDE pickers: only Clover Breath.
 for dup in \
-    packaging/floatix-base-config/usr/share/color-schemes/BreathLight.colors \
-    packaging/floatix-base-config/usr/share/color-schemes/BreathDark.colors \
-    packaging/floatix-base-config/usr/share/color-schemes/BreathDarkNeutral.colors \
-    packaging/floatix-base-config/usr/share/plasma/desktoptheme/breath \
-    packaging/floatix-base-config/usr/share/plasma/desktoptheme/breath-light \
-    packaging/floatix-base-config/usr/share/plasma/desktoptheme/breath-dark \
-    packaging/floatix-base-config/usr/share/plasma/look-and-feel/org.manjaro.breath.desktop \
-    packaging/floatix-base-config/usr/share/plasma/look-and-feel/org.manjaro.breath-light.desktop \
-    packaging/floatix-base-config/usr/share/plasma/look-and-feel/org.manjaro.breath-dark.desktop; do
+    packaging/clover-base-config/usr/share/color-schemes/BreathLight.colors \
+    packaging/clover-base-config/usr/share/color-schemes/BreathDark.colors \
+    packaging/clover-base-config/usr/share/color-schemes/BreathDarkNeutral.colors \
+    packaging/clover-base-config/usr/share/plasma/desktoptheme/breath \
+    packaging/clover-base-config/usr/share/plasma/desktoptheme/breath-light \
+    packaging/clover-base-config/usr/share/plasma/desktoptheme/breath-dark \
+    packaging/clover-base-config/usr/share/plasma/look-and-feel/org.manjaro.breath.desktop \
+    packaging/clover-base-config/usr/share/plasma/look-and-feel/org.manjaro.breath-light.desktop \
+    packaging/clover-base-config/usr/share/plasma/look-and-feel/org.manjaro.breath-dark.desktop; do
     [ ! -e "$dup" ] || { THEME_OK=0; fail "duplicate Breath KDE theme remains: $(basename "$dup")"; }
 done
-diff -q <(tail -n +4 packaging/floatix-base-config/usr/share/color-schemes/FloatixBreath.colors) <(tail -n +4 packaging/floatix-base-config/usr/share/color-schemes/FloatixBreathLight.colors) >/dev/null \
-    && grep -q '^ColorScheme=FloatixBreath$' packaging/floatix-base-config/usr/share/color-schemes/FloatixBreath.colors \
-    && grep -q '^ColorScheme=FloatixBreathLight$' packaging/floatix-base-config/usr/share/color-schemes/FloatixBreathLight.colors \
-    && grep -q '^ColorScheme=FloatixBreathDark$' packaging/floatix-base-config/usr/share/color-schemes/FloatixBreathDark.colors \
-    || { THEME_OK=0; fail "Floatix Breath color schemes must use the original Manjaro Breath colors"; }
-grep -q '^ColorScheme=FloatixBreathLight$' packaging/floatix-base-config/usr/share/plasma/look-and-feel/org.floatix.breath-light.desktop/contents/defaults \
-    && grep -q '^ColorScheme=FloatixBreathDark$' packaging/floatix-base-config/usr/share/plasma/look-and-feel/org.floatix.breath-dark.desktop/contents/defaults \
-    && grep -q '^Theme=org.floatix.breath-dark.desktop$' packaging/floatix-base-config/usr/share/plasma/look-and-feel/org.floatix.breath-dark.desktop/contents/defaults \
-    || { THEME_OK=0; fail "Floatix Breath look-and-feel defaults incomplete"; }
-# Quick Settings (KDE landing page) theme choices: Floatix Fluent / Floatix Fluent Dark.
-if [ -s packaging/floatix-base-config/etc/xdg/kdeglobals ] \
-    && grep -q '^LookAndFeelPackage=org.floatix.fluent.desktop$' packaging/floatix-base-config/etc/xdg/kdeglobals \
-    && grep -q '^DefaultLightLookAndFeel=org.floatix.fluent.desktop$' packaging/floatix-base-config/etc/xdg/kdeglobals \
-    && grep -q '^DefaultDarkLookAndFeel=org.floatix.fluent-dark.desktop$' packaging/floatix-base-config/etc/xdg/kdeglobals \
-    && grep -q '"Name": "Floatix Fluent"' packaging/floatix-base-config/usr/share/plasma/look-and-feel/org.floatix.fluent.desktop/metadata.json \
-    && grep -q '"Name": "Floatix Fluent Dark"' packaging/floatix-base-config/usr/share/plasma/look-and-feel/org.floatix.fluent-dark.desktop/metadata.json \
-    && grep -qx '/etc/xdg/kdeglobals' packaging/floatix-base-config/DEBIAN/conffiles; then
-    ok "Quick Settings themes: system kdeglobals sets Floatix Fluent / Floatix Fluent Dark instead of Breeze and Breeze Dark"
+diff -q <(tail -n +4 packaging/clover-base-config/usr/share/color-schemes/CloverBreath.colors) <(tail -n +4 packaging/clover-base-config/usr/share/color-schemes/CloverBreathLight.colors) >/dev/null \
+    && grep -q '^ColorScheme=CloverBreath$' packaging/clover-base-config/usr/share/color-schemes/CloverBreath.colors \
+    && grep -q '^ColorScheme=CloverBreathLight$' packaging/clover-base-config/usr/share/color-schemes/CloverBreathLight.colors \
+    && grep -q '^ColorScheme=CloverBreathDark$' packaging/clover-base-config/usr/share/color-schemes/CloverBreathDark.colors \
+    || { THEME_OK=0; fail "Clover Breath color schemes must use the original Manjaro Breath colors"; }
+grep -q '^ColorScheme=CloverBreathLight$' packaging/clover-base-config/usr/share/plasma/look-and-feel/org.clover.breath-light.desktop/contents/defaults \
+    && grep -q '^ColorScheme=CloverBreathDark$' packaging/clover-base-config/usr/share/plasma/look-and-feel/org.clover.breath-dark.desktop/contents/defaults \
+    && grep -q '^Theme=org.clover.breath-dark.desktop$' packaging/clover-base-config/usr/share/plasma/look-and-feel/org.clover.breath-dark.desktop/contents/defaults \
+    || { THEME_OK=0; fail "Clover Breath look-and-feel defaults incomplete"; }
+# Quick Settings (KDE landing page) theme choices: Clover Fluent / Clover Fluent Dark.
+if [ -s packaging/clover-base-config/etc/xdg/kdeglobals ] \
+    && grep -q '^LookAndFeelPackage=org.clover.fluent.desktop$' packaging/clover-base-config/etc/xdg/kdeglobals \
+    && grep -q '^DefaultLightLookAndFeel=org.clover.fluent.desktop$' packaging/clover-base-config/etc/xdg/kdeglobals \
+    && grep -q '^DefaultDarkLookAndFeel=org.clover.fluent-dark.desktop$' packaging/clover-base-config/etc/xdg/kdeglobals \
+    && grep -q '"Name": "Clover Fluent"' packaging/clover-base-config/usr/share/plasma/look-and-feel/org.clover.fluent.desktop/metadata.json \
+    && grep -q '"Name": "Clover Fluent Dark"' packaging/clover-base-config/usr/share/plasma/look-and-feel/org.clover.fluent-dark.desktop/metadata.json \
+    && grep -qx '/etc/xdg/kdeglobals' packaging/clover-base-config/DEBIAN/conffiles; then
+    ok "Quick Settings themes: system kdeglobals sets Clover Fluent / Clover Fluent Dark instead of Breeze and Breeze Dark"
 else
-    THEME_OK=0; fail "Quick Settings Floatix Fluent/Dark defaults missing (/etc/xdg/kdeglobals)"
+    THEME_OK=0; fail "Quick Settings Clover Fluent/Dark defaults missing (/etc/xdg/kdeglobals)"
 fi
-if [ -s packaging/floatix-base-config/etc/xdg/ksplashrc ] \
-    && grep -q '^\[KSplash\]$' packaging/floatix-base-config/etc/xdg/ksplashrc \
-    && grep -q '^Theme=org.floatix.fluent.desktop$' packaging/floatix-base-config/etc/xdg/ksplashrc \
-    && grep -q '^Theme=org.floatix.fluent.desktop$' packaging/floatix-base-config/usr/share/plasma/look-and-feel/org.floatix.fluent.desktop/contents/defaults \
-    && grep -qx '/etc/xdg/ksplashrc' packaging/floatix-base-config/DEBIAN/conffiles; then
-    ok "KDE splash: Floatix Fluent is the system default (/etc/xdg/ksplashrc)"
+if [ -s packaging/clover-base-config/etc/xdg/ksplashrc ] \
+    && grep -q '^\[KSplash\]$' packaging/clover-base-config/etc/xdg/ksplashrc \
+    && grep -q '^Theme=org.clover.fluent.desktop$' packaging/clover-base-config/etc/xdg/ksplashrc \
+    && grep -q '^Theme=org.clover.fluent.desktop$' packaging/clover-base-config/usr/share/plasma/look-and-feel/org.clover.fluent.desktop/contents/defaults \
+    && grep -qx '/etc/xdg/ksplashrc' packaging/clover-base-config/DEBIAN/conffiles; then
+    ok "KDE splash: Clover Fluent is the system default (/etc/xdg/ksplashrc)"
 else
-    THEME_OK=0; fail "KDE default splash is not Floatix Fluent (/etc/xdg/ksplashrc)"
+    THEME_OK=0; fail "KDE default splash is not Clover Fluent (/etc/xdg/ksplashrc)"
 fi
 LOGO_OK=1
-for lf in packaging/floatix-base-config/usr/share/plasma/desktoptheme/FloatixBreath/icons/manjaro.svgz \
-    packaging/floatix-base-config/usr/share/plasma/desktoptheme/FloatixBreath/icons/start.svgz \
-    packaging/floatix-base-config/usr/share/plasma/look-and-feel/org.floatix.breath.desktop/contents/splash/images/manjarologo.svgz; do
-    gzip -cd "$lf" > "$TMP/floatix-breath-logo.svg" 2>/dev/null && grep -q 'Floatix GNU/Linux' "$TMP/floatix-breath-logo.svg" || LOGO_OK=0
+for lf in packaging/clover-base-config/usr/share/plasma/desktoptheme/CloverBreath/icons/manjaro.svgz \
+    packaging/clover-base-config/usr/share/plasma/desktoptheme/CloverBreath/icons/start.svgz \
+    packaging/clover-base-config/usr/share/plasma/look-and-feel/org.clover.breath.desktop/contents/splash/images/manjarologo.svgz; do
+    gzip -cd "$lf" > "$TMP/clover-breath-logo.svg" 2>/dev/null && grep -q 'Clover GNU/Linux' "$TMP/clover-breath-logo.svg" || LOGO_OK=0
 done
-for lf in org.floatix.breath.desktop org.floatix.breath-dark.desktop; do
-    [ -s "packaging/floatix-base-config/usr/share/plasma/look-and-feel/$lf/contents/splash/images/background.png" ] || LOGO_OK=0
-    grep -q 'Kirigami.Units.gridUnit \* 6' "packaging/floatix-base-config/usr/share/plasma/look-and-feel/$lf/contents/splash/Splash.qml" || LOGO_OK=0
+for lf in org.clover.breath.desktop org.clover.breath-dark.desktop; do
+    [ -s "packaging/clover-base-config/usr/share/plasma/look-and-feel/$lf/contents/splash/images/background.png" ] || LOGO_OK=0
+    grep -q 'Kirigami.Units.gridUnit \* 6' "packaging/clover-base-config/usr/share/plasma/look-and-feel/$lf/contents/splash/Splash.qml" || LOGO_OK=0
 done
 if [ "$LOGO_OK" -eq 1 ] \
-    && ! grep -REqs 'pamac' packaging/floatix-base-config/usr/share/plasma/look-and-feel/org.floatix.breath.desktop/contents/layouts; then
-    ok "Floatix Breath assets: Coast of Emerald splash backgrounds with bigger Floatix logo, Floatix logo in Plasma style, layouts use Floatix Store (Yogurt) instead of Pamac"
+    && ! grep -REqs 'pamac' packaging/clover-base-config/usr/share/plasma/look-and-feel/org.clover.breath.desktop/contents/layouts; then
+    ok "Clover Breath assets: Coast of Emerald splash backgrounds with bigger Clover logo, Clover logo in Plasma style, layouts use Clover Store (Yogurt) instead of Pamac"
 else
-    THEME_OK=0; fail "Floatix Breath logo/splash or Floatix Store launcher missing"
+    THEME_OK=0; fail "Clover Breath logo/splash or Clover Store launcher missing"
 fi
 for it in breeze breeze-dark; do
-    [ -d "packaging/floatix-base-config/usr/share/icons/$it" ] || { THEME_OK=0; fail "icon theme directory missing: $it"; }
+    [ -d "packaging/clover-base-config/usr/share/icons/$it" ] || { THEME_OK=0; fail "icon theme directory missing: $it"; }
 done
-if [ -s packaging/floatix-base-config/etc/skel/.config/kwinrc ] \
-    && grep -q '^library=org.kde.kwin.aurorae$' packaging/floatix-base-config/etc/skel/.config/kwinrc \
-    && grep -q '^theme=__aurorae__svg__FloatixFluent$' packaging/floatix-base-config/etc/skel/.config/kwinrc \
-    && [ ! -e packaging/floatix-base-config/etc/skel/.config/plasmarc ] \
-    && [ ! -e packaging/floatix-base-config/etc/skel/.config/kscreenlockerrc ]; then
-    : # kwinrc sets the Floatix Fluent Aurorae decoration; Plasma style comes from Floatix Fluent defaults
+if [ -s packaging/clover-base-config/etc/skel/.config/kwinrc ] \
+    && grep -q '^library=org.kde.kwin.aurorae$' packaging/clover-base-config/etc/skel/.config/kwinrc \
+    && grep -q '^theme=__aurorae__svg__CloverFluent$' packaging/clover-base-config/etc/skel/.config/kwinrc \
+    && [ ! -e packaging/clover-base-config/etc/skel/.config/plasmarc ] \
+    && [ ! -e packaging/clover-base-config/etc/skel/.config/kscreenlockerrc ]; then
+    : # kwinrc sets the Clover Fluent Aurorae decoration; Plasma style comes from Clover Fluent defaults
 else
-    THEME_OK=0; fail "skel kwinrc missing Floatix Fluent Aurorae decoration (or extra plasma/lock overrides present)"
+    THEME_OK=0; fail "skel kwinrc missing Clover Fluent Aurorae decoration (or extra plasma/lock overrides present)"
 fi
 FLUENT_OK=1
-for p in packaging/floatix-base-config/usr/share/plasma/desktoptheme/FloatixFluent packaging/floatix-base-config/usr/share/plasma/desktoptheme/FloatixFluentDark; do
-    [ -s "$p/metadata.json" ] && [ -s "$p/colors" ] && [ -d "$p/dialogs" ] && [ -d "$p/widgets" ] && [ -d "$p/icons" ] || { FLUENT_OK=0; fail "Floatix Fluent Plasma style incomplete: $p"; }
+for p in packaging/clover-base-config/usr/share/plasma/desktoptheme/CloverFluent packaging/clover-base-config/usr/share/plasma/desktoptheme/CloverFluentDark; do
+    [ -s "$p/metadata.json" ] && [ -s "$p/colors" ] && [ -d "$p/dialogs" ] && [ -d "$p/widgets" ] && [ -d "$p/icons" ] || { FLUENT_OK=0; fail "Clover Fluent Plasma style incomplete: $p"; }
 done
-for lf in org.floatix.fluent.desktop org.floatix.fluent-dark.desktop; do
-    d="packaging/floatix-base-config/usr/share/plasma/look-and-feel/$lf"
-    [ -s "$d/metadata.json" ] && [ -s "$d/contents/defaults" ] && [ -s "$d/contents/previews/preview.png" ] || { FLUENT_OK=0; fail "Floatix Fluent look-and-feel incomplete: $lf"; }
+for lf in org.clover.fluent.desktop org.clover.fluent-dark.desktop; do
+    d="packaging/clover-base-config/usr/share/plasma/look-and-feel/$lf"
+    [ -s "$d/metadata.json" ] && [ -s "$d/contents/defaults" ] && [ -s "$d/contents/previews/preview.png" ] || { FLUENT_OK=0; fail "Clover Fluent look-and-feel incomplete: $lf"; }
 done
-for t in FloatixFluent FloatixFluent-dark; do
-    d="packaging/floatix-base-config/usr/share/themes/$t"
-    [ -s "$d/gtk-3.0/gtk.css" ] && [ -s "$d/gtk-4.0/gtk.css" ] && [ -s "$d/gtk-2.0/gtkrc" ] && grep -q "GtkTheme=$t" "$d/index.theme" && grep -qi '#35bfa4' "$d/gtk-3.0/gtk.css" || { FLUENT_OK=0; fail "Floatix Fluent GTK theme incomplete or not recoloured: $t"; }
+for t in CloverFluent CloverFluent-dark; do
+    d="packaging/clover-base-config/usr/share/themes/$t"
+    [ -s "$d/gtk-3.0/gtk.css" ] && [ -s "$d/gtk-4.0/gtk.css" ] && [ -s "$d/gtk-2.0/gtkrc" ] && grep -q "GtkTheme=$t" "$d/index.theme" && grep -qi '#35bfa4' "$d/gtk-3.0/gtk.css" || { FLUENT_OK=0; fail "Clover Fluent GTK theme incomplete or not recoloured: $t"; }
 done
-for a in FloatixFluent FloatixFluentDark; do
-    d="packaging/floatix-base-config/usr/share/aurorae/themes/$a"
-    [ -s "$d/metadata.desktop" ] && [ -s "$d/${a}rc" ] && [ -s "$d/decoration.svg" ] && [ -s "$d/close.svg" ] && [ -s "$d/LICENSE" ] || { FLUENT_OK=0; fail "Floatix Fluent Aurorae theme incomplete: $a"; }
+for a in CloverFluent CloverFluentDark; do
+    d="packaging/clover-base-config/usr/share/aurorae/themes/$a"
+    [ -s "$d/metadata.desktop" ] && [ -s "$d/${a}rc" ] && [ -s "$d/decoration.svg" ] && [ -s "$d/close.svg" ] && [ -s "$d/LICENSE" ] || { FLUENT_OK=0; fail "Clover Fluent Aurorae theme incomplete: $a"; }
 done
-for k in FloatixFluent FloatixFluentDark; do
-    d="packaging/floatix-base-config/usr/share/Kvantum/$k"
-    [ -s "$d/$k.kvconfig" ] && [ -s "$d/$k.svg" ] && grep -q '^highlight.color=#35bfa4$' "$d/$k.kvconfig" || { FLUENT_OK=0; fail "Floatix Fluent Kvantum style incomplete or not recoloured: $k"; }
+for k in CloverFluent CloverFluentDark; do
+    d="packaging/clover-base-config/usr/share/Kvantum/$k"
+    [ -s "$d/$k.kvconfig" ] && [ -s "$d/$k.svg" ] && grep -q '^highlight.color=#35bfa4$' "$d/$k.kvconfig" || { FLUENT_OK=0; fail "Clover Fluent Kvantum style incomplete or not recoloured: $k"; }
 done
-[ -s packaging/floatix-base-config/usr/share/backgrounds/floatix/floatix-fluent.jpg ] \
-    && [ -s packaging/floatix-base-config/usr/share/wallpapers/Floatix-fluent/metadata.json ] \
-    && [ "$(readlink packaging/floatix-base-config/usr/share/wallpapers/Floatix-fluent/contents/images/1920x1080.jpeg)" = "/usr/share/backgrounds/floatix/floatix-fluent.jpg" ] || { FLUENT_OK=0; fail "Floatix Fluent wallpaper missing"; }
-d="packaging/floatix-base-config/usr/share/icons/FloatixFluent"
-[ -s "$d/index.theme" ] && [ -s "$d/scalable/apps/org.kde.dolphin.svg" ] && [ -s "$d/scalable/apps/firefox.svg" ] && [ -s "$d/scalable/places/folder.svg" ] && [ -s "$d/symbolic/actions/view-refresh-symbolic.svg" ] || { FLUENT_OK=0; fail "Floatix Fluent icon theme incomplete"; }
-d="packaging/floatix-base-config/usr/share/icons/FloatixFluent-dark"
-[ -s "$d/index.theme" ] && grep -q '^Inherits=breeze-dark,' "$d/index.theme" && [ -s "$d/symbolic/actions/view-refresh-symbolic.svg" ] || { FLUENT_OK=0; fail "Floatix Fluent Dark icon theme incomplete"; }
+[ -s packaging/clover-base-config/usr/share/backgrounds/clover/clover-fluent.jpg ] \
+    && [ -s packaging/clover-base-config/usr/share/wallpapers/Clover-fluent/metadata.json ] \
+    && [ "$(readlink packaging/clover-base-config/usr/share/wallpapers/Clover-fluent/contents/images/1920x1080.jpeg)" = "/usr/share/backgrounds/clover/clover-fluent.jpg" ] || { FLUENT_OK=0; fail "Clover Fluent wallpaper missing"; }
+d="packaging/clover-base-config/usr/share/icons/CloverFluent"
+[ -s "$d/index.theme" ] && [ -s "$d/scalable/apps/org.kde.dolphin.svg" ] && [ -s "$d/scalable/apps/firefox.svg" ] && [ -s "$d/scalable/places/folder.svg" ] && [ -s "$d/symbolic/actions/view-refresh-symbolic.svg" ] || { FLUENT_OK=0; fail "Clover Fluent icon theme incomplete"; }
+d="packaging/clover-base-config/usr/share/icons/CloverFluent-dark"
+[ -s "$d/index.theme" ] && grep -q '^Inherits=breeze-dark,' "$d/index.theme" && [ -s "$d/symbolic/actions/view-refresh-symbolic.svg" ] || { FLUENT_OK=0; fail "Clover Fluent Dark icon theme incomplete"; }
 python3 - <<'PYFLUENT'
 import gzip, json, os, xml.etree.ElementTree as ET
 from pathlib import Path
-root=Path('packaging/floatix-base-config/usr/share')
+root=Path('packaging/clover-base-config/usr/share')
 
 def norm_scheme(text):
     return [l for l in text.splitlines() if not l.startswith(('ColorScheme=','Name='))]
 
-breath_light=(root/'color-schemes/FloatixBreath.colors').read_text(encoding='utf-8')
-breath_dark=(root/'color-schemes/FloatixBreathDark.colors').read_text(encoding='utf-8')
+breath_light=(root/'color-schemes/CloverBreath.colors').read_text(encoding='utf-8')
+breath_dark=(root/'color-schemes/CloverBreathDark.colors').read_text(encoding='utf-8')
 for key, theme_key, breath, style_scheme, lf, gtk, kv_window in (
-    ('FloatixFluent','fluent','light','FloatixFluent','org.floatix.fluent.desktop','FloatixFluent','#fcfcfc'),
-    ('FloatixFluentDark','fluent-dark','dark','FloatixFluentDark','org.floatix.fluent-dark.desktop','FloatixFluent-dark','#2a2e32'),
+    ('CloverFluent','fluent','light','CloverFluent','org.clover.fluent.desktop','CloverFluent','#fcfcfc'),
+    ('CloverFluentDark','fluent-dark','dark','CloverFluentDark','org.clover.fluent-dark.desktop','CloverFluent-dark','#2a2e32'),
 ):
     scheme=(root/'color-schemes'/f'{key}.colors').read_text(encoding='utf-8')
     assert f'ColorScheme={key}' in scheme and '[Colors:Window]' in scheme and 'BackgroundNormal=' in scheme
-    # Floatix Fluent schemes reuse the Floatix Breath palette exactly.
+    # Clover Fluent schemes reuse the Clover Breath palette exactly.
     assert norm_scheme(scheme) == norm_scheme(breath_light if breath=='light' else breath_dark), key
     meta=json.loads((root/'plasma/desktoptheme'/key/'metadata.json').read_text(encoding='utf-8'))
     assert meta['KPlugin']['Id'] == key and meta['KPlugin']['License'] == 'GPL-3.0', key
@@ -651,9 +651,9 @@ for key, theme_key, breath, style_scheme, lf, gtk, kv_window in (
     defaults=(root/'plasma/look-and-feel'/lf/'contents/defaults').read_text(encoding='utf-8')
     assert 'widgetStyle=kvantum' in defaults and f'ColorScheme={key}' in defaults
     assert f'[plasmarc][Theme]\nname={style_scheme}' in defaults
-    assert f'Theme={gtk if key=="FloatixFluent" else "FloatixFluent-dark"}' in defaults
+    assert f'Theme={gtk if key=="CloverFluent" else "CloverFluent-dark"}' in defaults
     assert f'[kwinrc][org.kde.kdecoration2]\nlibrary=org.kde.kwin.aurorae\ntheme=__aurorae__svg__{key}' in defaults
-    # Aurorae Floatix Fluent: Fluent-kde decoration recoloured to Breath, with GPL metadata and all slices.
+    # Aurorae Clover Fluent: Fluent-kde decoration recoloured to Breath, with GPL metadata and all slices.
     aurora=root/'aurorae/themes'/key
     ameta=(aurora/'metadata.desktop').read_text(encoding='utf-8')
     assert f'Name={key}' in ameta and f'X-KDE-PluginInfo-Name={key}' in ameta
@@ -666,7 +666,7 @@ for key, theme_key, breath, style_scheme, lf, gtk, kv_window in (
     decor=(aurora/'decoration.svg').read_text(encoding='utf-8')
     close=(aurora/'close.svg').read_text(encoding='utf-8')
     iconbtn=(aurora/'minimize.svg').read_text(encoding='utf-8')
-    if key=='FloatixFluent':
+    if key=='CloverFluent':
         assert '#fcfcfc' in decor and '#f7f7f7' in decor and '#f2f2f2' not in decor.lower()
         assert '#292f34' in iconbtn and '#444444' not in iconbtn
         assert '#e74c3c' in close and '#c0392b' in close and '#ff8080' not in close.lower() and '#d35f5f' not in close.lower()
@@ -685,21 +685,21 @@ for key, theme_key, breath, style_scheme, lf, gtk, kv_window in (
     assert (root/'themes'/gtk/'COPYING').stat().st_size > 1000
 
 # Icon theme checks: Fluent icon files, Breath folder accent, dark inherits light, no broken links.
-light=root/'icons/FloatixFluent'
+light=root/'icons/CloverFluent'
 assert 'Directories=' in (light/'index.theme').read_text(encoding='utf-8')
 for need in ('scalable/apps/org.kde.dolphin.svg','scalable/apps/firefox.svg','scalable/places/folder.svg','symbolic/actions/view-refresh-symbolic.svg'):
     assert (light/need).is_file(), need
 assert '#35bfa4' in (light/'scalable/places/folder.svg').read_text(encoding='utf-8').lower()
 assert '#198ee6' not in (light/'scalable/places/folder.svg').read_text(encoding='utf-8').lower()
-dark=root/'icons/FloatixFluent-dark'
+dark=root/'icons/CloverFluent-dark'
 assert 'Inherits=breeze-dark,hicolor' in (dark/'index.theme').read_text(encoding='utf-8')
-# Start menu and KDE menu applet icons point to the Floatix logo in Floatix Fluent/Dark.
-logo_target=(root/'icons/hicolor/scalable/apps/floatix-logo.svg').resolve()
+# Start menu and KDE menu applet icons point to the Clover logo in Clover Fluent/Dark.
+logo_target=(root/'icons/hicolor/scalable/apps/clover-logo.svg').resolve()
 for base in (light, dark):
     for rel in ('symbolic/actions/application-menu-symbolic.svg','symbolic/status/start-here-symbolic.svg','symbolic/places/start-here-symbolic.svg'):
         p=base/rel
-        assert p.is_symlink() and p.resolve()==logo_target, f'Floatix Fluent menu icon not linked to logo: {p}'
-for rel in ('scalable/apps/floatix-logo.svg','scalable/apps/start-here-kde.svg','scalable/apps/start-here-kde-plasma.svg',
+        assert p.is_symlink() and p.resolve()==logo_target, f'Clover Fluent menu icon not linked to logo: {p}'
+for rel in ('scalable/apps/clover-logo.svg','scalable/apps/start-here-kde.svg','scalable/apps/start-here-kde-plasma.svg',
             'scalable/apps/start-here-kde-symbolic.svg','scalable/apps/start-here-kde-plasma-symbolic.svg',
             'scalable/apps/start-here-symbolic.svg','scalable/apps/kmenu.svg','scalable/apps/distributor-logo.svg',
             'scalable/apps/distributor-logo-debian.svg','scalable/apps/distributor-logo-devuan.svg',
@@ -708,7 +708,7 @@ for rel in ('scalable/apps/floatix-logo.svg','scalable/apps/start-here-kde.svg',
             'scalable/applets/org.kde.plasma.kickoff.svg','scalable/applets/org.kde.plasma.kicker.svg',
             'scalable/applets/org.kde.plasma.kickofflegacy.svg','scalable/applets/org.kde.plasma.kickerdash.svg'):
     p=light/rel
-    assert p.is_symlink() and p.resolve()==logo_target, f'Floatix Fluent start/menu icon not linked to logo: {p}'
+    assert p.is_symlink() and p.resolve()==logo_target, f'Clover Fluent start/menu icon not linked to logo: {p}'
 for base in (light, dark):
     for dirpath, dirnames, filenames in os.walk(base):
         for name in filenames + dirnames:
@@ -731,46 +731,46 @@ for tree, cap, fg in ((light, 8000000, '#292f34'), (dark, 3000000, '#ececec')):
     assert fg in (tree/'symbolic/actions/view-refresh-symbolic.svg').read_text(encoding='utf-8')
     assert '#35bfa4' in (tree/'symbolic/status/bluetooth-paired-symbolic.svg').read_text(encoding='utf-8').lower()
 for doc in ('CLOVER-FLUENT-NOTICE','FLUENT-GPL-3.0.txt'):
-    assert (root/'doc/floatix-base-config'/doc).stat().st_size > 100
-wp=root/'wallpapers/Floatix-fluent'
+    assert (root/'doc/clover-base-config'/doc).stat().st_size > 100
+wp=root/'wallpapers/Clover-fluent'
 wm=json.loads((wp/'metadata.json').read_text(encoding='utf-8'))['KPlugin']
-assert wm['Id']=='Floatix-fluent' and wm['License']=='GPL-3.0'
-assert (root/'backgrounds/floatix/floatix-fluent.jpg').stat().st_size > 10000
+assert wm['Id']=='Clover-fluent' and wm['License']=='GPL-3.0'
+assert (root/'backgrounds/clover/clover-fluent.jpg').stat().st_size > 10000
 PYFLUENT
-if [ "$FLUENT_OK" -eq 1 ] && grep -q 'Floatix Fluent' packaging/floatix-magic/usr/local/bin/floatix-help \
-    && grep -q 'theme-fluent-dark' packaging/floatix-magic/usr/local/bin/central-floatix \
+if [ "$FLUENT_OK" -eq 1 ] && grep -q 'Clover Fluent' packaging/clover-magic/usr/local/bin/clover-help \
+    && grep -q 'theme-fluent-dark' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q 'qt-style-kvantum' config/packages.list \
-    && grep -q 'qt-style-kvantum' packaging/floatix-desktop/DEBIAN/control \
-    && grep -q '^theme=FloatixFluent$' packaging/floatix-base-config/etc/xdg/Kvantum/kvantum.kvconfig \
-    && grep -q '^theme=FloatixFluent$' packaging/floatix-base-config/etc/skel/.config/Kvantum/kvantum.kvconfig \
-    && grep -q '^widgetStyle=kvantum$' packaging/floatix-base-config/etc/skel/.config/kdeglobals \
-    && grep -q '^/etc/xdg/Kvantum/kvantum.kvconfig$' packaging/floatix-base-config/DEBIAN/conffiles \
-    && grep -q 'FloatixFluent' packaging/floatix-base-config/DEBIAN/postinst; then
-    ok "Floatix Fluent: Fluent-kde Plasma styles/look-and-feel/Kvantum and Aurorae (FloatixFluent/FloatixFluentDark), optimized Fluent icon themes (SVG minified, symbolics in Breath colours) and Fluent GTK 2/3/4 recoloured with the Floatix Breath palette (#35bfa4), Fluent wallpaper, GPL notice and Sucuri/floatix-look integration"
+    && grep -q 'qt-style-kvantum' packaging/clover-desktop/DEBIAN/control \
+    && grep -q '^theme=CloverFluent$' packaging/clover-base-config/etc/xdg/Kvantum/kvantum.kvconfig \
+    && grep -q '^theme=CloverFluent$' packaging/clover-base-config/etc/skel/.config/Kvantum/kvantum.kvconfig \
+    && grep -q '^widgetStyle=kvantum$' packaging/clover-base-config/etc/skel/.config/kdeglobals \
+    && grep -q '^/etc/xdg/Kvantum/kvantum.kvconfig$' packaging/clover-base-config/DEBIAN/conffiles \
+    && grep -q 'CloverFluent' packaging/clover-base-config/DEBIAN/postinst; then
+    ok "Clover Fluent: Fluent-kde Plasma styles/look-and-feel/Kvantum and Aurorae (CloverFluent/CloverFluentDark), optimized Fluent icon themes (SVG minified, symbolics in Breath colours) and Fluent GTK 2/3/4 recoloured with the Clover Breath palette (#35bfa4), Fluent wallpaper, GPL notice and Sucuri/clover-look integration"
 else
-    FLUENT_OK=0; fail "Floatix Fluent design assets or integration incomplete"
+    FLUENT_OK=0; fail "Clover Fluent design assets or integration incomplete"
 fi
-[ "$THEME_OK" -eq 1 ] && ok "Floatix Fluent default: Fluent look-and-feel, Kvantum, Aurorae and GTK; Floatix Breath (Manjaro Breath original colours) and Breeze remain available (no duplicate Breath entries in KDE)" \
-    || fail "Floatix Fluent/Floatix Breath theme integration incomplete"
-if [ -s packaging/floatix-base-config/etc/fonts/conf.d/99-floatix-hinting.conf ] \
-    && [ -s packaging/floatix-base-config/etc/gtk-3.0/settings.ini ] \
-    && [ -s packaging/floatix-base-config/etc/gtk-4.0/settings.ini ] \
-    && [ -s packaging/floatix-base-config/usr/share/konsole/Floatix.profile ] \
-    && grep -q '^DefaultProfile=Floatix.profile$' packaging/floatix-base-config/etc/skel/.config/konsolerc \
-    && grep -q '^XftHintStyle=hintslight$' packaging/floatix-base-config/etc/skel/.config/kdeglobals \
-    && grep -q '^gtk-xft-hintstyle=hintslight$' packaging/floatix-base-config/etc/gtk-3.0/settings.ini \
-    && grep -q 'breeze-light breeze-dark' packaging/floatix-base-config/DEBIAN/preinst \
-    && grep -q 'breeze-light breeze-dark' packaging/floatix-base-config/DEBIAN/postrm \
-    && grep -q '^/etc/fonts/conf.d/99-floatix-hinting.conf$' packaging/floatix-base-config/DEBIAN/conffiles \
-    && grep -q '^/etc/gtk-3.0/settings.ini$' packaging/floatix-base-config/DEBIAN/conffiles \
-    && grep -q '^/etc/gtk-4.0/settings.ini$' packaging/floatix-base-config/DEBIAN/conffiles; then
-    ok "typography: fontconfig hinting, global GTK 3/4, KDE/GTK skel keys, Konsole Floatix profile and Breeze plasma theme contrast (diverted)"
+[ "$THEME_OK" -eq 1 ] && ok "Clover Fluent default: Fluent look-and-feel, Kvantum, Aurorae and GTK; Clover Breath (Manjaro Breath original colours) and Breeze remain available (no duplicate Breath entries in KDE)" \
+    || fail "Clover Fluent/Clover Breath theme integration incomplete"
+if [ -s packaging/clover-base-config/etc/fonts/conf.d/99-clover-hinting.conf ] \
+    && [ -s packaging/clover-base-config/etc/gtk-3.0/settings.ini ] \
+    && [ -s packaging/clover-base-config/etc/gtk-4.0/settings.ini ] \
+    && [ -s packaging/clover-base-config/usr/share/konsole/Clover.profile ] \
+    && grep -q '^DefaultProfile=Clover.profile$' packaging/clover-base-config/etc/skel/.config/konsolerc \
+    && grep -q '^XftHintStyle=hintslight$' packaging/clover-base-config/etc/skel/.config/kdeglobals \
+    && grep -q '^gtk-xft-hintstyle=hintslight$' packaging/clover-base-config/etc/gtk-3.0/settings.ini \
+    && grep -q 'breeze-light breeze-dark' packaging/clover-base-config/DEBIAN/preinst \
+    && grep -q 'breeze-light breeze-dark' packaging/clover-base-config/DEBIAN/postrm \
+    && grep -q '^/etc/fonts/conf.d/99-clover-hinting.conf$' packaging/clover-base-config/DEBIAN/conffiles \
+    && grep -q '^/etc/gtk-3.0/settings.ini$' packaging/clover-base-config/DEBIAN/conffiles \
+    && grep -q '^/etc/gtk-4.0/settings.ini$' packaging/clover-base-config/DEBIAN/conffiles; then
+    ok "typography: fontconfig hinting, global GTK 3/4, KDE/GTK skel keys, Konsole Clover profile and Breeze plasma theme contrast (diverted)"
 else
     fail "typography/Konsole/plasma theme setup incomplete"
 fi
 
 # Calamares: password rules + branding + contrast
-UC="packaging/floatix-calamares/etc/calamares/modules/users.conf"
+UC="packaging/clover-calamares/etc/calamares/modules/users.conf"
 if grep -qE '^[[:space:]]*minLength:[[:space:]]*8$' "$UC" \
     && grep -qE '^[[:space:]]*maxLength:[[:space:]]*-1$' "$UC" \
     && grep -qE '^allowWeakPasswords:[[:space:]]*true$' "$UC" \
@@ -781,24 +781,24 @@ if grep -qE '^[[:space:]]*minLength:[[:space:]]*8$' "$UC" \
 else
     fail "Calamares: users.conf weak default or strong-password checks missing"
 fi
-BE="packaging/floatix-calamares/etc/calamares/branding/floatix"
+BE="packaging/clover-calamares/etc/calamares/branding/clover"
 if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q 'SidebarBackground:         "#f4f7fb"' "$BE/branding.desc" \
     && grep -q 'SidebarBackgroundCurrent:  "#35bfa4"' "$BE/branding.desc" \
     && grep -q 'QWidget#mainApp' "$BE/stylesheet.qss" \
     && grep -q 'QWidget#sidebarApp' "$BE/stylesheet.qss" \
-    && grep -q '^    versionedName:       Floatix GNU/Linux 26.12$' "$BE/branding.desc" \
-    && grep -q '^    shortVersionedName:  Floatix 26.12$' "$BE/branding.desc" \
+    && grep -q '^    versionedName:       Clover GNU/Linux 26.12$' "$BE/branding.desc" \
+    && grep -q '^    shortVersionedName:  Clover 26.12$' "$BE/branding.desc" \
     && ! grep -qi 'alfredo' "$BE/branding.desc" \
     && grep -qE '^    version:[[:space:]]+26.12.34$' "$BE/branding.desc" \
     && grep -q '^slideshow:[[:space:]]*"show.qml"$' "$BE/branding.desc" \
     && grep -q '^slideshowAPI:[[:space:]]*2$' "$BE/branding.desc" \
-    && [ -s "$BE/show.qml" ] && grep -q 'floatix-wordmark.png' "$BE/show.qml" \
+    && [ -s "$BE/show.qml" ] && grep -q 'clover-wordmark.png' "$BE/show.qml" \
     && grep -q 'FontLoader' "$BE/show.qml" \
     && grep -q 'fonts/ZillaSlab-Regular.ttf' "$BE/show.qml" \
     && grep -q 'fonts/ZillaSlab-Bold.ttf' "$BE/show.qml" \
-    && [ -s "$BE/floatix-wordmark.png" ] \
-    && [ ! -e "$BE/floatixtextlogo.png" ] && [ ! -e "$BE/floatix-welcome.png" ] \
+    && [ -s "$BE/clover-wordmark.png" ] \
+    && [ ! -e "$BE/clovertextlogo.png" ] && [ ! -e "$BE/clover-welcome.png" ] \
     && [ -s "$BE/fonts/ZillaSlab-Regular.ttf" ] && [ -s "$BE/fonts/ZillaSlab-Bold.ttf" ] \
     && [ -s "$BE/fonts/ZillaSlab-SemiBold.ttf" ] && [ -s "$BE/fonts/ZillaSlab-Italic.ttf" ] \
     && [ -s "$BE/fonts/OFL.txt" ] \
@@ -807,57 +807,57 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q 'function onActivate' "$BE/show.qml" \
     && grep -q 'function onLeave' "$BE/show.qml" \
     && grep -q 'SysVinit' "$BE/show.qml" \
-    && grep -q 'floatix-migrate' "$BE/show.qml" \
-    && [ ! -e "$BE/floatix-banner.jpg" ] \
+    && grep -q 'clover-migrate' "$BE/show.qml" \
+    && [ ! -e "$BE/clover-banner.jpg" ] \
     && grep -q '#f4f7fb' "$BE/stylesheet.qss" && grep -q '#16242f' "$BE/stylesheet.qss" && grep -q '#b3261e' "$BE/stylesheet.qss" \
     && grep -q '#35bfa4' "$BE/stylesheet.qss" && ! grep -q '#2f7d3a' "$BE/stylesheet.qss"; then
-    ok "Calamares: Floatix GNU/Linux 27.01 (build 26.12.34, no codename) branding, Breath teal stylesheet, slideshow show.qml with floatix-wordmark.png, Zilla Slab fonts and 6 feature slides"
+    ok "Calamares: Clover GNU/Linux 27.01 (build 26.12.34, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
 else
     fail "Calamares without 27.01 branding, contrast stylesheet.qss or slideshow with logo/Zilla Slab"
 fi
 if python3 - <<'PYWORD'
 import struct
 from pathlib import Path
-for p in ('packaging/floatix-calamares/etc/calamares/branding/floatix/floatix-wordmark.png',
-          'packaging/floatix-base-config/usr/share/pixmaps/floatix-wordmark.png'):
+for p in ('packaging/clover-calamares/etc/calamares/branding/clover/clover-wordmark.png',
+          'packaging/clover-base-config/usr/share/pixmaps/clover-wordmark.png'):
     data = Path(p).read_bytes()
     assert data[:8] == b'\x89PNG\r\n\x1a\n', p
     w, h = struct.unpack('>II', data[16:24])
     assert w <= 1024 and h <= 512, (p, w, h)
 PYWORD
 then
-    ok "Calamares wordmark: floatix-wordmark.png resized for the welcome page (<=1024x512, not the 4596px original)"
+    ok "Calamares wordmark: clover-wordmark.png resized for the welcome page (<=1024x512, not the 4596px original)"
 else
-    fail "floatix-wordmark.png too large for the Calamares welcome page"
+    fail "clover-wordmark.png too large for the Calamares welcome page"
 fi
-if cmp -s "$BE/floatix-logo.png" packaging/floatix-base-config/usr/share/pixmaps/floatix-logo.png \
-    && cmp -s "$BE/floatix-wordmark.png" packaging/floatix-base-config/usr/share/pixmaps/floatix-wordmark.png \
-    && grep -q 'productWelcome:.*floatix-wordmark.png' "$BE/branding.desc" \
-    && grep -q 'productLogo:.*floatix-logo.png' "$BE/branding.desc"; then
-    ok "Calamares branding uses the configured floatix-logo.png and floatix-wordmark.png (no Tux/Kurani artwork)"
+if cmp -s "$BE/clover-logo.png" packaging/clover-base-config/usr/share/pixmaps/clover-logo.png \
+    && cmp -s "$BE/clover-wordmark.png" packaging/clover-base-config/usr/share/pixmaps/clover-wordmark.png \
+    && grep -q 'productWelcome:.*clover-wordmark.png' "$BE/branding.desc" \
+    && grep -q 'productLogo:.*clover-logo.png' "$BE/branding.desc"; then
+    ok "Calamares branding uses the configured clover-logo.png and clover-wordmark.png (no Tux/Kurani artwork)"
 else
-    fail "Calamares branding images are not the configured Floatix artwork"
+    fail "Calamares branding images are not the configured Clover artwork"
 fi
 AUDIO_OK=1
 for ap in plasma-pa pipewire pipewire-pulse wireplumber alsa-utils; do
     printf '%s\n' "${PKGS[@]}" | grep -qx "$ap" || AUDIO_OK=0
 done
-AUD="$REPO_ROOT/packaging/floatix-base-config/usr/lib/floatix/floatix-audio-session"
+AUD="$REPO_ROOT/packaging/clover-base-config/usr/lib/clover/clover-audio-session"
 [ -x "$AUD" ] || AUDIO_OK=0
 sh -n "$AUD" 2>/dev/null || AUDIO_OK=0
 grep -q '/usr/bin/pipewire' "$AUD" || AUDIO_OK=0
 grep -q '/usr/bin/wireplumber' "$AUD" || AUDIO_OK=0
 grep -q '/usr/bin/pipewire-pulse' "$AUD" || AUDIO_OK=0
-grep -q '^Exec=/usr/lib/floatix/floatix-audio-session$' packaging/floatix-base-config/etc/xdg/autostart/floatix-audio.desktop || AUDIO_OK=0
-grep -q '^TryExec=/usr/bin/pipewire$' packaging/floatix-base-config/etc/xdg/autostart/floatix-audio.desktop || AUDIO_OK=0
-[ "$AUDIO_OK" -eq 1 ] && ok "audio: plasma-pa and PipeWire/WirePlumber/pipewire-pulse in ISO; autostart floatix-audio-session starts the sound stack under SysVinit" \
+grep -q '^Exec=/usr/lib/clover/clover-audio-session$' packaging/clover-base-config/etc/xdg/autostart/clover-audio.desktop || AUDIO_OK=0
+grep -q '^TryExec=/usr/bin/pipewire$' packaging/clover-base-config/etc/xdg/autostart/clover-audio.desktop || AUDIO_OK=0
+[ "$AUDIO_OK" -eq 1 ] && ok "audio: plasma-pa and PipeWire/WirePlumber/pipewire-pulse in ISO; autostart clover-audio-session starts the sound stack under SysVinit" \
     || fail "audio stack or SysVinit autostart incomplete"
-BL="packaging/floatix-calamares/etc/calamares/modules/bootloader.conf"
+BL="packaging/clover-calamares/etc/calamares/modules/bootloader.conf"
 if [ -s "$BL" ] && grep -q '^grubInstall:' "$BL" && grep -q '^grubMkconfig:' "$BL" \
     && grep -q '^efiBootMgr:' "$BL" && grep -q '^efiBootloaderId:[[:space:]]*"\?debian"\?$' "$BL" \
-    && grep -q 'fix_uefi_boot_order' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh \
-    && grep -q 'efibootmgr -o' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh \
-    && grep -q 'Floatix GNU/Linux' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh \
+    && grep -q 'fix_uefi_boot_order' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'efibootmgr -o' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'Clover GNU/Linux' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
     && ! grep -q '/vmlinuz-linux' "$BL" \
     && printf '%s\n' "${PKGS[@]}" | grep -qx 'grub-pc-bin' \
     && printf '%s\n' "${PKGS[@]}" | grep -qx 'grub-efi-amd64-bin' \
@@ -871,27 +871,27 @@ else
     fail "Calamares bootloader incomplete (grub-install/grub-mkconfig not in ISO packages)"
 fi
 
-if grep -q 'btrfs' packaging/floatix-calamares/etc/calamares/modules/partition.conf \
+if grep -q 'btrfs' packaging/clover-calamares/etc/calamares/modules/partition.conf \
     && printf '%s\n' "${PKGS[@]}" | grep -qx 'e2fsprogs' \
     && printf '%s\n' "${PKGS[@]}" | grep -qx 'dosfstools' \
     && printf '%s\n' "${PKGS[@]}" | grep -qx 'btrfs-progs' \
     && printf '%s\n' "${PKGS[@]}" | grep -qx 'xfsprogs' \
-    && grep -q 'e2fsprogs' packaging/floatix-calamares/DEBIAN/control \
-    && grep -q 'dosfstools' packaging/floatix-calamares/DEBIAN/control \
-    && grep -q 'btrfs-progs' packaging/floatix-calamares/DEBIAN/control \
-    && grep -q 'xfsprogs' packaging/floatix-calamares/DEBIAN/control \
+    && grep -q 'e2fsprogs' packaging/clover-calamares/DEBIAN/control \
+    && grep -q 'dosfstools' packaging/clover-calamares/DEBIAN/control \
+    && grep -q 'btrfs-progs' packaging/clover-calamares/DEBIAN/control \
+    && grep -q 'xfsprogs' packaging/clover-calamares/DEBIAN/control \
     && grep -q 'mkfs.ext4' scripts/02-chroot-setup.sh; then
     ok "Calamares filesystems: e2fsprogs/dosfstools/btrfs-progs/xfsprogs in ISO and deps; live build asserts mkfs.ext4/vfat/btrfs/xfs exist"
 else
     fail "Calamares ext4/btrfs/xfs tools or live ISO mkfs checks missing"
 fi
 
-# --- Floatix logo in Start menus (Kickoff, Kicker, Dashboard): Breeze patched ---
-IT="packaging/floatix-base-config/usr/share/icons/breeze"
-ITD="packaging/floatix-base-config/usr/share/icons/breeze-dark"
+# --- Clover logo in Start menus (Kickoff, Kicker, Dashboard): Breeze patched ---
+IT="packaging/clover-base-config/usr/share/icons/breeze"
+ITD="packaging/clover-base-config/usr/share/icons/breeze-dark"
 BREEZE_OK=1
-PNG_LOGO="/usr/share/icons/hicolor/512x512/apps/floatix-logo.png"
-SVG_LOGO="/usr/share/icons/hicolor/scalable/apps/floatix-logo.svg"
+PNG_LOGO="/usr/share/icons/hicolor/512x512/apps/clover-logo.png"
+SVG_LOGO="/usr/share/icons/hicolor/scalable/apps/clover-logo.svg"
 for t in "$IT" "$ITD"; do
     for s in 16 22 24 32 48 64 96; do
         for n in start-here-kde start-here-kde-plasma; do
@@ -918,19 +918,19 @@ for t in "$IT" "$ITD"; do
         [ "$(readlink "$t/applets/256/org.kde.plasma.$n.png" 2>/dev/null)" = "$PNG_LOGO" ] \
             || { BREEZE_OK=0; fail "Breeze: org.kde.plasma.$n.png wrong or missing ($t applets/256)"; }
     done
-    for n in floatix-logo floatix-tux distributor-logo; do
+    for n in clover-logo clover-tux distributor-logo; do
         [ "$(readlink "$t/apps/48/$n.svg" 2>/dev/null)" = "/usr/share/icons/hicolor/scalable/apps/$n.svg" ] \
             || { BREEZE_OK=0; fail "Breeze: $n.svg wrong or missing ($t apps/48)"; }
     done
 done
-[ "$BREEZE_OK" -eq 1 ] && ok "Breeze and Breeze Dark patched: every start-here* variant (names, symbolic, sizes 16..96) has floatix-logo PNG + SVG, plus Start menu applet icons and floatix icons in apps/48"
+[ "$BREEZE_OK" -eq 1 ] && ok "Breeze and Breeze Dark patched: every start-here* variant (names, symbolic, sizes 16..96) has clover-logo PNG + SVG, plus Start menu applet icons and clover icons in apps/48"
 if find "$IT" "$ITD" -name 'start-here*.svg' -type f | grep -q .; then
-    fail "Breeze has a regular start-here*.svg file; every start-here* variant must point to floatix-logo"
+    fail "Breeze has a regular start-here*.svg file; every start-here* variant must point to clover-logo"
 else
-    ok "Breeze Start menu icons: no upstream start-here*.svg left, only symlinks to floatix-logo"
+    ok "Breeze Start menu icons: no upstream start-here*.svg left, only symlinks to clover-logo"
 fi
 MISSING_DIV=0
-for f in packaging/floatix-base-config/DEBIAN/preinst packaging/floatix-base-config/DEBIAN/postrm; do
+for f in packaging/clover-base-config/DEBIAN/preinst packaging/clover-base-config/DEBIAN/postrm; do
     for pat in 'for t in breeze breeze-dark' 'places/16/start-here-symbolic.svg' \
         'for s in 16 22 24 32 48 64 96' \
         'start-here-kde.svg' 'start-here-kde-plasma.svg' \
@@ -940,24 +940,24 @@ for f in packaging/floatix-base-config/DEBIAN/preinst packaging/floatix-base-con
     done
 done
 [ "$MISSING_DIV" -eq 0 ] && ok "preinst/postrm divert every Start menu SVG in Breeze and Breeze Dark (sizes 16..96 including 48, symbolic names and the 4 applet icons)"
-if grep -q 'gtk-update-icon-cache' packaging/floatix-base-config/DEBIAN/postinst \
+if grep -q 'gtk-update-icon-cache' packaging/clover-base-config/DEBIAN/postinst \
     && grep -qx 'breeze-icon-theme' config/packages.list \
-    && grep -q '^gtk-icon-theme-name=FloatixFluent$' packaging/floatix-base-config/etc/gtk-3.0/settings.ini \
-    && grep -q '^gtk-icon-theme-name=FloatixFluent$' packaging/floatix-base-config/etc/gtk-4.0/settings.ini \
-    && grep -q '^gtk-icon-theme-name=FloatixFluent$' packaging/floatix-base-config/etc/skel/.config/gtk-3.0/settings.ini; then
-    ok "Floatix Fluent icons: breeze-icon-theme in the ISO, GTK 3/4 icon theme set to FloatixFluent and icon cache refreshed on install"
+    && grep -q '^gtk-icon-theme-name=CloverFluent$' packaging/clover-base-config/etc/gtk-3.0/settings.ini \
+    && grep -q '^gtk-icon-theme-name=CloverFluent$' packaging/clover-base-config/etc/gtk-4.0/settings.ini \
+    && grep -q '^gtk-icon-theme-name=CloverFluent$' packaging/clover-base-config/etc/skel/.config/gtk-3.0/settings.ini; then
+    ok "Clover Fluent icons: breeze-icon-theme in the ISO, GTK 3/4 icon theme set to CloverFluent and icon cache refreshed on install"
 else
-    fail "FloatixFluent icon theme missing from ISO/GTK settings/icon cache trigger"
+    fail "CloverFluent icon theme missing from ISO/GTK settings/icon cache trigger"
 fi
-if [ ! -e packaging/floatix-base-config/usr/share/icons/Floatix ] && [ ! -e packaging/floatix-base-config/usr/share/icons/FloatixDark ]; then
-    ok "no custom Floatix/FloatixDark icon themes: Breeze itself has the Floatix icons"
+if [ ! -e packaging/clover-base-config/usr/share/icons/Clover ] && [ ! -e packaging/clover-base-config/usr/share/icons/CloverDark ]; then
+    ok "no custom Clover/CloverDark icon themes: Breeze itself has the Clover icons"
 else
-    fail "custom Floatix/FloatixDark icon themes still present"
+    fail "custom Clover/CloverDark icon themes still present"
 fi
-if [ ! -e packaging/floatix-base-config/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc ] \
-    && grep -q 'dpkg-divert' packaging/floatix-base-config/DEBIAN/preinst \
-    && grep -q 'start-here-kde.svg' packaging/floatix-base-config/DEBIAN/preinst \
-    && grep -q 'start-here-kde.svg' packaging/floatix-base-config/DEBIAN/postrm; then
+if [ ! -e packaging/clover-base-config/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc ] \
+    && grep -q 'dpkg-divert' packaging/clover-base-config/DEBIAN/preinst \
+    && grep -q 'start-here-kde.svg' packaging/clover-base-config/DEBIAN/preinst \
+    && grep -q 'start-here-kde.svg' packaging/clover-base-config/DEBIAN/postrm; then
     ok "Upstream Kickoff/Kicker/Dashboard use the Breeze patched icons (dpkg-divert in preinst/postrm, no custom appletsrc)"
 else
     fail "Start menus logo setup incomplete"
@@ -966,7 +966,7 @@ if python3 - <<'PYS'
 import re, os, base64
 import xml.etree.ElementTree as ET
 from pathlib import Path
-root = Path('packaging/floatix-base-config')
+root = Path('packaging/clover-base-config')
 def lum(h):
     h=h.lstrip('#'); c=tuple(int(h[i:i+2],16) for i in (0,2,4))
     return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]
@@ -990,24 +990,24 @@ def check_embedded(p, src):
     m=re.search(r'data:image/png;base64,([A-Za-z0-9+/=]+)', t)
     assert m, p
     assert base64.b64decode(m.group(1)) == (root/src).read_bytes(), p
-for n in ('floatix-logo.svg','distributor-logo.svg'):
+for n in ('clover-logo.svg','distributor-logo.svg'):
     for base in ('usr/share/icons/hicolor/scalable/apps','usr/share/pixmaps'):
-        check_embedded(f'{base}/{n}', 'usr/share/icons/hicolor/512x512/apps/floatix-logo.png')
+        check_embedded(f'{base}/{n}', 'usr/share/icons/hicolor/512x512/apps/clover-logo.png')
 for base in ('usr/share/icons/hicolor/scalable/apps',):
-    check_embedded(f'{base}/floatix-tux.svg', 'usr/share/icons/hicolor/512x512/apps/floatix-tux.png')
-for n in ('floatix-logo-symbolic.svg','distributor-logo-symbolic.svg'):
+    check_embedded(f'{base}/clover-tux.svg', 'usr/share/icons/hicolor/512x512/apps/clover-tux.png')
+for n in ('clover-logo-symbolic.svg','distributor-logo-symbolic.svg'):
     for base in ('usr/share/icons/hicolor/scalable/apps','usr/share/pixmaps'):
         assert not (root/f'{base}/{n}').exists(), f'symbolic logo left: {base}/{n}'
-dk=(root/'etc/skel/Desktop/central-floatix.desktop').read_text()
+dk=(root/'etc/skel/Desktop/central-clover.desktop').read_text()
 assert 'Icon=preferences-system' in dk
-for icon in ('floatix-help','floatix-rescue','floatix-install','floatix-doctor','floatix-services'):
+for icon in ('clover-help','clover-rescue','clover-install','clover-doctor','clover-services'):
     for base in ('usr/share/icons/hicolor/scalable/apps','usr/share/pixmaps'):
         check_embedded(f'{base}/{icon}.svg', f'usr/share/icons/hicolor/512x512/apps/{icon}.png')
     for s in (22,32,48,64,128,256,512):
         assert (root/f'usr/share/icons/hicolor/{s}x{s}/apps/{icon}.png').is_file(), (icon, s)
 PYS
 then
-    ok "SVG logos: floatix-logo/distributor-logo embed floatix-logo.png, floatix-tux embeds floatix-tux.png; no symbolic logo variant (color PNG/SVG only, symbolic start-here names use the color logo); 5 distinct tool icons (floatix-center removed)"
+    ok "SVG logos: clover-logo/distributor-logo embed clover-logo.png, clover-tux embeds clover-tux.png; no symbolic logo variant (color PNG/SVG only, symbolic start-here names use the color logo); 5 distinct tool icons (clover-center removed)"
 else
     fail "SVG logos missing or wrong (embedded PNG, or symbolic logo variant left)"
 fi
@@ -1015,31 +1015,31 @@ fi
 # ===========================================================================
 sec "5. Tools (Python + GTK 3, native theme) and init freedom"
 cd "$REPO_ROOT"
-if python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run >"$TMP/dry" 2>&1; then
-    ok "central-floatix --dry-run ran"
+if python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run >"$TMP/dry" 2>&1; then
+    ok "central-clover --dry-run ran"
     if grep -qE 'systemctl|snap |curl.*\|' "$TMP/dry"; then
-        fail "central-floatix --dry-run contains a forbidden command (systemctl/snap/curl|sh)"
+        fail "central-clover --dry-run contains a forbidden command (systemctl/snap/curl|sh)"
     else
-        ok "central-floatix --dry-run without forbidden commands"
+        ok "central-clover --dry-run without forbidden commands"
     fi
-    for a in init update hardware-auto hardware-report nvidia broadcom graphics mesa-backports firmware codecs zram store am loja-catalogo work flatpak flatpak-update jogos gaming office kernel lts extras dev containers-podman containers-docker design multimedia vscode vscodium trim battery macbook-thermal webcam apps-extras theme-breath theme-breath-dark theme-fluent theme-fluent-dark theme-breeze theme-breeze-dark everyone-student everyone-developer everyone-office everyone-musician everyone-gamer everyone-infra sddm-wallpaper migrar aptfix repo grub timeshift backup seguranca clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall firewall-status firewall-hardening apparmor apparmor-status terminal users clock power update-settings gamma accessibility default-apps look fonts tipografia hardwareinfo repositories backup-center network-center accounts updates hardening safety enterprise enterprise-gui enterprise-audit enterprise-office enterprise-server enterprise-homelab floatix-sound floatix-themes floatix-welcome floatix-settings floatix-zram; do
+    for a in init update hardware-auto hardware-report nvidia broadcom graphics mesa-backports firmware codecs zram store am loja-catalogo work flatpak flatpak-update jogos gaming office kernel lts extras dev containers-podman containers-docker design multimedia vscode vscodium trim battery macbook-thermal webcam apps-extras theme-breath theme-breath-dark theme-fluent theme-fluent-dark theme-breeze theme-breeze-dark everyone-student everyone-developer everyone-office everyone-musician everyone-gamer everyone-infra sddm-wallpaper migrar aptfix repo grub timeshift backup seguranca clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall firewall-status firewall-hardening apparmor apparmor-status terminal users clock power update-settings gamma accessibility default-apps look fonts tipografia hardwareinfo repositories backup-center network-center accounts updates hardening safety enterprise enterprise-gui enterprise-audit enterprise-office enterprise-server enterprise-homelab clover-sound clover-themes clover-welcome clover-settings clover-zram; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "dry-run action present: $a"; else fail "dry-run action missing: $a"; fi
     done
-    python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run office 2>/dev/null | grep -q 'libreoffice-writer' \
-        && ok "central-floatix --dry-run office shows the LibreOffice command" || fail "central-floatix --dry-run office did not show the command"
+    python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run office 2>/dev/null | grep -q 'libreoffice-writer' \
+        && ok "central-clover --dry-run office shows the LibreOffice command" || fail "central-clover --dry-run office did not show the command"
     grep -q 'excalibur-backports' "$TMP/dry" && ok "actions use excalibur-backports" || fail "actions without backports reference"
 else
-    fail "central-floatix --dry-run failed: $(head -2 "$TMP/dry" | tr '\n' ' ')"
+    fail "central-clover --dry-run failed: $(head -2 "$TMP/dry" | tr '\n' ' ')"
 fi
 if python3 - <<'PYT'
 import re
-base='packaging/floatix-magic/usr/local/bin/'
-central=open(base+'central-floatix', encoding='utf-8').read()
+base='packaging/clover-magic/usr/local/bin/'
+central=open(base+'central-clover', encoding='utf-8').read()
 for need in ('gi.require_version("Gtk", "3.0")', 'def spawn_detached(', 'subprocess.Popen(',
              'is_installed_system()', '"live_only": True',
              'CLOVER_FORCE_LIVE', 'action.get("user")', '"cat": "settings"', 'if action.get("tool"):'):
     assert need in central, need
-assert 'PyQt' not in central and 'CssProvider' not in central, 'Qt or custom CSS found in central-floatix'
+assert 'PyQt' not in central and 'CssProvider' not in central, 'Qt or custom CSS found in central-clover'
 assert 'if is_installed_system():\n                acts = [a for a in acts if not a.get("live_only")]' in central
 assert 'class ActionCard(Gtk.Button)' in central
 assert 'self.cards = Gtk.FlowBox()' in central
@@ -1047,12 +1047,12 @@ assert 'set_pixel_size(24)' in central
 assert 'class StatusTile(Gtk.Frame)' in central
 assert 'self.stats = Gtk.FlowBox()' in central
 assert 'set_icon_name("preferences-system")' in central
-assert 'floatix-center' not in central
+assert 'clover-center' not in central
 assert 'Gtk.StackSwitcher' not in central
 for m in ('theme-breath','theme-breath-dark','theme-fluent','theme-fluent-dark','theme-breeze','theme-breeze-dark'):
     blk=re.search(r'"id": "%s"(.*?)\n    \},' % re.escape(m), central, re.S)
     assert blk and '"user": True' in blk.group(1), m
-for tool in ('floatix-welcome','floatix-settings','floatix-zram','floatix-help','floatix-services','floatix-rescue','floatix-am'):
+for tool in ('clover-welcome','clover-settings','clover-zram','clover-help','clover-services','clover-rescue','clover-am'):
     s=open(base+tool, encoding='utf-8').read()
     assert 'gi.require_version("Gtk", "3.0")' in s, tool
     assert 'PyQt' not in s and 'CssProvider' not in s and 'set_style_sheet' not in s, tool
@@ -1064,106 +1064,106 @@ else
     fail "tool stack or theme-action checks failed"
 fi
 
-if bash packaging/floatix-magic/usr/local/bin/floatix-magic-cmd --text --dry-run "test" "echo CLOVER_DRY_OK" >"$TMP/mdry" 2>&1; then
+if bash packaging/clover-magic/usr/local/bin/clover-magic-cmd --text --dry-run "test" "echo CLOVER_DRY_OK" >"$TMP/mdry" 2>&1; then
     if grep -q 'echo CLOVER_DRY_OK' "$TMP/mdry" && ! grep -qx 'CLOVER_DRY_OK' "$TMP/mdry"; then
-        ok "floatix-magic-cmd --dry-run shows the exact command and does not execute it"
+        ok "clover-magic-cmd --dry-run shows the exact command and does not execute it"
     else
-        fail "floatix-magic-cmd --dry-run did not show the command correctly"
+        fail "clover-magic-cmd --dry-run did not show the command correctly"
     fi
 else
-    fail "floatix-magic-cmd --dry-run failed"
+    fail "clover-magic-cmd --dry-run failed"
 fi
-if grep -qE 'zenity' packaging/floatix-magic/usr/local/bin/floatix-magic-cmd \
-    && ! grep -q 'kdialog --' packaging/floatix-magic/usr/local/bin/floatix-magic-cmd; then
-    ok "floatix-magic-cmd uses GTK dialogs (zenity), not kdialog"
+if grep -qE 'zenity' packaging/clover-magic/usr/local/bin/clover-magic-cmd \
+    && ! grep -q 'kdialog --' packaging/clover-magic/usr/local/bin/clover-magic-cmd; then
+    ok "clover-magic-cmd uses GTK dialogs (zenity), not kdialog"
 else
-    fail "floatix-magic-cmd still uses kdialog"
+    fail "clover-magic-cmd still uses kdialog"
 fi
-if grep -q -- '--user' packaging/floatix-magic/usr/local/bin/floatix-magic-cmd \
-    && grep -q 'Running as user (no sudo)' packaging/floatix-magic/usr/local/bin/floatix-magic-cmd \
-    && grep -q 'Running as root (sudo)' packaging/floatix-magic/usr/local/bin/floatix-magic-cmd \
-    && grep -q '\033\[1;36m' packaging/floatix-magic/usr/local/bin/floatix-magic-cmd \
-    && grep -q 'def paint' packaging/floatix-magic/usr/local/bin/floatix_i18n.py \
-    && grep -q 'paint' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'paint' packaging/floatix-magic/usr/local/bin/floatix-am \
-    && grep -q 'def paint' packaging/yogurt/usr/lib/floatix/yogurt/yogurt_core.py \
+if grep -q -- '--user' packaging/clover-magic/usr/local/bin/clover-magic-cmd \
+    && grep -q 'Running as user (no sudo)' packaging/clover-magic/usr/local/bin/clover-magic-cmd \
+    && grep -q 'Running as root (sudo)' packaging/clover-magic/usr/local/bin/clover-magic-cmd \
+    && grep -q '\033\[1;36m' packaging/clover-magic/usr/local/bin/clover-magic-cmd \
+    && grep -q 'def paint' packaging/clover-magic/usr/local/bin/clover_i18n.py \
+    && grep -q 'paint' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'paint' packaging/clover-magic/usr/local/bin/clover-am \
+    && grep -q 'def paint' packaging/yogurt/usr/lib/clover/yogurt/yogurt_core.py \
     && grep -q 'no-color' packaging/yogurt/usr/local/bin/yogurt; then
-    ok "CLI: colourful simple output in floatix-magic-cmd, Sucuri, floatix-am and Yogurt; floatix-magic-cmd --user runs without sudo"
+    ok "CLI: colourful simple output in clover-magic-cmd, Sucuri, clover-am and Yogurt; clover-magic-cmd --user runs without sudo"
 else
-    fail "CLI colours or floatix-magic-cmd --user support missing"
+    fail "CLI colours or clover-magic-cmd --user support missing"
 fi
 
-if HOME="$TMP/home" bash packaging/floatix-magic/usr/local/bin/floatix-doctor --text >"$TMP/doc" 2>&1; then :; fi
+if HOME="$TMP/home" bash packaging/clover-magic/usr/local/bin/clover-doctor --text >"$TMP/doc" 2>&1; then :; fi
 if grep -q 'Medictwo' "$TMP/doc" && grep -qE '\[ (OK|WARN|FAIL) \]' "$TMP/doc" \
-    && grep -q 'floatix-migrate' "$TMP/doc" \
+    && grep -q 'clover-migrate' "$TMP/doc" \
     && grep -q 'App catalog' "$TMP/doc" \
     && grep -qE 'Kernel: running|Newer kernel installed' "$TMP/doc"; then
-    ok "floatix-doctor --text produces a report (tools, App catalog, session and kernel reboot check)"
+    ok "clover-doctor --text produces a report (tools, App catalog, session and kernel reboot check)"
 else
-    fail "floatix-doctor --text did not produce a valid report: $(head -2 "$TMP/doc" | tr '\n' ' ')"
+    fail "clover-doctor --text did not produce a valid report: $(head -2 "$TMP/doc" | tr '\n' ' ')"
 fi
 # Without root, apt-get check fails only because of the dpkg lock; the doctor must use dpkg --audit.
 if grep -q 'apt-get check' "$TMP/doc" && [ "$(id -u)" -ne 0 ]; then
-    fail "floatix-doctor: still runs apt-get check as a common user (false dpkg-lock failure)"
-elif grep -q 'dpkg --audit' packaging/floatix-magic/usr/local/bin/floatix-doctor \
-    && grep -q 'KEYRING_OK' packaging/floatix-magic/usr/local/bin/floatix-doctor \
-    && grep -q 'IS_LIVE' packaging/floatix-magic/usr/local/bin/floatix-doctor; then
-    ok "floatix-doctor: no APT/keyring false positives, no duplicate swap warnings and aware of Live mode"
+    fail "clover-doctor: still runs apt-get check as a common user (false dpkg-lock failure)"
+elif grep -q 'dpkg --audit' packaging/clover-magic/usr/local/bin/clover-doctor \
+    && grep -q 'KEYRING_OK' packaging/clover-magic/usr/local/bin/clover-doctor \
+    && grep -q 'IS_LIVE' packaging/clover-magic/usr/local/bin/clover-doctor; then
+    ok "clover-doctor: no APT/keyring false positives, no duplicate swap warnings and aware of Live mode"
 else
-    fail "floatix-doctor lacks robust APT/keyring/swap/Live checks"
+    fail "clover-doctor lacks robust APT/keyring/swap/Live checks"
 fi
 
-if python3 packaging/floatix-magic/usr/local/bin/floatix-rescue --text >"$TMP/rescue" 2>&1 && python3 packaging/floatix-magic/usr/local/bin/floatix-rescue --dry-run >"$TMP/rescuedry" 2>&1; then
+if python3 packaging/clover-magic/usr/local/bin/clover-rescue --text >"$TMP/rescue" 2>&1 && python3 packaging/clover-magic/usr/local/bin/clover-rescue --dry-run >"$TMP/rescuedry" 2>&1; then
     if grep -q 'testdisk' "$TMP/rescue" && grep -q 'gparted' "$TMP/rescuedry" && ! grep -qE 'systemctl|snap ' "$TMP/rescuedry"; then
-        ok "floatix-rescue --text/--dry-run lists recovery tools"
+        ok "clover-rescue --text/--dry-run lists recovery tools"
     else
-        fail "floatix-rescue did not list the expected tools"
+        fail "clover-rescue did not list the expected tools"
     fi
 else
-    fail "floatix-rescue --text/--dry-run failed"
+    fail "clover-rescue --text/--dry-run failed"
 fi
-if python3 packaging/floatix-magic/usr/local/bin/floatix-am --text >"$TMP/amtxt" 2>&1 \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-am --dry-run >"$TMP/amdry" 2>&1 \
+if python3 packaging/clover-magic/usr/local/bin/clover-am --text >"$TMP/amtxt" 2>&1 \
+    && python3 packaging/clover-magic/usr/local/bin/clover-am --dry-run >"$TMP/amdry" 2>&1 \
     && grep -q 'am -y -i am-gui' "$TMP/amtxt" \
     && grep -q 'am -y -u --apps' "$TMP/amdry" \
     && grep -q 'am -y -r am-gui' "$TMP/amdry" \
     && grep -q 'am-gui' "$TMP/amdry" \
-    && grep -q '"mode": "user"' packaging/floatix-magic/usr/local/bin/floatix-am \
-    && ! grep -q '"mode": "root"' packaging/floatix-magic/usr/local/bin/floatix-am \
-    && grep -q -- '--user' packaging/floatix-magic/usr/local/bin/floatix-am \
+    && grep -q '"mode": "user"' packaging/clover-magic/usr/local/bin/clover-am \
+    && ! grep -q '"mode": "root"' packaging/clover-magic/usr/local/bin/clover-am \
+    && grep -q -- '--user' packaging/clover-magic/usr/local/bin/clover-am \
     && ! grep -qE 'systemctl|snap |curl.*\|' "$TMP/amdry"; then
-    ok "floatix-am --text/--dry-run lists AM-GUI install, open, update apps, terminal and remove actions (run as user, no sudo)"
+    ok "clover-am --text/--dry-run lists AM-GUI install, open, update apps, terminal and remove actions (run as user, no sudo)"
 else
-    fail "floatix-am --text/--dry-run failed or lists wrong commands"
+    fail "clover-am --text/--dry-run failed or lists wrong commands"
 fi
-if [ -x packaging/floatix-magic/opt/am/APP-MANAGER ] \
-    && [ -x packaging/floatix-magic/usr/local/bin/am ] \
-    && [ -s packaging/floatix-magic/opt/am/LICENSE ] \
-    && [ -s packaging/floatix-magic/opt/am/UPSTREAM ] \
-    && bash -n packaging/floatix-magic/opt/am/APP-MANAGER \
-    && sh -n packaging/floatix-magic/usr/local/bin/am \
-    && grep -q 'export AMSYNC="${AMSYNC:-1}"' packaging/floatix-magic/usr/local/bin/am \
-    && grep -q 'SUDO_USER' packaging/floatix-magic/usr/local/bin/am \
-    && grep -q 'exec /opt/am/APP-MANAGER "$@"' packaging/floatix-magic/usr/local/bin/am \
+if [ -x packaging/clover-magic/opt/am/APP-MANAGER ] \
+    && [ -x packaging/clover-magic/usr/local/bin/am ] \
+    && [ -s packaging/clover-magic/opt/am/LICENSE ] \
+    && [ -s packaging/clover-magic/opt/am/UPSTREAM ] \
+    && bash -n packaging/clover-magic/opt/am/APP-MANAGER \
+    && sh -n packaging/clover-magic/usr/local/bin/am \
+    && grep -q 'export AMSYNC="${AMSYNC:-1}"' packaging/clover-magic/usr/local/bin/am \
+    && grep -q 'SUDO_USER' packaging/clover-magic/usr/local/bin/am \
+    && grep -q 'exec /opt/am/APP-MANAGER "$@"' packaging/clover-magic/usr/local/bin/am \
     && python3 - <<'PYAM'
 from pathlib import Path
-base = Path('packaging/floatix-magic/opt/am')
+base = Path('packaging/clover-magic/opt/am')
 for m in ('database', 'install', 'management', 'template'):
     assert (base / 'modules' / f'{m}.am').stat().st_size > 1000, m
 for dep in ('curl', 'wget', 'xz-utils', 'unzip', 'file', 'desktop-file-utils', 'xdg-utils', 'libfuse2t64'):
     assert dep + '\n' in Path('config/packages.list').read_text(), dep
-assert 'libfuse2t64' in Path('packaging/floatix-magic/DEBIAN/control').read_text()
-assert '"am": (' in Path('packaging/floatix-magic/usr/local/bin/floatix_i18n.py').read_text()
+assert 'libfuse2t64' in Path('packaging/clover-magic/DEBIAN/control').read_text()
+assert '"am": (' in Path('packaging/clover-magic/usr/local/bin/clover_i18n.py').read_text()
 import subprocess
-out = subprocess.run(['python3', 'packaging/floatix-magic/usr/local/bin/central-floatix', '--dry-run', 'am'], capture_output=True, text=True).stdout.strip()
-assert out == '/usr/local/bin/floatix-am', out
+out = subprocess.run(['python3', 'packaging/clover-magic/usr/local/bin/central-clover', '--dry-run', 'am'], capture_output=True, text=True).stdout.strip()
+assert out == '/usr/local/bin/clover-am', out
 PYAM
 then
     ok "AM: vendored core in /opt/am (APP-MANAGER + 4 modules, GPL license), am wrapper with AMSYNC=1, deps (libfuse2t64...), Sucuri action am and pt-BR translation"
 else
     fail "AM vendored core, wrapper, dependencies or Sucuri action missing"
 fi
-YOG_CORE="packaging/yogurt/usr/lib/floatix/yogurt/yogurt_core.py"
+YOG_CORE="packaging/yogurt/usr/lib/clover/yogurt/yogurt_core.py"
 if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && [ -x packaging/yogurt/usr/local/bin/yogurt-gui ] \
     && [ -s "$YOG_CORE" ] \
@@ -1181,7 +1181,7 @@ if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && grep -q 'def list_upgradable' "$YOG_CORE" \
     && grep -q 'def validate_name' "$YOG_CORE" \
     && grep -qx 'bsdextrautils' config/packages.list \
-    && grep -q 'bsdextrautils' packaging/floatix-magic/DEBIAN/control \
+    && grep -q 'bsdextrautils' packaging/clover-magic/DEBIAN/control \
     && grep -q 'def _apt_regex' "$YOG_CORE" \
     && grep -q 'def appstream_icons' packaging/yogurt/usr/local/bin/yogurt-gui \
     && grep -q 'search-changed' packaging/yogurt/usr/local/bin/yogurt-gui \
@@ -1206,23 +1206,23 @@ if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && [ -s packaging/yogurt/usr/share/applications/yogurt-gui.desktop ] \
     && grep -q '^Exec=/usr/local/bin/yogurt-gui$' packaging/yogurt/usr/share/applications/yogurt-gui.desktop \
     && grep -q '^Icon=yogurt$' packaging/yogurt/usr/share/applications/yogurt-gui.desktop \
-    && grep -q '^Icon=yogurt$' packaging/floatix-base-config/etc/skel/Desktop/floatix-store.desktop \
+    && grep -q '^Icon=yogurt$' packaging/clover-base-config/etc/skel/Desktop/clover-store.desktop \
     && [ -s packaging/yogurt/usr/share/icons/hicolor/256x256/apps/yogurt.png ] \
     && [ -s packaging/yogurt/usr/share/icons/hicolor/48x48/apps/yogurt.png ] \
     && grep -q 'appstream_icons' packaging/yogurt/usr/local/bin/yogurt-gui \
     && grep -q 'swcatalog/yaml' packaging/yogurt/usr/local/bin/yogurt-gui \
     && grep -q 'flatpak' packaging/yogurt/usr/share/applications/yogurt-gui.desktop \
     && grep -q 'github' packaging/yogurt/usr/share/applications/yogurt-gui.desktop \
-    && grep -q 'yogurt' packaging/floatix-desktop/DEBIAN/control \
+    && grep -q 'yogurt' packaging/clover-desktop/DEBIAN/control \
     && grep -q 'yogurt_\*\.deb' scripts/02-chroot-setup.sh \
-    && grep -q 'LOCAL_PKGS="floatix-archive-keyring floatix-repo floatix-base-config floatix-edition floatix-calamares"' scripts/02-chroot-setup.sh \
-    && grep -q 'LOCAL_PKGS="\$LOCAL_PKGS floatix-magic yogurt floatix-conky floatix-snapshot floatix-power"' scripts/02-chroot-setup.sh \
+    && grep -q 'LOCAL_PKGS="clover-archive-keyring clover-repo clover-base-config clover-edition clover-calamares"' scripts/02-chroot-setup.sh \
+    && grep -q 'LOCAL_PKGS="\$LOCAL_PKGS clover-magic yogurt clover-conky clover-snapshot clover-power"' scripts/02-chroot-setup.sh \
     && grep -q 'yogurt' scripts/build-repo.sh \
-    && grep -q '^\s*"id": "store"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q '"store": (' packaging/floatix-magic/usr/local/bin/floatix_i18n.py \
-    && python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run >"$TMP/yogcentral" 2>&1 \
+    && grep -q '^\s*"id": "store"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"store": (' packaging/clover-magic/usr/local/bin/clover_i18n.py \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run >"$TMP/yogcentral" 2>&1 \
     && grep -q '^store ' "$TMP/yogcentral" \
-    && python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run store >"$TMP/yogcentral2" 2>&1 \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run store >"$TMP/yogcentral2" 2>&1 \
     && grep -q '^/usr/local/bin/yogurt-gui$' "$TMP/yogcentral2"; then
     ok "Yogurt: unified CLI + GTK 3 GUI with tabs, sidebar categories, grouped backends, grid/list view, app icons and automatic categories; desktop entry, package and Sucuri action"
 else
@@ -1304,7 +1304,7 @@ fi
 # Yogurt fixes: literal APT search, input validation, URL safety and wrapper quoting.
 if python3 - <<'PYFIX'
 import sys
-sys.path.insert(0, 'packaging/yogurt/usr/lib/floatix/yogurt')
+sys.path.insert(0, 'packaging/yogurt/usr/lib/clover/yogurt')
 import yogurt_core as y
 assert y._apt_regex('g++') == r'g\+\+', y._apt_regex('g++')
 assert y._apt_regex('libgtk-3') == 'libgtk-3'
@@ -1345,7 +1345,7 @@ fi
 if python3 - <<'PYGH'
 import os, shutil, subprocess, sys, tarfile, tempfile
 from pathlib import Path
-sys.path.insert(0, 'packaging/yogurt/usr/lib/floatix/yogurt')
+sys.path.insert(0, 'packaging/yogurt/usr/lib/clover/yogurt')
 import yogurt_core as y
 
 gh = y.detect_repo('https://github.com/acme/demo')
@@ -1446,19 +1446,19 @@ then
 else
     fail "Yogurt GitHub/GitLab .deb builder or unified parser core test failed"
 fi
-python3 packaging/floatix-magic/usr/local/bin/floatix-services --dry-run >"$TMP/svcdry" 2>&1 \
+python3 packaging/clover-magic/usr/local/bin/clover-services --dry-run >"$TMP/svcdry" 2>&1 \
     && grep -q 'update-rc.d SERVICE defaults' "$TMP/svcdry" \
-    && ok "floatix-services --dry-run lists service commands" || fail "floatix-services --dry-run failed"
+    && ok "clover-services --dry-run lists service commands" || fail "clover-services --dry-run failed"
 
-INIT_RUNIT="$(bash packaging/floatix-magic/usr/local/bin/floatix-init set runit --dry-run 2>/dev/null || true)"
-INIT_SYSV="$(bash packaging/floatix-magic/usr/local/bin/floatix-init set sysvinit --dry-run 2>/dev/null || true)"
-if bash packaging/floatix-magic/usr/local/bin/floatix-init status >"$TMP/initst" 2>&1 \
+INIT_RUNIT="$(bash packaging/clover-magic/usr/local/bin/clover-init set runit --dry-run 2>/dev/null || true)"
+INIT_SYSV="$(bash packaging/clover-magic/usr/local/bin/clover-init set sysvinit --dry-run 2>/dev/null || true)"
+if bash packaging/clover-magic/usr/local/bin/clover-init status >"$TMP/initst" 2>&1 \
     && grep -q 'Init freedom' "$TMP/initst" \
     && printf '%s\n' "$INIT_RUNIT" | grep -q 'runit-init' \
     && printf '%s\n' "$INIT_SYSV" | grep -q 'sysvinit-core'; then
-    ok "floatix-init: status and init choice (sysvinit default, runit optional) dry-run"
+    ok "clover-init: status and init choice (sysvinit default, runit optional) dry-run"
 else
-    fail "floatix-init missing or without init choice support"
+    fail "clover-init missing or without init choice support"
 fi
 
 # --- Editions: Desktop, Summit (LTS) and Server, each with its own ISO ---
@@ -1473,39 +1473,39 @@ for ed in desktop summit server trinity summit-trinity openbox summit-openbox; d
     f="config/editions/$ed.env"
     [ -s "$f" ] || { EDITION_OK=0; fail "edition file missing: $f"; }
 done
-grep -q '^CLOVER_EDITION_NAME=.*Floatix Summit' config/editions/summit.env \
-    && grep -q 'floatix-summit-amd64.iso' config/editions/summit.env \
+grep -q '^CLOVER_EDITION_NAME=.*Clover Summit' config/editions/summit.env \
+    && grep -q 'clover-summit-amd64.iso' config/editions/summit.env \
     && grep -q '^CLOVER_KERNEL=.*lts' config/editions/summit.env \
     && grep -q '^CLOVER_EDITION_NAME=.*Servermaster' config/editions/server.env \
-    && grep -q 'floatix-server-amd64.iso' config/editions/server.env \
+    && grep -q 'clover-server-amd64.iso' config/editions/server.env \
     && grep -q 'config/packages-server.list' config/editions/server.env \
     && grep -q '^CLOVER_SERVER=.*1' config/editions/server.env \
     && grep -q '^CLOVER_DESKTOP=.*0' config/editions/server.env \
-    && grep -q 'floatix-amd64.iso' config/editions/desktop.env \
-    && grep -q '^CLOVER_EDITION_NAME=.*Floatix Lite Trinity' config/editions/trinity.env \
-    && grep -q 'floatix-lite-trinity-amd64.iso' config/editions/trinity.env \
+    && grep -q 'clover-amd64.iso' config/editions/desktop.env \
+    && grep -q '^CLOVER_EDITION_NAME=.*Clover Lite Trinity' config/editions/trinity.env \
+    && grep -q 'clover-lite-trinity-amd64.iso' config/editions/trinity.env \
     && grep -q 'config/packages-trinity.list' config/editions/trinity.env \
     && grep -q '^CLOVER_DESKTOP_ENV=.*trinity' config/editions/trinity.env \
-    && grep -q '^CLOVER_EDITION_NAME=.*Floatix Summit Lite Trinity' config/editions/summit-trinity.env \
-    && grep -q 'floatix-summit-lite-trinity-amd64.iso' config/editions/summit-trinity.env \
+    && grep -q '^CLOVER_EDITION_NAME=.*Clover Summit Lite Trinity' config/editions/summit-trinity.env \
+    && grep -q 'clover-summit-lite-trinity-amd64.iso' config/editions/summit-trinity.env \
     && grep -q 'config/packages-trinity.list' config/editions/summit-trinity.env \
     && grep -q '^CLOVER_KERNEL=.*lts' config/editions/summit-trinity.env \
     && grep -q '^CLOVER_DESKTOP_ENV=.*trinity' config/editions/summit-trinity.env \
-    && grep -q '^CLOVER_EDITION_NAME=.*Floatix Lite OpenBox' config/editions/openbox.env \
-    && grep -q 'floatix-lite-openbox-amd64.iso' config/editions/openbox.env \
+    && grep -q '^CLOVER_EDITION_NAME=.*Clover Lite OpenBox' config/editions/openbox.env \
+    && grep -q 'clover-lite-openbox-amd64.iso' config/editions/openbox.env \
     && grep -q 'config/packages-openbox.list' config/editions/openbox.env \
     && grep -q '^CLOVER_DESKTOP_ENV=.*openbox' config/editions/openbox.env \
-    && grep -q '^CLOVER_EDITION_NAME=.*Floatix Summit Lite OpenBox' config/editions/summit-openbox.env \
-    && grep -q 'floatix-summit-lite-openbox-amd64.iso' config/editions/summit-openbox.env \
+    && grep -q '^CLOVER_EDITION_NAME=.*Clover Summit Lite OpenBox' config/editions/summit-openbox.env \
+    && grep -q 'clover-summit-lite-openbox-amd64.iso' config/editions/summit-openbox.env \
     && grep -q 'config/packages-openbox.list' config/editions/summit-openbox.env \
     && grep -q '^CLOVER_KERNEL=.*lts' config/editions/summit-openbox.env \
     && grep -q '^CLOVER_DESKTOP_ENV=.*openbox' config/editions/summit-openbox.env \
-    || { EDITION_OK=0; fail "edition names/ISOs/kernels wrong (Desktop, Summit, Server, Floatix Lite Trinity/OpenBox)"; }
-[ "$EDITION_OK" -eq 1 ] && ok "editions: Floatix GNU/Linux (Desktop), Floatix Summit, Floatix Server and Floatix Lite Trinity/OpenBox (backports and Summit LTS) with separate ISO names"
-if grep -q 'floatix_load_edition' scripts/build.sh \
-    && grep -q 'floatix_load_edition' scripts/01-debootstrap.sh \
-    && grep -q 'floatix_load_edition' scripts/02-chroot-setup.sh \
-    && grep -q 'floatix_load_edition' scripts/03-build-iso.sh \
+    || { EDITION_OK=0; fail "edition names/ISOs/kernels wrong (Desktop, Summit, Server, Clover Lite Trinity/OpenBox)"; }
+[ "$EDITION_OK" -eq 1 ] && ok "editions: Clover GNU/Linux (Desktop), Clover Summit, Clover Server and Clover Lite Trinity/OpenBox (backports and Summit LTS) with separate ISO names"
+if grep -q 'clover_load_edition' scripts/build.sh \
+    && grep -q 'clover_load_edition' scripts/01-debootstrap.sh \
+    && grep -q 'clover_load_edition' scripts/02-chroot-setup.sh \
+    && grep -q 'clover_load_edition' scripts/03-build-iso.sh \
     && [ -x scripts/edition.sh ] \
     && grep -q 'MANIFEST_NAME="packages.manifest"' scripts/03-build-iso.sh \
     && grep -q 'POLICY_NAME="backports.policy"' scripts/03-build-iso.sh; then
@@ -1513,7 +1513,7 @@ if grep -q 'floatix_load_edition' scripts/build.sh \
 else
     fail "build scripts do not load the edition or miss names/artifacts"
 fi
-if grep -q 'floatix-amd64.iso' scripts/smoke-iso.sh && ! grep -qi 'openrc' scripts/smoke-iso.sh; then
+if grep -q 'clover-amd64.iso' scripts/smoke-iso.sh && ! grep -qi 'openrc' scripts/smoke-iso.sh; then
     ok "smoke-iso.sh: boots an ISO and expects PID1=init (SysVinit)"
 else
     fail "smoke-iso.sh not aligned with SysVinit"
@@ -1521,34 +1521,34 @@ fi
 if grep -q '^build:' Makefile && grep -q '^build-summit:' Makefile && grep -q '^build-server:' Makefile \
     && grep -q '^build-trinity:' Makefile && grep -q '^build-summit-trinity:' Makefile \
     && grep -q '^build-openbox:' Makefile && grep -q '^build-summit-openbox:' Makefile \
-    && grep -q 'floatix-summit-amd64.iso' Makefile && grep -q 'floatix-server-amd64.iso' Makefile \
-    && grep -q 'floatix-amd64.iso' Makefile && grep -q 'floatix-lite-trinity-amd64.iso' Makefile \
-    && grep -q 'floatix-summit-lite-trinity-amd64.iso' Makefile && grep -q 'floatix-lite-openbox-amd64.iso' Makefile \
-    && grep -q 'floatix-summit-lite-openbox-amd64.iso' Makefile; then
-    ok "Makefile: separate build targets for Desktop, Summit, Server, Floatix Lite Trinity/OpenBox and Summit Lite Trinity/OpenBox"
+    && grep -q 'clover-summit-amd64.iso' Makefile && grep -q 'clover-server-amd64.iso' Makefile \
+    && grep -q 'clover-amd64.iso' Makefile && grep -q 'clover-lite-trinity-amd64.iso' Makefile \
+    && grep -q 'clover-summit-lite-trinity-amd64.iso' Makefile && grep -q 'clover-lite-openbox-amd64.iso' Makefile \
+    && grep -q 'clover-summit-lite-openbox-amd64.iso' Makefile; then
+    ok "Makefile: separate build targets for Desktop, Summit, Server, Clover Lite Trinity/OpenBox and Summit Lite Trinity/OpenBox"
 else
     fail "Makefile misses separate edition build targets"
 fi
 if grep -q 'scripts/build.sh' .github/workflows/build-iso.yml \
-    && grep -q 'floatix-amd64.iso' .github/workflows/build-iso.yml \
+    && grep -q 'clover-amd64.iso' .github/workflows/build-iso.yml \
     && grep -q 'CLOVER_EDITION: summit' .github/workflows/build-iso-summit.yml \
-    && grep -q 'floatix-summit-amd64.iso' .github/workflows/build-iso-summit.yml \
+    && grep -q 'clover-summit-amd64.iso' .github/workflows/build-iso-summit.yml \
     && grep -q 'CLOVER_EDITION: server' .github/workflows/build-iso-server.yml \
-    && grep -q 'floatix-server-amd64.iso' .github/workflows/build-iso-server.yml \
+    && grep -q 'clover-server-amd64.iso' .github/workflows/build-iso-server.yml \
     && grep -q 'CLOVER_EDITION: trinity' .github/workflows/build-iso-trinity.yml \
-    && grep -q 'floatix-lite-trinity-amd64.iso' .github/workflows/build-iso-trinity.yml \
+    && grep -q 'clover-lite-trinity-amd64.iso' .github/workflows/build-iso-trinity.yml \
     && grep -q 'CLOVER_EDITION: summit-trinity' .github/workflows/build-iso-summit-trinity.yml \
-    && grep -q 'floatix-summit-lite-trinity-amd64.iso' .github/workflows/build-iso-summit-trinity.yml \
+    && grep -q 'clover-summit-lite-trinity-amd64.iso' .github/workflows/build-iso-summit-trinity.yml \
     && grep -q 'CLOVER_EDITION: openbox' .github/workflows/build-iso-openbox.yml \
-    && grep -q 'floatix-lite-openbox-amd64.iso' .github/workflows/build-iso-openbox.yml \
+    && grep -q 'clover-lite-openbox-amd64.iso' .github/workflows/build-iso-openbox.yml \
     && grep -q 'CLOVER_EDITION: summit-openbox' .github/workflows/build-iso-summit-openbox.yml \
-    && grep -q 'floatix-summit-lite-openbox-amd64.iso' .github/workflows/build-iso-summit-openbox.yml \
+    && grep -q 'clover-summit-lite-openbox-amd64.iso' .github/workflows/build-iso-summit-openbox.yml \
     && ! grep -qE 'openrc|for init in' .github/workflows/build-iso.yml; then
-    ok "CI: separate build-iso workflows for Desktop, Summit (LTS), Server, Floatix Lite Trinity/OpenBox and Summit Lite Trinity/OpenBox"
+    ok "CI: separate build-iso workflows for Desktop, Summit (LTS), Server, Clover Lite Trinity/OpenBox and Summit Lite Trinity/OpenBox"
 else
     fail "CI workflows not aligned with the edition ISOs"
 fi
-# --- Floatix Lite: Trinity Desktop and OpenBox + Polybar editions ---
+# --- Clover Lite: Trinity Desktop and OpenBox + Polybar editions ---
 LITE_OK=1
 [ -s config/packages-trinity.list ] || LITE_OK=0
 [ -s config/packages-openbox.list ] || LITE_OK=0
@@ -1563,241 +1563,241 @@ for bad in plasma-desktop kde-plasma-desktop plasma-workspace kwin-x11 dolphin k
     grep -qx "$bad" config/packages-openbox.list 2>/dev/null && LITE_OK=0
 done
 grep -qx 'sddm' config/packages.list 2>/dev/null || LITE_OK=0
-for p in floatix-dotfiles floatix-trinity floatix-openbox; do
+for p in clover-dotfiles clover-trinity clover-openbox; do
     [ -s "packaging/$p/DEBIAN/control" ] || LITE_OK=0
 done
-for f in packaging/floatix-trinity/usr/share/xsessions/floatix-trinity.desktop \
-         packaging/floatix-openbox/usr/share/xsessions/floatix-openbox.desktop \
-         packaging/floatix-trinity/usr/local/bin/floatix-trinity-session \
-         packaging/floatix-openbox/usr/local/bin/floatix-openbox-session \
-         packaging/floatix-openbox/usr/local/bin/floatix-polybar-start \
-         packaging/floatix-openbox/usr/local/bin/floatix-polybar-net \
-         packaging/floatix-openbox/usr/local/bin/floatix-polybar-battery \
-         packaging/floatix-openbox/usr/local/bin/floatix-polybar-temp \
-         packaging/floatix-openbox/usr/local/bin/floatix-polybar-disk \
-         packaging/floatix-openbox/usr/local/bin/floatix-polybar-power \
-         packaging/floatix-trinity/usr/share/pixmaps/trinity-floatix-logo.png \
-         packaging/floatix-trinity/usr/share/backgrounds/floatix-breath/floatix-wave.jpg \
-         packaging/floatix-trinity/usr/share/keyrings/trinity-archive-keyring.gpg \
-         packaging/floatix-trinity/opt/trinity/share/apps/tdedisplay/color-schemes/FloatixBreath.kcsrc \
-         packaging/floatix-trinity/opt/trinity/share/apps/tdedisplay/color-schemes/FloatixBreathDark.kcsrc \
-         packaging/floatix-trinity/opt/trinity/share/apps/tdedisplay/color-schemes/Breeze.kcsrc \
-         packaging/floatix-trinity/opt/trinity/share/apps/tdedisplay/color-schemes/BreezeDark.kcsrc \
-         packaging/floatix-trinity/opt/trinity/share/apps/tdeui/pics/abouttde.png \
-         packaging/floatix-openbox/usr/share/themes/FloatixBreath/openbox-3/themerc \
-         packaging/floatix-openbox/usr/share/themes/FloatixBreathDark/openbox-3/themerc \
-         packaging/floatix-openbox/usr/share/themes/Breeze/openbox-3/themerc \
-         packaging/floatix-openbox/usr/share/themes/BreezeDark/openbox-3/themerc \
-         packaging/floatix-openbox/etc/skel/.config/openbox/rc.xml \
-         packaging/floatix-openbox/etc/skel/.config/openbox/menu.xml \
-         packaging/floatix-openbox/etc/skel/.config/openbox/autostart \
-         packaging/floatix-openbox/etc/skel/.config/polybar/config.ini \
-         packaging/floatix-openbox/etc/skel/.config/rofi/config.rasi \
-         packaging/floatix-openbox/etc/skel/.config/rofi/floatix-light.rasi \
-         packaging/floatix-openbox/etc/skel/.config/rofi/floatix-dark.rasi \
-         packaging/floatix-openbox/etc/skel/.config/rofi/breeze.rasi \
-         packaging/floatix-openbox/etc/skel/.config/rofi/breeze-dark.rasi \
-         packaging/floatix-openbox/etc/skel/.config/dunst/dunstrc \
-         packaging/floatix-trinity/etc/trinity/tdm/tdmrc \
-         packaging/floatix-trinity/etc/trinity/tdm/backgroundrc \
-         packaging/floatix-trinity/etc/skel/.dmrc \
-         packaging/floatix-openbox/etc/lightdm/lightdm.conf.d/10-floatix.conf \
-         packaging/floatix-openbox/etc/lightdm/lightdm-gtk-greeter.conf.d/10-floatix.conf; do
+for f in packaging/clover-trinity/usr/share/xsessions/clover-trinity.desktop \
+         packaging/clover-openbox/usr/share/xsessions/clover-openbox.desktop \
+         packaging/clover-trinity/usr/local/bin/clover-trinity-session \
+         packaging/clover-openbox/usr/local/bin/clover-openbox-session \
+         packaging/clover-openbox/usr/local/bin/clover-polybar-start \
+         packaging/clover-openbox/usr/local/bin/clover-polybar-net \
+         packaging/clover-openbox/usr/local/bin/clover-polybar-battery \
+         packaging/clover-openbox/usr/local/bin/clover-polybar-temp \
+         packaging/clover-openbox/usr/local/bin/clover-polybar-disk \
+         packaging/clover-openbox/usr/local/bin/clover-polybar-power \
+         packaging/clover-trinity/usr/share/pixmaps/trinity-clover-logo.png \
+         packaging/clover-trinity/usr/share/backgrounds/clover-breath/clover-wave.jpg \
+         packaging/clover-trinity/usr/share/keyrings/trinity-archive-keyring.gpg \
+         packaging/clover-trinity/opt/trinity/share/apps/tdedisplay/color-schemes/CloverBreath.kcsrc \
+         packaging/clover-trinity/opt/trinity/share/apps/tdedisplay/color-schemes/CloverBreathDark.kcsrc \
+         packaging/clover-trinity/opt/trinity/share/apps/tdedisplay/color-schemes/Breeze.kcsrc \
+         packaging/clover-trinity/opt/trinity/share/apps/tdedisplay/color-schemes/BreezeDark.kcsrc \
+         packaging/clover-trinity/opt/trinity/share/apps/tdeui/pics/abouttde.png \
+         packaging/clover-openbox/usr/share/themes/CloverBreath/openbox-3/themerc \
+         packaging/clover-openbox/usr/share/themes/CloverBreathDark/openbox-3/themerc \
+         packaging/clover-openbox/usr/share/themes/Breeze/openbox-3/themerc \
+         packaging/clover-openbox/usr/share/themes/BreezeDark/openbox-3/themerc \
+         packaging/clover-openbox/etc/skel/.config/openbox/rc.xml \
+         packaging/clover-openbox/etc/skel/.config/openbox/menu.xml \
+         packaging/clover-openbox/etc/skel/.config/openbox/autostart \
+         packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
+         packaging/clover-openbox/etc/skel/.config/rofi/config.rasi \
+         packaging/clover-openbox/etc/skel/.config/rofi/clover-light.rasi \
+         packaging/clover-openbox/etc/skel/.config/rofi/clover-dark.rasi \
+         packaging/clover-openbox/etc/skel/.config/rofi/breeze.rasi \
+         packaging/clover-openbox/etc/skel/.config/rofi/breeze-dark.rasi \
+         packaging/clover-openbox/etc/skel/.config/dunst/dunstrc \
+         packaging/clover-trinity/etc/trinity/tdm/tdmrc \
+         packaging/clover-trinity/etc/trinity/tdm/backgroundrc \
+         packaging/clover-trinity/etc/skel/.dmrc \
+         packaging/clover-openbox/etc/lightdm/lightdm.conf.d/10-clover.conf \
+         packaging/clover-openbox/etc/lightdm/lightdm-gtk-greeter.conf.d/10-clover.conf; do
     [ -s "$f" ] || LITE_OK=0
 done
-grep -q 'floatix-dotfiles' scripts/02-chroot-setup.sh \
-    && grep -q 'floatix-trinity' scripts/02-chroot-setup.sh \
-    && grep -q 'floatix-openbox' scripts/02-chroot-setup.sh \
-    && grep -q 'trinity|summit-trinity' packaging/floatix-edition/usr/lib/floatix/apply-release \
-    && grep -q 'openbox|summit-openbox' packaging/floatix-edition/usr/lib/floatix/apply-release \
-    && grep -q 'floatix-trinity.desktop' scripts/02-chroot-setup.sh \
-    && grep -q 'floatix-openbox.desktop' scripts/02-chroot-setup.sh \
+grep -q 'clover-dotfiles' scripts/02-chroot-setup.sh \
+    && grep -q 'clover-trinity' scripts/02-chroot-setup.sh \
+    && grep -q 'clover-openbox' scripts/02-chroot-setup.sh \
+    && grep -q 'trinity|summit-trinity' packaging/clover-edition/usr/lib/clover/apply-release \
+    && grep -q 'openbox|summit-openbox' packaging/clover-edition/usr/lib/clover/apply-release \
+    && grep -q 'clover-trinity.desktop' scripts/02-chroot-setup.sh \
+    && grep -q 'clover-openbox.desktop' scripts/02-chroot-setup.sh \
     && grep -q 'trinity.list' scripts/01-debootstrap.sh \
     && grep -q 'trinity-archive-keyring.gpg' scripts/01-debootstrap.sh \
-    && grep -q 'CustomKMenuIcon=/usr/share/pixmaps/trinity-floatix-logo.png' packaging/floatix-trinity/etc/skel/.trinity/share/config/kickerrc \
-    && grep -q 'Wallpaper=/usr/share/backgrounds/floatix-breath/floatix-wave.jpg' packaging/floatix-trinity/etc/skel/.trinity/share/config/kdesktoprc \
-    && grep -q 'ColorScheme=FloatixBreath' packaging/floatix-trinity/etc/skel/.trinity/share/config/kdeglobals \
-    && grep -q '^selectBackground=53,191,164$' packaging/floatix-trinity/opt/trinity/share/apps/tdedisplay/color-schemes/FloatixBreath.kcsrc \
-    && grep -q '^selectBackground=0,110,98$' packaging/floatix-trinity/opt/trinity/share/apps/tdedisplay/color-schemes/FloatixBreathDark.kcsrc \
-    && grep -q '16x16/apps/kmenu.png' packaging/floatix-trinity/DEBIAN/preinst \
-    && grep -q 'abouttde.png' packaging/floatix-trinity/DEBIAN/preinst \
-    && grep -q 'FloatixBreath' packaging/floatix-trinity/etc/skel/.trinity/share/config/kdeglobals \
-    && grep -q '^forceFontDPI=96$' packaging/floatix-trinity/etc/skel/.trinity/share/config/kdeglobals \
-    && grep -q '^PluginLib=twin3_plastik$' packaging/floatix-trinity/etc/skel/.trinity/share/config/twinrc \
-    && [ "$(readlink packaging/floatix-trinity/opt/trinity/share/icons/breeze 2>/dev/null)" = "/usr/share/icons/breeze" ] \
-    && [ "$(readlink packaging/floatix-trinity/opt/trinity/share/icons/breeze-dark 2>/dev/null)" = "/usr/share/icons/breeze-dark" ] \
-    && grep -q 'xsettingsd' packaging/floatix-trinity/usr/local/bin/floatix-trinity-session \
-    && grep -q 'xsettingsd' packaging/floatix-openbox/usr/local/bin/floatix-openbox-session \
-    && grep -q 'floatix_theme.py sync-xsettings' packaging/floatix-trinity/usr/local/bin/floatix-trinity-session \
-    && grep -q 'floatix_theme.py sync-xsettings' packaging/floatix-openbox/usr/local/bin/floatix-openbox-session \
-    && grep -q 'name>FloatixBreath<' packaging/floatix-openbox/etc/skel/.config/openbox/rc.xml \
-    && grep -q 'floatix-polybar-start' packaging/floatix-openbox/etc/skel/.config/openbox/autostart \
-    && grep -q 'floatix-picom-start' packaging/floatix-openbox/etc/skel/.config/openbox/autostart \
-    && grep -q 'floatix-conky-start' packaging/floatix-openbox/etc/skel/.config/openbox/autostart \
-    && grep -q 'floatix-coast-of-emerald.jpg' packaging/floatix-openbox/etc/skel/.config/openbox/autostart \
-    && grep -q '35bfa4' packaging/floatix-openbox/etc/skel/.config/polybar/config.ini \
-    && grep -q '^radius = 10$' packaging/floatix-openbox/etc/skel/.config/polybar/config.ini \
-    && grep -q '^modules-left = launcher xworkspaces$' packaging/floatix-openbox/etc/skel/.config/polybar/config.ini \
-    && grep -q '^modules-center = xwindow$' packaging/floatix-openbox/etc/skel/.config/polybar/config.ini \
-    && grep -q '^modules-right = network cpu memory temperature disk pulseaudio battery date power$' packaging/floatix-openbox/etc/skel/.config/polybar/config.ini \
-    && grep -q 'FontAwesome' packaging/floatix-openbox/etc/skel/.config/polybar/config.ini \
-    && grep -q '\[module/temperature\]' packaging/floatix-openbox/etc/skel/.config/polybar/config.ini \
-    && grep -q '\[module/power\]' packaging/floatix-openbox/etc/skel/.config/polybar/config.ini \
-    && grep -q 'floatix-polybar-power' packaging/floatix-openbox/etc/skel/.config/polybar/config.ini \
-    && grep -q 'fonts-font-awesome' packaging/floatix-openbox/DEBIAN/control \
-    && grep -q 'theme: "~/.config/rofi/floatix-light.rasi"' packaging/floatix-openbox/etc/skel/.config/rofi/config.rasi \
-    && grep -q 'modi: "drun,run,window"' packaging/floatix-openbox/etc/skel/.config/rofi/config.rasi \
-    && grep -q 'frame_color = "#35bfa4"' packaging/floatix-openbox/etc/skel/.config/dunst/dunstrc \
-    && grep -q 'W-space' packaging/floatix-openbox/etc/skel/.config/openbox/rc.xml \
-    && grep -q 'rofi -show drun' packaging/floatix-openbox/etc/skel/.config/openbox/menu.xml \
-    && grep -q 'dm-tool lock' packaging/floatix-openbox/etc/skel/.config/openbox/menu.xml \
-    && grep -q 'floatix-desktop-sync' packaging/floatix-openbox/etc/skel/.config/openbox/autostart \
-    && grep -q 'floatix-audio-session' packaging/floatix-openbox/etc/skel/.config/openbox/autostart \
-    && grep -q '/floatix/wallpaper' packaging/floatix-openbox/etc/skel/.config/openbox/autostart \
-    && grep -q 'floatix-themes wallpaper set floatix-foxy' packaging/floatix-openbox/etc/skel/.config/openbox/menu.xml \
-    && grep -q 'floatix-themes' packaging/floatix-openbox/etc/skel/.config/openbox/menu.xml \
-    && grep -q 'OnlyShowIn=Trinity;TDE;openbox;OPENBOX;' packaging/floatix-dotfiles/etc/xdg/autostart/floatix-picom.desktop \
-    && grep -q 'OnlyShowIn=Trinity;TDE;openbox;OPENBOX;' packaging/floatix-dotfiles/etc/xdg/autostart/floatix-conky.desktop \
-    && grep -q '^AutoLoginEnable=false$' packaging/floatix-trinity/etc/trinity/tdm/tdmrc \
-    && grep -q '^Session=/etc/trinity/tdm/Xsession$' packaging/floatix-trinity/etc/trinity/tdm/tdmrc \
-    && grep -q '^UserList=true$' packaging/floatix-trinity/etc/trinity/tdm/tdmrc \
-    && grep -q '^UserCompletion=true$' packaging/floatix-trinity/etc/trinity/tdm/tdmrc \
-    && grep -q '^UseBackground=true$' packaging/floatix-trinity/etc/trinity/tdm/tdmrc \
-    && grep -q '^BackgroundCfg=/etc/trinity/tdm/backgroundrc$' packaging/floatix-trinity/etc/trinity/tdm/tdmrc \
-    && grep -q '^Wallpaper=/usr/share/backgrounds/floatix-breath/floatix-wave.jpg$' packaging/floatix-trinity/etc/trinity/tdm/backgroundrc \
-    && grep -q '^WallpaperMode=Scaled$' packaging/floatix-trinity/etc/trinity/tdm/backgroundrc \
-    && grep -q '^/etc/trinity/tdm/backgroundrc$' packaging/floatix-trinity/DEBIAN/conffiles \
-    && grep -q "AutoLoginUser=floatix" scripts/02-chroot-setup.sh \
+    && grep -q 'CustomKMenuIcon=/usr/share/pixmaps/trinity-clover-logo.png' packaging/clover-trinity/etc/skel/.trinity/share/config/kickerrc \
+    && grep -q 'Wallpaper=/usr/share/backgrounds/clover-breath/clover-wave.jpg' packaging/clover-trinity/etc/skel/.trinity/share/config/kdesktoprc \
+    && grep -q 'ColorScheme=CloverBreath' packaging/clover-trinity/etc/skel/.trinity/share/config/kdeglobals \
+    && grep -q '^selectBackground=53,191,164$' packaging/clover-trinity/opt/trinity/share/apps/tdedisplay/color-schemes/CloverBreath.kcsrc \
+    && grep -q '^selectBackground=0,110,98$' packaging/clover-trinity/opt/trinity/share/apps/tdedisplay/color-schemes/CloverBreathDark.kcsrc \
+    && grep -q '16x16/apps/kmenu.png' packaging/clover-trinity/DEBIAN/preinst \
+    && grep -q 'abouttde.png' packaging/clover-trinity/DEBIAN/preinst \
+    && grep -q 'CloverBreath' packaging/clover-trinity/etc/skel/.trinity/share/config/kdeglobals \
+    && grep -q '^forceFontDPI=96$' packaging/clover-trinity/etc/skel/.trinity/share/config/kdeglobals \
+    && grep -q '^PluginLib=twin3_plastik$' packaging/clover-trinity/etc/skel/.trinity/share/config/twinrc \
+    && [ "$(readlink packaging/clover-trinity/opt/trinity/share/icons/breeze 2>/dev/null)" = "/usr/share/icons/breeze" ] \
+    && [ "$(readlink packaging/clover-trinity/opt/trinity/share/icons/breeze-dark 2>/dev/null)" = "/usr/share/icons/breeze-dark" ] \
+    && grep -q 'xsettingsd' packaging/clover-trinity/usr/local/bin/clover-trinity-session \
+    && grep -q 'xsettingsd' packaging/clover-openbox/usr/local/bin/clover-openbox-session \
+    && grep -q 'clover_theme.py sync-xsettings' packaging/clover-trinity/usr/local/bin/clover-trinity-session \
+    && grep -q 'clover_theme.py sync-xsettings' packaging/clover-openbox/usr/local/bin/clover-openbox-session \
+    && grep -q 'name>CloverBreath<' packaging/clover-openbox/etc/skel/.config/openbox/rc.xml \
+    && grep -q 'clover-polybar-start' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
+    && grep -q 'clover-picom-start' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
+    && grep -q 'clover-conky-start' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
+    && grep -q 'clover-coast-of-emerald.jpg' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
+    && grep -q '35bfa4' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
+    && grep -q '^radius = 10$' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
+    && grep -q '^modules-left = launcher xworkspaces$' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
+    && grep -q '^modules-center = xwindow$' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
+    && grep -q '^modules-right = network cpu memory temperature disk pulseaudio battery date power$' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
+    && grep -q 'FontAwesome' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
+    && grep -q '\[module/temperature\]' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
+    && grep -q '\[module/power\]' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
+    && grep -q 'clover-polybar-power' packaging/clover-openbox/etc/skel/.config/polybar/config.ini \
+    && grep -q 'fonts-font-awesome' packaging/clover-openbox/DEBIAN/control \
+    && grep -q 'theme: "~/.config/rofi/clover-light.rasi"' packaging/clover-openbox/etc/skel/.config/rofi/config.rasi \
+    && grep -q 'modi: "drun,run,window"' packaging/clover-openbox/etc/skel/.config/rofi/config.rasi \
+    && grep -q 'frame_color = "#35bfa4"' packaging/clover-openbox/etc/skel/.config/dunst/dunstrc \
+    && grep -q 'W-space' packaging/clover-openbox/etc/skel/.config/openbox/rc.xml \
+    && grep -q 'rofi -show drun' packaging/clover-openbox/etc/skel/.config/openbox/menu.xml \
+    && grep -q 'dm-tool lock' packaging/clover-openbox/etc/skel/.config/openbox/menu.xml \
+    && grep -q 'clover-desktop-sync' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
+    && grep -q 'clover-audio-session' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
+    && grep -q '/clover/wallpaper' packaging/clover-openbox/etc/skel/.config/openbox/autostart \
+    && grep -q 'clover-themes wallpaper set clover-foxy' packaging/clover-openbox/etc/skel/.config/openbox/menu.xml \
+    && grep -q 'clover-themes' packaging/clover-openbox/etc/skel/.config/openbox/menu.xml \
+    && grep -q 'OnlyShowIn=Trinity;TDE;openbox;OPENBOX;' packaging/clover-dotfiles/etc/xdg/autostart/clover-picom.desktop \
+    && grep -q 'OnlyShowIn=Trinity;TDE;openbox;OPENBOX;' packaging/clover-dotfiles/etc/xdg/autostart/clover-conky.desktop \
+    && grep -q '^AutoLoginEnable=false$' packaging/clover-trinity/etc/trinity/tdm/tdmrc \
+    && grep -q '^Session=/etc/trinity/tdm/Xsession$' packaging/clover-trinity/etc/trinity/tdm/tdmrc \
+    && grep -q '^UserList=true$' packaging/clover-trinity/etc/trinity/tdm/tdmrc \
+    && grep -q '^UserCompletion=true$' packaging/clover-trinity/etc/trinity/tdm/tdmrc \
+    && grep -q '^UseBackground=true$' packaging/clover-trinity/etc/trinity/tdm/tdmrc \
+    && grep -q '^BackgroundCfg=/etc/trinity/tdm/backgroundrc$' packaging/clover-trinity/etc/trinity/tdm/tdmrc \
+    && grep -q '^Wallpaper=/usr/share/backgrounds/clover-breath/clover-wave.jpg$' packaging/clover-trinity/etc/trinity/tdm/backgroundrc \
+    && grep -q '^WallpaperMode=Scaled$' packaging/clover-trinity/etc/trinity/tdm/backgroundrc \
+    && grep -q '^/etc/trinity/tdm/backgroundrc$' packaging/clover-trinity/DEBIAN/conffiles \
+    && grep -q "AutoLoginUser=clover" scripts/02-chroot-setup.sh \
     && grep -q "AutoLoginEnable=true" scripts/02-chroot-setup.sh \
-    && grep -q '^Session=floatix-trinity$' packaging/floatix-trinity/etc/skel/.dmrc \
-    && grep -q '^user-session=floatix-openbox$' packaging/floatix-openbox/etc/lightdm/lightdm.conf.d/10-floatix.conf \
-    && grep -q '^autologin-session=floatix-openbox$' packaging/floatix-openbox/etc/lightdm/lightdm.conf.d/10-floatix.conf \
-    && grep -q '^autologin-user=floatix$' packaging/floatix-openbox/etc/lightdm/lightdm.conf.d/10-floatix.conf \
-    && grep -q '^background=/usr/share/backgrounds/floatix/floatix-coast-of-emerald.jpg$' packaging/floatix-openbox/etc/lightdm/lightdm-gtk-greeter.conf.d/10-floatix.conf \
-    && grep -q '/etc/trinity/tdm/tdmrc' packaging/floatix-trinity/DEBIAN/preinst \
-    && grep -q '/etc/trinity/tdm/tdmrc' packaging/floatix-trinity/DEBIAN/postrm \
-    && grep -q 'tdm-trinity' packaging/floatix-trinity/DEBIAN/control \
-    && grep -q 'lightdm-gtk-greeter' packaging/floatix-openbox/DEBIAN/control \
+    && grep -q '^Session=clover-trinity$' packaging/clover-trinity/etc/skel/.dmrc \
+    && grep -q '^user-session=clover-openbox$' packaging/clover-openbox/etc/lightdm/lightdm.conf.d/10-clover.conf \
+    && grep -q '^autologin-session=clover-openbox$' packaging/clover-openbox/etc/lightdm/lightdm.conf.d/10-clover.conf \
+    && grep -q '^autologin-user=clover$' packaging/clover-openbox/etc/lightdm/lightdm.conf.d/10-clover.conf \
+    && grep -q '^background=/usr/share/backgrounds/clover/clover-coast-of-emerald.jpg$' packaging/clover-openbox/etc/lightdm/lightdm-gtk-greeter.conf.d/10-clover.conf \
+    && grep -q '/etc/trinity/tdm/tdmrc' packaging/clover-trinity/DEBIAN/preinst \
+    && grep -q '/etc/trinity/tdm/tdmrc' packaging/clover-trinity/DEBIAN/postrm \
+    && grep -q 'tdm-trinity' packaging/clover-trinity/DEBIAN/control \
+    && grep -q 'lightdm-gtk-greeter' packaging/clover-openbox/DEBIAN/control \
     && grep -q 'tdm' scripts/02-chroot-setup.sh \
     && grep -q 'lightdm' scripts/02-chroot-setup.sh \
-    && grep -q 'DM_SERVICE="tdm"' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh \
-    && grep -q 'DM_SERVICE="lightdm"' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh \
-    && grep -q 'AutoLoginEnable=false' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh \
-    && grep -q 'AutoLoginEnable=true' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh \
-    && grep -q 'AUTOLOGIN_USER' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh \
-    && grep -q 'autologin-user=$AUTOLOGIN_USER' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh \
-    && grep -q 'user-session=floatix-openbox' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh \
-    && grep -q 'DESKTOP_ENV' packaging/floatix-magic/usr/local/bin/floatix-install \
-    && grep -q 'DM_SERVICE' packaging/floatix-magic/usr/local/bin/floatix-doctor \
+    && grep -q 'DM_SERVICE="tdm"' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'DM_SERVICE="lightdm"' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'AutoLoginEnable=false' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'AutoLoginEnable=true' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'AUTOLOGIN_USER' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'autologin-user=$AUTOLOGIN_USER' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'user-session=clover-openbox' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'DESKTOP_ENV' packaging/clover-magic/usr/local/bin/clover-install \
+    && grep -q 'DM_SERVICE' packaging/clover-magic/usr/local/bin/clover-doctor \
     || LITE_OK=0
-[ "$LITE_OK" -eq 1 ] && ok "Floatix Lite: Trinity (TDM) and OpenBox (pre-configured LightDM) use their own display managers without Plasma/SDDM; package lists, sessions, login screens, release wiring, Floatix Breath themes, trinity-floatix-logo menus, floatix-wave and Polybar/Rofi/Dunst configs" \
-    || fail "Floatix Lite Trinity/OpenBox editions incomplete"
+[ "$LITE_OK" -eq 1 ] && ok "Clover Lite: Trinity (TDM) and OpenBox (pre-configured LightDM) use their own display managers without Plasma/SDDM; package lists, sessions, login screens, release wiring, Clover Breath themes, trinity-clover-logo menus, clover-wave and Polybar/Rofi/Dunst configs" \
+    || fail "Clover Lite Trinity/OpenBox editions incomplete"
 OPENBOX_WM_OK=1
-for _t in FloatixBreath FloatixBreathDark Breeze BreezeDark; do
+for _t in CloverBreath CloverBreathDark Breeze BreezeDark; do
     for _b in close max max_toggled iconify desk shade hide; do
-        [ -s "packaging/floatix-openbox/usr/share/themes/$_t/openbox-3/$_b.xbm" ] || OPENBOX_WM_OK=0
+        [ -s "packaging/clover-openbox/usr/share/themes/$_t/openbox-3/$_b.xbm" ] || OPENBOX_WM_OK=0
     done
 done
 if [ "$OPENBOX_WM_OK" -eq 1 ] \
-    && grep -q '^fading = false;$' packaging/floatix-dotfiles/etc/skel/.config/picom/picom.conf \
-    && grep -q '^inactive-opacity = 1.0;$' packaging/floatix-dotfiles/etc/skel/.config/picom/picom.conf \
-    && grep -q '^detect-rounded-corners = false;$' packaging/floatix-dotfiles/etc/skel/.config/picom/picom.conf \
-    && cmp -s packaging/floatix-dotfiles/etc/skel/.config/picom/picom.conf packaging/floatix-dotfiles/usr/share/floatix/dotfiles/picom.conf \
-    && grep -q 'SUPER+Q' packaging/floatix-magic/usr/local/bin/floatix-help \
-    && grep -q 'SUPER+Q' packaging/floatix-magic/usr/local/bin/floatix_i18n.py; then
+    && grep -q '^fading = false;$' packaging/clover-dotfiles/etc/skel/.config/picom/picom.conf \
+    && grep -q '^inactive-opacity = 1.0;$' packaging/clover-dotfiles/etc/skel/.config/picom/picom.conf \
+    && grep -q '^detect-rounded-corners = false;$' packaging/clover-dotfiles/etc/skel/.config/picom/picom.conf \
+    && cmp -s packaging/clover-dotfiles/etc/skel/.config/picom/picom.conf packaging/clover-dotfiles/usr/share/clover/dotfiles/picom.conf \
+    && grep -q 'SUPER+Q' packaging/clover-magic/usr/local/bin/clover-help \
+    && grep -q 'SUPER+Q' packaging/clover-magic/usr/local/bin/clover_i18n.py; then
     ok "OpenBox: titlebar button bitmaps for all themes (close/max/iconify/desk/shade/hide), opaque Picom without fading/rounded corners, SUPER+Q close hint"
 else
     fail "OpenBox close buttons, Picom opacity or SUPER+Q hint missing"
 fi
 
-# --- Floatix Server (Server): no DE, SSH, admin helpers ---
+# --- Clover Server (Server): no DE, SSH, admin helpers ---
 for bad in plasma-desktop sddm kde-plasma-desktop plasma-workspace; do
     if grep -qx "$bad" config/packages-server.list; then fail "server package list contains desktop package: $bad"; fi
 done
 for need in openssh-server ufw fail2ban calamares calamares openssh-client; do
     grep -qx "$need" config/packages-server.list || fail "server package list missing $need"
 done
-grep -q '^Package: floatix-server$' packaging/floatix-server/DEBIAN/control && [ -x packaging/floatix-server/usr/local/bin/floatix-server ] \
-    && [ -x packaging/floatix-server/usr/local/bin/floatix-server-install ] \
-    && ok "Floatix Server package: CLI helpers and Calamares installer launcher" \
-    || fail "Floatix Server package incomplete"
-if python3 packaging/floatix-server/usr/local/bin/floatix-server --dry-run status >/dev/null 2>&1 \
-    && python3 packaging/floatix-server/usr/local/bin/floatix-server --dry-run homelab list 2>/dev/null | grep -q '^  files' \
-    && python3 packaging/floatix-server/usr/local/bin/floatix-server --dry-run ssh enable 2>/dev/null | grep -q 'update-rc.d ssh defaults' \
-    && python3 packaging/floatix-server/usr/local/bin/floatix-server --dry-run firewall enable 2>/dev/null | grep -q 'ufw --force enable' \
-    && grep -q 'PermitRootLogin no' packaging/floatix-server/usr/local/bin/floatix-server \
-    && python3 packaging/floatix-server/usr/local/bin/floatix-server --dry-run service list 2>/dev/null | head -1 | grep -q . \
-    && ! grep -qE 'systemctl[[:space:]]+(enable|start|stop|restart|disable|status|mask)' packaging/floatix-server/usr/local/bin/floatix-server \
-    && ! grep -qE 'snap (install|remove|refresh)' packaging/floatix-server/usr/local/bin/floatix-server; then
-    ok "floatix-server: dry-run for status, homelab, ssh, firewall, enterprise harden and service (SysVinit only)"
+grep -q '^Package: clover-server$' packaging/clover-server/DEBIAN/control && [ -x packaging/clover-server/usr/local/bin/clover-server ] \
+    && [ -x packaging/clover-server/usr/local/bin/clover-server-install ] \
+    && ok "Clover Server package: CLI helpers and Calamares installer launcher" \
+    || fail "Clover Server package incomplete"
+if python3 packaging/clover-server/usr/local/bin/clover-server --dry-run status >/dev/null 2>&1 \
+    && python3 packaging/clover-server/usr/local/bin/clover-server --dry-run homelab list 2>/dev/null | grep -q '^  files' \
+    && python3 packaging/clover-server/usr/local/bin/clover-server --dry-run ssh enable 2>/dev/null | grep -q 'update-rc.d ssh defaults' \
+    && python3 packaging/clover-server/usr/local/bin/clover-server --dry-run firewall enable 2>/dev/null | grep -q 'ufw --force enable' \
+    && grep -q 'PermitRootLogin no' packaging/clover-server/usr/local/bin/clover-server \
+    && python3 packaging/clover-server/usr/local/bin/clover-server --dry-run service list 2>/dev/null | head -1 | grep -q . \
+    && ! grep -qE 'systemctl[[:space:]]+(enable|start|stop|restart|disable|status|mask)' packaging/clover-server/usr/local/bin/clover-server \
+    && ! grep -qE 'snap (install|remove|refresh)' packaging/clover-server/usr/local/bin/clover-server; then
+    ok "clover-server: dry-run for status, homelab, ssh, firewall, enterprise harden and service (SysVinit only)"
 else
-    fail "floatix-server dry-run checks failed"
+    fail "clover-server dry-run checks failed"
 fi
-if grep -q 'floatix-install' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh \
-    && grep -q 'rm -f /usr/local/bin/floatix-install' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh \
-    && grep -qx '[[:space:]]*- calamares' packaging/floatix-calamares/etc/calamares/modules/packages.conf \
-    && grep -qx '[[:space:]]*- floatix-calamares' packaging/floatix-calamares/etc/calamares/modules/packages.conf \
-    && grep -q 'apt-get purge -y calamares floatix-calamares' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh; then
-    ok "installer cleanup: Calamares and floatix-install are removed from the installed system"
+if grep -q 'clover-install' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'rm -f /usr/local/bin/clover-install' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -qx '[[:space:]]*- calamares' packaging/clover-calamares/etc/calamares/modules/packages.conf \
+    && grep -qx '[[:space:]]*- clover-calamares' packaging/clover-calamares/etc/calamares/modules/packages.conf \
+    && grep -q 'apt-get purge -y calamares clover-calamares' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh; then
+    ok "installer cleanup: Calamares and clover-install are removed from the installed system"
 else
-    fail "installer cleanup missing (Calamares / floatix-install not removed)"
+    fail "installer cleanup missing (Calamares / clover-install not removed)"
 fi
-if [ -x packaging/floatix-magic/usr/local/bin/floatix-profile ] \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-profile --list 2>/dev/null | grep -q '^student' \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-profile --list 2>/dev/null | grep -q '^developer' \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-profile --dry-run musician 2>/dev/null | grep -q 'apt-get update' \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-profile --dry-run gamer 2>/dev/null | grep -q 'floatix-gaming' \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-profile --dry-run developer 2>/dev/null | grep -q '/usr/local/bin/floatix-dev setup podman' \
-    && grep -q '"id": "everyone-infra"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q '"id": "everyone-developer"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && [ -s docs/floatix-for-everyone.md ]; then
-    ok "Floatix For Everyone: profiles (student, developer, office, musician, gamer, infra), Sucuri actions and docs"
+if [ -x packaging/clover-magic/usr/local/bin/clover-profile ] \
+    && python3 packaging/clover-magic/usr/local/bin/clover-profile --list 2>/dev/null | grep -q '^student' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-profile --list 2>/dev/null | grep -q '^developer' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-profile --dry-run musician 2>/dev/null | grep -q 'apt-get update' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-profile --dry-run gamer 2>/dev/null | grep -q 'clover-gaming' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-profile --dry-run developer 2>/dev/null | grep -q '/usr/local/bin/clover-dev setup podman' \
+    && grep -q '"id": "everyone-infra"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"id": "everyone-developer"' packaging/clover-magic/usr/local/bin/central-clover \
+    && [ -s docs/clover-for-everyone.md ]; then
+    ok "Clover For Everyone: profiles (student, developer, office, musician, gamer, infra), Sucuri actions and docs"
 else
-    fail "Floatix For Everyone profiles/actions/docs incomplete"
+    fail "Clover For Everyone profiles/actions/docs incomplete"
 fi
 REL_OK=1
 for ed in desktop summit server trinity summit-trinity openbox summit-openbox; do
-    rel="packaging/floatix-${ed}-release"
+    rel="packaging/clover-${ed}-release"
     [ -s "$rel/DEBIAN/control" ] || REL_OK=0
-    [ -s "$rel/usr/lib/floatix/releases/$ed" ] || REL_OK=0
-    grep -q "^Package: floatix-${ed}-release$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
+    [ -s "$rel/usr/lib/clover/releases/$ed" ] || REL_OK=0
+    grep -q "^Package: clover-${ed}-release$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
     grep -q "^Version: 26.12.34$" "$rel/DEBIAN/control" 2>/dev/null || REL_OK=0
     [ -x "$rel/DEBIAN/postinst" ] || REL_OK=0
 done
-grep -q 'Conflicts:.*floatix-trinity-release' packaging/floatix-desktop-release/DEBIAN/control \
-    && grep -q 'Conflicts:.*floatix-openbox-release' packaging/floatix-desktop-release/DEBIAN/control \
-    && grep -q 'Conflicts:.*floatix-summit-openbox-release' packaging/floatix-summit-release/DEBIAN/control \
-    && grep -q 'Conflicts:.*floatix-summit-trinity-release' packaging/floatix-server-release/DEBIAN/control \
-    && grep -q 'Conflicts:.*floatix-openbox-release' packaging/floatix-trinity-release/DEBIAN/control \
-    && grep -q 'Conflicts:.*floatix-trinity-release' packaging/floatix-summit-trinity-release/DEBIAN/control \
-    && grep -q 'Conflicts:.*floatix-summit-openbox-release' packaging/floatix-openbox-release/DEBIAN/control \
-    && grep -q 'Conflicts:.*floatix-summit-trinity-release' packaging/floatix-summit-openbox-release/DEBIAN/control \
-    && grep -q 'Conflicts:.*floatix-openbox-release' packaging/floatix-summit-openbox-release/DEBIAN/control \
-    && grep -q 'Provides: floatix-release' packaging/floatix-trinity-release/DEBIAN/control \
-    && grep -q 'Provides: floatix-release' packaging/floatix-summit-trinity-release/DEBIAN/control \
-    && grep -q 'Provides: floatix-release' packaging/floatix-openbox-release/DEBIAN/control \
-    && grep -q 'Provides: floatix-release' packaging/floatix-summit-openbox-release/DEBIAN/control \
-    && grep -q 'floatix-desktop' packaging/floatix-desktop-release/DEBIAN/control \
-    && grep -q 'libreoffice-writer' packaging/floatix-summit-release/DEBIAN/control \
-    && grep -q 'libreoffice-writer' packaging/floatix-summit-trinity-release/DEBIAN/control \
-    && grep -q 'libreoffice-writer' packaging/floatix-summit-openbox-release/DEBIAN/control \
-    && grep -q 'floatix-trinity' packaging/floatix-trinity-release/DEBIAN/control \
-    && grep -q 'floatix-openbox' packaging/floatix-openbox-release/DEBIAN/control \
-    && grep -q 'floatix-server' packaging/floatix-server-release/DEBIAN/control \
+grep -q 'Conflicts:.*clover-trinity-release' packaging/clover-desktop-release/DEBIAN/control \
+    && grep -q 'Conflicts:.*clover-openbox-release' packaging/clover-desktop-release/DEBIAN/control \
+    && grep -q 'Conflicts:.*clover-summit-openbox-release' packaging/clover-summit-release/DEBIAN/control \
+    && grep -q 'Conflicts:.*clover-summit-trinity-release' packaging/clover-server-release/DEBIAN/control \
+    && grep -q 'Conflicts:.*clover-openbox-release' packaging/clover-trinity-release/DEBIAN/control \
+    && grep -q 'Conflicts:.*clover-trinity-release' packaging/clover-summit-trinity-release/DEBIAN/control \
+    && grep -q 'Conflicts:.*clover-summit-openbox-release' packaging/clover-openbox-release/DEBIAN/control \
+    && grep -q 'Conflicts:.*clover-summit-trinity-release' packaging/clover-summit-openbox-release/DEBIAN/control \
+    && grep -q 'Conflicts:.*clover-openbox-release' packaging/clover-summit-openbox-release/DEBIAN/control \
+    && grep -q 'Provides: clover-release' packaging/clover-trinity-release/DEBIAN/control \
+    && grep -q 'Provides: clover-release' packaging/clover-summit-trinity-release/DEBIAN/control \
+    && grep -q 'Provides: clover-release' packaging/clover-openbox-release/DEBIAN/control \
+    && grep -q 'Provides: clover-release' packaging/clover-summit-openbox-release/DEBIAN/control \
+    && grep -q 'clover-desktop' packaging/clover-desktop-release/DEBIAN/control \
+    && grep -q 'libreoffice-writer' packaging/clover-summit-release/DEBIAN/control \
+    && grep -q 'libreoffice-writer' packaging/clover-summit-trinity-release/DEBIAN/control \
+    && grep -q 'libreoffice-writer' packaging/clover-summit-openbox-release/DEBIAN/control \
+    && grep -q 'clover-trinity' packaging/clover-trinity-release/DEBIAN/control \
+    && grep -q 'clover-openbox' packaging/clover-openbox-release/DEBIAN/control \
+    && grep -q 'clover-server' packaging/clover-server-release/DEBIAN/control \
     || REL_OK=0
-if [ -x packaging/floatix-edition/usr/lib/floatix/apply-release ] \
-    && grep -q 'apply-release' packaging/floatix-edition/usr/lib/floatix/apply-edition \
-    && grep -q 'apply-release' packaging/floatix-edition/DEBIAN/postinst \
-    && grep -q 'floatix-desktop-release' packaging/floatix-calamares/etc/calamares/modules/netinstall.conf \
-    && grep -q 'floatix-summit-release' packaging/floatix-calamares/etc/calamares/modules/netinstall.conf \
-    && grep -q 'floatix-server-release' packaging/floatix-calamares/etc/calamares/modules/netinstall.conf \
-    && grep -q 'REL_PKG="floatix-\${CLOVER_EDITION}-release"' scripts/02-chroot-setup.sh; then
+if [ -x packaging/clover-edition/usr/lib/clover/apply-release ] \
+    && grep -q 'apply-release' packaging/clover-edition/usr/lib/clover/apply-edition \
+    && grep -q 'apply-release' packaging/clover-edition/DEBIAN/postinst \
+    && grep -q 'clover-desktop-release' packaging/clover-calamares/etc/calamares/modules/netinstall.conf \
+    && grep -q 'clover-summit-release' packaging/clover-calamares/etc/calamares/modules/netinstall.conf \
+    && grep -q 'clover-server-release' packaging/clover-calamares/etc/calamares/modules/netinstall.conf \
+    && grep -q 'REL_PKG="clover-\${CLOVER_EDITION}-release"' scripts/02-chroot-setup.sh; then
     REL_OK=$((REL_OK + 0))
 else
     REL_OK=0
 fi
 if [ "$REL_OK" -eq 1 ]; then
-    ok "release packages: Desktop, Summit, Server, Floatix Lite Trinity/OpenBox and Summit Lite Trinity/OpenBox conflict with each other, own their edition packages and identity"
+    ok "release packages: Desktop, Summit, Server, Clover Lite Trinity/OpenBox and Summit Lite Trinity/OpenBox conflict with each other, own their edition packages and identity"
 else
     fail "release packages incomplete (controls, conflicts, deps, apply-release or netinstall/ISO wiring)"
 fi
@@ -1813,8 +1813,8 @@ grep -q 'serial "file:$SERIAL"' scripts/smoke-iso.sh || UEFI_OK=0
 grep -q 'CLOVER_BOOT_OK' scripts/smoke-iso.sh || UEFI_OK=0
 grep -q 'CLOVER_FAIL' scripts/smoke-iso.sh || UEFI_OK=0
 grep -q 'init=${EXPECT_PID1}' scripts/smoke-iso.sh || UEFI_OK=0
-grep -q 'smoke-iso.sh --uefi "dist/floatix-amd64.iso"' .github/workflows/build-iso.yml || UEFI_OK=0
-grep -q 'smoke-iso.sh "dist/floatix-amd64.iso"' .github/workflows/build-iso.yml || UEFI_OK=0
+grep -q 'smoke-iso.sh --uefi "dist/clover-amd64.iso"' .github/workflows/build-iso.yml || UEFI_OK=0
+grep -q 'smoke-iso.sh "dist/clover-amd64.iso"' .github/workflows/build-iso.yml || UEFI_OK=0
 grep -q 'qemu-system-x86 ovmf xorriso' .github/workflows/build-iso.yml || UEFI_OK=0
 [ "$UEFI_OK" -eq 1 ] && ok "smoke-iso --uefi: OVMF pflash (code readonly + vars copy), ISO as CD-ROM, serial file, marker CLOVER_BOOT_OK init=init and CI runs BIOS + UEFI" \
     || fail "UEFI smoke boot script/CI incomplete (OVMF, serial marker or CI steps)"
@@ -1826,140 +1826,140 @@ grep -q '\.part' scripts/01-debootstrap.sh || CACHE_OK=0
 if grep -q 'if \[ ! -s "\$index" \]' scripts/01-debootstrap.sh; then CACHE_OK=0; fi
 grep -q 'rm -f "\$index" "\$index.xz"' scripts/01-debootstrap.sh || CACHE_OK=0
 grep -q 'dpkg-deb -I "\$deb"' scripts/01-debootstrap.sh || CACHE_OK=0
-grep -q 'path: ${{ runner.temp }}/floatix-build/cache' .github/workflows/build-iso.yml || CACHE_OK=0
-grep -q 'CLOVER_WORK: ${{ runner.temp }}/floatix-build' .github/workflows/build-iso.yml || CACHE_OK=0
+grep -q 'path: ${{ runner.temp }}/clover-build/cache' .github/workflows/build-iso.yml || CACHE_OK=0
+grep -q 'CLOVER_WORK: ${{ runner.temp }}/clover-build' .github/workflows/build-iso.yml || CACHE_OK=0
 grep -q 'actions/cache@v4' .github/workflows/build-iso.yml || CACHE_OK=0
 [ "$CACHE_OK" -eq 1 ] && ok "debootstrap cache: fresh Packages index, URL/version-checked .deb cache, atomic .part downloads, --cache-dir and matching CI cache path" \
     || fail "debootstrap cache unsafe or CI cache path mismatch"
-if grep -q 'update-rc.d' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh \
-    && ! grep -qE 'openrc|rc-update' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh; then
+if grep -q 'update-rc.d' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && ! grep -qE 'openrc|rc-update' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh; then
     ok "calamares post-install: enables services with update-rc.d (SysVinit)"
 else
     fail "calamares post-install still follows OpenRC or misses update-rc.d"
 fi
-if grep -q 'runit' packaging/floatix-apt-guard/usr/lib/floatix/apt-guard \
-    && grep -q 'systemd' packaging/floatix-apt-guard/usr/lib/floatix/apt-guard \
-    && grep -q 'floatix-apt-guard' packaging/floatix-apt-guard/usr/lib/floatix/apt-guard \
-    && ! grep -q 'openrc' packaging/floatix-apt-guard/usr/lib/floatix/apt-guard \
-    && [ -x packaging/floatix-apt-guard/usr/local/bin/floatix-safety ] \
-    && [ -x packaging/floatix-apt-guard/usr/local/bin/rm ] \
-    && [ -s packaging/floatix-apt-guard/etc/profile.d/floatix-safety.sh ] \
-    && ! (printf 'systemd 255 amd64 install\n' | packaging/floatix-apt-guard/usr/lib/floatix/apt-guard >/dev/null 2>&1) \
-    && ! (printf 'snapd 2 amd64 install\n' | packaging/floatix-apt-guard/usr/lib/floatix/apt-guard >/dev/null 2>&1) \
-    && ! (printf 'floatix-base-config 26 all remove\n' | packaging/floatix-apt-guard/usr/lib/floatix/apt-guard >/dev/null 2>&1) \
-    && ! (printf 'yogurt 26 all purge\n' | packaging/floatix-apt-guard/usr/lib/floatix/apt-guard >/dev/null 2>&1) \
-    && (printf 'yogurt 26 all install\n' | packaging/floatix-apt-guard/usr/lib/floatix/apt-guard >/dev/null 2>&1) \
-    && (printf 'systemd 255 amd64 install\n' | CLOVER_ALLOW_BREAK=1 packaging/floatix-apt-guard/usr/lib/floatix/apt-guard >/dev/null 2>&1) \
-    && ! packaging/floatix-apt-guard/usr/local/bin/floatix-safety check rm -rf / >/dev/null 2>&1 \
-    && ! packaging/floatix-apt-guard/usr/local/bin/floatix-safety check rm -rf /* >/dev/null 2>&1 \
-    && ! packaging/floatix-apt-guard/usr/local/bin/floatix-safety check rm -rf /etc >/dev/null 2>&1 \
-    && ! packaging/floatix-apt-guard/usr/local/bin/floatix-safety check rm -rf . >/dev/null 2>&1 \
-    && ! packaging/floatix-apt-guard/usr/local/bin/floatix-safety check rm --no-preserve-root -rf / >/dev/null 2>&1 \
-    && ! packaging/floatix-apt-guard/usr/local/bin/floatix-safety check dd if=/dev/zero of=/dev/sda1 >/dev/null 2>&1 \
-    && ! packaging/floatix-apt-guard/usr/local/bin/floatix-safety check mkfs.ext4 /dev/nvme0n1 >/dev/null 2>&1 \
-    && ! packaging/floatix-apt-guard/usr/local/bin/floatix-safety check wipefs -a /dev/sdb >/dev/null 2>&1 \
-    && ! packaging/floatix-apt-guard/usr/local/bin/floatix-safety check chmod -R 777 / >/dev/null 2>&1 \
-    && ! packaging/floatix-apt-guard/usr/local/bin/floatix-safety check chown -R nobody / >/dev/null 2>&1 \
-    && ! packaging/floatix-apt-guard/usr/local/bin/floatix-safety check sudo rm -rf / >/dev/null 2>&1 \
-    && ! packaging/floatix-apt-guard/usr/local/bin/floatix-safety check sudo sh -c 'rm -rf /' >/dev/null 2>&1 \
-    && (packaging/floatix-apt-guard/usr/local/bin/floatix-safety check rm -rf /tmp/floatix-safety-test >/dev/null 2>&1) \
-    && (packaging/floatix-apt-guard/usr/local/bin/floatix-safety check dd if=/dev/zero of=/tmp/floatix-safety-test bs=1 count=0 >/dev/null 2>&1) \
-    && (CLOVER_ALLOW_DESTRUCTIVE=1 packaging/floatix-apt-guard/usr/local/bin/floatix-safety check rm -rf / >/dev/null 2>&1); then
-    ok "apt-guard + floatix-safety: blocks systemd/snap and base removal (override CLOVER_ALLOW_BREAK=1); rm -rf /, /etc, ., dd/mkfs/wipefs on disks, chmod/chown -R / and sudo destructive commands blocked (override CLOVER_ALLOW_DESTRUCTIVE=1); safe /tmp commands allowed"
+if grep -q 'runit' packaging/clover-apt-guard/usr/lib/clover/apt-guard \
+    && grep -q 'systemd' packaging/clover-apt-guard/usr/lib/clover/apt-guard \
+    && grep -q 'clover-apt-guard' packaging/clover-apt-guard/usr/lib/clover/apt-guard \
+    && ! grep -q 'openrc' packaging/clover-apt-guard/usr/lib/clover/apt-guard \
+    && [ -x packaging/clover-apt-guard/usr/local/bin/clover-safety ] \
+    && [ -x packaging/clover-apt-guard/usr/local/bin/rm ] \
+    && [ -s packaging/clover-apt-guard/etc/profile.d/clover-safety.sh ] \
+    && ! (printf 'systemd 255 amd64 install\n' | packaging/clover-apt-guard/usr/lib/clover/apt-guard >/dev/null 2>&1) \
+    && ! (printf 'snapd 2 amd64 install\n' | packaging/clover-apt-guard/usr/lib/clover/apt-guard >/dev/null 2>&1) \
+    && ! (printf 'clover-base-config 26 all remove\n' | packaging/clover-apt-guard/usr/lib/clover/apt-guard >/dev/null 2>&1) \
+    && ! (printf 'yogurt 26 all purge\n' | packaging/clover-apt-guard/usr/lib/clover/apt-guard >/dev/null 2>&1) \
+    && (printf 'yogurt 26 all install\n' | packaging/clover-apt-guard/usr/lib/clover/apt-guard >/dev/null 2>&1) \
+    && (printf 'systemd 255 amd64 install\n' | CLOVER_ALLOW_BREAK=1 packaging/clover-apt-guard/usr/lib/clover/apt-guard >/dev/null 2>&1) \
+    && ! packaging/clover-apt-guard/usr/local/bin/clover-safety check rm -rf / >/dev/null 2>&1 \
+    && ! packaging/clover-apt-guard/usr/local/bin/clover-safety check rm -rf /* >/dev/null 2>&1 \
+    && ! packaging/clover-apt-guard/usr/local/bin/clover-safety check rm -rf /etc >/dev/null 2>&1 \
+    && ! packaging/clover-apt-guard/usr/local/bin/clover-safety check rm -rf . >/dev/null 2>&1 \
+    && ! packaging/clover-apt-guard/usr/local/bin/clover-safety check rm --no-preserve-root -rf / >/dev/null 2>&1 \
+    && ! packaging/clover-apt-guard/usr/local/bin/clover-safety check dd if=/dev/zero of=/dev/sda1 >/dev/null 2>&1 \
+    && ! packaging/clover-apt-guard/usr/local/bin/clover-safety check mkfs.ext4 /dev/nvme0n1 >/dev/null 2>&1 \
+    && ! packaging/clover-apt-guard/usr/local/bin/clover-safety check wipefs -a /dev/sdb >/dev/null 2>&1 \
+    && ! packaging/clover-apt-guard/usr/local/bin/clover-safety check chmod -R 777 / >/dev/null 2>&1 \
+    && ! packaging/clover-apt-guard/usr/local/bin/clover-safety check chown -R nobody / >/dev/null 2>&1 \
+    && ! packaging/clover-apt-guard/usr/local/bin/clover-safety check sudo rm -rf / >/dev/null 2>&1 \
+    && ! packaging/clover-apt-guard/usr/local/bin/clover-safety check sudo sh -c 'rm -rf /' >/dev/null 2>&1 \
+    && (packaging/clover-apt-guard/usr/local/bin/clover-safety check rm -rf /tmp/clover-safety-test >/dev/null 2>&1) \
+    && (packaging/clover-apt-guard/usr/local/bin/clover-safety check dd if=/dev/zero of=/tmp/clover-safety-test bs=1 count=0 >/dev/null 2>&1) \
+    && (CLOVER_ALLOW_DESTRUCTIVE=1 packaging/clover-apt-guard/usr/local/bin/clover-safety check rm -rf / >/dev/null 2>&1); then
+    ok "apt-guard + clover-safety: blocks systemd/snap and base removal (override CLOVER_ALLOW_BREAK=1); rm -rf /, /etc, ., dd/mkfs/wipefs on disks, chmod/chown -R / and sudo destructive commands blocked (override CLOVER_ALLOW_DESTRUCTIVE=1); safe /tmp commands allowed"
 else
     fail "apt-guard safety protections incomplete or not blocking destructive commands"
 fi
 
-# --- floatix-look (Floatix Breath default: KDE colors + Breeze decoration + icons + GTK) ---
-if [ -x packaging/floatix-magic/usr/local/bin/floatix-look ]; then
+# --- clover-look (Clover Breath default: KDE colors + Breeze decoration + icons + GTK) ---
+if [ -x packaging/clover-magic/usr/local/bin/clover-look ]; then
     LOOK_OK=1
     while read -r m sc ic pl gtk; do
-        out="$(bash packaging/floatix-magic/usr/local/bin/floatix-look --dry-run "$m" 2>/dev/null | tail -1)"
-        case "$out" in *"mode=$m scheme=$sc icons=$ic gtk=$gtk"*) ;; *) LOOK_OK=0; echo "  floatix-look $m: $out" ;; esac
+        out="$(bash packaging/clover-magic/usr/local/bin/clover-look --dry-run "$m" 2>/dev/null | tail -1)"
+        case "$out" in *"mode=$m scheme=$sc icons=$ic gtk=$gtk"*) ;; *) LOOK_OK=0; echo "  clover-look $m: $out" ;; esac
     done <<'LOOKEOF'
-breath FloatixBreath breeze FloatixBreath Breath
-breath-dark FloatixBreathDark breeze-dark FloatixBreathDark Breath-Dark
-fluent FloatixFluent FloatixFluent FloatixFluent FloatixFluent
-fluent-dark FloatixFluentDark FloatixFluent-dark FloatixFluentDark FloatixFluent-dark
+breath CloverBreath breeze CloverBreath Breath
+breath-dark CloverBreathDark breeze-dark CloverBreathDark Breath-Dark
+fluent CloverFluent CloverFluent CloverFluent CloverFluent
+fluent-dark CloverFluentDark CloverFluent-dark CloverFluentDark CloverFluent-dark
 breeze Breeze breeze breeze Breeze
 breeze-dark BreezeDark breeze-dark breeze-dark Breeze-Dark
 LOOKEOF
-    for gone in floatix floatix-dark raspberry raspberry-dark pop pop-dark; do
-        if bash packaging/floatix-magic/usr/local/bin/floatix-look --dry-run "$gone" >/dev/null 2>&1; then
-            LOOK_OK=0; echo "  floatix-look $gone still accepted"
+    for gone in clover clover-dark raspberry raspberry-dark pop pop-dark; do
+        if bash packaging/clover-magic/usr/local/bin/clover-look --dry-run "$gone" >/dev/null 2>&1; then
+            LOOK_OK=0; echo "  clover-look $gone still accepted"
         fi
     done
     for pair in "light breath" "dark breath-dark"; do
         set -- $pair
-        out="$(bash packaging/floatix-magic/usr/local/bin/floatix-look --dry-run "$1" 2>/dev/null | tail -1)"
-        case "$out" in *"mode=$2 "*) : ;; *) LOOK_OK=0; echo "  floatix-look alias $1: $out" ;; esac
+        out="$(bash packaging/clover-magic/usr/local/bin/clover-look --dry-run "$1" 2>/dev/null | tail -1)"
+        case "$out" in *"mode=$2 "*) : ;; *) LOOK_OK=0; echo "  clover-look alias $1: $out" ;; esac
     done
-    [ "$LOOK_OK" -eq 1 ] && ok "floatix-look: Floatix Breath default (light/dark), Floatix Fluent (Fluent KDE style, Aurorae decoration, icons and GTK with Breath colours) and Breeze; old Floatix/Raspberry/Pop modes removed" \
-        || fail "floatix-look does not apply Floatix Breath / GTK / icons correctly"
+    [ "$LOOK_OK" -eq 1 ] && ok "clover-look: Clover Breath default (light/dark), Clover Fluent (Fluent KDE style, Aurorae decoration, icons and GTK with Breath colours) and Breeze; old Clover/Raspberry/Pop modes removed" \
+        || fail "clover-look does not apply Clover Breath / GTK / icons correctly"
 else
-    fail "floatix-look missing"
+    fail "clover-look missing"
 fi
-LOOK_LIGHT="$(bash packaging/floatix-magic/usr/local/bin/floatix-look --dry-run breath 2>/dev/null || true)"
-LOOK_DARK="$(bash packaging/floatix-magic/usr/local/bin/floatix-look --dry-run breath-dark 2>/dev/null || true)"
-if printf '%s\n' "$LOOK_LIGHT" | grep -q 'plasma-apply-colorscheme FloatixBreath$' \
-    && printf '%s\n' "$LOOK_DARK" | grep -q 'plasma-apply-colorscheme FloatixBreathDark$' \
-    && printf '%s\n' "$LOOK_LIGHT" | grep -q 'plasma-apply-desktoptheme FloatixBreath$' \
-    && printf '%s\n' "$LOOK_DARK" | grep -q 'plasma-apply-desktoptheme FloatixBreathDark$' \
+LOOK_LIGHT="$(bash packaging/clover-magic/usr/local/bin/clover-look --dry-run breath 2>/dev/null || true)"
+LOOK_DARK="$(bash packaging/clover-magic/usr/local/bin/clover-look --dry-run breath-dark 2>/dev/null || true)"
+if printf '%s\n' "$LOOK_LIGHT" | grep -q 'plasma-apply-colorscheme CloverBreath$' \
+    && printf '%s\n' "$LOOK_DARK" | grep -q 'plasma-apply-colorscheme CloverBreathDark$' \
+    && printf '%s\n' "$LOOK_LIGHT" | grep -q 'plasma-apply-desktoptheme CloverBreath$' \
+    && printf '%s\n' "$LOOK_DARK" | grep -q 'plasma-apply-desktoptheme CloverBreathDark$' \
     && printf '%s\n' "$LOOK_LIGHT" | grep -q -- '--key library org.kde.breeze' \
     && printf '%s\n' "$LOOK_DARK" | grep -q -- '--key library org.kde.breeze' \
     && ! printf '%s\n' "$LOOK_LIGHT$LOOK_DARK" | grep -q '__aurorae__' \
     && printf '%s\n' "$LOOK_LIGHT" | grep -q 'notifyChange 0' \
-    && grep -q 'org.kde.KGlobalSettings.notifyChange "$t" 0' packaging/floatix-magic/usr/local/bin/floatix-look \
-    && grep -q 'org.kde.KWin /KWin reconfigure' packaging/floatix-magic/usr/local/bin/floatix-look; then
-    ok "floatix-look: applies Floatix Breath schemes, Plasma style and Breeze decoration live and refreshes KDE (notifyChange + KWin reconfigure)"
+    && grep -q 'org.kde.KGlobalSettings.notifyChange "$t" 0' packaging/clover-magic/usr/local/bin/clover-look \
+    && grep -q 'org.kde.KWin /KWin reconfigure' packaging/clover-magic/usr/local/bin/clover-look; then
+    ok "clover-look: applies Clover Breath schemes, Plasma style and Breeze decoration live and refreshes KDE (notifyChange + KWin reconfigure)"
 else
-    fail "floatix-look does not apply Floatix Breath/Breeze decoration or refresh KDE"
+    fail "clover-look does not apply Clover Breath/Breeze decoration or refresh KDE"
 fi
 
-LOOK_FLUENT="$(bash packaging/floatix-magic/usr/local/bin/floatix-look --dry-run fluent 2>/dev/null || true)"
-LOOK_FLUENT_DARK="$(bash packaging/floatix-magic/usr/local/bin/floatix-look --dry-run fluent-dark 2>/dev/null || true)"
-if printf '%s\n' "$LOOK_FLUENT" | grep -q 'plasma-apply-colorscheme FloatixFluent$' \
-    && printf '%s\n' "$LOOK_FLUENT_DARK" | grep -q 'plasma-apply-colorscheme FloatixFluentDark$' \
-    && printf '%s\n' "$LOOK_FLUENT" | grep -q 'plasma-apply-desktoptheme FloatixFluent$' \
-    && printf '%s\n' "$LOOK_FLUENT_DARK" | grep -q 'plasma-apply-desktoptheme FloatixFluentDark$' \
+LOOK_FLUENT="$(bash packaging/clover-magic/usr/local/bin/clover-look --dry-run fluent 2>/dev/null || true)"
+LOOK_FLUENT_DARK="$(bash packaging/clover-magic/usr/local/bin/clover-look --dry-run fluent-dark 2>/dev/null || true)"
+if printf '%s\n' "$LOOK_FLUENT" | grep -q 'plasma-apply-colorscheme CloverFluent$' \
+    && printf '%s\n' "$LOOK_FLUENT_DARK" | grep -q 'plasma-apply-colorscheme CloverFluentDark$' \
+    && printf '%s\n' "$LOOK_FLUENT" | grep -q 'plasma-apply-desktoptheme CloverFluent$' \
+    && printf '%s\n' "$LOOK_FLUENT_DARK" | grep -q 'plasma-apply-desktoptheme CloverFluentDark$' \
     && printf '%s\n' "$LOOK_FLUENT$LOOK_FLUENT_DARK" | grep -q -- '--group KDE --key widgetStyle kvantum' \
-    && printf '%s\n' "$LOOK_FLUENT" | grep -q 'kvantum.kvconfig --group General --key theme FloatixFluent' \
-    && printf '%s\n' "$LOOK_FLUENT_DARK" | grep -q 'kvantum.kvconfig --group General --key theme FloatixFluentDark' \
+    && printf '%s\n' "$LOOK_FLUENT" | grep -q 'kvantum.kvconfig --group General --key theme CloverFluent' \
+    && printf '%s\n' "$LOOK_FLUENT_DARK" | grep -q 'kvantum.kvconfig --group General --key theme CloverFluentDark' \
     && printf '%s\n' "$LOOK_FLUENT" | grep -q -- '--key library org.kde.kwin.aurorae' \
-    && printf '%s\n' "$LOOK_FLUENT" | grep -q -- '--key theme __aurorae__svg__FloatixFluent$' \
-    && printf '%s\n' "$LOOK_FLUENT_DARK" | grep -q -- '--key theme __aurorae__svg__FloatixFluentDark$' \
-    && printf '%s\n' "$LOOK_FLUENT" | grep -q 'gtk-theme-name=FloatixFluent ' \
-    && printf '%s\n' "$LOOK_FLUENT_DARK" | grep -q 'gtk-theme-name=FloatixFluent-dark '; then
-    ok "floatix-look: Floatix Fluent / Dark dry-run applies Plasma scheme/style, FloatixFluent/FloatixFluentDark Aurorae decoration, Kvantum style, FloatixFluent icons and GTK 2/3/4"
+    && printf '%s\n' "$LOOK_FLUENT" | grep -q -- '--key theme __aurorae__svg__CloverFluent$' \
+    && printf '%s\n' "$LOOK_FLUENT_DARK" | grep -q -- '--key theme __aurorae__svg__CloverFluentDark$' \
+    && printf '%s\n' "$LOOK_FLUENT" | grep -q 'gtk-theme-name=CloverFluent ' \
+    && printf '%s\n' "$LOOK_FLUENT_DARK" | grep -q 'gtk-theme-name=CloverFluent-dark '; then
+    ok "clover-look: Clover Fluent / Dark dry-run applies Plasma scheme/style, CloverFluent/CloverFluentDark Aurorae decoration, Kvantum style, CloverFluent icons and GTK 2/3/4"
 else
-    fail "floatix-look Floatix Fluent dry-run incomplete"
+    fail "clover-look Clover Fluent dry-run incomplete"
 fi
 
-# --- Shared theme engine: GTK 3/4 dark mode + every Floatix ecosystem ---
-THEME_ENGINE="packaging/floatix-magic/usr/lib/floatix/floatix_theme.py"
+# --- Shared theme engine: GTK 3/4 dark mode + every Clover ecosystem ---
+THEME_ENGINE="packaging/clover-magic/usr/lib/clover/clover_theme.py"
 if [ -x "$THEME_ENGINE" ] \
-    && grep -q 'THEME_ENGINE' packaging/floatix-magic/usr/local/bin/floatix-look \
-    && grep -q 'apply-system' packaging/floatix-magic/usr/local/bin/floatix-look \
-    && grep -q 'xsettingsd' packaging/floatix-magic/usr/local/bin/floatix-look \
-    && grep -q 'openbox --reconfigure' packaging/floatix-magic/usr/local/bin/floatix-look \
-    && grep -q 'KWinInterface reconfigure' packaging/floatix-magic/usr/local/bin/floatix-look \
-    && grep -q 'floatix-conky start' packaging/floatix-magic/usr/local/bin/floatix-look \
+    && grep -q 'THEME_ENGINE' packaging/clover-magic/usr/local/bin/clover-look \
+    && grep -q 'apply-system' packaging/clover-magic/usr/local/bin/clover-look \
+    && grep -q 'xsettingsd' packaging/clover-magic/usr/local/bin/clover-look \
+    && grep -q 'openbox --reconfigure' packaging/clover-magic/usr/local/bin/clover-look \
+    && grep -q 'KWinInterface reconfigure' packaging/clover-magic/usr/local/bin/clover-look \
+    && grep -q 'clover-conky start' packaging/clover-magic/usr/local/bin/clover-look \
     && grep -q 'autoLoginEnable\|tdmrc\|lightdm-gtk-greeter' "$THEME_ENGINE" \
     && grep -q 'X-\*-Greeter' "$THEME_ENGINE" \
-    && grep -q 'lightdm-gtk-greeter.conf.d/10-floatix.conf' "$THEME_ENGINE"; then
-    ok "floatix-look + floatix_theme.py: shared engine for Plasma, Trinity, OpenBox, GTK 2/3/4 and TDM/LightDM greeters, with live refresh"
+    && grep -q 'lightdm-gtk-greeter.conf.d/10-clover.conf' "$THEME_ENGINE"; then
+    ok "clover-look + clover_theme.py: shared engine for Plasma, Trinity, OpenBox, GTK 2/3/4 and TDM/LightDM greeters, with live refresh"
 else
-    fail "floatix-look shared theme engine or login screen integration missing"
+    fail "clover-look shared theme engine or login screen integration missing"
 fi
 TH="$TMP/theme-home"
 mkdir -p "$TH/.trinity/share/config" "$TH/.trinity/share/apps/tdedisplay/color-schemes" \
     "$TH/.config/openbox" "$TH/.config/rofi" \
     "$TH/.config/polybar" "$TH/.config/dunst" "$TH/.config/conky/active" 2>/dev/null || true
-cp packaging/floatix-trinity/opt/trinity/share/apps/tdedisplay/color-schemes/*.kcsrc \
+cp packaging/clover-trinity/opt/trinity/share/apps/tdedisplay/color-schemes/*.kcsrc \
     "$TH/.trinity/share/apps/tdedisplay/color-schemes/" 2>/dev/null || true
-printf '[General]\nColorScheme=FloatixBreath\n[Icons]\nTheme=breeze\n' > "$TH/.trinity/share/config/kdeglobals"
-printf '<openbox_config><theme><name>FloatixBreath</name></theme></openbox_config>\n' > "$TH/.config/openbox/rc.xml"
-printf 'configuration {\n    theme: "~/.config/rofi/floatix-breath.rasi";\n}\n' > "$TH/.config/rofi/config.rasi"
+printf '[General]\nColorScheme=CloverBreath\n[Icons]\nTheme=breeze\n' > "$TH/.trinity/share/config/kdeglobals"
+printf '<openbox_config><theme><name>CloverBreath</name></theme></openbox_config>\n' > "$TH/.config/openbox/rc.xml"
+printf 'configuration {\n    theme: "~/.config/rofi/clover-breath.rasi";\n}\n' > "$TH/.config/rofi/config.rasi"
 printf '[colors]\nbackground = #ececec\nbackground-alt = #d7d7d7\nforeground = #292f34\naccent = #35bfa4\naccent-alt = #16a085\nmuted = #6b7a85\nalert = #e74c3c\n' > "$TH/.config/polybar/config.ini"
 printf '[global]\n    background = "#ececec"\n    foreground = "#292f34"\n    frame_color = "#35bfa4"\n[urgency_low]\n    background = "#ececec"\n    foreground = "#6b7a85"\n[urgency_normal]\n    background = "#ececec"\n    foreground = "#292f34"\n[urgency_critical]\n    background = "#3a2024"\n    foreground = "#ffffff"\n    frame_color = "#e74c3c"\n' > "$TH/.config/dunst/dunstrc"
 printf "conky.config = {\n    default_color = 'f2f7f5',\n    default_shade_color = '0b1720',\n    color0 = '8bc34a',\n    color1 = 'f2f7f5',\n    color2 = 'b8ccd6',\n};\n" > "$TH/.config/conky/active/system.conf"
@@ -1975,21 +1975,21 @@ if python3 "$THEME_ENGINE" apply --home "$TH" --mode dark >/dev/null 2>&1 \
     && grep -q '^Net/ThemeName "Breath-Dark"$' "$TH/.config/xsettingsd/xsettingsd.conf" \
     && grep -q '^Net/IconThemeName "breeze-dark"$' "$TH/.config/xsettingsd/xsettingsd.conf" \
     && grep -q '^Gtk/ApplicationPreferDarkTheme 1$' "$TH/.config/xsettingsd/xsettingsd.conf" \
-    && grep -q '^ColorScheme=FloatixBreathDark$' "$TH/.trinity/share/config/kdeglobals" \
-    && grep -q '^colorScheme=FloatixBreathDark.kcsrc$' "$TH/.trinity/share/config/kdeglobals" \
+    && grep -q '^ColorScheme=CloverBreathDark$' "$TH/.trinity/share/config/kdeglobals" \
+    && grep -q '^colorScheme=CloverBreathDark.kcsrc$' "$TH/.trinity/share/config/kdeglobals" \
     && grep -q '^background=40,46,51$' "$TH/.trinity/share/config/kdeglobals" \
     && grep -q '^foreground=222,222,222$' "$TH/.trinity/share/config/kdeglobals" \
     && grep -q '^activeBackground=40,46,51$' "$TH/.trinity/share/config/kdeglobals" \
     && grep -q '^contrast=4$' "$TH/.trinity/share/config/kdeglobals" \
     && grep -q '^Theme=crystalsvg$' "$TH/.trinity/share/config/kdeglobals" \
     && if grep -q '^Theme=breeze' "$TH/.trinity/share/config/kdeglobals"; then false; else true; fi \
-    && grep -q '<name>FloatixBreathDark</name>' "$TH/.config/openbox/rc.xml" \
-    && grep -q 'theme: "~/.config/rofi/floatix-dark.rasi"' "$TH/.config/rofi/config.rasi" \
+    && grep -q '<name>CloverBreathDark</name>' "$TH/.config/openbox/rc.xml" \
+    && grep -q 'theme: "~/.config/rofi/clover-dark.rasi"' "$TH/.config/rofi/config.rasi" \
     && grep -q '^background = #292f34$' "$TH/.config/polybar/config.ini" \
     && grep -q '^accent = #35bfa4$' "$TH/.config/polybar/config.ini" \
     && grep -q 'background = "#292f34"' "$TH/.config/dunst/dunstrc" \
     && grep -q "color0 = '35bfa4'" "$TH/.config/conky/active/system.conf" \
-    && grep -qx 'Floatix Dark' "$TH/.config/floatix/look" \
+    && grep -qx 'Clover Dark' "$TH/.config/clover/look" \
     && python3 "$THEME_ENGINE" apply --home "$TH" --mode breeze >/dev/null 2>&1 \
     && grep -q '^gtk-theme-name=Breeze$' "$TH/.config/gtk-3.0/settings.ini" \
     && grep -q '^gtk-icon-theme-name=breeze$' "$TH/.config/gtk-3.0/settings.ini" \
@@ -2006,237 +2006,237 @@ if python3 "$THEME_ENGINE" apply --home "$TH" --mode dark >/dev/null 2>&1 \
     && grep -q '^accent = #3daee9$' "$TH/.config/polybar/config.ini" \
     && grep -q 'background = "#eff0f1"' "$TH/.config/dunst/dunstrc" \
     && grep -q "color0 = '3daee9'" "$TH/.config/conky/active/system.conf"; then
-    ok "theme engine: Floatix Dark/Breeze switch GTK 2/3/4 (prefer-dark + XSETTINGS), Trinity, OpenBox, Rofi, Polybar, Dunst and Conky consistently"
+    ok "theme engine: Clover Dark/Breeze switch GTK 2/3/4 (prefer-dark + XSETTINGS), Trinity, OpenBox, Rofi, Polybar, Dunst and Conky consistently"
 else
     fail "theme engine did not switch every ecosystem or GTK dark mode correctly"
 fi
 
 # --- Welcome, help, desktop sync ---
-if [ -x packaging/floatix-magic/usr/local/bin/floatix-welcome ] \
-    && head -1 packaging/floatix-magic/usr/local/bin/floatix-welcome | grep -q python \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-welcome --dry-run 2>/dev/null | grep -q '^central |' \
-    && CLOVER_FORCE_LIVE=1 python3 packaging/floatix-magic/usr/local/bin/floatix-welcome --dry-run 2>/dev/null | grep -q '^install |' \
-    && ! python3 packaging/floatix-magic/usr/local/bin/floatix-welcome --dry-run 2>/dev/null | grep -q '^install |' \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-welcome --text 2>/dev/null | grep -q 'installed system' \
-    && grep -q 'grid = Gtk.FlowBox()' packaging/floatix-magic/usr/local/bin/floatix-welcome \
-    && [ "$(grep -c '"icon":' packaging/floatix-magic/usr/local/bin/floatix-welcome)" -ge 11 ] \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-welcome --dry-run 2>/dev/null | grep -q '^yogurt |' \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-welcome --dry-run 2>/dev/null | grep -q '^settings |' \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-welcome --dry-run 2>/dev/null | grep -q '^browser |' \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-welcome --dry-run 2>/dev/null | grep -q '^terminal |' \
-    && grep -q 'Close (Esc or Ctrl+W)' packaging/floatix-magic/usr/local/bin/floatix-welcome \
-    && grep -q 'Keep normal relief on suggested-action' packaging/floatix-magic/usr/local/bin/floatix-welcome; then
-    ok "floatix-welcome: Python/GTK 3 card grid with 11+ icons, readable primary hover and close shortcut tooltip"
+if [ -x packaging/clover-magic/usr/local/bin/clover-welcome ] \
+    && head -1 packaging/clover-magic/usr/local/bin/clover-welcome | grep -q python \
+    && python3 packaging/clover-magic/usr/local/bin/clover-welcome --dry-run 2>/dev/null | grep -q '^central |' \
+    && CLOVER_FORCE_LIVE=1 python3 packaging/clover-magic/usr/local/bin/clover-welcome --dry-run 2>/dev/null | grep -q '^install |' \
+    && ! python3 packaging/clover-magic/usr/local/bin/clover-welcome --dry-run 2>/dev/null | grep -q '^install |' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-welcome --text 2>/dev/null | grep -q 'installed system' \
+    && grep -q 'grid = Gtk.FlowBox()' packaging/clover-magic/usr/local/bin/clover-welcome \
+    && [ "$(grep -c '"icon":' packaging/clover-magic/usr/local/bin/clover-welcome)" -ge 11 ] \
+    && python3 packaging/clover-magic/usr/local/bin/clover-welcome --dry-run 2>/dev/null | grep -q '^yogurt |' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-welcome --dry-run 2>/dev/null | grep -q '^settings |' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-welcome --dry-run 2>/dev/null | grep -q '^browser |' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-welcome --dry-run 2>/dev/null | grep -q '^terminal |' \
+    && grep -q 'Close (Esc or Ctrl+W)' packaging/clover-magic/usr/local/bin/clover-welcome \
+    && grep -q 'Keep normal relief on suggested-action' packaging/clover-magic/usr/local/bin/clover-welcome; then
+    ok "clover-welcome: Python/GTK 3 card grid with 11+ icons, readable primary hover and close shortcut tooltip"
 else
-    fail "floatix-welcome missing, without card grid/text/dry-run or not dynamic (Live x installed)"
+    fail "clover-welcome missing, without card grid/text/dry-run or not dynamic (Live x installed)"
 fi
-# Welcome wizard: reopen entry, "don't open again" autostart, Floatix Settings and zram manager.
+# Welcome wizard: reopen entry, "don't open again" autostart, Clover Settings and zram manager.
 WCFG="$TMP/welcome-cfg"
 WHOME="$TMP/welcome-home"
 mkdir -p "$WHOME"
-if XDG_CONFIG_HOME="$WCFG" HOME="$WHOME" python3 packaging/floatix-magic/usr/local/bin/floatix-welcome --disable >/dev/null 2>&1 \
-    && [ -f "$WCFG/floatix-welcome.done" ] \
-    && grep -q '^Hidden=true$' "$WCFG/autostart/floatix-welcome.desktop" \
-    && XDG_CONFIG_HOME="$WCFG" HOME="$WHOME" python3 packaging/floatix-magic/usr/local/bin/floatix-welcome --status 2>/dev/null | grep -qE 'desativad|disabled' \
-    && XDG_CONFIG_HOME="$WCFG" HOME="$WHOME" python3 packaging/floatix-magic/usr/local/bin/floatix-welcome --enable >/dev/null 2>&1 \
-    && [ ! -e "$WCFG/floatix-welcome.done" ] \
-    && { [ ! -e "$WCFG/autostart/floatix-welcome.desktop" ] || ! grep -q '^Hidden=true$' "$WCFG/autostart/floatix-welcome.desktop"; } \
-    && XDG_CONFIG_HOME="$WCFG" HOME="$WHOME" python3 packaging/floatix-magic/usr/local/bin/floatix-welcome --once --text >/dev/null 2>&1 \
-    && [ -f "$WCFG/floatix-welcome.done" ] \
-    && grep -q 'floatix-welcome --once' packaging/floatix-base-config/etc/xdg/autostart/floatix-welcome.desktop \
-    && [ -s packaging/floatix-magic/usr/share/applications/floatix-welcome.desktop ] \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-welcome --dry-run 2>/dev/null | grep -q '^floatix-settings |' \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-welcome --dry-run 2>/dev/null | grep -q '^floatix-zram |' \
-    && grep -q "Don't want you to open again" packaging/floatix-magic/usr/local/bin/floatix-welcome \
-    && grep -q 'Initial settings' packaging/floatix-magic/usr/local/bin/floatix-welcome; then
-    ok "floatix-welcome wizard: pages, reopen entry, 'don't want you to open again' autostart (--disable/--enable/--once) and links to Floatix Settings/zram"
+if XDG_CONFIG_HOME="$WCFG" HOME="$WHOME" python3 packaging/clover-magic/usr/local/bin/clover-welcome --disable >/dev/null 2>&1 \
+    && [ -f "$WCFG/clover-welcome.done" ] \
+    && grep -q '^Hidden=true$' "$WCFG/autostart/clover-welcome.desktop" \
+    && XDG_CONFIG_HOME="$WCFG" HOME="$WHOME" python3 packaging/clover-magic/usr/local/bin/clover-welcome --status 2>/dev/null | grep -qE 'desativad|disabled' \
+    && XDG_CONFIG_HOME="$WCFG" HOME="$WHOME" python3 packaging/clover-magic/usr/local/bin/clover-welcome --enable >/dev/null 2>&1 \
+    && [ ! -e "$WCFG/clover-welcome.done" ] \
+    && { [ ! -e "$WCFG/autostart/clover-welcome.desktop" ] || ! grep -q '^Hidden=true$' "$WCFG/autostart/clover-welcome.desktop"; } \
+    && XDG_CONFIG_HOME="$WCFG" HOME="$WHOME" python3 packaging/clover-magic/usr/local/bin/clover-welcome --once --text >/dev/null 2>&1 \
+    && [ -f "$WCFG/clover-welcome.done" ] \
+    && grep -q 'clover-welcome --once' packaging/clover-base-config/etc/xdg/autostart/clover-welcome.desktop \
+    && [ -s packaging/clover-magic/usr/share/applications/clover-welcome.desktop ] \
+    && python3 packaging/clover-magic/usr/local/bin/clover-welcome --dry-run 2>/dev/null | grep -q '^clover-settings |' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-welcome --dry-run 2>/dev/null | grep -q '^clover-zram |' \
+    && grep -q "Don't want you to open again" packaging/clover-magic/usr/local/bin/clover-welcome \
+    && grep -q 'Initial settings' packaging/clover-magic/usr/local/bin/clover-welcome; then
+    ok "clover-welcome wizard: pages, reopen entry, 'don't want you to open again' autostart (--disable/--enable/--once) and links to Clover Settings/zram"
 else
-    fail "floatix-welcome wizard/autostart checks failed"
+    fail "clover-welcome wizard/autostart checks failed"
 fi
-if python3 packaging/floatix-magic/usr/local/bin/floatix-settings --dry-run >"$TMP/cfgdry" 2>&1 \
+if python3 packaging/clover-magic/usr/local/bin/clover-settings --dry-run >"$TMP/cfgdry" 2>&1 \
     && for id in welcome update-check browser zram-manager swappiness-low swappiness-default firewall-enable firewall-harden apparmor-enable theme-fluent terminal; do grep -q "^$id |" "$TMP/cfgdry" || exit 1; done \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-settings --text 2>/dev/null | grep -q 'System and startup' \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-settings --text 2>/dev/null | grep -q 'Performance and memory' \
-    && grep -q 'floatix-look {key}' packaging/floatix-magic/usr/local/bin/floatix-settings \
-    && grep -q 'THEMES_MAP' packaging/floatix-magic/usr/local/bin/floatix-settings \
-    && grep -q 'zram_data' packaging/floatix-magic/usr/local/bin/floatix-settings \
-    && [ -s packaging/floatix-magic/usr/share/applications/floatix-settings.desktop ]; then
-    ok "floatix-settings: big-settings style GTK 3 panel with system, devices, zram/swappiness, themes, browser, terminal, firewall and AppArmor"
+    && python3 packaging/clover-magic/usr/local/bin/clover-settings --text 2>/dev/null | grep -q 'System and startup' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-settings --text 2>/dev/null | grep -q 'Performance and memory' \
+    && grep -q 'clover-look {key}' packaging/clover-magic/usr/local/bin/clover-settings \
+    && grep -q 'THEMES_MAP' packaging/clover-magic/usr/local/bin/clover-settings \
+    && grep -q 'zram_data' packaging/clover-magic/usr/local/bin/clover-settings \
+    && [ -s packaging/clover-magic/usr/share/applications/clover-settings.desktop ]; then
+    ok "clover-settings: big-settings style GTK 3 panel with system, devices, zram/swappiness, themes, browser, terminal, firewall and AppArmor"
 else
-    fail "floatix-settings panel checks failed"
+    fail "clover-settings panel checks failed"
 fi
-if python3 packaging/floatix-magic/usr/local/bin/floatix-zram --dry-run apply --algo zstd --percent 100 --priority 120 --restart >"$TMP/zdry" 2>&1 \
+if python3 packaging/clover-magic/usr/local/bin/clover-zram --dry-run apply --algo zstd --percent 100 --priority 120 --restart >"$TMP/zdry" 2>&1 \
     && grep -q '^ALGO=zstd$' "$TMP/zdry" && grep -q '^PERCENT=100$' "$TMP/zdry" && grep -q '^PRIORITY=120$' "$TMP/zdry" \
     && grep -q 'update-rc.d zramswap defaults' "$TMP/zdry" \
     && grep -q '/etc/init.d/zramswap restart' "$TMP/zdry" \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-zram disable --dry-run 2>/dev/null | grep -q '/etc/init.d/zramswap stop' \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-zram status --text 2>/dev/null | grep -q '^Floatix zram' \
-    && ! python3 packaging/floatix-magic/usr/local/bin/floatix-zram --dry-run apply --percent 999 >/dev/null 2>&1 \
-    && [ -s packaging/floatix-magic/usr/share/applications/floatix-zram.desktop ] \
-    && grep -q 'Gtk.ProgressBar' packaging/floatix-magic/usr/local/bin/floatix-zram \
-    && grep -q 'floatix-magic-cmd' packaging/floatix-magic/usr/local/bin/floatix-zram; then
-    ok "floatix-zram: GTK 3 zram manager with live status, algorithm/percent/priority dry-run, enable/disable via SysVinit and floatix-magic-cmd"
+    && python3 packaging/clover-magic/usr/local/bin/clover-zram disable --dry-run 2>/dev/null | grep -q '/etc/init.d/zramswap stop' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-zram status --text 2>/dev/null | grep -q '^Clover zram' \
+    && ! python3 packaging/clover-magic/usr/local/bin/clover-zram --dry-run apply --percent 999 >/dev/null 2>&1 \
+    && [ -s packaging/clover-magic/usr/share/applications/clover-zram.desktop ] \
+    && grep -q 'Gtk.ProgressBar' packaging/clover-magic/usr/local/bin/clover-zram \
+    && grep -q 'clover-magic-cmd' packaging/clover-magic/usr/local/bin/clover-zram; then
+    ok "clover-zram: GTK 3 zram manager with live status, algorithm/percent/priority dry-run, enable/disable via SysVinit and clover-magic-cmd"
 else
-    fail "floatix-zram manager checks failed"
+    fail "clover-zram manager checks failed"
 fi
 if python3 - <<'PYT'
-base='packaging/floatix-magic/usr/local/bin/'
-s=open(base+'central-floatix', encoding='utf-8').read()
+base='packaging/clover-magic/usr/local/bin/'
+s=open(base+'central-clover', encoding='utf-8').read()
 assert 'def desktop_app_actions(' in s and '"launch_app":' in s and 'self.current_cat == "apps"' in s
-assert '"id": "floatix-welcome"' in s and '"id": "floatix-settings"' in s and '"id": "floatix-zram"' in s
-for aid, target in (('floatix-welcome','/usr/local/bin/floatix-welcome'), ('floatix-settings','/usr/local/bin/floatix-settings'), ('floatix-zram','/usr/local/bin/floatix-zram')):
-    assert '"tool": '+('WELCOME' if aid=='floatix-welcome' else 'SETTINGS' if aid=='floatix-settings' else 'ZRAM') in s, aid
+assert '"id": "clover-welcome"' in s and '"id": "clover-settings"' in s and '"id": "clover-zram"' in s
+for aid, target in (('clover-welcome','/usr/local/bin/clover-welcome'), ('clover-settings','/usr/local/bin/clover-settings'), ('clover-zram','/usr/local/bin/clover-zram')):
+    assert '"tool": '+('WELCOME' if aid=='clover-welcome' else 'SETTINGS' if aid=='clover-settings' else 'ZRAM') in s, aid
 assert 'Programs' in s and '"apps": "applications-other"' in s
 PYT
 then
-    ok "Sucuri: Programs library of installed .desktop apps (BigControlCenter style), search includes apps, and actions for Welcome, Floatix Settings and zram manager"
+    ok "Sucuri: Programs library of installed .desktop apps (BigControlCenter style), search includes apps, and actions for Welcome, Clover Settings and zram manager"
 else
     fail "Sucuri programs library or new tool actions missing"
 fi
-if python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run fonts 2>/dev/null | grep -qx 'systemsettings kcm_fonts' \
-    && python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run tipografia 2>/dev/null | grep -qx '/usr/local/bin/floatix-typography-sync' \
-    && python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run migrar 2>/dev/null | grep -qx '/usr/local/bin/floatix-migrate' \
-    && python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run sddm-wallpaper 2>/dev/null | grep -qx '/usr/local/bin/floatix-wallpaper-sync'; then
+if python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run fonts 2>/dev/null | grep -qx 'systemsettings kcm_fonts' \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run tipografia 2>/dev/null | grep -qx '/usr/local/bin/clover-typography-sync' \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run migrar 2>/dev/null | grep -qx '/usr/local/bin/clover-migrate' \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run sddm-wallpaper 2>/dev/null | grep -qx '/usr/local/bin/clover-wallpaper-sync'; then
     ok "Sucuri: actions for fonts (kcm_fonts), typography sync, migration and SDDM wallpaper"
 else
     fail "Sucuri fonts/typography/migration/SDDM actions missing or wrong command"
 fi
-if [ -x packaging/floatix-magic/usr/local/bin/floatix-desktop-sync ] \
-    && grep -q 'boot=live' packaging/floatix-magic/usr/local/bin/floatix-desktop-sync \
-    && grep -q 'HIDE_MENU' packaging/floatix-magic/usr/local/bin/floatix-desktop-sync \
-    && grep -q 'Hidden=true' packaging/floatix-magic/usr/local/bin/floatix-desktop-sync \
-    && grep -q 'desktop_dirs' packaging/floatix-magic/usr/local/bin/floatix-desktop-sync \
-    && grep -q 'floatix-typography-sync' packaging/floatix-magic/usr/local/bin/floatix-desktop-sync \
-    && [ -s packaging/floatix-base-config/etc/xdg/autostart/floatix-desktop-sync.desktop ] \
-    && grep -q '^Exec=/usr/local/bin/floatix-desktop-sync$' packaging/floatix-base-config/etc/xdg/autostart/floatix-desktop-sync.desktop \
-    && [ -s packaging/floatix-base-config/etc/skel/Desktop/floatix-install.desktop ] \
-    && grep -q '/etc/floatix/installed' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh \
-    && grep -q 'floatix-desktop-sync' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh; then
-    ok "dynamic icons: Live shows 'Install Floatix'; installed system removes the shortcut and hides the menu entry"
+if [ -x packaging/clover-magic/usr/local/bin/clover-desktop-sync ] \
+    && grep -q 'boot=live' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'HIDE_MENU' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'Hidden=true' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'desktop_dirs' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'clover-typography-sync' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && [ -s packaging/clover-base-config/etc/xdg/autostart/clover-desktop-sync.desktop ] \
+    && grep -q '^Exec=/usr/local/bin/clover-desktop-sync$' packaging/clover-base-config/etc/xdg/autostart/clover-desktop-sync.desktop \
+    && [ -s packaging/clover-base-config/etc/skel/Desktop/clover-install.desktop ] \
+    && grep -q '/etc/clover/installed' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'clover-desktop-sync' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh; then
+    ok "dynamic icons: Live shows 'Install Clover'; installed system removes the shortcut and hides the menu entry"
 else
     fail "dynamic desktop icon sync incomplete"
 fi
-# User-deleted Sucuri/Yogurt/Floatix Help/Firewatch desktop shortcuts must stay deleted.
+# User-deleted Sucuri/Yogurt/Clover Help/Firewatch desktop shortcuts must stay deleted.
 DSYNC_TEST="$TMP/desktop-sync-test"
 rm -rf "$DSYNC_TEST"
 mkdir -p "$DSYNC_TEST/home/Desktop" "$DSYNC_TEST/skel" "$DSYNC_TEST/bin"
-cp packaging/floatix-base-config/etc/skel/Desktop/*.desktop "$DSYNC_TEST/skel/"
+cp packaging/clover-base-config/etc/skel/Desktop/*.desktop "$DSYNC_TEST/skel/"
 printf '#!/bin/sh\nexit 0\n' > "$DSYNC_TEST/bin/qdbus6"
 chmod +x "$DSYNC_TEST/bin/qdbus6"
 # Existing old Sucuri shortcut must still be migrated.
-printf '[Desktop Entry]\nType=Application\nName=Central\nExec=/usr/local/bin/central-floatix\nIcon=floatix-center\n' > "$DSYNC_TEST/home/Desktop/central-floatix.desktop"
+printf '[Desktop Entry]\nType=Application\nName=Central\nExec=/usr/local/bin/central-clover\nIcon=clover-center\n' > "$DSYNC_TEST/home/Desktop/central-clover.desktop"
 # The other three shortcuts are absent: the user deleted them.
 PATH="$DSYNC_TEST/bin:$PATH" CLOVER_SYNC_HOME="$DSYNC_TEST/home" \
     CLOVER_SKEL_DESKTOP="$DSYNC_TEST/skel" CLOVER_FORCE_INSTALLED=1 \
-    bash packaging/floatix-magic/usr/local/bin/floatix-desktop-sync >/dev/null 2>&1 || true
-if grep -q '^Name=Sucuri$' "$DSYNC_TEST/home/Desktop/central-floatix.desktop" \
-    && [ ! -e "$DSYNC_TEST/home/Desktop/floatix-store.desktop" ] \
-    && [ ! -e "$DSYNC_TEST/home/Desktop/floatix-help.desktop" ] \
-    && [ ! -e "$DSYNC_TEST/home/Desktop/floatix-rescue.desktop" ]; then
-    ok "deleted desktop shortcuts: Sucuri, Yogurt, Floatix Help and Firewatch icons stay deleted after login; existing old shortcuts still migrate"
+    bash packaging/clover-magic/usr/local/bin/clover-desktop-sync >/dev/null 2>&1 || true
+if grep -q '^Name=Sucuri$' "$DSYNC_TEST/home/Desktop/central-clover.desktop" \
+    && [ ! -e "$DSYNC_TEST/home/Desktop/clover-store.desktop" ] \
+    && [ ! -e "$DSYNC_TEST/home/Desktop/clover-help.desktop" ] \
+    && [ ! -e "$DSYNC_TEST/home/Desktop/clover-rescue.desktop" ]; then
+    ok "deleted desktop shortcuts: Sucuri, Yogurt, Clover Help and Firewatch icons stay deleted after login; existing old shortcuts still migrate"
 else
-    fail "floatix-desktop-sync recreates deleted desktop shortcuts or breaks migration"
+    fail "clover-desktop-sync recreates deleted desktop shortcuts or breaks migration"
 fi
 
 # --- General-use tools: no Brazil-only packages, generic work tools, typography sync, SDDM wallpaper and migration ---
-if [ ! -e packaging/floatix-brasil ] && [ ! -e packaging/floatix-trabalho ] && [ ! -e packaging/floatix-financas ] \
-    && [ ! -e packaging/floatix-cidadao ] && [ ! -e packaging/floatix-wallpapers ]; then
+if [ ! -e packaging/clover-brasil ] && [ ! -e packaging/clover-trabalho ] && [ ! -e packaging/clover-financas ] \
+    && [ ! -e packaging/clover-cidadao ] && [ ! -e packaging/clover-wallpapers ]; then
     ok "Brazil-only packages and extra wallpaper package removed"
 else
-    fail "Brazil-only packages or floatix-wallpapers still present"
+    fail "Brazil-only packages or clover-wallpapers still present"
 fi
-if grep -q '"id": "work"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && ! grep -q '"id": "servicos-brasil"\|"id": "brasil"\|"id": "trabalho"\|"id": "financas"\|"id": "cidadao"' packaging/floatix-magic/usr/local/bin/central-floatix; then
+if grep -q '"id": "work"' packaging/clover-magic/usr/local/bin/central-clover \
+    && ! grep -q '"id": "servicos-brasil"\|"id": "brasil"\|"id": "trabalho"\|"id": "financas"\|"id": "cidadao"' packaging/clover-magic/usr/local/bin/central-clover; then
     ok "Sucuri: generic Work and documents action replaces Brazil-only actions"
 else
     fail "Sucuri still has Brazil-only actions or misses Work and documents"
 fi
-if grep -q 'rustc' packaging/floatix-devel/DEBIAN/control && grep -q 'cargo' packaging/floatix-devel/DEBIAN/control \
-    && grep -q 'clang' packaging/floatix-devel/DEBIAN/control && grep -q 'lld' packaging/floatix-devel/DEBIAN/control \
-    && grep -q 'ninja-build' packaging/floatix-devel/DEBIAN/control && grep -q 'nodejs' packaging/floatix-devel/DEBIAN/control \
-    && grep -q 'python3-dev' packaging/floatix-devel/DEBIAN/control; then
-    ok "floatix-devel includes compilers (GCC/G++, Clang/LLD, ninja), Rust (rustc, cargo), Python dev and Node.js/npm"
+if grep -q 'rustc' packaging/clover-devel/DEBIAN/control && grep -q 'cargo' packaging/clover-devel/DEBIAN/control \
+    && grep -q 'clang' packaging/clover-devel/DEBIAN/control && grep -q 'lld' packaging/clover-devel/DEBIAN/control \
+    && grep -q 'ninja-build' packaging/clover-devel/DEBIAN/control && grep -q 'nodejs' packaging/clover-devel/DEBIAN/control \
+    && grep -q 'python3-dev' packaging/clover-devel/DEBIAN/control; then
+    ok "clover-devel includes compilers (GCC/G++, Clang/LLD, ninja), Rust (rustc, cargo), Python dev and Node.js/npm"
 else
-    fail "floatix-devel missing compilers/Rust/Node/Python dev packages"
+    fail "clover-devel missing compilers/Rust/Node/Python dev packages"
 fi
-if [ -s packaging/floatix-multimedia/DEBIAN/control ] \
-    && grep -q 'vlc' packaging/floatix-multimedia/DEBIAN/control \
-    && grep -q 'mpv' packaging/floatix-multimedia/DEBIAN/control \
-    && grep -q 'audacity' packaging/floatix-multimedia/DEBIAN/control \
-    && grep -q 'ffmpeg' packaging/floatix-multimedia/DEBIAN/control \
-    && grep -q 'handbrake' packaging/floatix-multimedia/DEBIAN/control \
-    && grep -q 'yt-dlp' packaging/floatix-multimedia/DEBIAN/control \
-    && grep -q 'floatix-multimedia' scripts/build-repo.sh \
-    && grep -q '"id": "multimedia"' packaging/floatix-magic/usr/local/bin/central-floatix; then
-    ok "floatix-multimedia metapackage (VLC, MPV, Audacity, FFmpeg, HandBrake, yt-dlp, GStreamer) in repository and Sucuri"
+if [ -s packaging/clover-multimedia/DEBIAN/control ] \
+    && grep -q 'vlc' packaging/clover-multimedia/DEBIAN/control \
+    && grep -q 'mpv' packaging/clover-multimedia/DEBIAN/control \
+    && grep -q 'audacity' packaging/clover-multimedia/DEBIAN/control \
+    && grep -q 'ffmpeg' packaging/clover-multimedia/DEBIAN/control \
+    && grep -q 'handbrake' packaging/clover-multimedia/DEBIAN/control \
+    && grep -q 'yt-dlp' packaging/clover-multimedia/DEBIAN/control \
+    && grep -q 'clover-multimedia' scripts/build-repo.sh \
+    && grep -q '"id": "multimedia"' packaging/clover-magic/usr/local/bin/central-clover; then
+    ok "clover-multimedia metapackage (VLC, MPV, Audacity, FFmpeg, HandBrake, yt-dlp, GStreamer) in repository and Sucuri"
 else
-    fail "floatix-multimedia missing from control, build-repo.sh or Sucuri"
+    fail "clover-multimedia missing from control, build-repo.sh or Sucuri"
 fi
-if [ -s packaging/floatix-vscode/DEBIAN/control ] \
-    && grep -q '^/etc/apt/sources.list.d/vscode.sources$' packaging/floatix-vscode/DEBIAN/conffiles \
-    && grep -q '^/usr/share/keyrings/microsoft.gpg$' packaging/floatix-vscode/DEBIAN/conffiles \
-    && grep -q '^URIs: https://packages.microsoft.com/repos/code$' packaging/floatix-vscode/etc/apt/sources.list.d/vscode.sources \
-    && grep -q '^Signed-By: /usr/share/keyrings/microsoft.gpg$' packaging/floatix-vscode/etc/apt/sources.list.d/vscode.sources \
-    && [ -s packaging/floatix-vscode/usr/share/keyrings/microsoft.gpg ] \
-    && grep -q 'apt-get update' packaging/floatix-vscode/DEBIAN/postinst \
-    && grep -q 'floatix-vscode' scripts/build-repo.sh \
+if [ -s packaging/clover-vscode/DEBIAN/control ] \
+    && grep -q '^/etc/apt/sources.list.d/vscode.sources$' packaging/clover-vscode/DEBIAN/conffiles \
+    && grep -q '^/usr/share/keyrings/microsoft.gpg$' packaging/clover-vscode/DEBIAN/conffiles \
+    && grep -q '^URIs: https://packages.microsoft.com/repos/code$' packaging/clover-vscode/etc/apt/sources.list.d/vscode.sources \
+    && grep -q '^Signed-By: /usr/share/keyrings/microsoft.gpg$' packaging/clover-vscode/etc/apt/sources.list.d/vscode.sources \
+    && [ -s packaging/clover-vscode/usr/share/keyrings/microsoft.gpg ] \
+    && grep -q 'apt-get update' packaging/clover-vscode/DEBIAN/postinst \
+    && grep -q 'clover-vscode' scripts/build-repo.sh \
     && grep -qF 'Editores (code/codium): somente repositorio oficial da Microsoft/VSCodium' scripts/build-repo.sh \
-    && grep -q '"id": "vscode"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'code' packaging/floatix-magic/usr/local/bin/central-floatix; then
-    ok "floatix-vscode: signed Microsoft deb822 source + keyring (conffiles), apt-get update postinst, repository and Sucuri action"
+    && grep -q '"id": "vscode"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'code' packaging/clover-magic/usr/local/bin/central-clover; then
+    ok "clover-vscode: signed Microsoft deb822 source + keyring (conffiles), apt-get update postinst, repository and Sucuri action"
 else
-    fail "floatix-vscode package/repo/action incomplete"
+    fail "clover-vscode package/repo/action incomplete"
 fi
-if [ -s packaging/floatix-vscodium/DEBIAN/control ] \
-    && grep -q '^/etc/apt/sources.list.d/vscodium.sources$' packaging/floatix-vscodium/DEBIAN/conffiles \
-    && grep -q '^/usr/share/keyrings/vscodium.gpg$' packaging/floatix-vscodium/DEBIAN/conffiles \
-    && grep -q '^URIs: https://repo.vscodium.dev/deb$' packaging/floatix-vscodium/etc/apt/sources.list.d/vscodium.sources \
-    && grep -q '^Signed-By: /usr/share/keyrings/vscodium.gpg$' packaging/floatix-vscodium/etc/apt/sources.list.d/vscodium.sources \
-    && [ -s packaging/floatix-vscodium/usr/share/keyrings/vscodium.gpg ] \
-    && grep -q 'apt-get update' packaging/floatix-vscodium/DEBIAN/postinst \
-    && grep -q 'floatix-vscodium' scripts/build-repo.sh \
+if [ -s packaging/clover-vscodium/DEBIAN/control ] \
+    && grep -q '^/etc/apt/sources.list.d/vscodium.sources$' packaging/clover-vscodium/DEBIAN/conffiles \
+    && grep -q '^/usr/share/keyrings/vscodium.gpg$' packaging/clover-vscodium/DEBIAN/conffiles \
+    && grep -q '^URIs: https://repo.vscodium.dev/deb$' packaging/clover-vscodium/etc/apt/sources.list.d/vscodium.sources \
+    && grep -q '^Signed-By: /usr/share/keyrings/vscodium.gpg$' packaging/clover-vscodium/etc/apt/sources.list.d/vscodium.sources \
+    && [ -s packaging/clover-vscodium/usr/share/keyrings/vscodium.gpg ] \
+    && grep -q 'apt-get update' packaging/clover-vscodium/DEBIAN/postinst \
+    && grep -q 'clover-vscodium' scripts/build-repo.sh \
     && grep -qF 'Editores (code/codium): somente repositorio oficial da Microsoft/VSCodium' scripts/build-repo.sh \
-    && grep -q '"id": "vscodium"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'codium' packaging/floatix-magic/usr/local/bin/central-floatix; then
-    ok "floatix-vscodium: signed VSCodium deb822 source + keyring (conffiles), apt-get update postinst, repository and Sucuri action"
+    && grep -q '"id": "vscodium"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'codium' packaging/clover-magic/usr/local/bin/central-clover; then
+    ok "clover-vscodium: signed VSCodium deb822 source + keyring (conffiles), apt-get update postinst, repository and Sucuri action"
 else
-    fail "floatix-vscodium package/repo/action incomplete"
+    fail "clover-vscodium package/repo/action incomplete"
 fi
 if mkdir -p "$TMP/typo/.config/gtk-3.0" \
-    && printf '[Settings]\ngtk-theme-name=Floatix\n' > "$TMP/typo/.config/gtk-3.0/settings.ini" \
-    && CLOVER_HOME="$TMP/typo" bash packaging/floatix-magic/usr/local/bin/floatix-typography-sync \
-    && grep -q '^gtk-theme-name=Floatix$' "$TMP/typo/.config/gtk-3.0/settings.ini" \
+    && printf '[Settings]\ngtk-theme-name=Clover\n' > "$TMP/typo/.config/gtk-3.0/settings.ini" \
+    && CLOVER_HOME="$TMP/typo" bash packaging/clover-magic/usr/local/bin/clover-typography-sync \
+    && grep -q '^gtk-theme-name=Clover$' "$TMP/typo/.config/gtk-3.0/settings.ini" \
     && grep -q '^gtk-xft-hintstyle=hintslight$' "$TMP/typo/.config/gtk-3.0/settings.ini" \
     && grep -q '^XftHintStyle=hintslight$' "$TMP/typo/.config/kdeglobals" \
     && grep -q '^font=Noto Sans' "$TMP/typo/.config/kdeglobals"; then
-    ok "floatix-typography-sync: adds missing typography/hinting/DPI keys without overwriting user preferences"
+    ok "clover-typography-sync: adds missing typography/hinting/DPI keys without overwriting user preferences"
 else
-    fail "floatix-typography-sync did not merge keys correctly"
+    fail "clover-typography-sync did not merge keys correctly"
 fi
-if bash packaging/floatix-magic/usr/local/bin/floatix-wallpaper-sync --dry-run \
-        --file packaging/floatix-base-config/usr/share/backgrounds/breath/Bamboo.jpg 2>/dev/null \
+if bash packaging/clover-magic/usr/local/bin/clover-wallpaper-sync --dry-run \
+        --file packaging/clover-base-config/usr/share/backgrounds/breath/Bamboo.jpg 2>/dev/null \
         | grep -qE 'tema do SDDM|SDDM theme'; then
-    ok "floatix-wallpaper-sync: copies the Plasma wallpaper to the SDDM Breeze theme (dry-run ok)"
+    ok "clover-wallpaper-sync: copies the Plasma wallpaper to the SDDM Breeze theme (dry-run ok)"
 else
-    fail "floatix-wallpaper-sync missing or --dry-run failed"
+    fail "clover-wallpaper-sync missing or --dry-run failed"
 fi
-MIG_CHECK="$(bash packaging/floatix-magic/usr/local/bin/floatix-migrate --check 2>/dev/null || true)"
-MIG_DRY="$(bash packaging/floatix-magic/usr/local/bin/floatix-migrate --dry-run 2>/dev/null || true)"
-if [ -x packaging/floatix-magic/usr/local/bin/floatix-migrate ] \
-    && printf '%s\n' "$MIG_CHECK" | grep -qE 'Versao atual do Floatix|Current Floatix version' \
+MIG_CHECK="$(bash packaging/clover-magic/usr/local/bin/clover-migrate --check 2>/dev/null || true)"
+MIG_DRY="$(bash packaging/clover-magic/usr/local/bin/clover-migrate --dry-run 2>/dev/null || true)"
+if [ -x packaging/clover-magic/usr/local/bin/clover-migrate ] \
+    && printf '%s\n' "$MIG_CHECK" | grep -qE 'Versao atual do Clover|Current Clover version' \
     && printf '%s\n' "$MIG_DRY" | grep -q 'apt-get full-upgrade' \
-    && printf '%s\n' "$MIG_DRY" | grep -q 'floatix-wallpaper-sync' \
-    && printf '%s\n' "$MIG_DRY" | grep -q 'floatix-typography-sync' \
-    && printf '%s\n' "$MIG_DRY" | grep -q '/var/backups/floatix/floatix-etc-' \
-    && grep -q -- '--rollback' packaging/floatix-magic/usr/local/bin/floatix-migrate \
-    && bash packaging/floatix-magic/usr/local/bin/floatix-migrate --help 2>/dev/null | grep -q 'rollback' \
-    && grep -q 'floatix-migrate' packaging/floatix-magic/DEBIAN/control \
-    && grep -q 'floatix-migrate' packaging/floatix-base-config/etc/motd; then
-    ok "floatix-migrate: updates and syncs an existing install without reinstalling, backs up /etc before full-upgrade and supports --rollback (--check/--dry-run)"
+    && printf '%s\n' "$MIG_DRY" | grep -q 'clover-wallpaper-sync' \
+    && printf '%s\n' "$MIG_DRY" | grep -q 'clover-typography-sync' \
+    && printf '%s\n' "$MIG_DRY" | grep -q '/var/backups/clover/clover-etc-' \
+    && grep -q -- '--rollback' packaging/clover-magic/usr/local/bin/clover-migrate \
+    && bash packaging/clover-magic/usr/local/bin/clover-migrate --help 2>/dev/null | grep -q 'rollback' \
+    && grep -q 'clover-migrate' packaging/clover-magic/DEBIAN/control \
+    && grep -q 'clover-migrate' packaging/clover-base-config/etc/motd; then
+    ok "clover-migrate: updates and syncs an existing install without reinstalling, backs up /etc before full-upgrade and supports --rollback (--check/--dry-run)"
 else
-    fail "floatix-migrate incomplete (--check/--dry-run/--rollback or listing)"
+    fail "clover-migrate incomplete (--check/--dry-run/--rollback or listing)"
 fi
-LITE_MIG=packaging/floatix-magic/usr/local/bin/floatix-migrate-lite
+LITE_MIG=packaging/clover-magic/usr/local/bin/clover-migrate-lite
 if [ -x "$LITE_MIG" ] \
     && bash -n "$LITE_MIG" \
     && bash "$LITE_MIG" --help 2>/dev/null | grep -q 'tdm-trinity' \
@@ -2247,88 +2247,88 @@ if [ -x "$LITE_MIG" ] \
     && grep -q 'AutoLoginEnable=false' "$LITE_MIG" \
     && grep -q '^Session=/etc/trinity/tdm/Xsession$' "$LITE_MIG" \
     && grep -q '^UserList=true$' "$LITE_MIG" \
-    && grep -q '^Wallpaper=/usr/share/backgrounds/floatix-breath/floatix-wave.jpg$' "$LITE_MIG" \
-    && grep -q 'user-session=floatix-openbox' "$LITE_MIG" \
-    && grep -q 'Session=floatix-trinity' "$LITE_MIG" \
-    && grep -q 'Session=floatix-openbox' "$LITE_MIG" \
-    && grep -q 'floatix-migrate-lite' packaging/floatix-magic/usr/local/bin/floatix-migrate \
-    && grep -q 'trinity|summit-trinity' packaging/floatix-magic/usr/local/bin/floatix-migrate \
-    && grep -q 'openbox|summit-openbox' packaging/floatix-magic/usr/local/bin/floatix-migrate \
-    && grep -q 'floatix-migrate-lite' packaging/floatix-magic/DEBIAN/control \
-    && ! grep -q '^Depends:.*konsole' packaging/floatix-magic/DEBIAN/control; then
-    ok "floatix-migrate-lite: Lite editions disable/remove SDDM and install/configure TDM (Trinity) or LightDM+greeter (OpenBox) without live autologin; floatix-migrate calls it; floatix-magic no longer pulls Konsole into Lite"
+    && grep -q '^Wallpaper=/usr/share/backgrounds/clover-breath/clover-wave.jpg$' "$LITE_MIG" \
+    && grep -q 'user-session=clover-openbox' "$LITE_MIG" \
+    && grep -q 'Session=clover-trinity' "$LITE_MIG" \
+    && grep -q 'Session=clover-openbox' "$LITE_MIG" \
+    && grep -q 'clover-migrate-lite' packaging/clover-magic/usr/local/bin/clover-migrate \
+    && grep -q 'trinity|summit-trinity' packaging/clover-magic/usr/local/bin/clover-migrate \
+    && grep -q 'openbox|summit-openbox' packaging/clover-magic/usr/local/bin/clover-migrate \
+    && grep -q 'clover-migrate-lite' packaging/clover-magic/DEBIAN/control \
+    && ! grep -q '^Depends:.*konsole' packaging/clover-magic/DEBIAN/control; then
+    ok "clover-migrate-lite: Lite editions disable/remove SDDM and install/configure TDM (Trinity) or LightDM+greeter (OpenBox) without live autologin; clover-migrate calls it; clover-magic no longer pulls Konsole into Lite"
 else
-    fail "floatix-migrate-lite incomplete (SDDM removal, TDM/LightDM config, session or floatix-migrate wiring)"
+    fail "clover-migrate-lite incomplete (SDDM removal, TDM/LightDM config, session or clover-migrate wiring)"
 fi
-UPD_TEXT="$(bash packaging/floatix-magic/usr/local/bin/floatix-update-check --text 2>/dev/null || true)"
-UPD_DRY="$(bash packaging/floatix-magic/usr/local/bin/floatix-update-check --dry-run 2>/dev/null || true)"
-if [ -x packaging/floatix-magic/usr/local/bin/floatix-update-check ] \
-    && printf '%s\n' "$UPD_TEXT" | grep -q 'Floatix:' \
+UPD_TEXT="$(bash packaging/clover-magic/usr/local/bin/clover-update-check --text 2>/dev/null || true)"
+UPD_DRY="$(bash packaging/clover-magic/usr/local/bin/clover-update-check --dry-run 2>/dev/null || true)"
+if [ -x packaging/clover-magic/usr/local/bin/clover-update-check ] \
+    && printf '%s\n' "$UPD_TEXT" | grep -q 'Clover:' \
     && printf '%s\n' "$UPD_DRY" | grep -q 'notify-send' \
-    && [ -s packaging/floatix-magic/etc/xdg/autostart/floatix-update-check.desktop ] \
-    && grep -q '^Exec=/usr/local/bin/floatix-update-check$' packaging/floatix-magic/etc/xdg/autostart/floatix-update-check.desktop \
-    && grep -q '^/etc/xdg/autostart/floatix-update-check.desktop$' packaging/floatix-magic/DEBIAN/conffiles; then
-    ok "floatix-update-check: daily update notice at KDE login (--text/--dry-run) with autostart entry"
+    && [ -s packaging/clover-magic/etc/xdg/autostart/clover-update-check.desktop ] \
+    && grep -q '^Exec=/usr/local/bin/clover-update-check$' packaging/clover-magic/etc/xdg/autostart/clover-update-check.desktop \
+    && grep -q '^/etc/xdg/autostart/clover-update-check.desktop$' packaging/clover-magic/DEBIAN/conffiles; then
+    ok "clover-update-check: daily update notice at KDE login (--text/--dry-run) with autostart entry"
 else
-    fail "floatix-update-check missing or without autostart/conffile"
+    fail "clover-update-check missing or without autostart/conffile"
 fi
-BK_DRY="$(bash packaging/floatix-magic/usr/local/bin/floatix-backup --dry-run 2>/dev/null || true)"
-BK_HELP="$(bash packaging/floatix-magic/usr/local/bin/floatix-backup --help 2>/dev/null || true)"
-if [ -x packaging/floatix-magic/usr/local/bin/floatix-backup ] \
-    && printf '%s\n' "$BK_DRY" | grep -q 'floatix-backup-' \
+BK_DRY="$(bash packaging/clover-magic/usr/local/bin/clover-backup --dry-run 2>/dev/null || true)"
+BK_HELP="$(bash packaging/clover-magic/usr/local/bin/clover-backup --help 2>/dev/null || true)"
+if [ -x packaging/clover-magic/usr/local/bin/clover-backup ] \
+    && printf '%s\n' "$BK_DRY" | grep -q 'clover-backup-' \
     && printf '%s\n' "$BK_DRY" | grep -q 'tar -C' \
     && printf '%s\n' "$BK_HELP" | grep -q -- '--list' \
     && printf '%s\n' "$BK_HELP" | grep -q -- '--restore' \
-    && grep -q '"id": "backup"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q '"id": "seguranca"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'ufw default deny incoming' packaging/floatix-magic/usr/local/bin/central-floatix; then
-    ok "floatix-backup (create/list/restore) and Security/backup kit: home tar.gz backup action + UFW/Timeshift one-click action in Sucuri"
+    && grep -q '"id": "backup"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"id": "seguranca"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'ufw default deny incoming' packaging/clover-magic/usr/local/bin/central-clover; then
+    ok "clover-backup (create/list/restore) and Security/backup kit: home tar.gz backup action + UFW/Timeshift one-click action in Sucuri"
 else
-    fail "floatix-backup or security/backup actions missing"
+    fail "clover-backup or security/backup actions missing"
 fi
 PT_OK=1
 for f in \
-    packaging/floatix-magic/usr/local/bin/central-floatix \
-    packaging/floatix-magic/usr/local/bin/floatix-help \
-    packaging/floatix-magic/usr/local/bin/floatix-services \
-    packaging/floatix-magic/usr/local/bin/floatix-rescue \
-    packaging/floatix-magic/usr/local/bin/floatix-welcome; do
-    grep -q 'floatix_i18n' "$f" || { PT_OK=0; fail "$f: missing floatix_i18n translation import"; }
+    packaging/clover-magic/usr/local/bin/central-clover \
+    packaging/clover-magic/usr/local/bin/clover-help \
+    packaging/clover-magic/usr/local/bin/clover-services \
+    packaging/clover-magic/usr/local/bin/clover-rescue \
+    packaging/clover-magic/usr/local/bin/clover-welcome; do
+    grep -q 'clover_i18n' "$f" || { PT_OK=0; fail "$f: missing clover_i18n translation import"; }
 done
-XDG_CONFIG_HOME="$TMP/i18n-cfg" CLOVER_LANG=pt-BR python3 packaging/floatix-magic/usr/local/bin/central-floatix --text >"$TMP/i18n_central_pt" 2>/dev/null
-XDG_CONFIG_HOME="$TMP/i18n-cfg" CLOVER_LANG=en python3 packaging/floatix-magic/usr/local/bin/central-floatix --text >"$TMP/i18n_central_en" 2>/dev/null
+XDG_CONFIG_HOME="$TMP/i18n-cfg" CLOVER_LANG=pt-BR python3 packaging/clover-magic/usr/local/bin/central-clover --text >"$TMP/i18n_central_pt" 2>/dev/null
+XDG_CONFIG_HOME="$TMP/i18n-cfg" CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/central-clover --text >"$TMP/i18n_central_en" 2>/dev/null
 grep -q 'Atualizar o sistema' "$TMP/i18n_central_pt" && \
-    grep -q 'Update the system' "$TMP/i18n_central_en" || { PT_OK=0; fail "central-floatix: pt-BR/en switching failed"; }
-grep -q 'Atualizar e sincronizar sem reinstalar' <<< "$(XDG_CONFIG_HOME="$TMP/i18n-cfg" CLOVER_LANG=pt-BR python3 packaging/floatix-magic/usr/local/bin/floatix-help --text migrar 2>/dev/null)" || { PT_OK=0; fail "floatix-help: pt-BR help text missing"; }
-printf '%s\n' "$(XDG_CONFIG_HOME="$TMP/i18n-cfg" CLOVER_LANG=pt-BR python3 packaging/floatix-magic/usr/local/bin/floatix-welcome --text 2>/dev/null)" | grep -q 'Sistema live\|sistema instalado' || { PT_OK=0; fail "floatix-welcome: pt-BR text missing"; }
-[ -x packaging/floatix-magic/usr/local/bin/floatix-language ] \
-    && XDG_CONFIG_HOME="$TMP/i18n-cfg" bash packaging/floatix-magic/usr/local/bin/floatix-language pt-BR >/dev/null \
-    && [ "$(env -u CLOVER_LANG XDG_CONFIG_HOME="$TMP/i18n-cfg" bash packaging/floatix-magic/usr/local/bin/floatix-language --text)" = "pt-BR" ] \
-    || { PT_OK=0; fail "floatix-language: could not save/read pt-BR"; }
-[ "$PT_OK" -eq 1 ] && ok "i18n: pt-BR translation (Central, Help, Services, Rescue, Welcome), neutral English default, floatix-language and first-run chooser in floatix-welcome"
+    grep -q 'Update the system' "$TMP/i18n_central_en" || { PT_OK=0; fail "central-clover: pt-BR/en switching failed"; }
+grep -q 'Atualizar e sincronizar sem reinstalar' <<< "$(XDG_CONFIG_HOME="$TMP/i18n-cfg" CLOVER_LANG=pt-BR python3 packaging/clover-magic/usr/local/bin/clover-help --text migrar 2>/dev/null)" || { PT_OK=0; fail "clover-help: pt-BR help text missing"; }
+printf '%s\n' "$(XDG_CONFIG_HOME="$TMP/i18n-cfg" CLOVER_LANG=pt-BR python3 packaging/clover-magic/usr/local/bin/clover-welcome --text 2>/dev/null)" | grep -q 'Sistema live\|sistema instalado' || { PT_OK=0; fail "clover-welcome: pt-BR text missing"; }
+[ -x packaging/clover-magic/usr/local/bin/clover-language ] \
+    && XDG_CONFIG_HOME="$TMP/i18n-cfg" bash packaging/clover-magic/usr/local/bin/clover-language pt-BR >/dev/null \
+    && [ "$(env -u CLOVER_LANG XDG_CONFIG_HOME="$TMP/i18n-cfg" bash packaging/clover-magic/usr/local/bin/clover-language --text)" = "pt-BR" ] \
+    || { PT_OK=0; fail "clover-language: could not save/read pt-BR"; }
+[ "$PT_OK" -eq 1 ] && ok "i18n: pt-BR translation (Central, Help, Services, Rescue, Welcome), neutral English default, clover-language and first-run chooser in clover-welcome"
 SIG_OK=1
 for f in \
-    packaging/floatix-magic/usr/local/bin/central-floatix \
-    packaging/floatix-magic/usr/local/bin/floatix-help \
-    packaging/floatix-magic/usr/local/bin/floatix-services \
-    packaging/floatix-magic/usr/local/bin/floatix-rescue \
-    packaging/floatix-magic/usr/local/bin/floatix-welcome; do
+    packaging/clover-magic/usr/local/bin/central-clover \
+    packaging/clover-magic/usr/local/bin/clover-help \
+    packaging/clover-magic/usr/local/bin/clover-services \
+    packaging/clover-magic/usr/local/bin/clover-rescue \
+    packaging/clover-magic/usr/local/bin/clover-welcome; do
     grep -q 'signal.SIGTERM' "$f" && grep -q 'GLib.unix_signal_add' "$f" || { SIG_OK=0; fail "$f: missing SIGTERM/SIGINT/SIGHUP handler for logout/shutdown"; }
 done
-[ "$SIG_OK" -eq 1 ] && ok "Floatix GTK tools close themselves on SIGTERM/SIGINT/SIGHUP (logout/reboot/shutdown does not wait for them)"
-HELP_DRY="$(python3 packaging/floatix-magic/usr/local/bin/floatix-help --dry-run 2>/dev/null || true)"
-HELP_TEXT="$(python3 packaging/floatix-magic/usr/local/bin/floatix-help --text 2>/dev/null || true)"
-if [ -x packaging/floatix-magic/usr/local/bin/floatix-help ] \
+[ "$SIG_OK" -eq 1 ] && ok "Clover GTK tools close themselves on SIGTERM/SIGINT/SIGHUP (logout/reboot/shutdown does not wait for them)"
+HELP_DRY="$(python3 packaging/clover-magic/usr/local/bin/clover-help --dry-run 2>/dev/null || true)"
+HELP_TEXT="$(python3 packaging/clover-magic/usr/local/bin/clover-help --text 2>/dev/null || true)"
+if [ -x packaging/clover-magic/usr/local/bin/clover-help ] \
     && printf '%s\n' "$HELP_DRY" | grep -q '^themes' \
     && printf '%s\n' "$HELP_DRY" | grep -q '^init' \
     && printf '%s\n' "$HELP_DRY" | grep -q '^migrar' \
     && printf '%s\n' "$HELP_DRY" | grep -q '^work' \
-    && printf '%s\n' "$HELP_TEXT" | grep -q 'sudo floatix-migrate' \
-    && grep -q '75% of RAM, lz4' packaging/floatix-magic/usr/local/bin/floatix-help \
-    && printf '%s\n' "$HELP_TEXT" | grep -q 'Floatix GNU/Linux 26.12'; then
-    ok "floatix-help: Python/GTK 3 guide with themes, init, migration and Work and documents topics"
+    && printf '%s\n' "$HELP_TEXT" | grep -q 'sudo clover-migrate' \
+    && grep -q '75% of RAM, lz4' packaging/clover-magic/usr/local/bin/clover-help \
+    && printf '%s\n' "$HELP_TEXT" | grep -q 'Clover GNU/Linux 26.12'; then
+    ok "clover-help: Python/GTK 3 guide with themes, init, migration and Work and documents topics"
 else
-    fail "floatix-help without text/dry-run or new content"
+    fail "clover-help without text/dry-run or new content"
 fi
 
 # --- Vanilla KDE daily base + Debian/Devuan base improvements ---
@@ -2352,13 +2352,13 @@ if grep -qx 'kscreen' config/packages.list \
     && grep -qx 'kde-config-updates' config/packages.list \
     && grep -qx 'kgamma' config/packages.list \
     && grep -qx 'kde-config-gtk-style-preview' config/packages.list \
-    && grep -q 'systemsettings kcm_kscreen' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'systemsettings kcm_powerdevilprofilesconfig' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && ! grep -q 'systemsettings kcm_powerdevil"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'systemsettings kcm_updates' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'systemsettings kcm_kgamma' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'plasma-firewall' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'kde-config-flatpak' packaging/floatix-magic/usr/local/bin/central-floatix; then
+    && grep -q 'systemsettings kcm_kscreen' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'systemsettings kcm_powerdevilprofilesconfig' packaging/clover-magic/usr/local/bin/central-clover \
+    && ! grep -q 'systemsettings kcm_powerdevil"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'systemsettings kcm_updates' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'systemsettings kcm_kgamma' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'plasma-firewall' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'kde-config-flatpak' packaging/clover-magic/usr/local/bin/central-clover; then
     ok "KCMs: kscreen (monitors), powerdevil (power/battery), bluedevil (Bluetooth), kde-config-updates, kgamma and GTK preview in ISO; actions use kcm_kscreen/kcm_powerdevilprofilesconfig/kcm_updates/kcm_kgamma; Flatpak and Firewall KCMs come with their actions"
 else
     fail "KCMs missing in packages.list or action pointing to a wrong module name"
@@ -2373,32 +2373,32 @@ for kp in systemsettings plasma-desktop plasma-workspace plasma-systemmonitor km
     firmware-amd-graphics alsa-ucm-conf libspa-0.2-bluetooth; do
     grep -qx "$kp" config/packages.list || { KURANI_OK=0; fail "packages.list missing Kurani-adapted piece: $kp"; }
 done
-[ "$KURANI_OK" -eq 1 ] && ok "KDE complete lean set: Kurani pieces adapted to Floatix (systemsettings, system monitor, disks/Thunderbolt/firewall/cron/tablet KCMs, BlueZ, gvfs, printing/scanning, SOF/AMD firmware, emoji, Synaptics, NTFS, XDG portals, ALSA UCM/Bluetooth)" \
+[ "$KURANI_OK" -eq 1 ] && ok "KDE complete lean set: Kurani pieces adapted to Clover (systemsettings, system monitor, disks/Thunderbolt/firewall/cron/tablet KCMs, BlueZ, gvfs, printing/scanning, SOF/AMD firmware, emoji, Synaptics, NTFS, XDG portals, ALSA UCM/Bluetooth)" \
     || fail "Kurani-adapted KDE/hardware packages missing in packages.list"
-bash packaging/floatix-magic/usr/local/bin/floatix-look --dry-run breath >"$TMP/lookbreath" 2>/dev/null
-bash packaging/floatix-magic/usr/local/bin/floatix-look --dry-run breath-dark >"$TMP/lookbreathdark" 2>/dev/null
-bash packaging/floatix-magic/usr/local/bin/floatix-look --dry-run breeze >"$TMP/lookbreeze" 2>/dev/null
-bash packaging/floatix-magic/usr/local/bin/floatix-look --dry-run breeze-dark >"$TMP/lookbreezedark" 2>/dev/null
+bash packaging/clover-magic/usr/local/bin/clover-look --dry-run breath >"$TMP/lookbreath" 2>/dev/null
+bash packaging/clover-magic/usr/local/bin/clover-look --dry-run breath-dark >"$TMP/lookbreathdark" 2>/dev/null
+bash packaging/clover-magic/usr/local/bin/clover-look --dry-run breeze >"$TMP/lookbreeze" 2>/dev/null
+bash packaging/clover-magic/usr/local/bin/clover-look --dry-run breeze-dark >"$TMP/lookbreezedark" 2>/dev/null
 if grep -qx 'breeze-gtk-theme' config/packages.list \
-    && [ -s packaging/floatix-base-config/etc/skel/.config/gtk-3.0/settings.ini ] \
-    && grep -q '^gtk-theme-name=FloatixFluent$' packaging/floatix-base-config/etc/skel/.config/gtk-3.0/settings.ini \
-    && grep -q '^gtk-icon-theme-name=FloatixFluent$' packaging/floatix-base-config/etc/skel/.config/gtk-3.0/settings.ini \
-    && grep -q '^gtk-application-prefer-dark-theme=false$' packaging/floatix-base-config/etc/skel/.config/gtk-3.0/settings.ini \
-    && [ -s packaging/floatix-base-config/etc/skel/.config/gtk-4.0/settings.ini ] \
-    && grep -q '^gtk-theme-name=FloatixFluent$' packaging/floatix-base-config/etc/skel/.config/gtk-4.0/settings.ini \
-    && grep -q '^gtk-theme-name=FloatixFluent$' packaging/floatix-base-config/etc/gtk-3.0/settings.ini \
-    && grep -q '^gtk-theme-name=FloatixFluent$' packaging/floatix-base-config/etc/gtk-4.0/settings.ini \
-    && grep -q '^gtk-application-prefer-dark-theme=false$' packaging/floatix-base-config/etc/gtk-3.0/settings.ini \
-    && grep -q '^gtk-application-prefer-dark-theme=false$' packaging/floatix-base-config/etc/gtk-4.0/settings.ini \
-    && [ -s packaging/floatix-base-config/etc/skel/.config/gtk-2.0/gtkrc ] \
-    && grep -q 'gtk-theme-name = "FloatixFluent"' packaging/floatix-base-config/etc/skel/.config/gtk-2.0/gtkrc \
-    && grep -q 'gtk-theme-name = "FloatixFluent"' packaging/floatix-base-config/etc/skel/.gtkrc-2.0 \
-    && grep -qx 'theme=FloatixFluent' packaging/floatix-base-config/etc/skel/.config/Kvantum/kvantum.kvconfig \
-    && grep -qx '/etc/skel/.config/Kvantum/kvantum.kvconfig' packaging/floatix-base-config/DEBIAN/conffiles \
-    && grep -q '/etc/skel/.config/gtk-3.0/settings.ini' packaging/floatix-base-config/DEBIAN/conffiles \
-    && grep -q '/etc/skel/.config/gtk-4.0/settings.ini' packaging/floatix-base-config/DEBIAN/conffiles \
-    && grep -q '/etc/skel/.config/gtk-2.0/gtkrc' packaging/floatix-base-config/DEBIAN/conffiles \
-    && grep -q '/etc/skel/.gtkrc-2.0' packaging/floatix-base-config/DEBIAN/conffiles \
+    && [ -s packaging/clover-base-config/etc/skel/.config/gtk-3.0/settings.ini ] \
+    && grep -q '^gtk-theme-name=CloverFluent$' packaging/clover-base-config/etc/skel/.config/gtk-3.0/settings.ini \
+    && grep -q '^gtk-icon-theme-name=CloverFluent$' packaging/clover-base-config/etc/skel/.config/gtk-3.0/settings.ini \
+    && grep -q '^gtk-application-prefer-dark-theme=false$' packaging/clover-base-config/etc/skel/.config/gtk-3.0/settings.ini \
+    && [ -s packaging/clover-base-config/etc/skel/.config/gtk-4.0/settings.ini ] \
+    && grep -q '^gtk-theme-name=CloverFluent$' packaging/clover-base-config/etc/skel/.config/gtk-4.0/settings.ini \
+    && grep -q '^gtk-theme-name=CloverFluent$' packaging/clover-base-config/etc/gtk-3.0/settings.ini \
+    && grep -q '^gtk-theme-name=CloverFluent$' packaging/clover-base-config/etc/gtk-4.0/settings.ini \
+    && grep -q '^gtk-application-prefer-dark-theme=false$' packaging/clover-base-config/etc/gtk-3.0/settings.ini \
+    && grep -q '^gtk-application-prefer-dark-theme=false$' packaging/clover-base-config/etc/gtk-4.0/settings.ini \
+    && [ -s packaging/clover-base-config/etc/skel/.config/gtk-2.0/gtkrc ] \
+    && grep -q 'gtk-theme-name = "CloverFluent"' packaging/clover-base-config/etc/skel/.config/gtk-2.0/gtkrc \
+    && grep -q 'gtk-theme-name = "CloverFluent"' packaging/clover-base-config/etc/skel/.gtkrc-2.0 \
+    && grep -qx 'theme=CloverFluent' packaging/clover-base-config/etc/skel/.config/Kvantum/kvantum.kvconfig \
+    && grep -qx '/etc/skel/.config/Kvantum/kvantum.kvconfig' packaging/clover-base-config/DEBIAN/conffiles \
+    && grep -q '/etc/skel/.config/gtk-3.0/settings.ini' packaging/clover-base-config/DEBIAN/conffiles \
+    && grep -q '/etc/skel/.config/gtk-4.0/settings.ini' packaging/clover-base-config/DEBIAN/conffiles \
+    && grep -q '/etc/skel/.config/gtk-2.0/gtkrc' packaging/clover-base-config/DEBIAN/conffiles \
+    && grep -q '/etc/skel/.gtkrc-2.0' packaging/clover-base-config/DEBIAN/conffiles \
     && grep -q '^gtk settings.ini: gtk-theme-name=Breath ' "$TMP/lookbreath" \
     && grep -q '^gtk-4.0 settings.ini: gtk-theme-name=Breath ' "$TMP/lookbreath" \
     && grep -q '^gtk settings.ini: gtk-theme-name=Breath-Dark ' "$TMP/lookbreathdark" \
@@ -2407,28 +2407,28 @@ if grep -qx 'breeze-gtk-theme' config/packages.list \
     && grep -q '^gtk-4.0 settings.ini: gtk-theme-name=Breeze ' "$TMP/lookbreeze" \
     && grep -q '^gtk settings.ini: gtk-theme-name=Breeze-Dark ' "$TMP/lookbreezedark" \
     && grep -q '^gtk-4.0 settings.ini: gtk-theme-name=Breeze-Dark ' "$TMP/lookbreezedark" \
-    && grep -q 'KDEDEFAULTS_GLOBALS' packaging/floatix-magic/usr/local/bin/floatix-look \
-    && grep -q 'GTK4RC' packaging/floatix-magic/usr/local/bin/floatix-look \
-    && grep -q '"id": "theme-breath"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q '"id": "theme-breath-dark"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q '"id": "theme-breeze"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q '"id": "theme-breeze-dark"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && ! grep -q 'theme-flat-remix' packaging/floatix-magic/usr/local/bin/central-floatix; then
-    ok "GTK default: FloatixFluent/FloatixFluent icons in skel settings/gtkrc and Kvantum theme FloatixFluent; Breath and Breeze stay as optional floatix-look/Sucuri themes"
+    && grep -q 'KDEDEFAULTS_GLOBALS' packaging/clover-magic/usr/local/bin/clover-look \
+    && grep -q 'GTK4RC' packaging/clover-magic/usr/local/bin/clover-look \
+    && grep -q '"id": "theme-breath"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"id": "theme-breath-dark"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"id": "theme-breeze"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"id": "theme-breeze-dark"' packaging/clover-magic/usr/local/bin/central-clover \
+    && ! grep -q 'theme-flat-remix' packaging/clover-magic/usr/local/bin/central-clover; then
+    ok "GTK default: CloverFluent/CloverFluent icons in skel settings/gtkrc and Kvantum theme CloverFluent; Breath and Breeze stay as optional clover-look/Sucuri themes"
 else
-    fail "GTK/Kvantum default FloatixFluent or optional themes incomplete"
+    fail "GTK/Kvantum default CloverFluent or optional themes incomplete"
 fi
-if grep -q '"id": "work"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'homebank' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'keepassxc' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'ocrmypdf' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'libreoffice-writer' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'fonts-crosextra-carlito' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'org.onlyoffice.desktopeditors' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'us.zoom.Zoom' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-help --dry-run 2>/dev/null | grep -q '^work' \
-    && [ -s packaging/floatix-base-config/usr/lib/firefox-esr/distribution/policies.json ] \
-    && grep -q '/usr/lib/firefox-esr/distribution/policies.json' packaging/floatix-base-config/DEBIAN/conffiles; then
+if grep -q '"id": "work"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'homebank' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'keepassxc' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'ocrmypdf' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'libreoffice-writer' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'fonts-crosextra-carlito' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'org.onlyoffice.desktopeditors' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'us.zoom.Zoom' packaging/clover-magic/usr/local/bin/central-clover \
+    && python3 packaging/clover-magic/usr/local/bin/clover-help --dry-run 2>/dev/null | grep -q '^work' \
+    && [ -s packaging/clover-base-config/usr/lib/firefox-esr/distribution/policies.json ] \
+    && grep -q '/usr/lib/firefox-esr/distribution/policies.json' packaging/clover-base-config/DEBIAN/conffiles; then
     ok "general work tools: Work and documents action (LibreOffice, fonts, HomeBank, KeePassXC, PDF/OCR, OnlyOffice/Zoom), help topic and Firefox bookmarks"
 else
     fail "general work tools incomplete (actions, help topic or Firefox bookmarks)"
@@ -2436,7 +2436,7 @@ fi
 if python3 - <<'PYB'
 import json
 from pathlib import Path
-p = Path('packaging/floatix-base-config/usr/lib/firefox-esr/distribution/policies.json')
+p = Path('packaging/clover-base-config/usr/lib/firefox-esr/distribution/policies.json')
 d = json.loads(p.read_text(encoding='utf-8'))
 bm = d['policies']['Bookmarks']
 txt = json.dumps(d, ensure_ascii=False)
@@ -2450,231 +2450,231 @@ then
 else
     fail "Firefox ESR Work & Study bookmarks policies.json invalid or incomplete"
 fi
-if grep -RhsE 'floatix-brasil|floatix-trabalho|floatix-financas|floatix-cidadao|floatix-wallpapers|Serviços do Brasil|Servicos do Brasil|Kit Brasil' packaging scripts/build-repo.sh config README.md docs 2>/dev/null | grep -q .; then
+if grep -RhsE 'clover-brasil|clover-trabalho|clover-financas|clover-cidadao|clover-wallpapers|Serviços do Brasil|Servicos do Brasil|Kit Brasil' packaging scripts/build-repo.sh config README.md docs 2>/dev/null | grep -q .; then
     fail "Brazil-only package or documentation references remain"
 else
     ok "no Brazil-only package or documentation references remain; system is general-purpose for any country"
 fi
 if true \
-    && grep -q '"id": "store"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'Floatix Store (Yogurt)' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run store 2>/dev/null | grep -qx '/usr/local/bin/yogurt-gui' \
-    && [ -x packaging/floatix-base-config/etc/skel/Desktop/floatix-store.desktop ] \
-    && grep -q '^Exec=/usr/local/bin/yogurt-gui$' packaging/floatix-base-config/etc/skel/Desktop/floatix-store.desktop \
-    && grep -q 'floatix-store.desktop' packaging/floatix-magic/usr/local/bin/floatix-desktop-sync \
-    && grep -q 'floatix-store.desktop' packaging/floatix-base-config/DEBIAN/conffiles \
-    && grep -q 'yogurt-gui' packaging/floatix-magic/usr/local/bin/floatix-welcome \
-    && grep -q 'Floatix Store is Yogurt' packaging/floatix-magic/usr/local/bin/floatix-help \
-    && grep -q 'yogurt' packaging/floatix-magic/usr/local/bin/floatix-doctor \
-    && grep -q 'yogurt-gui.desktop' packaging/floatix-base-config/usr/share/plasma/look-and-feel/org.floatix.breath.desktop/contents/layouts/org.kde.plasma.desktop-layout.js \
-    && grep -q 'plasma-discover' packaging/floatix-magic/usr/local/bin/floatix-doctor \
-    && ! grep -q 'plasma-discover-backend-flatpak' packaging/floatix-magic/usr/local/bin/central-floatix; then
-    ok "store: Floatix Store is Yogurt (APT, .deb, Flatpak and updates) in desktop shortcut, kickoff/taskbar layouts, Sucuri, Welcome, Help and Doctor; KDE Discover kept as optional legacy fallback"
+    && grep -q '"id": "store"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'Clover Store (Yogurt)' packaging/clover-magic/usr/local/bin/central-clover \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run store 2>/dev/null | grep -qx '/usr/local/bin/yogurt-gui' \
+    && [ -x packaging/clover-base-config/etc/skel/Desktop/clover-store.desktop ] \
+    && grep -q '^Exec=/usr/local/bin/yogurt-gui$' packaging/clover-base-config/etc/skel/Desktop/clover-store.desktop \
+    && grep -q 'clover-store.desktop' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'clover-store.desktop' packaging/clover-base-config/DEBIAN/conffiles \
+    && grep -q 'yogurt-gui' packaging/clover-magic/usr/local/bin/clover-welcome \
+    && grep -q 'Clover Store is Yogurt' packaging/clover-magic/usr/local/bin/clover-help \
+    && grep -q 'yogurt' packaging/clover-magic/usr/local/bin/clover-doctor \
+    && grep -q 'yogurt-gui.desktop' packaging/clover-base-config/usr/share/plasma/look-and-feel/org.clover.breath.desktop/contents/layouts/org.kde.plasma.desktop-layout.js \
+    && grep -q 'plasma-discover' packaging/clover-magic/usr/local/bin/clover-doctor \
+    && ! grep -q 'plasma-discover-backend-flatpak' packaging/clover-magic/usr/local/bin/central-clover; then
+    ok "store: Clover Store is Yogurt (APT, .deb, Flatpak and updates) in desktop shortcut, kickoff/taskbar layouts, Sucuri, Welcome, Help and Doctor; KDE Discover kept as optional legacy fallback"
 else
-    fail "Floatix Store (Yogurt) missing in packages, shortcuts or tools"
+    fail "Clover Store (Yogurt) missing in packages, shortcuts or tools"
 fi
-bash packaging/floatix-magic/usr/local/bin/floatix-store-catalog --dry-run >"$TMP/catdry" 2>/dev/null
-bash packaging/floatix-magic/usr/local/bin/floatix-store-catalog --help >"$TMP/cathelp" 2>/dev/null
-python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run loja-catalogo >"$TMP/catloja" 2>/dev/null
-if [ -x packaging/floatix-magic/usr/local/bin/floatix-store-catalog ] \
+bash packaging/clover-magic/usr/local/bin/clover-store-catalog --dry-run >"$TMP/catdry" 2>/dev/null
+bash packaging/clover-magic/usr/local/bin/clover-store-catalog --help >"$TMP/cathelp" 2>/dev/null
+python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run loja-catalogo >"$TMP/catloja" 2>/dev/null
+if [ -x packaging/clover-magic/usr/local/bin/clover-store-catalog ] \
     && grep -q 'appstream.debian.org/data' "$TMP/catdry" \
     && grep -q 'org.devuan.devuan' "$TMP/catdry" \
-    && grep -q 'floatix-store-catalog' "$TMP/cathelp" \
-    && grep -q 'org.devuan.devuan' packaging/floatix-magic/usr/local/bin/floatix-store-catalog \
-    && grep -q 'refresh-cache --force' packaging/floatix-magic/usr/local/bin/floatix-store-catalog \
-    && grep -q 'floatix-store-catalog' packaging/floatix-magic/usr/local/bin/floatix-migrate \
-    && grep -q 'floatix-store-catalog' scripts/02-chroot-setup.sh \
-    && grep -q 'floatix-store-catalog' packaging/floatix-magic/usr/local/bin/floatix-doctor \
-    && grep -q 'floatix-store-catalog' "$TMP/catloja"; then
-    ok "Discover fix: floatix-store-catalog downloads Debian AppStream data (trixie), patches org.devuan.devuan and refreshes the cache (build, migrate, Sucuri, doctor)"
+    && grep -q 'clover-store-catalog' "$TMP/cathelp" \
+    && grep -q 'org.devuan.devuan' packaging/clover-magic/usr/local/bin/clover-store-catalog \
+    && grep -q 'refresh-cache --force' packaging/clover-magic/usr/local/bin/clover-store-catalog \
+    && grep -q 'clover-store-catalog' packaging/clover-magic/usr/local/bin/clover-migrate \
+    && grep -q 'clover-store-catalog' scripts/02-chroot-setup.sh \
+    && grep -q 'clover-store-catalog' packaging/clover-magic/usr/local/bin/clover-doctor \
+    && grep -q 'clover-store-catalog' "$TMP/catloja"; then
+    ok "Discover fix: clover-store-catalog downloads Debian AppStream data (trixie), patches org.devuan.devuan and refreshes the cache (build, migrate, Sucuri, doctor)"
 else
-    fail "Discover catalog fix (floatix-store-catalog) incomplete"
+    fail "Discover catalog fix (clover-store-catalog) incomplete"
 fi
 if grep -qx 'kwin-x11' config/packages.list && grep -qx 'kde-plasma-desktop' config/packages.list; then
     ok "window managers in packages.list: kwin-x11 (X11) and plasma-workspace (which depends on kwin-wayland)"
 else
     fail "packages.list missing kwin-x11 or plasma-workspace (X11/Wayland sessions)"
 fi
-if [ ! -e packaging/floatix-wallpapers ] && [ ! -e packaging/floatix-brasil ] && [ ! -e packaging/floatix-trabalho ] \
-    && [ ! -e packaging/floatix-financas ] && [ ! -e packaging/floatix-cidadao ] \
-    && [ "$(find packaging/floatix-base-config/usr/share/backgrounds/floatix -maxdepth 1 -type f \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)" -eq 49 ] \
-    && ! grep -q 'floatix-wallpapers\|floatix-brasil' packaging/floatix-extras/DEBIAN/control scripts/build-repo.sh; then
-    ok "wallpapers in base: 47 images in floatix-base-config (Coast of Emerald, Noronha, Snowfall, Sugarloaf, updated Bliss, Foxy and Floatix Fluent included); old wallpaper and Brazil packages removed from extras/repository"
+if [ ! -e packaging/clover-wallpapers ] && [ ! -e packaging/clover-brasil ] && [ ! -e packaging/clover-trabalho ] \
+    && [ ! -e packaging/clover-financas ] && [ ! -e packaging/clover-cidadao ] \
+    && [ "$(find packaging/clover-base-config/usr/share/backgrounds/clover -maxdepth 1 -type f \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)" -eq 49 ] \
+    && ! grep -q 'clover-wallpapers\|clover-brasil' packaging/clover-extras/DEBIAN/control scripts/build-repo.sh; then
+    ok "wallpapers in base: 47 images in clover-base-config (Coast of Emerald, Noronha, Snowfall, Sugarloaf, updated Bliss, Foxy and Clover Fluent included); old wallpaper and Brazil packages removed from extras/repository"
 else
     fail "wallpapers in base or old package removal incomplete"
 fi
 # No duplicates in the KDE wallpaper picker: ImageFinder lists symlinked
 # contents/screenshot.* targets as plain images, so every wallpaper appeared
 # twice (package + raw background filename). Packages keep only images/.
-if [ "$(find packaging/floatix-base-config/usr/share/wallpapers -name 'screenshot*' | wc -l)" -eq 0 ] \
-    && [ "$(find packaging/floatix-base-config/usr/share/wallpapers -maxdepth 1 -type f | wc -l)" -eq 0 ] \
-    && [ "$(find packaging/floatix-base-config/usr/share/wallpapers -mindepth 2 -maxdepth 2 -name metadata.json | wc -l)" -eq 53 ]; then
-    ok "wallpaper picker: 51 packages without duplicate screenshot symlinks or loose images (47 Floatix common + 4 Breath)"
+if [ "$(find packaging/clover-base-config/usr/share/wallpapers -name 'screenshot*' | wc -l)" -eq 0 ] \
+    && [ "$(find packaging/clover-base-config/usr/share/wallpapers -maxdepth 1 -type f | wc -l)" -eq 0 ] \
+    && [ "$(find packaging/clover-base-config/usr/share/wallpapers -mindepth 2 -maxdepth 2 -name metadata.json | wc -l)" -eq 53 ]; then
+    ok "wallpaper picker: 51 packages without duplicate screenshot symlinks or loose images (47 Clover common + 4 Breath)"
 else
     fail "wallpaper picker duplicates: screenshot symlinks or loose images under /usr/share/wallpapers"
 fi
 
-# --- Repo pre-installed + floatix-update + repository action ---
-if grep -q 'floatix-archive-keyring_\*\.deb /tmp/floatix-repo_\*\.deb' scripts/02-chroot-setup.sh \
-    && grep -q 'LOCAL_PKGS="floatix-archive-keyring floatix-repo floatix-base-config floatix-edition floatix-calamares"' scripts/02-chroot-setup.sh \
-    && grep -q '/etc/apt/sources.list.d/floatix.list' scripts/02-chroot-setup.sh \
-    && grep -q 'signed-by=/usr/share/keyrings/floatix-archive-keyring.gpg' scripts/02-chroot-setup.sh \
-    && grep -q 'floatix-devel.github.io/floatix/debian' packaging/floatix-repo/etc/apt/sources.list.d/floatix.list \
-    && grep -q '^Pin: origin floatix-devel.github.io$' packaging/floatix-repo/etc/apt/preferences.d/99-floatix-repo \
-    && [ -s packaging/floatix-archive-keyring/usr/share/keyrings/floatix-archive-keyring.gpg ] \
-    && [ -x packaging/floatix-repo/DEBIAN/postinst ] && grep -q 'apt-get update' packaging/floatix-repo/DEBIAN/postinst \
-    && [ -s packaging/floatix-repo/DEBIAN/conffiles ] && grep -q '^/etc/apt/sources.list.d/floatix.list$' packaging/floatix-repo/DEBIAN/conffiles; then
-    ok "Floatix repository pre-installed in ISO and system (floatix-repo + floatix-archive-keyring, signed list, pin 600)"
+# --- Repo pre-installed + clover-update + repository action ---
+if grep -q 'clover-archive-keyring_\*\.deb /tmp/clover-repo_\*\.deb' scripts/02-chroot-setup.sh \
+    && grep -q 'LOCAL_PKGS="clover-archive-keyring clover-repo clover-base-config clover-edition clover-calamares"' scripts/02-chroot-setup.sh \
+    && grep -q '/etc/apt/sources.list.d/clover.list' scripts/02-chroot-setup.sh \
+    && grep -q 'signed-by=/usr/share/keyrings/clover-archive-keyring.gpg' scripts/02-chroot-setup.sh \
+    && grep -q 'clover-devel.github.io/clover/debian' packaging/clover-repo/etc/apt/sources.list.d/clover.list \
+    && grep -q '^Pin: origin clover-devel.github.io$' packaging/clover-repo/etc/apt/preferences.d/99-clover-repo \
+    && [ -s packaging/clover-archive-keyring/usr/share/keyrings/clover-archive-keyring.gpg ] \
+    && [ -x packaging/clover-repo/DEBIAN/postinst ] && grep -q 'apt-get update' packaging/clover-repo/DEBIAN/postinst \
+    && [ -s packaging/clover-repo/DEBIAN/conffiles ] && grep -q '^/etc/apt/sources.list.d/clover.list$' packaging/clover-repo/DEBIAN/conffiles; then
+    ok "Clover repository pre-installed in ISO and system (clover-repo + clover-archive-keyring, signed list, pin 600)"
 else
-    fail "Floatix repository not pre-installed or missing key/list/pin"
+    fail "Clover repository not pre-installed or missing key/list/pin"
 fi
-UPDATE_DRY="$(bash packaging/floatix-magic/usr/local/bin/floatix-update --dry-run 2>/dev/null || true)"
-if [ -x packaging/floatix-magic/usr/local/bin/floatix-update ] \
+UPDATE_DRY="$(bash packaging/clover-magic/usr/local/bin/clover-update --dry-run 2>/dev/null || true)"
+if [ -x packaging/clover-magic/usr/local/bin/clover-update ] \
     && printf '%s\n' "$UPDATE_DRY" | grep -q '^apt-get update$' \
     && printf '%s\n' "$UPDATE_DRY" | grep -q '^apt-get upgrade -y$' \
-    && printf '%s\n' "$UPDATE_DRY" | grep -q '/etc/apt/sources.list.d/floatix.list' \
-    && grep -q 'floatix-update' packaging/floatix-base-config/etc/motd; then
-    ok "floatix-update: updates through official repositories, cited in motd"
+    && printf '%s\n' "$UPDATE_DRY" | grep -q '/etc/apt/sources.list.d/clover.list' \
+    && grep -q 'clover-update' packaging/clover-base-config/etc/motd; then
+    ok "clover-update: updates through official repositories, cited in motd"
 else
-    fail "floatix-update missing or without --dry-run"
+    fail "clover-update missing or without --dry-run"
 fi
 for pair in \
-    "packaging/floatix-magic/usr/share/applications/floatix-doctor.desktop:floatix-doctor" \
-    "packaging/floatix-magic/usr/share/applications/floatix-services.desktop:floatix-services"; do
+    "packaging/clover-magic/usr/share/applications/clover-doctor.desktop:clover-doctor" \
+    "packaging/clover-magic/usr/share/applications/clover-services.desktop:clover-services"; do
     dsk="${pair%%:*}"; ic="${pair##*:}"
     grep -q "^Icon=$ic$" "$dsk" || fail "tool desktop entry without its own icon ($ic): $dsk"
 done
 for pair in \
-    "packaging/floatix-magic/usr/share/applications/central-floatix.desktop:preferences-system" \
-    "packaging/floatix-base-config/etc/skel/Desktop/central-floatix.desktop:preferences-system" \
-    "packaging/floatix-magic/usr/share/applications/floatix-help.desktop:system-help" \
-    "packaging/floatix-base-config/etc/skel/Desktop/floatix-help.desktop:system-help" \
-    "packaging/floatix-magic/usr/share/applications/floatix-rescue.desktop:drive-harddisk" \
-    "packaging/floatix-base-config/etc/skel/Desktop/floatix-rescue.desktop:drive-harddisk" \
-    "packaging/floatix-magic/usr/share/applications/floatix-install.desktop:system-software-install" \
-    "packaging/floatix-base-config/etc/skel/Desktop/floatix-install.desktop:system-software-install" \
-    "packaging/floatix-base-config/etc/skel/Desktop/floatix-store.desktop:yogurt" \
+    "packaging/clover-magic/usr/share/applications/central-clover.desktop:preferences-system" \
+    "packaging/clover-base-config/etc/skel/Desktop/central-clover.desktop:preferences-system" \
+    "packaging/clover-magic/usr/share/applications/clover-help.desktop:system-help" \
+    "packaging/clover-base-config/etc/skel/Desktop/clover-help.desktop:system-help" \
+    "packaging/clover-magic/usr/share/applications/clover-rescue.desktop:drive-harddisk" \
+    "packaging/clover-base-config/etc/skel/Desktop/clover-rescue.desktop:drive-harddisk" \
+    "packaging/clover-magic/usr/share/applications/clover-install.desktop:system-software-install" \
+    "packaging/clover-base-config/etc/skel/Desktop/clover-install.desktop:system-software-install" \
+    "packaging/clover-base-config/etc/skel/Desktop/clover-store.desktop:yogurt" \
     "packaging/yogurt/usr/share/applications/yogurt-gui.desktop:yogurt"; do
     dsk="${pair%%:*}"; ic="${pair##*:}"
     grep -q "^Icon=$ic$" "$dsk" || fail "tool desktop entry should use icon $ic: $dsk"
 done
-if grep -q 'floatix-services.png' packaging/floatix-magic/usr/local/bin/floatix-services \
-    && grep -q 'floatix-rescue.png' packaging/floatix-magic/usr/local/bin/floatix-rescue \
-    && grep -q 'floatix-help.png' packaging/floatix-magic/usr/local/bin/floatix-help \
-    && ! grep -q 'floatix-center' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && [ -z "$(find packaging/floatix-base-config -name 'floatix-center*' -print -quit)" ] \
-    && grep -q 'productWelcome:.*floatix-wordmark.png' packaging/floatix-calamares/etc/calamares/branding/floatix/branding.desc; then
-    ok "desktop/menu icons: Central uses Breeze preferences-system (old floatix-center artwork removed); Help, Rescue and Install keep their icons; Calamares uses the wordmark"
+if grep -q 'clover-services.png' packaging/clover-magic/usr/local/bin/clover-services \
+    && grep -q 'clover-rescue.png' packaging/clover-magic/usr/local/bin/clover-rescue \
+    && grep -q 'clover-help.png' packaging/clover-magic/usr/local/bin/clover-help \
+    && ! grep -q 'clover-center' packaging/clover-magic/usr/local/bin/central-clover \
+    && [ -z "$(find packaging/clover-base-config -name 'clover-center*' -print -quit)" ] \
+    && grep -q 'productWelcome:.*clover-wordmark.png' packaging/clover-calamares/etc/calamares/branding/clover/branding.desc; then
+    ok "desktop/menu icons: Central uses Breeze preferences-system (old clover-center artwork removed); Help, Rescue and Install keep their icons; Calamares uses the wordmark"
 else
-    fail "Tool window icons missing or old floatix-center artwork still present"
+    fail "Tool window icons missing or old clover-center artwork still present"
 fi
-if grep -q "Icon=floatix-" packaging/floatix-magic/usr/local/bin/floatix-desktop-sync \
-    && grep -q 'plasma-apply-colorscheme' packaging/floatix-magic/usr/local/bin/floatix-desktop-sync \
-    && grep -q 'Bamboo' packaging/floatix-magic/usr/local/bin/floatix-desktop-sync \
-    && grep -q 'Floatix-emerald-coast' packaging/floatix-magic/usr/local/bin/floatix-desktop-sync \
-    && grep -q 'Floatix-coast-of-emerald' packaging/floatix-magic/usr/local/bin/floatix-desktop-sync \
-    && grep -q 'backgrounds/floatix/floatix-coast-of-emerald.jpg' packaging/floatix-magic/usr/local/bin/floatix-desktop-sync \
-    && grep -q 'Name=Sucuri' packaging/floatix-base-config/etc/skel/Desktop/central-floatix.desktop \
-    && grep -q 'Name=Sucuri' packaging/floatix-magic/usr/local/bin/floatix-desktop-sync \
-    && grep -q 'desktop_dirs' packaging/floatix-magic/usr/local/bin/floatix-desktop-sync; then
-    ok "floatix-desktop-sync migrates old Floatix desktop icons, any old Central label in all desktop folders, store icon, old Bamboo/Emerald Coast default wallpaper (to Coast of Emerald) and re-applies the Floatix Breath color scheme"
+if grep -q "Icon=clover-" packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'plasma-apply-colorscheme' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'Bamboo' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'Clover-emerald-coast' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'Clover-coast-of-emerald' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'backgrounds/clover/clover-coast-of-emerald.jpg' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'Name=Sucuri' packaging/clover-base-config/etc/skel/Desktop/central-clover.desktop \
+    && grep -q 'Name=Sucuri' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'desktop_dirs' packaging/clover-magic/usr/local/bin/clover-desktop-sync; then
+    ok "clover-desktop-sync migrates old Clover desktop icons, any old Central label in all desktop folders, store icon, old Bamboo/Emerald Coast default wallpaper (to Coast of Emerald) and re-applies the Clover Breath color scheme"
 else
-    fail "floatix-desktop-sync missing icon/color/wallpaper migration"
+    fail "clover-desktop-sync missing icon/color/wallpaper migration"
 fi
-if grep -q '"id": "repo"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'floatix-archive-keyring floatix-repo' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run 2>/dev/null > "$TMP/central-dryrun.txt" \
+if grep -q '"id": "repo"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'clover-archive-keyring clover-repo' packaging/clover-magic/usr/local/bin/central-clover \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run 2>/dev/null > "$TMP/central-dryrun.txt" \
     && grep -q '^repo ' "$TMP/central-dryrun.txt"; then
-    ok "Sucuri: 'Floatix repository' reinstalls key/list and updates package lists"
+    ok "Sucuri: 'Clover repository' reinstalls key/list and updates package lists"
 else
-    fail "Sucuri without Floatix repository action"
+    fail "Sucuri without Clover repository action"
 fi
 FIX_OLD="scripts/fix-old-repo-url.sh"
 if [ -x "$FIX_OLD" ] && bash -n "$FIX_OLD" \
-    && printf 'deb [signed-by=/x] https://floatingskies.github.io/kurani-next/debian excalibur main\ndeb [signed-by=/x] https://floatingskies.github.io/floatix/debian excalibur main\n' > "$TMP/old-floatix.list" \
-    && printf 'Package: *\nPin: origin floatingskies.github.io\nPin-Priority: 600\n' > "$TMP/old-floatix.prefs" \
-    && CLOVER_REPO_LIST="$TMP/old-floatix.list" CLOVER_REPO_PREFS="$TMP/old-floatix.prefs" bash "$FIX_OLD" --dry-run > "$TMP/fix-old.dry" \
+    && printf 'deb [signed-by=/x] https://floatingskies.github.io/kurani-next/debian excalibur main\ndeb [signed-by=/x] https://floatingskies.github.io/clover/debian excalibur main\n' > "$TMP/old-clover.list" \
+    && printf 'Package: *\nPin: origin floatingskies.github.io\nPin-Priority: 600\n' > "$TMP/old-clover.prefs" \
+    && CLOVER_REPO_LIST="$TMP/old-clover.list" CLOVER_REPO_PREFS="$TMP/old-clover.prefs" bash "$FIX_OLD" --dry-run > "$TMP/fix-old.dry" \
     && grep -q 'would fix:' "$TMP/fix-old.dry" \
     && grep -q 'would fix pin:' "$TMP/fix-old.dry" \
-    && grep -q 'kurani-next/debian' "$TMP/old-floatix.list" \
-    && CLOVER_REPO_LIST="$TMP/old-floatix.list" CLOVER_REPO_PREFS="$TMP/old-floatix.prefs" bash "$FIX_OLD" --no-update >/dev/null \
-    && [ "$(grep -c 'https://floatix-devel.github.io/floatix/debian excalibur main' "$TMP/old-floatix.list")" -eq 2 ] \
-    && ! grep -q 'floatingskies' "$TMP/old-floatix.list" \
-    && grep -qx 'Pin: origin floatix-devel.github.io' "$TMP/old-floatix.prefs"; then
-    ok "fix-old-repo-url: migrates old floatingskies URLs (kurani-next/floatix-*) and the pin to floatix-devel.github.io/floatix/debian"
+    && grep -q 'kurani-next/debian' "$TMP/old-clover.list" \
+    && CLOVER_REPO_LIST="$TMP/old-clover.list" CLOVER_REPO_PREFS="$TMP/old-clover.prefs" bash "$FIX_OLD" --no-update >/dev/null \
+    && [ "$(grep -c 'https://clover-devel.github.io/clover/debian excalibur main' "$TMP/old-clover.list")" -eq 2 ] \
+    && ! grep -q 'floatingskies' "$TMP/old-clover.list" \
+    && grep -qx 'Pin: origin clover-devel.github.io' "$TMP/old-clover.prefs"; then
+    ok "fix-old-repo-url: migrates old floatingskies URLs (kurani-next/clover-*) and the pin to clover-devel.github.io/clover/debian"
 else
-    fail "fix-old-repo-url missing or does not migrate the old Floatix URL/pin"
+    fail "fix-old-repo-url missing or does not migrate the old Clover URL/pin"
 fi
 
 # --- Universal defaults (any user, any language) ---
-LCONF="packaging/floatix-base-config/etc/live/config.conf.d/10-floatix.conf"
+LCONF="packaging/clover-base-config/etc/live/config.conf.d/10-clover.conf"
 if grep -q '^LIVE_LOCALES="en_US.UTF-8"' "$LCONF" \
     && grep -q '^LIVE_KEYBOARD_LAYOUTS="us"' "$LCONF" \
     && grep -q '^LIVE_TIMEZONE="UTC"' "$LCONF" \
-    && ! grep -q 'LANG="\${LANG:-pt_BR' packaging/floatix-magic/usr/local/bin/floatix-install \
-    && grep -q 'pt_BR.UTF-8' packaging/floatix-magic/usr/local/bin/floatix-install \
-    && grep -q 'America/Sao_Paulo' packaging/floatix-magic/usr/local/bin/floatix-install \
-    && grep -q '^useSystemTimezone: true$' packaging/floatix-calamares/etc/calamares/modules/locale.conf \
-    && grep -q '/etc/calamares/modules/locale.conf' packaging/floatix-calamares/DEBIAN/conffiles \
-    && grep -q 'LANG=en_US.UTF-8' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh \
-    && grep -q '/etc/profile.d/15-floatix-locale.sh' packaging/floatix-base-config/DEBIAN/conffiles \
-    && grep -q 'Floatix GNU/Linux' scripts/03-build-iso.sh && ! grep -qi 'alfredo' scripts/03-build-iso.sh; then
-    ok "universal defaults: neutral Live locale/keyboard/timezone, Floatix language sets Calamares locale/timezone, English post-install fallback"
+    && ! grep -q 'LANG="\${LANG:-pt_BR' packaging/clover-magic/usr/local/bin/clover-install \
+    && grep -q 'pt_BR.UTF-8' packaging/clover-magic/usr/local/bin/clover-install \
+    && grep -q 'America/Sao_Paulo' packaging/clover-magic/usr/local/bin/clover-install \
+    && grep -q '^useSystemTimezone: true$' packaging/clover-calamares/etc/calamares/modules/locale.conf \
+    && grep -q '/etc/calamares/modules/locale.conf' packaging/clover-calamares/DEBIAN/conffiles \
+    && grep -q 'LANG=en_US.UTF-8' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q '/etc/profile.d/15-clover-locale.sh' packaging/clover-base-config/DEBIAN/conffiles \
+    && grep -q 'Clover GNU/Linux' scripts/03-build-iso.sh && ! grep -qi 'alfredo' scripts/03-build-iso.sh; then
+    ok "universal defaults: neutral Live locale/keyboard/timezone, Clover language sets Calamares locale/timezone, English post-install fallback"
 else
     fail "universal defaults incomplete"
 fi
-if grep -q 'SISTEMA_INSTALADO' packaging/floatix-magic/usr/local/bin/floatix-install \
-    && grep -q 'already installed' packaging/floatix-magic/usr/local/bin/floatix-install; then
-    ok "floatix-install: does not open the installer on an installed system"
+if grep -q 'SISTEMA_INSTALADO' packaging/clover-magic/usr/local/bin/clover-install \
+    && grep -q 'already installed' packaging/clover-magic/usr/local/bin/clover-install; then
+    ok "clover-install: does not open the installer on an installed system"
 else
-    fail "floatix-install without installed-system protection"
+    fail "clover-install without installed-system protection"
 fi
 if grep -q '^xdg-user-dirs$' config/packages.list \
-    && grep -q 'xdg-user-dirs-update' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh; then
+    && grep -q 'xdg-user-dirs-update' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh; then
     ok "xdg-user-dirs in ISO + post-install creates Documents/Downloads/etc as the user"
 else
     fail "xdg-user-dirs missing (package or post-install)"
 fi
 
 # --- Edition identity, release readiness and UI fixes (26.12.16) ---
-if [ -x packaging/floatix-edition/usr/lib/floatix/apply-edition ] \
-    && [ -x packaging/floatix-edition/usr/lib/floatix/apply-release ] \
-    && grep -q 'apply-release' packaging/floatix-edition/DEBIAN/postinst \
-    && grep -q 'apply-edition' packaging/floatix-base-config/DEBIAN/postinst \
-    && grep -q 'apply-release' packaging/floatix-magic/usr/local/bin/floatix-migrate \
-    && grep -q 'floatix-\${DESIRED}-release' packaging/floatix-magic/usr/local/bin/floatix-migrate \
-    && grep -q 'floatix-summit-release' packaging/floatix-magic/usr/local/bin/floatix-convert \
-    && grep -q 'floatix-server-release' packaging/floatix-magic/usr/local/bin/floatix-convert \
-    && grep -qE '^CLOVER_EDITION_NAME=.*Floatix Summit\}?"?$' config/editions/summit.env \
+if [ -x packaging/clover-edition/usr/lib/clover/apply-edition ] \
+    && [ -x packaging/clover-edition/usr/lib/clover/apply-release ] \
+    && grep -q 'apply-release' packaging/clover-edition/DEBIAN/postinst \
+    && grep -q 'apply-edition' packaging/clover-base-config/DEBIAN/postinst \
+    && grep -q 'apply-release' packaging/clover-magic/usr/local/bin/clover-migrate \
+    && grep -q 'clover-\${DESIRED}-release' packaging/clover-magic/usr/local/bin/clover-migrate \
+    && grep -q 'clover-summit-release' packaging/clover-magic/usr/local/bin/clover-convert \
+    && grep -q 'clover-server-release' packaging/clover-magic/usr/local/bin/clover-convert \
+    && grep -qE '^CLOVER_EDITION_NAME=.*Clover Summit\}?"?$' config/editions/summit.env \
     && grep -qE '^CLOVER_EDITION_NAME=.*Servermaster\}?"?$' config/editions/server.env \
-    && grep -qE '^CLOVER_EDITION_NAME=.*Floatix Netinstall\}?"?$' config/editions/netinstall.env; then
-    ok "release identity: apply-release persists Floatix Summit / Floatix Server / Netinstall across updates and floatix-convert switches release packages"
+    && grep -qE '^CLOVER_EDITION_NAME=.*Clover Netinstall\}?"?$' config/editions/netinstall.env; then
+    ok "release identity: apply-release persists Clover Summit / Clover Server / Netinstall across updates and clover-convert switches release packages"
 else
     fail "release identity helper or edition names missing"
 fi
 # Apply-release in a temporary root: Summit identity in os-release, lsb, issue, motd and markers.
 RT="$TMP/relroot"
 REL_MM="$(sed -n 's/^CLOVER_VERSION="\([0-9]*\.[0-9]*\).*/\1/p' VERSION | head -n 1)"
-rm -rf "$RT"; mkdir -p "$RT/etc" "$RT/usr/lib/floatix/releases" "$RT/etc/default/grub.d"
-cp packaging/floatix-base-config/etc/os-release "$RT/etc/os-release"
-cp packaging/floatix-base-config/usr/lib/os-release "$RT/usr/lib/os-release"
-cp packaging/floatix-base-config/etc/lsb-release "$RT/etc/lsb-release"
-cp packaging/floatix-base-config/etc/issue "$RT/etc/issue"
-cp packaging/floatix-base-config/etc/motd "$RT/etc/motd"
-cp packaging/floatix-summit-release/usr/lib/floatix/releases/summit "$RT/usr/lib/floatix/releases/summit"
-if CLOVER_ROOT="$RT" sh packaging/floatix-edition/usr/lib/floatix/apply-release \
-    && grep -q '^NAME="Floatix Summit"$' "$RT/etc/os-release" \
-    && grep -q "^PRETTY_NAME=\"Floatix Summit $REL_MM\"$" "$RT/etc/os-release" \
+rm -rf "$RT"; mkdir -p "$RT/etc" "$RT/usr/lib/clover/releases" "$RT/etc/default/grub.d"
+cp packaging/clover-base-config/etc/os-release "$RT/etc/os-release"
+cp packaging/clover-base-config/usr/lib/os-release "$RT/usr/lib/os-release"
+cp packaging/clover-base-config/etc/lsb-release "$RT/etc/lsb-release"
+cp packaging/clover-base-config/etc/issue "$RT/etc/issue"
+cp packaging/clover-base-config/etc/motd "$RT/etc/motd"
+cp packaging/clover-summit-release/usr/lib/clover/releases/summit "$RT/usr/lib/clover/releases/summit"
+if CLOVER_ROOT="$RT" sh packaging/clover-edition/usr/lib/clover/apply-release \
+    && grep -q '^NAME="Clover Summit"$' "$RT/etc/os-release" \
+    && grep -q "^PRETTY_NAME=\"Clover Summit $REL_MM\"$" "$RT/etc/os-release" \
     && grep -q '^CLOVER_RELEASE="summit"$' "$RT/etc/os-release" \
-    && grep -q "^DISTRIB_DESCRIPTION=\"Floatix Summit $REL_MM\"$" "$RT/etc/lsb-release" \
-    && grep -q "^Floatix Summit $REL_MM" "$RT/etc/issue" \
-    && grep -q "Floatix Summit $REL_MM" "$RT/etc/motd" \
-    && grep -q '^GRUB_DISTRIBUTOR="Floatix Summit"$' "$RT/etc/default/grub.d/99-floatix-release.cfg" \
-    && grep -q '^CLOVER_RELEASE="summit"$' "$RT/etc/floatix-release" \
-    && [ "$(cat "$RT/etc/floatix/edition")" = "summit" ]; then
-    ok "release identity (dry test): floatix-summit-release sets Floatix Summit in os-release, lsb-release, issue, motd, GRUB and /etc/floatix-release"
+    && grep -q "^DISTRIB_DESCRIPTION=\"Clover Summit $REL_MM\"$" "$RT/etc/lsb-release" \
+    && grep -q "^Clover Summit $REL_MM" "$RT/etc/issue" \
+    && grep -q "Clover Summit $REL_MM" "$RT/etc/motd" \
+    && grep -q '^GRUB_DISTRIBUTOR="Clover Summit"$' "$RT/etc/default/grub.d/99-clover-release.cfg" \
+    && grep -q '^CLOVER_RELEASE="summit"$' "$RT/etc/clover-release" \
+    && [ "$(cat "$RT/etc/clover/edition")" = "summit" ]; then
+    ok "release identity (dry test): clover-summit-release sets Clover Summit in os-release, lsb-release, issue, motd, GRUB and /etc/clover-release"
 else
-    fail "apply-release did not set the Floatix Summit identity in the temporary root"
+    fail "apply-release did not set the Clover Summit identity in the temporary root"
 fi
 if grep -q 'CLOVER_EDITION' scripts/02-chroot-setup.sh \
     && grep -q 'excalibur-backports' scripts/02-chroot-setup.sh \
@@ -2682,35 +2682,35 @@ if grep -q 'CLOVER_EDITION' scripts/02-chroot-setup.sh \
     && grep -q 'libreoffice-gtk3' scripts/02-chroot-setup.sh \
     && grep -q 'libreoffice-l10n-pt-br' scripts/02-chroot-setup.sh \
     && grep -q 'CLOVER_EDITION" = "summit"' scripts/02-chroot-setup.sh; then
-    ok "Floatix Summit: LibreOffice Fresh pre-installed via backports with stable fallback"
+    ok "Clover Summit: LibreOffice Fresh pre-installed via backports with stable fallback"
 else
-    fail "Floatix Summit LibreOffice Fresh block missing"
+    fail "Clover Summit LibreOffice Fresh block missing"
 fi
-CAL_SET=packaging/floatix-calamares/etc/calamares/settings.conf
-CAL_POST=packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh
-CAL_NI=packaging/floatix-calamares/etc/calamares/modules/netinstall.conf
-if grep -q 'shellprocess@floatix-preserve-postinstall' "$CAL_SET" \
-    && grep -q 'shellprocess@floatix-postinstall' "$CAL_SET" \
-    && awk '/^  - packages$/{p=NR} /^  - shellprocess@floatix-postinstall$/{s=NR} END{exit !(p && s && p < s)}' "$CAL_SET" \
-    && [ -s packaging/floatix-calamares/etc/calamares/modules/shellprocess@floatix-preserve-postinstall.conf ] \
-    && grep -q '/var/tmp/floatix-postinstall.sh' packaging/floatix-calamares/etc/calamares/modules/shellprocess@floatix-postinstall.conf \
+CAL_SET=packaging/clover-calamares/etc/calamares/settings.conf
+CAL_POST=packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh
+CAL_NI=packaging/clover-calamares/etc/calamares/modules/netinstall.conf
+if grep -q 'shellprocess@clover-preserve-postinstall' "$CAL_SET" \
+    && grep -q 'shellprocess@clover-postinstall' "$CAL_SET" \
+    && awk '/^  - packages$/{p=NR} /^  - shellprocess@clover-postinstall$/{s=NR} END{exit !(p && s && p < s)}' "$CAL_SET" \
+    && [ -s packaging/clover-calamares/etc/calamares/modules/shellprocess@clover-preserve-postinstall.conf ] \
+    && grep -q '/var/tmp/clover-postinstall.sh' packaging/clover-calamares/etc/calamares/modules/shellprocess@clover-postinstall.conf \
     && grep -q 'Session=plasmax11.desktop' "$CAL_POST" \
     && grep -q 'wayland-sessions' "$CAL_POST" \
-    && grep -q 'Floatix Summit' "$CAL_POST" \
+    && grep -q 'Clover Summit' "$CAL_POST" \
     && grep -q 'Servermaster' "$CAL_POST" \
     && grep -q 'plasma-desktop' "$CAL_NI" \
     && grep -q 'sddm-theme-breeze' "$CAL_NI" \
     && grep -q 'libreoffice-writer' "$CAL_NI" \
-    && grep -q 'Floatix Netinstall' "$CAL_NI"; then
+    && grep -q 'Clover Netinstall' "$CAL_NI"; then
     ok "Calamares: post-install preserved before packages, netinstall groups install KDE/SDDM/X11/Summit LibreOffice, X11 session and Wayland disabled"
 else
     fail "Calamares netinstall/ordering/desktop fix incomplete"
 fi
 LITE_CAL=1
-for grp in "Floatix Lite Trinity" "Floatix Summit Lite Trinity" "Floatix Lite OpenBox" "Floatix Summit Lite OpenBox"; do
+for grp in "Clover Lite Trinity" "Clover Summit Lite Trinity" "Clover Lite OpenBox" "Clover Summit Lite OpenBox"; do
     grep -q "name: \"$grp\"" "$CAL_NI" || { LITE_CAL=0; fail "Calamares netinstall: missing group $grp"; }
 done
-for pkg in floatix-trinity-release floatix-summit-trinity-release floatix-openbox-release floatix-summit-openbox-release tdm-trinity lightdm lightdm-gtk-greeter floatix-magic floatix-power yogurt; do
+for pkg in clover-trinity-release clover-summit-trinity-release clover-openbox-release clover-summit-openbox-release tdm-trinity lightdm lightdm-gtk-greeter clover-magic clover-power yogurt; do
     grep -q -- "- $pkg$" "$CAL_NI" || { LITE_CAL=0; fail "Calamares netinstall: missing Lite package $pkg"; }
 done
 if python3 - "$CAL_NI" <<'PY'
@@ -2729,20 +2729,20 @@ for line in lines:
         groups.setdefault(current, [])
     elif current and in_pkgs and s.startswith('- '):
         groups[current].append(s[2:].strip())
-required = ('Floatix Lite Trinity', 'Floatix Summit Lite Trinity', 'Floatix Lite OpenBox', 'Floatix Summit Lite OpenBox')
+required = ('Clover Lite Trinity', 'Clover Summit Lite Trinity', 'Clover Lite OpenBox', 'Clover Summit Lite OpenBox')
 forbidden = {'sddm', 'sddm-theme-breeze', 'kde-config-sddm', 'plasma-desktop', 'plasma-workspace', 'kwin-x11', 'konsole', 'kdialog', 'breeze-gtk-theme'}
 for name in required:
     assert name in groups, name
     pkgs = set(groups[name])
     bad = sorted(pkgs & forbidden)
     assert not bad, (name, bad)
-    for need in ('floatix-magic', 'floatix-ui', 'xserver-xorg', 'pipewire', 'firefox-esr'):
+    for need in ('clover-magic', 'clover-ui', 'xserver-xorg', 'pipewire', 'firefox-esr'):
         assert need in pkgs, (name, need)
-assert 'tdm-trinity' in groups['Floatix Lite Trinity']
-assert 'tdm-trinity' in groups['Floatix Summit Lite Trinity']
-for name in ('Floatix Lite OpenBox', 'Floatix Summit Lite OpenBox'):
+assert 'tdm-trinity' in groups['Clover Lite Trinity']
+assert 'tdm-trinity' in groups['Clover Summit Lite Trinity']
+for name in ('Clover Lite OpenBox', 'Clover Summit Lite OpenBox'):
     assert 'lightdm' in groups[name] and 'lightdm-gtk-greeter' in groups[name], name
-for name in ('Floatix Summit Lite Trinity', 'Floatix Summit Lite OpenBox'):
+for name in ('Clover Summit Lite Trinity', 'Clover Summit Lite OpenBox'):
     assert 'libreoffice-writer' in groups[name], name
 PY
 then :; else LITE_CAL=0; fail "Calamares netinstall: Lite groups with wrong packages (TDM/LightDM, no Plasma/SDDM)"; fi
@@ -2752,63 +2752,63 @@ grep -q 'update_db: false' scripts/02-chroot-setup.sh || { LITE_CAL=0; fail "Cal
 grep -q 'CLOVER_EDITION" = "netinstall"' scripts/01-debootstrap.sh || { LITE_CAL=0; fail "Netinstall: missing signed Trinity repository for Lite groups"; }
 grep -q 'CLOVER_DESKTOP_ENV:-}" = "trinity" ] ||' scripts/01-debootstrap.sh || { LITE_CAL=0; fail "Trinity repository condition missing in debootstrap"; }
 grep -q 'SDDM_PURGE' "$CAL_POST" || { LITE_CAL=0; fail "Calamares post-install does not remove SDDM on Lite"; }
-grep -q 'Session=floatix-openbox' "$CAL_POST" || { LITE_CAL=0; fail "Calamares post-install does not set the OpenBox session"; }
+grep -q 'Session=clover-openbox' "$CAL_POST" || { LITE_CAL=0; fail "Calamares post-install does not set the OpenBox session"; }
 grep -q 'trinity-archive-keyring.gpg' "$CAL_POST" || { LITE_CAL=0; fail "Calamares post-install does not clean the Trinity repo on non-Trinity editions"; }
-grep -q 'would force plasmax11' packaging/floatix-calamares/etc/calamares/modules/displaymanager.conf || { LITE_CAL=0; fail "displaymanager.conf comment about Lite missing"; }
+grep -q 'would force plasmax11' packaging/clover-calamares/etc/calamares/modules/displaymanager.conf || { LITE_CAL=0; fail "displaymanager.conf comment about Lite missing"; }
 if [ "$LITE_CAL" -eq 1 ]; then
-    ok "Calamares Lite: netinstall has Floatix Lite/Summit Lite Trinity and OpenBox groups (TDM/LightDM, no Plasma/SDDM); netinstall page only on the Netinstall ISO; update_db off on edition ISOs; displaymanager only on KDE; post-install purges SDDM and sets the Lite session; Netinstall carries the signed Trinity repo"
+    ok "Calamares Lite: netinstall has Clover Lite/Summit Lite Trinity and OpenBox groups (TDM/LightDM, no Plasma/SDDM); netinstall page only on the Netinstall ISO; update_db off on edition ISOs; displaymanager only on KDE; post-install purges SDDM and sets the Lite session; Netinstall carries the signed Trinity repo"
 else
     fail "Calamares Lite/netinstall fix incomplete"
 fi
-if [ -x packaging/floatix-base-config/usr/lib/live/config/0035-floatix-user ] \
-    && grep -q 'floatix' packaging/floatix-base-config/usr/lib/live/config/0035-floatix-user \
-    && grep -q 'chpasswd' packaging/floatix-base-config/usr/lib/live/config/0035-floatix-user \
-    && [ -x packaging/floatix-calamares/usr/local/bin/floatix-netinstall ] \
-    && grep -q 'startx' packaging/floatix-calamares/usr/local/bin/floatix-netinstall \
+if [ -x packaging/clover-base-config/usr/lib/live/config/0035-clover-user ] \
+    && grep -q 'clover' packaging/clover-base-config/usr/lib/live/config/0035-clover-user \
+    && grep -q 'chpasswd' packaging/clover-base-config/usr/lib/live/config/0035-clover-user \
+    && [ -x packaging/clover-calamares/usr/local/bin/clover-netinstall ] \
+    && grep -q 'startx' packaging/clover-calamares/usr/local/bin/clover-netinstall \
     && grep -qx 'xauth' config/packages-server.list \
     && grep -qx 'dbus-x11' config/packages-server.list \
     && grep -qx 'x11-xserver-utils' config/packages-server.list; then
-    ok "live login: floatix/floatix documented and Floatix Netinstall launcher with minimal X11 present"
+    ok "live login: clover/clover documented and Clover Netinstall launcher with minimal X11 present"
 else
-    fail "live login hint or Floatix Netinstall launcher missing"
+    fail "live login hint or Clover Netinstall launcher missing"
 fi
-if [ -x packaging/floatix-magic/usr/local/bin/floatix-doctor-gui ] \
-    && grep -q 'floatix-doctor-gui' packaging/floatix-magic/usr/local/bin/floatix-doctor \
-    && grep -q 'Gtk.ListBox' packaging/floatix-magic/usr/local/bin/floatix-doctor-gui \
-    && grep -q 'SearchEntry' packaging/floatix-magic/usr/local/bin/floatix-doctor-gui \
-    && python3 -c 'import ast,sys; ast.parse(open(sys.argv[1], encoding="utf-8").read())' packaging/floatix-magic/usr/local/bin/floatix-doctor-gui \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-doctor-gui --text 2>/dev/null | grep -q 'Medictwo'; then
+if [ -x packaging/clover-magic/usr/local/bin/clover-doctor-gui ] \
+    && grep -q 'clover-doctor-gui' packaging/clover-magic/usr/local/bin/clover-doctor \
+    && grep -q 'Gtk.ListBox' packaging/clover-magic/usr/local/bin/clover-doctor-gui \
+    && grep -q 'SearchEntry' packaging/clover-magic/usr/local/bin/clover-doctor-gui \
+    && python3 -c 'import ast,sys; ast.parse(open(sys.argv[1], encoding="utf-8").read())' packaging/clover-magic/usr/local/bin/clover-doctor-gui \
+    && python3 packaging/clover-magic/usr/local/bin/clover-doctor-gui --text 2>/dev/null | grep -q 'Medictwo'; then
     ok "Medictwo GUI: GTK 3 window with list, search, copy and run again; --text still works"
 else
     fail "Medictwo GTK 3 GUI missing or broken"
 fi
-if grep -q 'def resolve_icon' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'has_icon' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'ICON_ALIASES' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'application-x-executable' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'system-help' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'system-help' packaging/floatix-magic/usr/local/bin/floatix-welcome \
-    && ! grep -q 'help-contents' packaging/floatix-magic/usr/local/bin/floatix-help; then
+if grep -q 'def resolve_icon' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'has_icon' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'ICON_ALIASES' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'application-x-executable' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'system-help' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'system-help' packaging/clover-magic/usr/local/bin/clover-welcome \
+    && ! grep -q 'help-contents' packaging/clover-magic/usr/local/bin/clover-help; then
     ok "Sucuri icon detection: theme lookup with aliases and fallback; Help uses system-help"
 else
     fail "Sucuri icon resolver or system-help missing"
 fi
 
-# --- Shared floatix-ui: tokens, icon resolver, metrics guards and profile flags ---
-UI_MOD="packaging/floatix-ui/usr/lib/floatix/ui/floatix_ui.py"
+# --- Shared clover-ui: tokens, icon resolver, metrics guards and profile flags ---
+UI_MOD="packaging/clover-ui/usr/lib/clover/ui/clover_ui.py"
 if [ -s "$UI_MOD" ] \
-    && grep -q '^Package: floatix-ui$' packaging/floatix-ui/DEBIAN/control \
-    && grep -q '^Version: 26.12.34$' packaging/floatix-ui/DEBIAN/control \
-    && grep -q 'floatix-ui' packaging/floatix-magic/DEBIAN/control \
-    && grep -q 'floatix-ui' packaging/yogurt/DEBIAN/control \
-    && grep -q 'floatix-ui' scripts/02-chroot-setup.sh \
-    && grep -q 'floatix-ui' scripts/build-repo.sh \
-    && grep -q 'librsvg2-common' packaging/floatix-ui/DEBIAN/control \
+    && grep -q '^Package: clover-ui$' packaging/clover-ui/DEBIAN/control \
+    && grep -q '^Version: 26.12.34$' packaging/clover-ui/DEBIAN/control \
+    && grep -q 'clover-ui' packaging/clover-magic/DEBIAN/control \
+    && grep -q 'clover-ui' packaging/yogurt/DEBIAN/control \
+    && grep -q 'clover-ui' scripts/02-chroot-setup.sh \
+    && grep -q 'clover-ui' scripts/build-repo.sh \
+    && grep -q 'librsvg2-common' packaging/clover-ui/DEBIAN/control \
     && grep -q 'librsvg2-common' config/packages.list \
     && python3 - <<'PYUI'
 import os, sys
-sys.path.insert(0, 'packaging/floatix-ui/usr/lib/floatix/ui')
-import floatix_ui as ui
+sys.path.insert(0, 'packaging/clover-ui/usr/lib/clover/ui')
+import clover_ui as ui
 for need in ('TOKENS', 'ICON_ALIASES', 'LOCAL_ICONS', 'SEMANTIC_PNG', 'IconResolver', 'clamp_label',
              'read_mem_usage', 'read_disk_usage', 'read_kernel', 'read_init', 'split_suggestion',
              'detect_profile', 'features', 'action_enabled', 'load_script_module'):
@@ -2849,18 +2849,18 @@ assert ui.detect_profile({'EDITION': 'server'}) == 'server'
 assert ui.features('summit')['backports'] is False and ui.features('summit')['summit_lts'] is True
 assert ui.features('server')['server_tools'] is True
 assert ui.action_enabled({'profiles': ['server']}, 'desktop') is False
-cause, hint = ui.split_suggestion('Something failed (run: sudo floatix-migrate).')
-assert hint == 'run: sudo floatix-migrate', (cause, hint)
-print('floatix-ui ok')
+cause, hint = ui.split_suggestion('Something failed (run: sudo clover-migrate).')
+assert hint == 'run: sudo clover-migrate', (cause, hint)
+print('clover-ui ok')
 PYUI
 then
-    ok "floatix-ui: shared tokens, deterministic icon resolver, guarded metrics (no '?' fallback), Summit/Server profile flags, packaged dependency"
+    ok "clover-ui: shared tokens, deterministic icon resolver, guarded metrics (no '?' fallback), Summit/Server profile flags, packaged dependency"
 else
-    fail "floatix-ui module, package, dependencies or profile checks failed"
+    fail "clover-ui module, package, dependencies or profile checks failed"
 fi
 
 # --- Sucuri: YaST-like modules, normalized search, accessibility and service validation ---
-CC="packaging/floatix-magic/usr/local/bin/central-floatix"
+CC="packaging/clover-magic/usr/local/bin/central-clover"
 if grep -q 'def page_repositories' "$CC" \
     && grep -q 'def page_network' "$CC" \
     && grep -q 'def page_users' "$CC" \
@@ -2869,12 +2869,12 @@ if grep -q 'def page_repositories' "$CC" \
     && grep -q 'def upgradable_rows' "$CC" \
     && grep -q 'def yogurt_module' "$CC" \
     && grep -q 'get_accessible' "$CC" \
-    && grep -q 'floatix-custom-' "$CC" \
+    && grep -q 'clover-custom-' "$CC" \
     && python3 "$CC" --dry-run repositories 2>/dev/null | grep -q 'show repositories page' \
     && python3 "$CC" --dry-run network-center 2>/dev/null | grep -q 'show network page' \
     && python3 "$CC" --dry-run accounts 2>/dev/null | grep -q 'show users page' \
     && python3 "$CC" --dry-run backup-center 2>/dev/null | grep -q 'show backup page' \
-    && grep -q 'A-Za-z0-9._-' packaging/floatix-magic/usr/local/bin/floatix-services \
+    && grep -q 'A-Za-z0-9._-' packaging/clover-magic/usr/local/bin/clover-services \
     && grep -q 'A-Za-z0-9._-' "$CC"; then
     ok "Sucuri modules: APT repositories (add/remove with validation), network overview, users/groups, backups, updates with Yogurt list; accent-insensitive search, F1//Ctrl+Q shortcuts and ATK accessible names"
 else
@@ -2882,9 +2882,9 @@ else
 fi
 
 # --- Hub pages: integrated utilities reuse the shared backends ---
-CENTRAL="packaging/floatix-magic/usr/local/bin/central-floatix"
-if grep -q 'import floatix_ui' "$CENTRAL" \
-    && grep -q 'floatix_ui.load_script_module' "$CENTRAL" \
+CENTRAL="packaging/clover-magic/usr/local/bin/central-clover"
+if grep -q 'import clover_ui' "$CENTRAL" \
+    && grep -q 'clover_ui.load_script_module' "$CENTRAL" \
     && grep -q 'def open_page' "$CENTRAL" \
     && grep -q 'def close_page' "$CENTRAL" \
     && grep -q 'def page_doctor' "$CENTRAL" \
@@ -2903,47 +2903,47 @@ if grep -q 'import floatix_ui' "$CENTRAL" \
     && grep -q 'read_disk_usage' "$CENTRAL" \
     && grep -q 'detect_profile' "$CENTRAL" \
     && ! grep -q 'return "?"' "$CENTRAL" \
-    && grep -q '^Name=Sucuri$' packaging/floatix-base-config/etc/skel/Desktop/central-floatix.desktop \
-    && grep -q '^Name=Sucuri$' packaging/floatix-magic/usr/share/applications/central-floatix.desktop \
-    && grep -q '^Name\[pt_BR\]=Sucuri$' packaging/floatix-base-config/etc/skel/Desktop/central-floatix.desktop \
-    && grep -q '^Name\[pt_BR\]=Sucuri$' packaging/floatix-magic/usr/share/applications/central-floatix.desktop \
-    && python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run updates 2>/dev/null | grep -q 'updates page' \
-    && python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run hardening 2>/dev/null | grep -q 'hardening page' \
-    && CLOVER_PROFILE=server python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run 2>/dev/null | grep -q '^server ' ; then
+    && grep -q '^Name=Sucuri$' packaging/clover-base-config/etc/skel/Desktop/central-clover.desktop \
+    && grep -q '^Name=Sucuri$' packaging/clover-magic/usr/share/applications/central-clover.desktop \
+    && grep -q '^Name\[pt_BR\]=Sucuri$' packaging/clover-base-config/etc/skel/Desktop/central-clover.desktop \
+    && grep -q '^Name\[pt_BR\]=Sucuri$' packaging/clover-magic/usr/share/applications/central-clover.desktop \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run updates 2>/dev/null | grep -q 'updates page' \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run hardening 2>/dev/null | grep -q 'hardening page' \
+    && CLOVER_PROFILE=server python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run 2>/dev/null | grep -q '^server ' ; then
     ok "Sucuri hub: integrated pages (doctor, services, rescue, updates, hardening) + own-window launch, profile flags (Summit/Server), guarded metrics, short desktop name"
 else
     fail "Sucuri hub pages, profile flags, metrics guards or desktop name missing"
 fi
-# --- Floatix Enterprise and safety actions: companies, offices, servers, homelabs ---
-if [ -x packaging/floatix-magic/usr/local/bin/floatix-enterprise ] \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-enterprise --dry-run plan server 2>/dev/null | grep -q 'apt-get install -y --no-install-recommends floatix-server openssh-server ufw fail2ban' \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-enterprise --dry-run plan server 2>/dev/null | grep -q 'floatix-server enterprise harden' \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-enterprise --dry-run plan office 2>/dev/null | grep -q 'libreoffice-writer' \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-enterprise --dry-run plan homelab 2>/dev/null | grep -q 'samba' \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-enterprise status 2>/dev/null | grep -q 'APT guard' \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-enterprise audit 2>/dev/null | grep -q 'UFW firewall' \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-enterprise list 2>/dev/null | grep -q '^server:' \
-    && grep -q '"id": "enterprise"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q '"id": "safety"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q '"enterprise": "network-server"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run enterprise-server 2>/dev/null | grep -q 'floatix-enterprise apply server' \
-    && python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run enterprise-office 2>/dev/null | grep -q 'floatix-enterprise apply office' \
-    && python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run enterprise-homelab 2>/dev/null | grep -q 'floatix-enterprise apply homelab' \
-    && python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run safety 2>/dev/null | grep -q 'floatix-safety status' \
-    && grep -q 'systemctl' packaging/floatix-magic/usr/local/bin/floatix-enterprise \
-    && grep -q 'update-rc.d' packaging/floatix-magic/usr/local/bin/floatix-enterprise; then
-    ok "Floatix Enterprise: dashboard/audit/list, profiles office/server/homelab (SysVinit update-rc.d + floatix-server hardening), Central category Enterprise and servers + safety action"
+# --- Clover Enterprise and safety actions: companies, offices, servers, homelabs ---
+if [ -x packaging/clover-magic/usr/local/bin/clover-enterprise ] \
+    && python3 packaging/clover-magic/usr/local/bin/clover-enterprise --dry-run plan server 2>/dev/null | grep -q 'apt-get install -y --no-install-recommends clover-server openssh-server ufw fail2ban' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-enterprise --dry-run plan server 2>/dev/null | grep -q 'clover-server enterprise harden' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-enterprise --dry-run plan office 2>/dev/null | grep -q 'libreoffice-writer' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-enterprise --dry-run plan homelab 2>/dev/null | grep -q 'samba' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-enterprise status 2>/dev/null | grep -q 'APT guard' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-enterprise audit 2>/dev/null | grep -q 'UFW firewall' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-enterprise list 2>/dev/null | grep -q '^server:' \
+    && grep -q '"id": "enterprise"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"id": "safety"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"enterprise": "network-server"' packaging/clover-magic/usr/local/bin/central-clover \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run enterprise-server 2>/dev/null | grep -q 'clover-enterprise apply server' \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run enterprise-office 2>/dev/null | grep -q 'clover-enterprise apply office' \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run enterprise-homelab 2>/dev/null | grep -q 'clover-enterprise apply homelab' \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run safety 2>/dev/null | grep -q 'clover-safety status' \
+    && grep -q 'systemctl' packaging/clover-magic/usr/local/bin/clover-enterprise \
+    && grep -q 'update-rc.d' packaging/clover-magic/usr/local/bin/clover-enterprise; then
+    ok "Clover Enterprise: dashboard/audit/list, profiles office/server/homelab (SysVinit update-rc.d + clover-server hardening), Central category Enterprise and servers + safety action"
 else
-    fail "Floatix Enterprise profiles/audit or Central enterprise actions incomplete"
+    fail "Clover Enterprise profiles/audit or Central enterprise actions incomplete"
 fi
 
 # Server-only actions must stay hidden as GUI actions on Summit/Desktop (profile filter in visible_actions).
 if python3 - <<'PYHUB'
 import os, subprocess, sys
-out = subprocess.run([sys.executable, 'packaging/floatix-magic/usr/local/bin/central-floatix', '--text'],
+out = subprocess.run([sys.executable, 'packaging/clover-magic/usr/local/bin/central-clover', '--text'],
                      capture_output=True, text=True, env={**os.environ, 'CLOVER_PROFILE': 'summit'}).stdout
 assert 'server' not in [l.split()[0] for l in out.splitlines() if l.startswith('  ')], 'server action visible on Summit'
-assert 'floatix_ui' in open('packaging/floatix-magic/usr/local/bin/central-floatix', encoding='utf-8').read()
+assert 'clover_ui' in open('packaging/clover-magic/usr/local/bin/central-clover', encoding='utf-8').read()
 print('hub profile filter ok')
 PYHUB
 then
@@ -2953,7 +2953,7 @@ else
 fi
 
 # --- Firewatch: human descriptions, command behind 'View command' ---
-RESCUE_SCRIPT="packaging/floatix-magic/usr/local/bin/floatix-rescue"
+RESCUE_SCRIPT="packaging/clover-magic/usr/local/bin/clover-rescue"
 if grep -q 'def show_command' "$RESCUE_SCRIPT" \
     && grep -q 'View command' "$RESCUE_SCRIPT" \
     && grep -q '"desc":' "$RESCUE_SCRIPT" \
@@ -2970,10 +2970,10 @@ fi
 # --- Medictwo: every warning/failure has a cause + suggested action ---
 if python3 - <<'PYDOC'
 import os, re, subprocess, sys, tempfile
-sys.path.insert(0, 'packaging/floatix-ui/usr/lib/floatix/ui')
-import floatix_ui
-env = {**os.environ, 'HOME': tempfile.mkdtemp(prefix='floatix-doc-')}
-out = subprocess.run(['bash', 'packaging/floatix-magic/usr/local/bin/floatix-doctor', '--text'],
+sys.path.insert(0, 'packaging/clover-ui/usr/lib/clover/ui')
+import clover_ui
+env = {**os.environ, 'HOME': tempfile.mkdtemp(prefix='clover-doc-')}
+out = subprocess.run(['bash', 'packaging/clover-magic/usr/local/bin/clover-doctor', '--text'],
                      capture_output=True, text=True, env=env).stdout
 bad = []
 count = 0
@@ -2981,13 +2981,13 @@ for line in out.splitlines():
     m = re.match(r'^\[ (WARN|FAIL) \]\s+(.*)$', line)
     if m:
         count += 1
-        cause, hint = floatix_ui.split_suggestion(m.group(2))
+        cause, hint = clover_ui.split_suggestion(m.group(2))
         if not hint:
             bad.append(m.group(2))
 assert not bad, 'warnings without suggested action: %r' % bad
-cause, hint = floatix_ui.split_suggestion('elogind is not running and not enabled at boot (run: sudo update-rc.d elogind defaults).')
+cause, hint = clover_ui.split_suggestion('elogind is not running and not enabled at boot (run: sudo update-rc.d elogind defaults).')
 assert hint, 'split_suggestion did not find a suggested action'
-gui = open('packaging/floatix-magic/usr/local/bin/floatix-doctor-gui', encoding='utf-8').read()
+gui = open('packaging/clover-magic/usr/local/bin/clover-doctor-gui', encoding='utf-8').read()
 assert 'split_suggestion' in gui and 'Suggested action' in gui, 'doctor GUI does not show suggested action'
 print('doctor suggestions ok')
 PYDOC
@@ -2999,14 +2999,14 @@ fi
 
 # --- Yogurt grid/sidebar polish: shared tokens, clamped cards, resolved icons ---
 YOG_GUI="packaging/yogurt/usr/local/bin/yogurt-gui"
-if grep -q 'import floatix_ui' "$YOG_GUI" \
+if grep -q 'import clover_ui' "$YOG_GUI" \
     && grep -q 'clamp_label' "$YOG_GUI" \
     && grep -q 'TOKENS.SIDEBAR_WIDTH' "$YOG_GUI" \
     && grep -q 'TOKENS.GRID_CARD_HEIGHT' "$YOG_GUI" \
     && grep -q 'IconResolver' "$YOG_GUI" \
     && grep -q 'restyle_categories' "$YOG_GUI" \
     && grep -q 'caption' "$YOG_GUI" \
-    && grep -q 'RECOMMENDED' packaging/yogurt/usr/lib/floatix/yogurt/yogurt_core.py \
+    && grep -q 'RECOMMENDED' packaging/yogurt/usr/lib/clover/yogurt/yogurt_core.py \
     && grep -q 'Recommended' "$YOG_GUI" \
     && grep -q 'on_search_activate' "$YOG_GUI" \
     && grep -q 'batch_btn' "$YOG_GUI" \
@@ -3022,236 +3022,236 @@ ast.parse(open('packaging/yogurt/usr/local/bin/yogurt-gui', encoding='utf-8').re
 print('yogurt polish ok')
 PYYOG
 then
-    ok "Yogurt GUI polish: floatix-ui icon resolver, clamped title/summary cards with uniform height, compact backend badge, unified sidebar with selection contrast"
+    ok "Yogurt GUI polish: clover-ui icon resolver, clamped title/summary cards with uniform height, compact backend badge, unified sidebar with selection contrast"
 else
     fail "Yogurt GUI grid/sidebar polish missing"
 fi
 
 # --- Foundation hardening: AppArmor, firewall, terminal, runit, Enterprise GUI ---
 FOUND_OK=1
-for f in packaging/floatix-magic/usr/local/bin/floatix-terminal \
-         packaging/floatix-magic/usr/local/bin/floatix-apparmor \
-         packaging/floatix-magic/usr/local/bin/floatix-firewall \
-         packaging/floatix-magic/usr/local/bin/floatix-enterprise-gui \
-         packaging/floatix-magic/usr/share/applications/floatix-enterprise.desktop \
-         packaging/floatix-base-config/etc/sysctl.d/99-floatix-foundation.conf \
+for f in packaging/clover-magic/usr/local/bin/clover-terminal \
+         packaging/clover-magic/usr/local/bin/clover-apparmor \
+         packaging/clover-magic/usr/local/bin/clover-firewall \
+         packaging/clover-magic/usr/local/bin/clover-enterprise-gui \
+         packaging/clover-magic/usr/share/applications/clover-enterprise.desktop \
+         packaging/clover-base-config/etc/sysctl.d/99-clover-foundation.conf \
          docs/roadmap-27.01.md; do
     [ -s "$f" ] || FOUND_OK=0
 done
-for f in floatix-terminal floatix-apparmor floatix-firewall floatix-enterprise-gui; do
-    [ -x "packaging/floatix-magic/usr/local/bin/$f" ] || FOUND_OK=0
+for f in clover-terminal clover-apparmor clover-firewall clover-enterprise-gui; do
+    [ -x "packaging/clover-magic/usr/local/bin/$f" ] || FOUND_OK=0
 done
 for list in config/packages.list config/packages-trinity.list config/packages-openbox.list config/packages-server.list; do
     for pkg in apparmor apparmor-profiles apparmor-utils; do
         grep -qx "$pkg" "$list" 2>/dev/null || FOUND_OK=0
     done
 done
-for scr in scripts/02-chroot-setup.sh packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh packaging/floatix-base-config/DEBIAN/postinst packaging/floatix-magic/usr/local/bin/floatix-migrate; do
+for scr in scripts/02-chroot-setup.sh packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh packaging/clover-base-config/DEBIAN/postinst packaging/clover-magic/usr/local/bin/clover-migrate; do
     grep -q 'apparmor' "$scr" 2>/dev/null || FOUND_OK=0
     grep -q 'polkitd' "$scr" 2>/dev/null || FOUND_OK=0
 done
-grep -q '99-floatix-foundation.conf' packaging/floatix-base-config/etc/init.d/floatix-bootcheck || FOUND_OK=0
-grep -q 'sysctl -q -p /etc/sysctl.d/99-floatix-foundation.conf' packaging/floatix-base-config/etc/init.d/floatix-bootcheck || FOUND_OK=0
-grep -q 'floatix-terminal' packaging/floatix-magic/usr/local/bin/floatix-magic-cmd || FOUND_OK=0
-grep -q 'default deny routed' packaging/floatix-magic/usr/local/bin/central-floatix || FOUND_OK=0
-grep -q 'ufw logging low' packaging/floatix-magic/usr/local/bin/central-floatix || FOUND_OK=0
-grep -q 'floatix-firewall' packaging/floatix-magic/usr/local/bin/central-floatix || FOUND_OK=0
-grep -q 'floatix-apparmor' packaging/floatix-magic/usr/local/bin/central-floatix || FOUND_OK=0
-grep -q 'floatix-terminal' packaging/floatix-magic/usr/local/bin/central-floatix || FOUND_OK=0
-grep -q 'floatix-enterprise-gui' packaging/floatix-magic/usr/local/bin/central-floatix || FOUND_OK=0
+grep -q '99-clover-foundation.conf' packaging/clover-base-config/etc/init.d/clover-bootcheck || FOUND_OK=0
+grep -q 'sysctl -q -p /etc/sysctl.d/99-clover-foundation.conf' packaging/clover-base-config/etc/init.d/clover-bootcheck || FOUND_OK=0
+grep -q 'clover-terminal' packaging/clover-magic/usr/local/bin/clover-magic-cmd || FOUND_OK=0
+grep -q 'default deny routed' packaging/clover-magic/usr/local/bin/central-clover || FOUND_OK=0
+grep -q 'ufw logging low' packaging/clover-magic/usr/local/bin/central-clover || FOUND_OK=0
+grep -q 'clover-firewall' packaging/clover-magic/usr/local/bin/central-clover || FOUND_OK=0
+grep -q 'clover-apparmor' packaging/clover-magic/usr/local/bin/central-clover || FOUND_OK=0
+grep -q 'clover-terminal' packaging/clover-magic/usr/local/bin/central-clover || FOUND_OK=0
+grep -q 'clover-enterprise-gui' packaging/clover-magic/usr/local/bin/central-clover || FOUND_OK=0
 grep -q 'refresh_local' packaging/yogurt/usr/local/bin/yogurt-gui || FOUND_OK=0
 grep -q 'KEY_F5' packaging/yogurt/usr/local/bin/yogurt-gui || FOUND_OK=0
 grep -q 'KEY_f' packaging/yogurt/usr/local/bin/yogurt-gui || FOUND_OK=0
-grep -q 'Runit services' packaging/floatix-magic/usr/local/bin/floatix-init || FOUND_OK=0
-grep -q '/etc/service' packaging/floatix-magic/usr/local/bin/floatix-init || FOUND_OK=0
-grep -q 'sv.*status' packaging/floatix-magic/usr/local/bin/floatix-services || FOUND_OK=0
+grep -q 'Runit services' packaging/clover-magic/usr/local/bin/clover-init || FOUND_OK=0
+grep -q '/etc/service' packaging/clover-magic/usr/local/bin/clover-init || FOUND_OK=0
+grep -q 'sv.*status' packaging/clover-magic/usr/local/bin/clover-services || FOUND_OK=0
 # CI runners have no desktop terminal; stub x-terminal-emulator so the check is portable.
 FND_BIN="$TMP/foundation-bin"
 rm -rf "$FND_BIN" "$TMP/fndcfg"
 mkdir -p "$FND_BIN" "$TMP/fndcfg"
 printf '#!/bin/sh\nexit 0\n' > "$FND_BIN/x-terminal-emulator"
 chmod +x "$FND_BIN/x-terminal-emulator"
-if env CLOVER_LANG=en CLOVER_TERMINAL= PATH="$FND_BIN:$PATH" XDG_CONFIG_HOME="$TMP/fndcfg" bash packaging/floatix-magic/usr/local/bin/floatix-terminal status >"$TMP/fnd_term" 2>&1 \
+if env CLOVER_LANG=en CLOVER_TERMINAL= PATH="$FND_BIN:$PATH" XDG_CONFIG_HOME="$TMP/fndcfg" bash packaging/clover-magic/usr/local/bin/clover-terminal status >"$TMP/fnd_term" 2>&1 \
     && grep -q 'Selected terminal' "$TMP/fnd_term" \
-    && env CLOVER_LANG=en CLOVER_TERMINAL= PATH="$FND_BIN:$PATH" XDG_CONFIG_HOME="$TMP/fndcfg" bash packaging/floatix-magic/usr/local/bin/floatix-terminal --dry-run launch "Test" "/tmp/runner.sh" >"$TMP/fnd_launch" 2>&1 \
+    && env CLOVER_LANG=en CLOVER_TERMINAL= PATH="$FND_BIN:$PATH" XDG_CONFIG_HOME="$TMP/fndcfg" bash packaging/clover-magic/usr/local/bin/clover-terminal --dry-run launch "Test" "/tmp/runner.sh" >"$TMP/fnd_launch" 2>&1 \
     && grep -q 'bash /tmp/runner.sh' "$TMP/fnd_launch" \
-    && CLOVER_LANG=en bash packaging/floatix-magic/usr/local/bin/floatix-apparmor status >"$TMP/fnd_aa" 2>&1 \
+    && CLOVER_LANG=en bash packaging/clover-magic/usr/local/bin/clover-apparmor status >"$TMP/fnd_aa" 2>&1 \
     && grep -q 'Kernel support' "$TMP/fnd_aa" \
-    && CLOVER_LANG=en bash packaging/floatix-magic/usr/local/bin/floatix-apparmor --dry-run harden >"$TMP/fnd_aah" 2>&1 \
+    && CLOVER_LANG=en bash packaging/clover-magic/usr/local/bin/clover-apparmor --dry-run harden >"$TMP/fnd_aah" 2>&1 \
     && grep -q 'aa-enforce' "$TMP/fnd_aah" \
-    && CLOVER_LANG=en bash packaging/floatix-magic/usr/local/bin/floatix-firewall --dry-run harden >"$TMP/fnd_fw" 2>&1 \
+    && CLOVER_LANG=en bash packaging/clover-magic/usr/local/bin/clover-firewall --dry-run harden >"$TMP/fnd_fw" 2>&1 \
     && grep -q 'ufw default deny routed' "$TMP/fnd_fw" \
     && grep -q 'sysctl -p' "$TMP/fnd_fw" \
-    && CLOVER_LANG=en python3 packaging/floatix-magic/usr/local/bin/floatix-enterprise-gui --dry-run >"$TMP/fnd_guid" 2>&1 \
-    && grep -q 'floatix-enterprise apply server' "$TMP/fnd_guid" \
-    && CLOVER_LANG=en python3 packaging/floatix-magic/usr/local/bin/floatix-enterprise-gui --text >"$TMP/fnd_guit" 2>&1 \
-    && grep -q 'Floatix Enterprise' "$TMP/fnd_guit" \
-    && CLOVER_LANG=en bash packaging/floatix-magic/usr/local/bin/floatix-init set runit --dry-run >"$TMP/fnd_runit" 2>&1 \
+    && CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/clover-enterprise-gui --dry-run >"$TMP/fnd_guid" 2>&1 \
+    && grep -q 'clover-enterprise apply server' "$TMP/fnd_guid" \
+    && CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/clover-enterprise-gui --text >"$TMP/fnd_guit" 2>&1 \
+    && grep -q 'Clover Enterprise' "$TMP/fnd_guit" \
+    && CLOVER_LANG=en bash packaging/clover-magic/usr/local/bin/clover-init set runit --dry-run >"$TMP/fnd_runit" 2>&1 \
     && grep -q 'mkdir -p /etc/service' "$TMP/fnd_runit" \
-    && CLOVER_LANG=en bash packaging/floatix-magic/usr/local/bin/floatix-init set sysvinit --dry-run >"$TMP/fnd_sysv" 2>&1 \
+    && CLOVER_LANG=en bash packaging/clover-magic/usr/local/bin/clover-init set sysvinit --dry-run >"$TMP/fnd_sysv" 2>&1 \
     && grep -q 'runit-init' "$TMP/fnd_sysv"; then
     :
 else
     FOUND_OK=0
 fi
 if [ "$FOUND_OK" -eq 1 ]; then
-    ok "Foundation: AppArmor default + hardening, hardened UFW in Sucuri, terminal chooser used by Sucuri/apps, richer runit support, Enterprise GUI GTK3 + Floatix-UI, Yogurt refresh/shortcuts, polkitd enabled and 27.01 roadmap"
+    ok "Foundation: AppArmor default + hardening, hardened UFW in Sucuri, terminal chooser used by Sucuri/apps, richer runit support, Enterprise GUI GTK3 + Clover-UI, Yogurt refresh/shortcuts, polkitd enabled and 27.01 roadmap"
 else
     fail "Foundation hardening, terminal, runit, Enterprise GUI, Yogurt or polkitd checks incomplete"
 fi
 
-# --- Floatix Sound and Floatix Themes (GTK 3, no BigLinux components, no systemd) ---
+# --- Clover Sound and Clover Themes (GTK 3, no BigLinux components, no systemd) ---
 ST_OK=1
-for f in packaging/floatix-sound/DEBIAN/control \
-         packaging/floatix-sound/usr/local/bin/floatix-sound \
-         packaging/floatix-sound/usr/share/applications/floatix-sound.desktop \
-         packaging/floatix-sound/usr/share/icons/hicolor/256x256/apps/floatix-sound.png \
-         packaging/floatix-sound-models/DEBIAN/control \
-         packaging/floatix-sound-models/usr/lib/ladspa/libdfn3_ladspa.so \
-         packaging/floatix-sound-models/usr/lib/ladspa/libdpdfnet_native.so \
-         packaging/floatix-sound-models/usr/lib/ladspa/liblimiter_ladspa.so \
-         packaging/floatix-sound-models/usr/share/dpdfnet-native/dpdfnet2_48khz_hr-w8a16/manifest.json \
-         packaging/floatix-sound-models/usr/share/dpdfnet-native/dpdfnet2_48khz_hr-w8a16/weights.bin \
-         packaging/floatix-sound-models/usr/share/doc/floatix-sound-models/NOTICE \
-         packaging/floatix-sound-models/usr/share/doc/floatix-sound-models/LICENSE-MIT \
-         packaging/floatix-sound-models/usr/share/doc/floatix-sound-models/LICENSE-APACHE \
-         packaging/floatix-themes/DEBIAN/control \
-         packaging/floatix-themes/usr/local/bin/floatix-themes \
-         packaging/floatix-themes/usr/share/applications/floatix-themes.desktop \
-         packaging/floatix-themes/usr/share/icons/hicolor/256x256/apps/floatix-themes.png; do
+for f in packaging/clover-sound/DEBIAN/control \
+         packaging/clover-sound/usr/local/bin/clover-sound \
+         packaging/clover-sound/usr/share/applications/clover-sound.desktop \
+         packaging/clover-sound/usr/share/icons/hicolor/256x256/apps/clover-sound.png \
+         packaging/clover-sound-models/DEBIAN/control \
+         packaging/clover-sound-models/usr/lib/ladspa/libdfn3_ladspa.so \
+         packaging/clover-sound-models/usr/lib/ladspa/libdpdfnet_native.so \
+         packaging/clover-sound-models/usr/lib/ladspa/liblimiter_ladspa.so \
+         packaging/clover-sound-models/usr/share/dpdfnet-native/dpdfnet2_48khz_hr-w8a16/manifest.json \
+         packaging/clover-sound-models/usr/share/dpdfnet-native/dpdfnet2_48khz_hr-w8a16/weights.bin \
+         packaging/clover-sound-models/usr/share/doc/clover-sound-models/NOTICE \
+         packaging/clover-sound-models/usr/share/doc/clover-sound-models/LICENSE-MIT \
+         packaging/clover-sound-models/usr/share/doc/clover-sound-models/LICENSE-APACHE \
+         packaging/clover-themes/DEBIAN/control \
+         packaging/clover-themes/usr/local/bin/clover-themes \
+         packaging/clover-themes/usr/share/applications/clover-themes.desktop \
+         packaging/clover-themes/usr/share/icons/hicolor/256x256/apps/clover-themes.png; do
     [ -s "$f" ] || ST_OK=0
 done
-cmp -s floatix-sound.png packaging/floatix-sound/usr/share/icons/hicolor/256x256/apps/floatix-sound.png || ST_OK=0
-cmp -s floatix-themes.png packaging/floatix-themes/usr/share/icons/hicolor/256x256/apps/floatix-themes.png || ST_OK=0
-for f in packaging/floatix-sound/usr/local/bin/floatix-sound packaging/floatix-themes/usr/local/bin/floatix-themes; do
+cmp -s clover-sound.png packaging/clover-sound/usr/share/icons/hicolor/256x256/apps/clover-sound.png || ST_OK=0
+cmp -s clover-themes.png packaging/clover-themes/usr/share/icons/hicolor/256x256/apps/clover-themes.png || ST_OK=0
+for f in packaging/clover-sound/usr/local/bin/clover-sound packaging/clover-themes/usr/local/bin/clover-themes; do
     [ -x "$f" ] || ST_OK=0
 done
-grep -q '^Version: 26.12.34$' packaging/floatix-sound/DEBIAN/control || ST_OK=0
-grep -q '^Version: 26.12.34$' packaging/floatix-sound-models/DEBIAN/control || ST_OK=0
-grep -q '^Architecture: amd64$' packaging/floatix-sound-models/DEBIAN/control || ST_OK=0
-grep -q '^Version: 26.12.34$' packaging/floatix-themes/DEBIAN/control || ST_OK=0
-grep -q 'floatix-ui' packaging/floatix-sound/DEBIAN/control || ST_OK=0
-grep -q 'floatix-sound-models' packaging/floatix-sound/DEBIAN/control || ST_OK=0
-grep -q 'pipewire' packaging/floatix-sound/DEBIAN/control || ST_OK=0
-grep -q 'floatix-sound-models_' scripts/02-chroot-setup.sh || ST_OK=0
-grep -q 'floatix-sound-models' scripts/build-repo.sh || ST_OK=0
-grep -q 'floatix-logo' packaging/floatix-themes/usr/local/bin/floatix-themes || ST_OK=0
-grep -q 'floatix-ui' packaging/floatix-themes/DEBIAN/control || ST_OK=0
-grep -q 'floatix-magic' packaging/floatix-themes/DEBIAN/control || ST_OK=0
-for pkg in floatix-desktop floatix-trinity floatix-openbox; do
-    grep -q 'floatix-sound' "packaging/$pkg/DEBIAN/control" || ST_OK=0
-    grep -q 'floatix-themes' "packaging/$pkg/DEBIAN/control" || ST_OK=0
+grep -q '^Version: 26.12.34$' packaging/clover-sound/DEBIAN/control || ST_OK=0
+grep -q '^Version: 26.12.34$' packaging/clover-sound-models/DEBIAN/control || ST_OK=0
+grep -q '^Architecture: amd64$' packaging/clover-sound-models/DEBIAN/control || ST_OK=0
+grep -q '^Version: 26.12.34$' packaging/clover-themes/DEBIAN/control || ST_OK=0
+grep -q 'clover-ui' packaging/clover-sound/DEBIAN/control || ST_OK=0
+grep -q 'clover-sound-models' packaging/clover-sound/DEBIAN/control || ST_OK=0
+grep -q 'pipewire' packaging/clover-sound/DEBIAN/control || ST_OK=0
+grep -q 'clover-sound-models_' scripts/02-chroot-setup.sh || ST_OK=0
+grep -q 'clover-sound-models' scripts/build-repo.sh || ST_OK=0
+grep -q 'clover-logo' packaging/clover-themes/usr/local/bin/clover-themes || ST_OK=0
+grep -q 'clover-ui' packaging/clover-themes/DEBIAN/control || ST_OK=0
+grep -q 'clover-magic' packaging/clover-themes/DEBIAN/control || ST_OK=0
+for pkg in clover-desktop clover-trinity clover-openbox; do
+    grep -q 'clover-sound' "packaging/$pkg/DEBIAN/control" || ST_OK=0
+    grep -q 'clover-themes' "packaging/$pkg/DEBIAN/control" || ST_OK=0
 done
-grep -q 'floatix-sound_' scripts/02-chroot-setup.sh || ST_OK=0
-grep -q 'floatix-themes_' scripts/02-chroot-setup.sh || ST_OK=0
-grep -q 'floatix-sound' scripts/build-repo.sh || ST_OK=0
-grep -q 'floatix-themes' scripts/build-repo.sh || ST_OK=0
-grep -q 'floatix-sound' packaging/floatix-magic/usr/local/bin/central-floatix || ST_OK=0
-grep -q 'floatix-themes' packaging/floatix-magic/usr/local/bin/central-floatix || ST_OK=0
-grep -q '"floatix-sound":' packaging/floatix-magic/usr/local/bin/floatix_i18n.py || ST_OK=0
-grep -q '"floatix-themes":' packaging/floatix-magic/usr/local/bin/floatix_i18n.py || ST_OK=0
-grep -q 'pipewire -c filter-chain.conf' packaging/floatix-base-config/usr/lib/floatix/floatix-audio-session || ST_OK=0
-grep -q '60-floatix-sound-\*.conf' packaging/floatix-base-config/usr/lib/floatix/floatix-audio-session || ST_OK=0
-if grep -qE 'big-theme-apps|big-theme-plasma|bigcontrolcenter|/usr/share/biglinux|biglinux-microphone' packaging/floatix-sound/usr/local/bin/floatix-sound packaging/floatix-themes/usr/local/bin/floatix-themes \
-    || grep -qE 'systemctl[[:space:]]+(enable|start|stop|restart|disable|status|mask)' packaging/floatix-sound/usr/local/bin/floatix-sound packaging/floatix-themes/usr/local/bin/floatix-themes; then
+grep -q 'clover-sound_' scripts/02-chroot-setup.sh || ST_OK=0
+grep -q 'clover-themes_' scripts/02-chroot-setup.sh || ST_OK=0
+grep -q 'clover-sound' scripts/build-repo.sh || ST_OK=0
+grep -q 'clover-themes' scripts/build-repo.sh || ST_OK=0
+grep -q 'clover-sound' packaging/clover-magic/usr/local/bin/central-clover || ST_OK=0
+grep -q 'clover-themes' packaging/clover-magic/usr/local/bin/central-clover || ST_OK=0
+grep -q '"clover-sound":' packaging/clover-magic/usr/local/bin/clover_i18n.py || ST_OK=0
+grep -q '"clover-themes":' packaging/clover-magic/usr/local/bin/clover_i18n.py || ST_OK=0
+grep -q 'pipewire -c filter-chain.conf' packaging/clover-base-config/usr/lib/clover/clover-audio-session || ST_OK=0
+grep -q '60-clover-sound-\*.conf' packaging/clover-base-config/usr/lib/clover/clover-audio-session || ST_OK=0
+if grep -qE 'big-theme-apps|big-theme-plasma|bigcontrolcenter|/usr/share/biglinux|biglinux-microphone' packaging/clover-sound/usr/local/bin/clover-sound packaging/clover-themes/usr/local/bin/clover-themes \
+    || grep -qE 'systemctl[[:space:]]+(enable|start|stop|restart|disable|status|mask)' packaging/clover-sound/usr/local/bin/clover-sound packaging/clover-themes/usr/local/bin/clover-themes; then
     ST_OK=0
 fi
 export CLOVER_LANG=en
-export CLOVER_SOUND_LADSPA_DIR="$REPO_ROOT/packaging/floatix-sound-models/usr/lib/ladspa"
-export CLOVER_WALLPAPER_DIRS="$REPO_ROOT/packaging/floatix-base-config/usr/share/backgrounds/floatix"
-if XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/floatix-sound/usr/local/bin/floatix-sound --version >"$TMP/st_ver" 2>&1 \
-    && grep -q 'Floatix Sound 26.12.34' "$TMP/st_ver" \
-    && XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/floatix-sound/usr/local/bin/floatix-sound --text >"$TMP/st_txt" 2>&1 \
-    && grep -q 'Floatix Sound' "$TMP/st_txt" \
+export CLOVER_SOUND_LADSPA_DIR="$REPO_ROOT/packaging/clover-sound-models/usr/lib/ladspa"
+export CLOVER_WALLPAPER_DIRS="$REPO_ROOT/packaging/clover-base-config/usr/share/backgrounds/clover"
+if XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clover-sound --version >"$TMP/st_ver" 2>&1 \
+    && grep -q 'Clover Sound 26.12.34' "$TMP/st_ver" \
+    && XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clover-sound --text >"$TMP/st_txt" 2>&1 \
+    && grep -q 'Clover Sound' "$TMP/st_txt" \
     && grep -q 'Equalizer presets' "$TMP/st_txt" \
-    && python3 packaging/floatix-sound/usr/local/bin/floatix-sound eq list >"$TMP/st_eqlist" 2>&1 \
+    && python3 packaging/clover-sound/usr/local/bin/clover-sound eq list >"$TMP/st_eqlist" 2>&1 \
     && grep -q 'Bass boost' "$TMP/st_eqlist" \
-    && python3 packaging/floatix-sound/usr/local/bin/floatix-sound mode list >"$TMP/st_modelist" 2>&1 \
+    && python3 packaging/clover-sound/usr/local/bin/clover-sound mode list >"$TMP/st_modelist" 2>&1 \
     && grep -q 'Music and films' "$TMP/st_modelist" \
-    && python3 packaging/floatix-sound/usr/local/bin/floatix-sound eq-config bass >"$TMP/st_eqcfg" 2>&1 \
+    && python3 packaging/clover-sound/usr/local/bin/clover-sound eq-config bass >"$TMP/st_eqcfg" 2>&1 \
     && grep -q 'bq_lowshelf' "$TMP/st_eqcfg" \
-    && grep -q 'floatix_sound_eq' "$TMP/st_eqcfg" \
+    && grep -q 'clover_sound_eq' "$TMP/st_eqcfg" \
     && grep -q 'Gain\" = 5.5' "$TMP/st_eqcfg" \
-    && XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/floatix-sound/usr/local/bin/floatix-sound --dry-run set-volume default 50 >"$TMP/st_dry_vol" 2>&1 \
+    && XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clover-sound --dry-run set-volume default 50 >"$TMP/st_dry_vol" 2>&1 \
     && grep -qE 'set-volume|amixer -q sset' "$TMP/st_dry_vol" \
-    && XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/floatix-sound/usr/local/bin/floatix-sound --dry-run mode apply music >"$TMP/st_dry_mode" 2>&1 \
+    && XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clover-sound --dry-run mode apply music >"$TMP/st_dry_mode" 2>&1 \
     && grep -qE 'set-volume|amixer -q sset' "$TMP/st_dry_mode" \
-    && grep -q '60-floatix-sound-eq.conf' "$TMP/st_dry_mode" \
-    && XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/floatix-sound/usr/local/bin/floatix-sound --dry-run eq apply bass >"$TMP/st_dry_eq" 2>&1 \
-    && grep -q '60-floatix-sound-eq.conf' "$TMP/st_dry_eq" \
-    && [ ! -f "$TMP/stcfg/pipewire/filter-chain.conf.d/60-floatix-sound-eq.conf" ] \
-    && XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/floatix-sound/usr/local/bin/floatix-sound --dry-run restart-audio >"$TMP/st_dry_rst" 2>&1 \
+    && grep -q '60-clover-sound-eq.conf' "$TMP/st_dry_mode" \
+    && XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clover-sound --dry-run eq apply bass >"$TMP/st_dry_eq" 2>&1 \
+    && grep -q '60-clover-sound-eq.conf' "$TMP/st_dry_eq" \
+    && [ ! -f "$TMP/stcfg/pipewire/filter-chain.conf.d/60-clover-sound-eq.conf" ] \
+    && XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clover-sound --dry-run restart-audio >"$TMP/st_dry_rst" 2>&1 \
     && grep -q 'pkill' "$TMP/st_dry_rst" \
-    && python3 packaging/floatix-sound/usr/local/bin/floatix-sound models >"$TMP/st_models" 2>&1 \
+    && python3 packaging/clover-sound/usr/local/bin/clover-sound models >"$TMP/st_models" 2>&1 \
     && grep -q 'libdfn3_ladspa.so' "$TMP/st_models" \
     && grep -q 'libdpdfnet_native.so' "$TMP/st_models" \
     && ! grep -q 'missing' "$TMP/st_models" \
-    && python3 packaging/floatix-sound/usr/local/bin/floatix-sound noise config mic >"$TMP/st_noise_mic" 2>&1 \
+    && python3 packaging/clover-sound/usr/local/bin/clover-sound noise config mic >"$TMP/st_noise_mic" 2>&1 \
     && grep -q 'deep_filter_net3_rs_mono_deferred' "$TMP/st_noise_mic" \
     && grep -q 'libdfn3_ladspa.so' "$TMP/st_noise_mic" \
-    && grep -q 'floatix_sound_mic' "$TMP/st_noise_mic" \
+    && grep -q 'clover_sound_mic' "$TMP/st_noise_mic" \
     && grep -q 'Audio/Source' "$TMP/st_noise_mic" \
     && grep -q 'Voice gate depth' "$TMP/st_noise_mic" \
-    && python3 packaging/floatix-sound/usr/local/bin/floatix-sound noise config sound >"$TMP/st_noise_out" 2>&1 \
+    && python3 packaging/clover-sound/usr/local/bin/clover-sound noise config sound >"$TMP/st_noise_out" 2>&1 \
     && grep -q 'mixdown' "$TMP/st_noise_out" \
     && grep -q 'split_l' "$TMP/st_noise_out" \
-    && grep -q 'floatix_sound_output' "$TMP/st_noise_out" \
+    && grep -q 'clover_sound_output' "$TMP/st_noise_out" \
     && grep -q 'Audio/Sink' "$TMP/st_noise_out" \
-    && XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/floatix-sound/usr/local/bin/floatix-sound --dry-run noise set mic on --model dpdfnet --intensity 80 --gate on --now >"$TMP/st_noise_dry" 2>&1 \
-    && grep -q '60-floatix-sound-mic.conf' "$TMP/st_noise_dry" \
+    && XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clover-sound --dry-run noise set mic on --model dpdfnet --intensity 80 --gate on --now >"$TMP/st_noise_dry" 2>&1 \
+    && grep -q '60-clover-sound-mic.conf' "$TMP/st_noise_dry" \
     && grep -q 'libdpdfnet_native.so' "$TMP/st_noise_dry" \
-    && grep -q 'floatix_sound_mic' "$TMP/st_noise_dry" \
+    && grep -q 'clover_sound_mic' "$TMP/st_noise_dry" \
     && grep -q 'pkill' "$TMP/st_noise_dry" \
-    && [ ! -f "$TMP/stcfg/pipewire/filter-chain.conf.d/60-floatix-sound-mic.conf" ] \
-    && XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/floatix-sound/usr/local/bin/floatix-sound --dry-run noise set sound on --model dfn3 --now >"$TMP/st_noise_dry2" 2>&1 \
-    && grep -q '60-floatix-sound-output.conf' "$TMP/st_noise_dry2" \
-    && grep -q 'floatix_sound_output' "$TMP/st_noise_dry2" \
-    && [ ! -f "$TMP/stcfg/pipewire/filter-chain.conf.d/60-floatix-sound-output.conf" ] \
-    && python3 packaging/floatix-sound/usr/local/bin/floatix-sound doctor >"$TMP/st_doc" 2>&1 \
+    && [ ! -f "$TMP/stcfg/pipewire/filter-chain.conf.d/60-clover-sound-mic.conf" ] \
+    && XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clover-sound --dry-run noise set sound on --model dfn3 --now >"$TMP/st_noise_dry2" 2>&1 \
+    && grep -q '60-clover-sound-output.conf' "$TMP/st_noise_dry2" \
+    && grep -q 'clover_sound_output' "$TMP/st_noise_dry2" \
+    && [ ! -f "$TMP/stcfg/pipewire/filter-chain.conf.d/60-clover-sound-output.conf" ] \
+    && python3 packaging/clover-sound/usr/local/bin/clover-sound doctor >"$TMP/st_doc" 2>&1 \
     && grep -q 'No systemd dependency' "$TMP/st_doc" \
     && grep -q 'Noise model dfn3 ready' "$TMP/st_doc" \
     && grep -q 'Noise model dpdfnet ready' "$TMP/st_doc" \
-    && XDG_CONFIG_HOME="$TMP/stcfg2" python3 packaging/floatix-sound/usr/local/bin/floatix-sound eq apply bass >"$TMP/st_eqapply" 2>&1 \
-    && grep -q 'bq_peaking' "$TMP/stcfg2/pipewire/filter-chain.conf.d/60-floatix-sound-eq.conf" \
-    && XDG_CONFIG_HOME="$TMP/stcfg2" python3 packaging/floatix-sound/usr/local/bin/floatix-sound eq off >"$TMP/st_eqoff" 2>&1 \
-    && [ ! -f "$TMP/stcfg2/pipewire/filter-chain.conf.d/60-floatix-sound-eq.conf" ] \
-    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/floatix-themes/usr/local/bin/floatix-themes --version >"$TMP/th_ver" 2>&1 \
-    && grep -q 'Floatix Themes 26.12.34' "$TMP/th_ver" \
-    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/floatix-themes/usr/local/bin/floatix-themes --text >"$TMP/th_txt" 2>&1 \
-    && grep -q 'Floatix Themes' "$TMP/th_txt" \
-    && grep -q 'Floatix Light' "$TMP/th_txt" \
-    && grep -q 'Floatix Fluent' "$TMP/th_txt" \
+    && XDG_CONFIG_HOME="$TMP/stcfg2" python3 packaging/clover-sound/usr/local/bin/clover-sound eq apply bass >"$TMP/st_eqapply" 2>&1 \
+    && grep -q 'bq_peaking' "$TMP/stcfg2/pipewire/filter-chain.conf.d/60-clover-sound-eq.conf" \
+    && XDG_CONFIG_HOME="$TMP/stcfg2" python3 packaging/clover-sound/usr/local/bin/clover-sound eq off >"$TMP/st_eqoff" 2>&1 \
+    && [ ! -f "$TMP/stcfg2/pipewire/filter-chain.conf.d/60-clover-sound-eq.conf" ] \
+    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/clover-themes/usr/local/bin/clover-themes --version >"$TMP/th_ver" 2>&1 \
+    && grep -q 'Clover Themes 26.12.34' "$TMP/th_ver" \
+    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/clover-themes/usr/local/bin/clover-themes --text >"$TMP/th_txt" 2>&1 \
+    && grep -q 'Clover Themes' "$TMP/th_txt" \
+    && grep -q 'Clover Light' "$TMP/th_txt" \
+    && grep -q 'Clover Fluent' "$TMP/th_txt" \
     && grep -q 'Desktop layouts' "$TMP/th_txt" \
     && grep -q 'Next-G' "$TMP/th_txt" && grep -q 'K-Unity' "$TMP/th_txt" \
-    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/floatix-themes/usr/local/bin/floatix-themes list-themes >"$TMP/th_themes" 2>&1 \
-    && grep -q 'Floatix Dark' "$TMP/th_themes" \
-    && grep -q 'Floatix Fluent' "$TMP/th_themes" \
+    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/clover-themes/usr/local/bin/clover-themes list-themes >"$TMP/th_themes" 2>&1 \
+    && grep -q 'Clover Dark' "$TMP/th_themes" \
+    && grep -q 'Clover Fluent' "$TMP/th_themes" \
     && grep -q 'Breeze Dark' "$TMP/th_themes" \
-    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/floatix-themes/usr/local/bin/floatix-themes list-layouts >"$TMP/th_layouts" 2>&1 \
+    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/clover-themes/usr/local/bin/clover-themes list-layouts >"$TMP/th_layouts" 2>&1 \
     && grep -q 'Classic' "$TMP/th_layouts" && grep -q 'Modern' "$TMP/th_layouts" \
     && grep -q 'Next-G' "$TMP/th_layouts" && grep -q 'Vanilla' "$TMP/th_layouts" \
     && grep -q 'K-Unity' "$TMP/th_layouts" \
-    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/floatix-themes/usr/local/bin/floatix-themes --dry-run apply-theme dark >"$TMP/th_dry_theme" 2>&1 \
-    && grep -qE 'floatix-look.*dark' "$TMP/th_dry_theme" \
-    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/floatix-themes/usr/local/bin/floatix-themes --dry-run apply-theme fluent >"$TMP/th_dry_fluent" 2>&1 \
-    && grep -qE 'floatix-look.*fluent' "$TMP/th_dry_fluent" \
-    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/floatix-themes/usr/local/bin/floatix-themes --dry-run apply-layout modern >"$TMP/th_dry_layout" 2>&1 \
+    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/clover-themes/usr/local/bin/clover-themes --dry-run apply-theme dark >"$TMP/th_dry_theme" 2>&1 \
+    && grep -qE 'clover-look.*dark' "$TMP/th_dry_theme" \
+    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/clover-themes/usr/local/bin/clover-themes --dry-run apply-theme fluent >"$TMP/th_dry_fluent" 2>&1 \
+    && grep -qE 'clover-look.*fluent' "$TMP/th_dry_fluent" \
+    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/clover-themes/usr/local/bin/clover-themes --dry-run apply-layout modern >"$TMP/th_dry_layout" 2>&1 \
     && grep -q 'org.kde.plasmashell' "$TMP/th_dry_layout" \
     && grep -q 'PanelSize=40' "$TMP/th_dry_layout" \
     && grep -q 'kickoff' "$TMP/th_dry_layout" \
     && grep -q 'icontasks' "$TMP/th_dry_layout" \
-    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/floatix-themes/usr/local/bin/floatix-themes --dry-run apply-layout nextg >"$TMP/th_dry_nextg" 2>&1 \
+    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/clover-themes/usr/local/bin/clover-themes --dry-run apply-layout nextg >"$TMP/th_dry_nextg" 2>&1 \
     && grep -q 'panels=2' "$TMP/th_dry_nextg" \
     && grep -q 'PanelSize=56' "$TMP/th_dry_nextg" \
-    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/floatix-themes/usr/local/bin/floatix-themes --dry-run apply-layout kunity >"$TMP/th_dry_kunity" 2>&1 \
+    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/clover-themes/usr/local/bin/clover-themes --dry-run apply-layout kunity >"$TMP/th_dry_kunity" 2>&1 \
     && grep -q 'panels=2' "$TMP/th_dry_kunity" \
     && grep -q 'left 40px' "$TMP/th_dry_kunity" \
-    && ! grep -q 'org\.biglinux\|luisbocanegra\|org\.kde\.windowtitle\|org\.kde\.windowbuttons' packaging/floatix-themes/usr/local/bin/floatix-themes \
-    && ! grep -q 'floatix-bliss' "$TMP/th_dry_layout" \
-    && ! grep -q 'floatix-look' "$TMP/th_dry_layout" \
+    && ! grep -q 'org\.biglinux\|luisbocanegra\|org\.kde\.windowtitle\|org\.kde\.windowbuttons' packaging/clover-themes/usr/local/bin/clover-themes \
+    && ! grep -q 'clover-bliss' "$TMP/th_dry_layout" \
+    && ! grep -q 'clover-look' "$TMP/th_dry_layout" \
     && ! grep -q 'kdesktoprc' "$TMP/th_dry_layout" \
-    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/floatix-themes/usr/local/bin/floatix-themes --dry-run wallpaper set floatix-bliss >"$TMP/th_dry_wall" 2>&1 \
-    && grep -q 'floatix-bliss' "$TMP/th_dry_wall" \
+    && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/clover-themes/usr/local/bin/clover-themes --dry-run wallpaper set clover-bliss >"$TMP/th_dry_wall" 2>&1 \
+    && grep -q 'clover-bliss' "$TMP/th_dry_wall" \
     && grep -q 'kdesktoprc' "$TMP/th_dry_wall"; then
     :
 else
@@ -3264,26 +3264,26 @@ rm -rf "$TDE_WALL_TEST"
 mkdir -p "$TDE_WALL_TEST/bin" "$TDE_WALL_TEST/home/.trinity/share/config"
 printf '#!/bin/sh\nexit 1\n' > "$TDE_WALL_TEST/bin/qdbus6"
 printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s/dcop_called"\nif [ "$*" = "kicker Panel panelSize" ]; then echo 40; fi\nexit 0\n' "$TDE_WALL_TEST" > "$TDE_WALL_TEST/bin/dcop"
-printf '#!/bin/sh\nprintf "%%s\\n" "$*" > "%s/look_called"\nexit 0\n' "$TDE_WALL_TEST" > "$TDE_WALL_TEST/bin/floatix-look"
+printf '#!/bin/sh\nprintf "%%s\\n" "$*" > "%s/look_called"\nexit 0\n' "$TDE_WALL_TEST" > "$TDE_WALL_TEST/bin/clover-look"
 printf '#!/bin/sh\necho called > "%s/plasma_called"\necho "not running" >&2\nexit 1\n' "$TDE_WALL_TEST" > "$TDE_WALL_TEST/bin/plasma-apply-wallpaperimage"
-chmod +x "$TDE_WALL_TEST/bin/qdbus6" "$TDE_WALL_TEST/bin/dcop" "$TDE_WALL_TEST/bin/floatix-look" "$TDE_WALL_TEST/bin/plasma-apply-wallpaperimage"
+chmod +x "$TDE_WALL_TEST/bin/qdbus6" "$TDE_WALL_TEST/bin/dcop" "$TDE_WALL_TEST/bin/clover-look" "$TDE_WALL_TEST/bin/plasma-apply-wallpaperimage"
 if PATH="$TDE_WALL_TEST/bin:$PATH" HOME="$TDE_WALL_TEST/home" TDEHOME="$TDE_WALL_TEST/home/.trinity" \
-    XDG_CONFIG_HOME="$TDE_WALL_TEST/home/.config" CLOVER_WALLPAPER_DIRS="$REPO_ROOT/packaging/floatix-base-config/usr/share/backgrounds/floatix" \
+    XDG_CONFIG_HOME="$TDE_WALL_TEST/home/.config" CLOVER_WALLPAPER_DIRS="$REPO_ROOT/packaging/clover-base-config/usr/share/backgrounds/clover" \
     CLOVER_LANG=en python3 - <<'PYTDE'
 import importlib.util
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
-loader = SourceFileLoader("floatix_themes_mod", "packaging/floatix-themes/usr/local/bin/floatix-themes")
+loader = SourceFileLoader("clover_themes_mod", "packaging/clover-themes/usr/local/bin/clover-themes")
 spec = importlib.util.spec_from_loader(loader.name, loader)
 mod = importlib.util.module_from_spec(spec)
 loader.exec_module(mod)
 root = Path.home().parent
-mod.CLOVER_LOOK = str(root / "bin" / "floatix-look")
-msg, rc = mod.apply_wallpaper("floatix-bliss")
+mod.CLOVER_LOOK = str(root / "bin" / "clover-look")
+msg, rc = mod.apply_wallpaper("clover-bliss")
 assert rc == 0, (msg, rc)
 assert "Plasma wallpaper" not in msg, msg
 text = (mod.tde_config_dir() / "kdesktoprc").read_text(encoding="utf-8")
-assert "floatix-bliss.jpg" in text
+assert "clover-bliss.jpg" in text
 calls = (root / "dcop_called").read_text(encoding="utf-8")
 assert "kdesktop KBackgroundIface setWallpaper" in calls, calls
 assert any(line.endswith(" 6") and "setWallpaper" in line for line in calls.splitlines()), calls
@@ -3304,11 +3304,11 @@ assert "--text" not in look, look
 wall_before = (mod.tde_config_dir() / "kdesktoprc").read_text(encoding="utf-8")
 msg, rc = mod.apply_layout("modern")
 assert rc == 0, (msg, rc)
-assert not (root / "look_called").exists(), "apply_layout called floatix-look"
+assert not (root / "look_called").exists(), "apply_layout called clover-look"
 wall_after = (mod.tde_config_dir() / "kdesktoprc").read_text(encoding="utf-8")
 assert wall_after == wall_before, "apply_layout changed the wallpaper config"
 assert "PanelSize=40" in (mod.tde_config_dir() / "kickerrc").read_text(encoding="utf-8")
-assert "floatix-yosemite-valley-nighttime" not in wall_after
+assert "clover-yosemite-valley-nighttime" not in wall_after
 assert set(mod.LAYOUTS) == {"classic", "modern", "next-g", "vanilla", "k-unity"}, mod.LAYOUTS
 assert mod.normalize_layout("nextg") == "next-g" and mod.normalize_layout("kunity") == "k-unity"
 for key, layout in mod.LAYOUTS.items():
@@ -3331,7 +3331,7 @@ with contextlib.redirect_stdout(io.StringIO()):
     msg, rc = mod.apply_panel(mod.LAYOUTS["next-g"], dry=True)
 assert rc == 0 and not calls, calls
 mod.run_cmd = saved_run_cmd
-src = Path("packaging/floatix-themes/usr/local/bin/floatix-themes").read_text(encoding="utf-8")
+src = Path("packaging/clover-themes/usr/local/bin/clover-themes").read_text(encoding="utf-8")
 assert 'info["theme"]' not in src, "layout preview uses missing layout theme key"
 print("tde wallpaper ok")
 PYTDE
@@ -3340,8 +3340,8 @@ then
 else
     ST_OK=0
 fi
-# On Trinity, floatix-look restarts kicker for a theme change. Kicker writes its
-# old in-memory height on restart; floatix-look must restore the live height.
+# On Trinity, clover-look restarts kicker for a theme change. Kicker writes its
+# old in-memory height on restart; clover-look must restore the live height.
 TDE_PANEL_TEST="$TMP/tde-panel-test"
 rm -rf "$TDE_PANEL_TEST"
 mkdir -p "$TDE_PANEL_TEST/bin" "$TDE_PANEL_TEST/home/.trinity/share/config" "$TDE_PANEL_TEST/home/.config"
@@ -3353,7 +3353,7 @@ chmod +x "$TDE_PANEL_TEST/bin/pgrep" "$TDE_PANEL_TEST/bin/dcop"
 if HOME="$TDE_PANEL_TEST/home" TDEHOME="$TDE_PANEL_TEST/home/.trinity" \
     XDG_CONFIG_HOME="$TDE_PANEL_TEST/home/.config" CLOVER_LANG=en \
     PATH="$TDE_PANEL_TEST/bin:$PATH" \
-    timeout 30 bash packaging/floatix-magic/usr/local/bin/floatix-look light >"$TDE_PANEL_TEST/out" 2>&1 \
+    timeout 30 bash packaging/clover-magic/usr/local/bin/clover-look light >"$TDE_PANEL_TEST/out" 2>&1 \
     && [ "$(cat "$TDE_PANEL_TEST/panel_size")" = "37" ] \
     && python3 - "$TDE_PANEL_TEST/dcop.log" <<'PYTDPANEL'
 import sys
@@ -3371,7 +3371,7 @@ fi
 if CLOVER_LANG=en python3 - <<'PYGUI' > "$TMP/th_gui_dispatch" 2>&1
 import importlib.util, os
 from importlib.machinery import SourceFileLoader
-loader = SourceFileLoader("floatix_themes_gui", "packaging/floatix-themes/usr/local/bin/floatix-themes")
+loader = SourceFileLoader("clover_themes_gui", "packaging/clover-themes/usr/local/bin/clover-themes")
 spec = importlib.util.spec_from_loader(loader.name, loader)
 mod = importlib.util.module_from_spec(spec)
 loader.exec_module(mod)
@@ -3389,11 +3389,11 @@ if CLOVER_LANG=en python3 - "$TMP/stcfg3" <<'PYNOISE' >"$TMP/st_noise_apply" 2>&
 import importlib.machinery, importlib.util, os, sys
 from pathlib import Path
 os.environ['XDG_CONFIG_HOME'] = sys.argv[1]
-loader = importlib.machinery.SourceFileLoader('floatix_sound_noise', 'packaging/floatix-sound/usr/local/bin/floatix-sound')
+loader = importlib.machinery.SourceFileLoader('clover_sound_noise', 'packaging/clover-sound/usr/local/bin/clover-sound')
 spec = importlib.util.spec_from_loader(loader.name, loader)
 mod = importlib.util.module_from_spec(spec); loader.exec_module(mod)
 # Model plugins are shipped in the repository package.
-mod.LADSPA_DIR = Path('packaging/floatix-sound-models/usr/lib/ladspa').resolve()
+mod.LADSPA_DIR = Path('packaging/clover-sound-models/usr/lib/ladspa').resolve()
 assert mod.noise_model_available('dfn3') and mod.noise_model_available('dpdfnet')
 assert abs(mod.intensity_to_attenuation_db('dfn3', 90.0) - 22.3) < 0.11
 assert abs(mod.intensity_to_attenuation_db('dpdfnet', 90.0) - 29.2) < 0.11
@@ -3401,15 +3401,15 @@ mod.resolve_noise_target = lambda backend, which, st: 'alsa_input.test' if which
 st = mod.default_state()
 msg, rc = mod.apply_noise('mic', enabled=True, model='dfn3', intensity=90, gate=True, st=st)
 assert rc == 0, msg
-mic = Path(os.environ['XDG_CONFIG_HOME']) / 'pipewire/filter-chain.conf.d/60-floatix-sound-mic.conf'
+mic = Path(os.environ['XDG_CONFIG_HOME']) / 'pipewire/filter-chain.conf.d/60-clover-sound-mic.conf'
 text = mic.read_text(encoding='utf-8')
-assert 'deep_filter_net3_rs_mono_deferred' in text and 'floatix_sound_mic' in text
+assert 'deep_filter_net3_rs_mono_deferred' in text and 'clover_sound_mic' in text
 assert 'alsa_input.test' in text and 'Audio/Source' in text and 'Voice gate depth (dB)" = 40.0' in text
 msg, rc = mod.apply_noise('sound', enabled=True, model='dpdfnet', intensity=80, gate=False, st=st)
 assert rc == 0, msg
-out = Path(os.environ['XDG_CONFIG_HOME']) / 'pipewire/filter-chain.conf.d/60-floatix-sound-output.conf'
+out = Path(os.environ['XDG_CONFIG_HOME']) / 'pipewire/filter-chain.conf.d/60-clover-sound-output.conf'
 text = out.read_text(encoding='utf-8')
-assert 'dpdfnet_native_48hr_deferred' in text and 'floatix_sound_output' in text
+assert 'dpdfnet_native_48hr_deferred' in text and 'clover_sound_output' in text
 assert 'alsa_output.test' in text and 'mixdown' in text and 'split_l' in text and 'Audio/Sink' in text
 assert st['noise']['mic']['enabled'] and st['noise']['sound']['enabled']
 msg, rc = mod.apply_noise('mic', enabled=False, st=st)
@@ -3425,9 +3425,9 @@ else
 fi
 if python3 - <<'PYLABELS' >"$TMP/st_labels" 2>&1
 from pathlib import Path
-assert b'deep_filter_net3_rs_mono_deferred' in Path('packaging/floatix-sound-models/usr/lib/ladspa/libdfn3_ladspa.so').read_bytes()
-assert b'dpdfnet_native_48hr_deferred' in Path('packaging/floatix-sound-models/usr/lib/ladspa/libdpdfnet_native.so').read_bytes()
-assert Path('packaging/floatix-sound-models/usr/share/dpdfnet-native/dpdfnet2_48khz_hr-w8a16/manifest.json').stat().st_size > 1000
+assert b'deep_filter_net3_rs_mono_deferred' in Path('packaging/clover-sound-models/usr/lib/ladspa/libdfn3_ladspa.so').read_bytes()
+assert b'dpdfnet_native_48hr_deferred' in Path('packaging/clover-sound-models/usr/lib/ladspa/libdpdfnet_native.so').read_bytes()
+assert Path('packaging/clover-sound-models/usr/share/dpdfnet-native/dpdfnet2_48khz_hr-w8a16/manifest.json').stat().st_size > 1000
 print('LABELS_OK')
 PYLABELS
 then
@@ -3437,15 +3437,15 @@ else
 fi
 unset CLOVER_WALLPAPER_DIRS CLOVER_LANG CLOVER_SOUND_LADSPA_DIR
 if [ "$ST_OK" -eq 1 ]; then
-    ok "Floatix Sound and Floatix Themes: native GTK 3 + Floatix-UI packages, PipeWire equalizer and microphone/sound noise reduction with DFN3/DPDFNet models and voice gate, floatix-sound-models package, SysVinit audio start, Floatix logo in Fluent/Dark Start and KDE menu icons, Plasma 6/TDE themes, BigLinux-style layouts (Classic, Modern, Next-G, Vanilla, K-Unity) with standard Plasma applets only, wallpapers, no BigLinux components, no systemd"
+    ok "Clover Sound and Clover Themes: native GTK 3 + Clover-UI packages, PipeWire equalizer and microphone/sound noise reduction with DFN3/DPDFNet models and voice gate, clover-sound-models package, SysVinit audio start, Clover logo in Fluent/Dark Start and KDE menu icons, Plasma 6/TDE themes, BigLinux-style layouts (Classic, Modern, Next-G, Vanilla, K-Unity) with standard Plasma applets only, wallpapers, no BigLinux components, no systemd"
 else
-    fail "Floatix Sound or Floatix Themes files, integration, text/dry-run or no-systemd checks failed"
+    fail "Clover Sound or Clover Themes files, integration, text/dry-run or no-systemd checks failed"
 fi
 
 # --- Sucuri without duplicates and system checkers consistent ---
 if python3 - <<'PYSUC' >"$TMP/sucuri_check" 2>&1
 import ast, collections, importlib.machinery, importlib.util, pathlib
-p = "packaging/floatix-magic/usr/local/bin/central-floatix"
+p = "packaging/clover-magic/usr/local/bin/central-clover"
 loader = importlib.machinery.SourceFileLoader("cc_check", p)
 spec = importlib.util.spec_from_loader("cc_check", loader)
 m = importlib.util.module_from_spec(spec)
@@ -3456,7 +3456,7 @@ targets = [a.get("cmd") or a.get("tool") or a.get("page") or a.get("internal") f
 dup = [str(k) for k, v in collections.Counter(targets).items()
        if v > 1 and k and not str(k).startswith("show ")]
 assert not dup, f"duplicate actions: {dup}"
-tree = ast.parse(pathlib.Path("packaging/floatix-magic/usr/local/bin/floatix_i18n.py").read_text(encoding="utf-8"))
+tree = ast.parse(pathlib.Path("packaging/clover-magic/usr/local/bin/clover_i18n.py").read_text(encoding="utf-8"))
 for node in ast.walk(tree):
     if isinstance(node, ast.Dict):
         keys = [k.value for k in node.keys if isinstance(k, ast.Constant) and isinstance(k.value, str)]
@@ -3474,18 +3474,18 @@ then
 else
     fail "Sucuri duplicates or missing translations: $(head -1 "$TMP/sucuri_check")"
 fi
-if grep -q 'elogind-daemon' packaging/floatix-magic/usr/local/bin/floatix-doctor \
-    && grep -q '/usr/sbin/aa-status' packaging/floatix-magic/usr/local/bin/floatix-doctor \
-    && grep -q 'pgrep -f .*power-profiles-daemon' packaging/floatix-magic/usr/local/bin/floatix-doctor \
-    && grep -q '/usr/sbin' packaging/floatix-magic/usr/local/bin/floatix-apparmor \
+if grep -q 'elogind-daemon' packaging/clover-magic/usr/local/bin/clover-doctor \
+    && grep -q '/usr/sbin/aa-status' packaging/clover-magic/usr/local/bin/clover-doctor \
+    && grep -q 'pgrep -f .*power-profiles-daemon' packaging/clover-magic/usr/local/bin/clover-doctor \
+    && grep -q '/usr/sbin' packaging/clover-magic/usr/local/bin/clover-apparmor \
     && ! grep -q 'papel de parede Emerald Coast no desktop' README.md; then
-    ok "System checks: floatix-doctor finds elogind-daemon, power-profiles-daemon and /usr/sbin/aa-status; floatix-apparmor finds aa-* tools; README matches Coast of Emerald"
+    ok "System checks: clover-doctor finds elogind-daemon, power-profiles-daemon and /usr/sbin/aa-status; clover-apparmor finds aa-* tools; README matches Coast of Emerald"
 else
     fail "System check inconsistencies remain (doctor/apparmor/README)"
 fi
 
 # --- 27.01 alfa upgrade for Desktop/Lite (Summit LTS stays on 26.12.34) ---
-UP27="packaging/floatix-magic/usr/local/bin/floatix-upgrade-27.01"
+UP27="packaging/clover-magic/usr/local/bin/clover-upgrade-27.01"
 if [ -x "$UP27" ] && grep -q 'TARGET_VERSION="27.01.3~alfa"' "$UP27" \
     && grep -q 'LTS_VERSION="26.12.34"' "$UP27" \
     && grep -q 'enable_alfa_component' "$UP27" \
@@ -3494,10 +3494,10 @@ if [ -x "$UP27" ] && grep -q 'TARGET_VERSION="27.01.3~alfa"' "$UP27" \
     UR="$TMP/up27"
     UP_OK=1
     for ed in desktop trinity openbox; do
-        rm -rf "$UR"; mkdir -p "$UR/etc/floatix" "$UR/usr/lib"
-        printf 'CLOVER_RELEASE="%s"\n' "$ed" > "$UR/etc/floatix-release"
+        rm -rf "$UR"; mkdir -p "$UR/etc/clover" "$UR/usr/lib"
+        printf 'CLOVER_RELEASE="%s"\n' "$ed" > "$UR/etc/clover-release"
         printf 'CLOVER_VERSION="26.12.34"\n' > "$UR/usr/lib/os-release"
-        printf 'deb [signed-by=/usr/share/keyrings/floatix-archive-keyring.gpg] https://floatix-devel.github.io/floatix/debian excalibur main\n' > "$UR/etc/apt/sources.list.d/floatix.list"
+        printf 'deb [signed-by=/usr/share/keyrings/clover-archive-keyring.gpg] https://clover-devel.github.io/clover/debian excalibur main\n' > "$UR/etc/apt/sources.list.d/clover.list"
         CLOVER_LANG=en CLOVER_ROOT="$UR" bash "$UP27" --dry-run >"$TMP/up27dry" 2>&1 || UP_OK=0
         grep -q 'apt-get dist-upgrade -y' "$TMP/up27dry" || UP_OK=0
         grep -q 'excalibur main alfa' "$TMP/up27dry" || UP_OK=0
@@ -3505,21 +3505,21 @@ if [ -x "$UP27" ] && grep -q 'TARGET_VERSION="27.01.3~alfa"' "$UP27" \
         CLOVER_LANG=en CLOVER_ROOT="$UR" bash "$UP27" --check >"$TMP/up27chk" 2>&1 || UP_OK=0
         grep -q 'Eligible for the 27.01 alfa upgrade: yes' "$TMP/up27chk" || UP_OK=0
     done
-    US="$TMP/up27-summit"; rm -rf "$US"; mkdir -p "$US/etc/floatix" "$US/usr/lib" "$US/etc/apt/sources.list.d"
-    printf 'CLOVER_RELEASE="summit"\n' > "$US/etc/floatix-release"
+    US="$TMP/up27-summit"; rm -rf "$US"; mkdir -p "$US/etc/clover" "$US/usr/lib" "$US/etc/apt/sources.list.d"
+    printf 'CLOVER_RELEASE="summit"\n' > "$US/etc/clover-release"
     printf 'CLOVER_VERSION="26.12.34"\n' > "$US/usr/lib/os-release"
-    printf 'deb [signed-by=/usr/share/keyrings/floatix-archive-keyring.gpg] https://floatix-devel.github.io/floatix/debian excalibur main\n' > "$US/etc/apt/sources.list.d/floatix.list"
+    printf 'deb [signed-by=/usr/share/keyrings/clover-archive-keyring.gpg] https://clover-devel.github.io/clover/debian excalibur main\n' > "$US/etc/apt/sources.list.d/clover.list"
     if CLOVER_LANG=en CLOVER_ROOT="$US" bash "$UP27" --dry-run >"$TMP/up27sum" 2>&1; then UP_OK=0; fi
     grep -q 'stays on the 26.12 series (26.12.34)' "$TMP/up27sum" || UP_OK=0
     ! grep -q 'apt-get dist-upgrade' "$TMP/up27sum" || UP_OK=0
-    ! grep -q 'alfa' "$US/etc/apt/sources.list.d/floatix.list" || UP_OK=0
+    ! grep -q 'alfa' "$US/etc/apt/sources.list.d/clover.list" || UP_OK=0
     if [ "$UP_OK" -eq 1 ]; then
-        ok "27.01 alfa: floatix-upgrade-27.01 switches Desktop/Lite APT to main+alfa and refuses Summit LTS 26.12.34; main repo stays on 26.12.34"
+        ok "27.01 alfa: clover-upgrade-27.01 switches Desktop/Lite APT to main+alfa and refuses Summit LTS 26.12.34; main repo stays on 26.12.34"
     else
-        fail "floatix-upgrade-27.01 behavior or Summit LTS protection failed"
+        fail "clover-upgrade-27.01 behavior or Summit LTS protection failed"
     fi
 else
-    fail "floatix-upgrade-27.01 missing, without target 26.12.34 / LTS 26.12.34, or alpha APT list/repo separation missing"
+    fail "clover-upgrade-27.01 missing, without target 26.12.34 / LTS 26.12.34, or alpha APT list/repo separation missing"
 fi
 
 # --- Bilingual docs, contributor guides and feature-focused site ---
@@ -3561,28 +3561,28 @@ if grep -q '^CLOVER_VERSION="26.12.34"$' VERSION && grep -q '^CLOVER_SERIES="26.
 else
     fail "VERSION missing or not in the 26.12.34 / 27.01.0 / 27.06.0 numeric plan"
 fi
-grep -q 'Floatix GNU/Linux 26.12$' packaging/floatix-base-config/etc/motd \
-    && grep -q '▄▄▄▄▄' packaging/floatix-base-config/etc/motd \
-    && grep -q 'Floatix GNU/Linux 26.12' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && ! grep -rqi 'alfredo' packaging/floatix-base-config/etc/motd packaging/floatix-magic/usr/local/bin/central-floatix \
-    && ok "motd (new Floatix ASCII art) and Sucuri show version 26.12 (no codename)" || fail "26.12 version text or ASCII art missing (motd/Sucuri)"
-grep -q 'GRUB_DISTRIBUTOR="Floatix GNU/Linux"' packaging/floatix-base-config/etc/default/grub.d/99-floatix-branding.cfg \
-    && ok "GRUB uses the name Floatix GNU/Linux" || fail "GRUB_DISTRIBUTOR is not Floatix GNU/Linux"
+grep -q 'Clover GNU/Linux 26.12$' packaging/clover-base-config/etc/motd \
+    && grep -q '▄▄▄▄▄' packaging/clover-base-config/etc/motd \
+    && grep -q 'Clover GNU/Linux 26.12' packaging/clover-magic/usr/local/bin/central-clover \
+    && ! grep -rqi 'alfredo' packaging/clover-base-config/etc/motd packaging/clover-magic/usr/local/bin/central-clover \
+    && ok "motd (new Clover ASCII art) and Sucuri show version 26.12 (no codename)" || fail "26.12 version text or ASCII art missing (motd/Sucuri)"
+grep -q 'GRUB_DISTRIBUTOR="Clover GNU/Linux"' packaging/clover-base-config/etc/default/grub.d/99-clover-branding.cfg \
+    && ok "GRUB uses the name Clover GNU/Linux" || fail "GRUB_DISTRIBUTOR is not Clover GNU/Linux"
 if python3 - <<'PYGRUB'
 from pathlib import Path
 import re, struct
-root = Path('packaging/floatix-base-config')
-cfg = (root / 'etc/default/grub.d/99-floatix-branding.cfg').read_text()
-t = root / 'boot/grub/themes/floatix'
+root = Path('packaging/clover-base-config')
+cfg = (root / 'etc/default/grub.d/99-clover-branding.cfg').read_text()
+t = root / 'boot/grub/themes/clover'
 theme = (t / 'theme.txt').read_text()
-assert 'GRUB_THEME="/boot/grub/themes/floatix/theme.txt"' in cfg
+assert 'GRUB_THEME="/boot/grub/themes/clover/theme.txt"' in cfg
 assert 'GRUB_DEFAULT=0' in cfg and 'GRUB_SAVEDEFAULT=false' in cfg
 assert 'GRUB_DEFAULT=saved' not in cfg and 'GRUB_SAVEDEFAULT=true' not in cfg
 assert 'GRUB_DISABLE_OS_PROBER=false' in cfg
 assert 'desktop-image: "background.jpg"' in theme
 assert 'desktop-color: "#0a1822"' in theme
 assert 'boot_menu' in theme and 'progress_bar' in theme
-assert 'text = "Floatix GNU/Linux"' in theme
+assert 'text = "Clover GNU/Linux"' in theme
 assert 'menu_pixmap_style = "menu_*.png"' in theme
 for bad in ('Bamboo', 'Breath', 'SysVinit', 'Alfredo'):
     assert bad not in theme, bad
@@ -3591,7 +3591,7 @@ assert 'terminal-box: "terminal_box_*.png"' in theme
 for font in ('Zilla Slab Regular 18', 'Zilla Slab Bold 18', 'Zilla Slab Bold 24', 'Zilla Slab Regular 14'):
     assert font in theme, font
 assert (t / 'background.jpg').stat().st_size > 20000
-assert (t / 'floatix-logo.png').stat().st_size > 1000
+assert (t / 'clover-logo.png').stat().st_size > 1000
 b = (t / 'background.jpg').read_bytes()
 i = 2
 while i < len(b) - 9:
@@ -3638,29 +3638,29 @@ top_pad = max(png_height(f'select_{s}.png') for s in ('n', 'nw', 'ne'))
 bottom_pad = max(png_height(f'select_{s}.png') for s in ('s', 'sw', 'se'))
 assert top_pad + bottom_pad <= spacing, (top_pad, bottom_pad, spacing)
 iso = Path('scripts/03-build-iso.sh').read_text()
-assert 'boot/grub/themes/floatix' in iso and 'set theme=($root)/boot/grub/themes/floatix/theme.txt' in iso
+assert 'boot/grub/themes/clover' in iso and 'set theme=($root)/boot/grub/themes/clover/theme.txt' in iso
 PYGRUB
 then
-    ok "GRUB theme: dark Coast of Emerald 1920x1080 baseline JPEG (GRUB-safe SOF0 4:2:0), only Floatix logo + Floatix GNU/Linux (no version/Breath/SysVinit subtitle), Zilla Slab PF2 fonts, 9-slice panel/teal selection/terminal box, timeout bar, saved default, os-prober; same theme on the live ISO"
+    ok "GRUB theme: dark Coast of Emerald 1920x1080 baseline JPEG (GRUB-safe SOF0 4:2:0), only Clover logo + Clover GNU/Linux (no version/Breath/SysVinit subtitle), Zilla Slab PF2 fonts, 9-slice panel/teal selection/terminal box, timeout bar, saved default, os-prober; same theme on the live ISO"
 else
-    fail "GRUB Floatix theme files, settings or ISO theme missing"
+    fail "GRUB Clover theme files, settings or ISO theme missing"
 fi
-for f in etc/issue etc/motd etc/lsb-release etc/default/grub.d/99-floatix-branding.cfg; do
-    [ -s "packaging/floatix-base-config/$f" ] && ok "Floatix branding: $f" || fail "branding missing: $f"
+for f in etc/issue etc/motd etc/lsb-release etc/default/grub.d/99-clover-branding.cfg; do
+    [ -s "packaging/clover-base-config/$f" ] && ok "Clover branding: $f" || fail "branding missing: $f"
 done
 
 # --- Fastfetch ASCII and patch ---
-if grep -q '"type": "theme", "key": "Tema"' packaging/floatix-base-config/etc/xdg/fastfetch/config.jsonc \
-    && grep -q '"type": "icons", "key": "Ícones"' packaging/floatix-base-config/etc/xdg/fastfetch/config.jsonc \
-    && ! grep -q '"type": "wmtheme"' packaging/floatix-base-config/etc/xdg/fastfetch/config.jsonc \
-    && grep -q 'Active theme metadata consistent' packaging/floatix-magic/usr/local/bin/floatix-doctor \
-    && grep -q 'GTK4RC' packaging/floatix-magic/usr/local/bin/floatix-look; then
-    ok "fastfetch Tema uses the theme module (Qt colour scheme + GTK theme) and icons checks Qt+GTK; floatix-look writes GTK 4 and kdedefaults; floatix-doctor checks active theme metadata"
+if grep -q '"type": "theme", "key": "Tema"' packaging/clover-base-config/etc/xdg/fastfetch/config.jsonc \
+    && grep -q '"type": "icons", "key": "Ícones"' packaging/clover-base-config/etc/xdg/fastfetch/config.jsonc \
+    && ! grep -q '"type": "wmtheme"' packaging/clover-base-config/etc/xdg/fastfetch/config.jsonc \
+    && grep -q 'Active theme metadata consistent' packaging/clover-magic/usr/local/bin/clover-doctor \
+    && grep -q 'GTK4RC' packaging/clover-magic/usr/local/bin/clover-look; then
+    ok "fastfetch Tema uses the theme module (Qt colour scheme + GTK theme) and icons checks Qt+GTK; clover-look writes GTK 4 and kdedefaults; clover-doctor checks active theme metadata"
 else
-    fail "fastfetch Tema/icons metadata or floatix-look/doctor theme consistency checks missing"
+    fail "fastfetch Tema/icons metadata or clover-look/doctor theme consistency checks missing"
 fi
-FFCFG="packaging/floatix-base-config/usr/share/floatix/floatix-logo.txt"
-if [ -s "$FFCFG" ] && python3 - "$FFCFG" floatix-logo.txt <<'PY3'
+FFCFG="packaging/clover-base-config/usr/share/clover/clover-logo.txt"
+if [ -s "$FFCFG" ] && python3 - "$FFCFG" clover-logo.txt <<'PY3'
 import sys
 inst=[l.rstrip('\n') for l in open(sys.argv[1], encoding='utf-8').read().splitlines()]
 root=[l.rstrip() for l in open(sys.argv[2], encoding='utf-8').read().splitlines()]
@@ -3669,173 +3669,173 @@ for a,b in zip(inst,root):
     assert a == (('$1'+b) if b else ''), (repr(a), repr(b))
 PY3
 then
-    ok "fastfetch: /usr/share/floatix/floatix-logo.txt matches the root floatix-logo.txt with \$1"
+    ok "fastfetch: /usr/share/clover/clover-logo.txt matches the root clover-logo.txt with \$1"
 else
-    fail "fastfetch: /usr/share/floatix/floatix-logo.txt does not match root floatix-logo.txt"
+    fail "fastfetch: /usr/share/clover/clover-logo.txt does not match root clover-logo.txt"
 fi
-FFP="upstream/patches/fastfetch/floatix-logo.patch"
-if [ -s "$FFP" ] && grep -q 'floatix-logo.txt' "$FFP" && grep -q 'FF_COLOR_FG_256 "34"' "$FFP" && grep -q 'Floatix' "$FFP"; then
-    ok "fastfetch patch (Floatix logo, Floatix green 256/34) present"
+FFP="upstream/patches/fastfetch/clover-logo.patch"
+if [ -s "$FFP" ] && grep -q 'clover-logo.txt' "$FFP" && grep -q 'FF_COLOR_FG_256 "34"' "$FFP" && grep -q 'Clover' "$FFP"; then
+    ok "fastfetch patch (Clover logo, Clover green 256/34) present"
 else
     fail "fastfetch patch missing or incomplete: $FFP"
 fi
-if [ -s floatix-logo.txt ] && [ -s "$FFP" ] && python3 - "$FFP" floatix-logo.txt <<'PY'
+if [ -s clover-logo.txt ] && [ -s "$FFP" ] && python3 - "$FFP" clover-logo.txt <<'PY'
 import re, sys
 patch = open(sys.argv[1], encoding='utf-8').read()
 root = [l.rstrip() for l in open(sys.argv[2], encoding='utf-8').read().splitlines()]
-m = re.search(r'\+\+\+ b/src/logo/ascii/floatix-logo\.txt\n@@[^\n]*@@\n(.*?)(?=\ndiff --git|--- |\Z)', patch, re.S)
+m = re.search(r'\+\+\+ b/src/logo/ascii/clover-logo\.txt\n@@[^\n]*@@\n(.*?)(?=\ndiff --git|--- |\Z)', patch, re.S)
 assert m, 'ascii missing in patch'
 body = [l[1:] for l in m.group(1).split('\n') if l.startswith('+')]
 body = [l[2:] if l.startswith('$1') else l for l in body]
 while body and body[-1] == '' and len(body) > len(root): body.pop()
-assert body == root, 'patch ascii differs from root floatix-logo.txt'
+assert body == root, 'patch ascii differs from root clover-logo.txt'
 PY
 then
-    ok "floatix-logo.txt at the root is the source of the fastfetch ASCII art"
+    ok "clover-logo.txt at the root is the source of the fastfetch ASCII art"
 else
-    fail "fastfetch ASCII does not match root floatix-logo.txt"
+    fail "fastfetch ASCII does not match root clover-logo.txt"
 fi
 UP_OK=1
 for spec in \
-    "nano|upstream/patches/nano/floatix-usability.patch|set linenumbers" \
-    "fastfetch|upstream/patches/fastfetch/floatix-logo.patch|floatix-logo.txt" \
-    "htop|upstream/patches/htop/floatix-defaults.patch|showProgramPath = false" \
-    "tmux|upstream/patches/tmux/floatix-defaults.patch|default_num = 10000" \
-    "tree|upstream/patches/tree/floatix-color.patch|isatty(1)"; do
+    "nano|upstream/patches/nano/clover-usability.patch|set linenumbers" \
+    "fastfetch|upstream/patches/fastfetch/clover-logo.patch|clover-logo.txt" \
+    "htop|upstream/patches/htop/clover-defaults.patch|showProgramPath = false" \
+    "tmux|upstream/patches/tmux/clover-defaults.patch|default_num = 10000" \
+    "tree|upstream/patches/tree/clover-color.patch|isatty(1)"; do
     IFS='|' read -r up_p up_file up_marker <<< "$spec"
     grep -q "^${up_p}|" upstream/rebuild.conf || UP_OK=0
     [ -s "$up_file" ] && grep -qF -- "$up_marker" "$up_file" || UP_OK=0
 done
-grep -qF 'this->highlightChanges = true;' upstream/patches/htop/floatix-defaults.patch || UP_OK=0
-grep -qF 'default_num = 10000' upstream/patches/tmux/floatix-defaults.patch || UP_OK=0
-grep -qF '"mouse"' upstream/patches/tmux/floatix-defaults.patch || UP_OK=0
-grep -qF '"focus-events"' upstream/patches/tmux/floatix-defaults.patch || UP_OK=0
-grep -qF 'enable_systemd  =' upstream/patches/tmux/floatix-defaults.patch || UP_OK=0
-grep -qF -- '-enable_systemd  = --enable-systemd' upstream/patches/tmux/floatix-defaults.patch || UP_OK=0
-grep -qF -- '-               libsystemd-dev [linux-any],' upstream/patches/tmux/floatix-defaults.patch || UP_OK=0
+grep -qF 'this->highlightChanges = true;' upstream/patches/htop/clover-defaults.patch || UP_OK=0
+grep -qF 'default_num = 10000' upstream/patches/tmux/clover-defaults.patch || UP_OK=0
+grep -qF '"mouse"' upstream/patches/tmux/clover-defaults.patch || UP_OK=0
+grep -qF '"focus-events"' upstream/patches/tmux/clover-defaults.patch || UP_OK=0
+grep -qF 'enable_systemd  =' upstream/patches/tmux/clover-defaults.patch || UP_OK=0
+grep -qF -- '-enable_systemd  = --enable-systemd' upstream/patches/tmux/clover-defaults.patch || UP_OK=0
+grep -qF -- '-               libsystemd-dev [linux-any],' upstream/patches/tmux/clover-defaults.patch || UP_OK=0
 [ "$UP_OK" -eq 1 ] && ok "upstream patches: nano, fastfetch, htop (defaults), tmux (mouse/history/focus, no systemd), tree (color on tty)" \
     || fail "upstream/rebuild.conf or patch files incomplete"
-if [ -s packaging/floatix-extras/DEBIAN/control ] && grep -q 'libreoffice-writer (>= 4:26~)' packaging/floatix-extras/DEBIAN/control; then
-    ok "metapackage floatix-extras (extras outside the standard ISO) present"
+if [ -s packaging/clover-extras/DEBIAN/control ] && grep -q 'libreoffice-writer (>= 4:26~)' packaging/clover-extras/DEBIAN/control; then
+    ok "metapackage clover-extras (extras outside the standard ISO) present"
 else
-    fail "metapackage floatix-extras missing or without LibreOffice Fresh (>= 4:26~)"
+    fail "metapackage clover-extras missing or without LibreOffice Fresh (>= 4:26~)"
 fi
-if grep -q '"id": "nvidia"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'nvidia-vulkan-icd' packaging/floatix-magic/usr/local/bin/central-floatix; then
+if grep -q '"id": "nvidia"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'nvidia-vulkan-icd' packaging/clover-magic/usr/local/bin/central-clover; then
     ok "Sucuri: NVIDIA action with driver, nvidia-settings, Vulkan and firmware"
 else
     fail "Sucuri without complete NVIDIA action"
 fi
-if grep -q '"id": "broadcom"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'broadcom-sta-dkms_6.30.223.271-33_amd64.deb' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q '54566e3902dcaab235fb096cf61c3736d46572994a6027762e14d37a9d0ebc99' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'https://deb.debian.org/debian/pool/non-free/b/broadcom-sta/broadcom-sta-dkms_6.30.223.271-33_amd64.deb' packaging/floatix-magic/usr/local/bin/central-floatix \
+if grep -q '"id": "broadcom"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'broadcom-sta-dkms_6.30.223.271-33_amd64.deb' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '54566e3902dcaab235fb096cf61c3736d46572994a6027762e14d37a9d0ebc99' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'https://deb.debian.org/debian/pool/non-free/b/broadcom-sta/broadcom-sta-dkms_6.30.223.271-33_amd64.deb' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q 'firmware-brcm80211' config/packages.list; then
     ok "Broadcom: action installs Debian 13 broadcom-sta-dkms 6.30.223.271-33 .deb with SHA256 check + b43 fallback; firmware-brcm80211 in ISO"
 else
     fail "Broadcom support incomplete"
 fi
-if [ -s packaging/floatix-gaming/DEBIAN/control ] \
-    && grep -q 'gamemode' packaging/floatix-gaming/DEBIAN/control \
-    && grep -q 'mangohud' packaging/floatix-gaming/DEBIAN/control \
-    && grep -q 'mesa-vulkan-drivers' packaging/floatix-gaming/DEBIAN/control \
-    && grep -q 'vm.max_map_count' packaging/floatix-base-config/etc/sysctl.d/99-floatix-gaming.conf \
-    && grep -q '"id": "gaming"' packaging/floatix-magic/usr/local/bin/central-floatix; then
-    ok "gaming: floatix-gaming metapackage, vm.max_map_count sysctl and Sucuri action"
+if [ -s packaging/clover-gaming/DEBIAN/control ] \
+    && grep -q 'gamemode' packaging/clover-gaming/DEBIAN/control \
+    && grep -q 'mangohud' packaging/clover-gaming/DEBIAN/control \
+    && grep -q 'mesa-vulkan-drivers' packaging/clover-gaming/DEBIAN/control \
+    && grep -q 'vm.max_map_count' packaging/clover-base-config/etc/sysctl.d/99-clover-gaming.conf \
+    && grep -q '"id": "gaming"' packaging/clover-magic/usr/local/bin/central-clover; then
+    ok "gaming: clover-gaming metapackage, vm.max_map_count sysctl and Sucuri action"
 else
     fail "gaming setup incomplete"
 fi
 # --- Mesa backports, developer containers and native gaming automation (26.12.27) ---
-if grep -q '"id": "mesa-backports"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run mesa-backports 2>/dev/null | grep -q 'excalibur-backports' \
-    && python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run mesa-backports 2>/dev/null | grep -q 'mesa-vulkan-drivers' \
-    && grep -q '"mesa-backports": (' packaging/floatix-magic/usr/local/bin/floatix_i18n.py; then
+if grep -q '"id": "mesa-backports"' packaging/clover-magic/usr/local/bin/central-clover \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run mesa-backports 2>/dev/null | grep -q 'excalibur-backports' \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run mesa-backports 2>/dev/null | grep -q 'mesa-vulkan-drivers' \
+    && grep -q '"mesa-backports": (' packaging/clover-magic/usr/local/bin/clover_i18n.py; then
     ok "Sucuri: Latest Mesa via backports installs the Mesa/Vulkan stack from excalibur-backports"
 else
     fail "Sucuri Latest Mesa via backports action missing"
 fi
-if [ -x packaging/floatix-magic/usr/local/bin/floatix-dev ] \
-    && [ -x packaging/floatix-magic/etc/init.d/floatix-docker ] \
-    && grep -q '^/etc/init.d/floatix-docker$' packaging/floatix-magic/DEBIAN/conffiles \
-    && sh -n packaging/floatix-magic/etc/init.d/floatix-docker \
-    && ! grep -qE 'systemctl[[:space:]]+(enable|start|stop|restart|disable|status|mask)' packaging/floatix-magic/usr/local/bin/floatix-dev packaging/floatix-magic/etc/init.d/floatix-docker \
-    && CLOVER_LANG=en python3 packaging/floatix-magic/usr/local/bin/floatix-dev --dry-run setup podman >"$TMP/devpod" 2>&1 \
+if [ -x packaging/clover-magic/usr/local/bin/clover-dev ] \
+    && [ -x packaging/clover-magic/etc/init.d/clover-docker ] \
+    && grep -q '^/etc/init.d/clover-docker$' packaging/clover-magic/DEBIAN/conffiles \
+    && sh -n packaging/clover-magic/etc/init.d/clover-docker \
+    && ! grep -qE 'systemctl[[:space:]]+(enable|start|stop|restart|disable|status|mask)' packaging/clover-magic/usr/local/bin/clover-dev packaging/clover-magic/etc/init.d/clover-docker \
+    && CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/clover-dev --dry-run setup podman >"$TMP/devpod" 2>&1 \
     && grep -q 'apt-get install' "$TMP/devpod" \
     && grep -q 'podman' "$TMP/devpod" \
-    && grep -q 'containers.conf.d/99-floatix-sysvinit.conf' "$TMP/devpod" \
+    && grep -q 'containers.conf.d/99-clover-sysvinit.conf' "$TMP/devpod" \
     && grep -q '/etc/subuid' "$TMP/devpod" \
     && grep -q '/usr/local/bin/docker' "$TMP/devpod" \
-    && CLOVER_LANG=en python3 packaging/floatix-magic/usr/local/bin/floatix-dev --dry-run setup docker >"$TMP/devdock" 2>&1 \
+    && CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/clover-dev --dry-run setup docker >"$TMP/devdock" 2>&1 \
     && grep -q 'docker.io' "$TMP/devdock" \
     && grep -q 'daemon.json' "$TMP/devdock" \
-    && grep -q 'floatix-docker' "$TMP/devdock" \
-    && CLOVER_LANG=en python3 packaging/floatix-magic/usr/local/bin/floatix-dev --dry-run shell >"$TMP/devshell" 2>&1 \
+    && grep -q 'clover-docker' "$TMP/devdock" \
+    && CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/clover-dev --dry-run shell >"$TMP/devshell" 2>&1 \
     && grep -q 'run' "$TMP/devshell" \
     && grep -q '/workspace' "$TMP/devshell" \
-    && grep -q 'DOCKER_PKGS' packaging/floatix-magic/usr/local/bin/floatix-dev \
-    && grep -q 'PODMAN_PKGS' packaging/floatix-magic/usr/local/bin/floatix-dev \
-    && grep -q '"containers-podman"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q '"containers-docker"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q '"containers-podman": (' packaging/floatix-magic/usr/local/bin/floatix_i18n.py \
-    && grep -q '"containers-docker": (' packaging/floatix-magic/usr/local/bin/floatix_i18n.py; then
-    ok "dev automation: floatix-dev setup podman|docker (only one engine), SysVinit floatix-docker, wrappers, shell, Sucuri actions and i18n"
+    && grep -q 'DOCKER_PKGS' packaging/clover-magic/usr/local/bin/clover-dev \
+    && grep -q 'PODMAN_PKGS' packaging/clover-magic/usr/local/bin/clover-dev \
+    && grep -q '"containers-podman"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"containers-docker"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"containers-podman": (' packaging/clover-magic/usr/local/bin/clover_i18n.py \
+    && grep -q '"containers-docker": (' packaging/clover-magic/usr/local/bin/clover_i18n.py; then
+    ok "dev automation: clover-dev setup podman|docker (only one engine), SysVinit clover-docker, wrappers, shell, Sucuri actions and i18n"
 else
     fail "dev automation or container actions incomplete"
 fi
-if [ -x packaging/floatix-gaming/usr/local/bin/floatix-gaming ] \
-    && [ -x packaging/floatix-gaming/DEBIAN/postinst ] \
-    && [ -s packaging/floatix-gaming/etc/security/limits.d/99-floatix-gaming.conf ] \
-    && [ -s packaging/floatix-gaming/etc/skel/.config/MangoHud/MangoHud.conf ] \
-    && grep -q 'winetricks' packaging/floatix-gaming/DEBIAN/control \
-    && grep -q 'floatix-gaming apply' packaging/floatix-gaming/DEBIAN/postinst \
-    && CLOVER_LANG=en bash packaging/floatix-gaming/usr/local/bin/floatix-gaming --dry-run apply >"$TMP/gamedry" 2>&1 \
+if [ -x packaging/clover-gaming/usr/local/bin/clover-gaming ] \
+    && [ -x packaging/clover-gaming/DEBIAN/postinst ] \
+    && [ -s packaging/clover-gaming/etc/security/limits.d/99-clover-gaming.conf ] \
+    && [ -s packaging/clover-gaming/etc/skel/.config/MangoHud/MangoHud.conf ] \
+    && grep -q 'winetricks' packaging/clover-gaming/DEBIAN/control \
+    && grep -q 'clover-gaming apply' packaging/clover-gaming/DEBIAN/postinst \
+    && CLOVER_LANG=en bash packaging/clover-gaming/usr/local/bin/clover-gaming --dry-run apply >"$TMP/gamedry" 2>&1 \
     && grep -q 'vm.max_map_count=2147483642' "$TMP/gamedry" \
     && grep -q 'usermod -aG input' "$TMP/gamedry" \
     && grep -q 'usermod -aG video' "$TMP/gamedry" \
     && grep -q 'usermod -aG render' "$TMP/gamedry" \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-profile --dry-run gamer 2>/dev/null | grep -q '/usr/local/bin/floatix-gaming apply' \
-    && ! grep -qE 'systemctl|snap ' packaging/floatix-gaming/usr/local/bin/floatix-gaming packaging/floatix-gaming/DEBIAN/postinst; then
-    ok "gaming automation: floatix-gaming apply (vm.max_map_count, nofile limits, input/video/render groups), MangoHud defaults, Winetricks and SysVinit friendly"
+    && python3 packaging/clover-magic/usr/local/bin/clover-profile --dry-run gamer 2>/dev/null | grep -q '/usr/local/bin/clover-gaming apply' \
+    && ! grep -qE 'systemctl|snap ' packaging/clover-gaming/usr/local/bin/clover-gaming packaging/clover-gaming/DEBIAN/postinst; then
+    ok "gaming automation: clover-gaming apply (vm.max_map_count, nofile limits, input/video/render groups), MangoHud defaults, Winetricks and SysVinit friendly"
 else
     fail "gaming native automation incomplete"
 fi
-grep -q 'shellprocess@floatix-postinstall' packaging/floatix-calamares/etc/calamares/settings.conf \
-    && ! grep -q 'services-systemd' packaging/floatix-calamares/etc/calamares/settings.conf \
+grep -q 'shellprocess@clover-postinstall' packaging/clover-calamares/etc/calamares/settings.conf \
+    && ! grep -q 'services-systemd' packaging/clover-calamares/etc/calamares/settings.conf \
     && ok "Calamares configured for init freedom (no services-systemd)" \
-    || fail "Calamares still uses services-systemd or has no Floatix post-install"
-if grep -q 'floatix-bootcheck' packaging/floatix-base-config/DEBIAN/postinst \
-    && grep -q 'floatix-bootcheck' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh \
-    && grep -q 'CLOVER_BOOT_OK' packaging/floatix-base-config/etc/init.d/floatix-bootcheck; then
-    ok "boot marker service floatix-bootcheck enabled by postinst and Calamares"
+    || fail "Calamares still uses services-systemd or has no Clover post-install"
+if grep -q 'clover-bootcheck' packaging/clover-base-config/DEBIAN/postinst \
+    && grep -q 'clover-bootcheck' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'CLOVER_BOOT_OK' packaging/clover-base-config/etc/init.d/clover-bootcheck; then
+    ok "boot marker service clover-bootcheck enabled by postinst and Calamares"
 else
-    fail "floatix-bootcheck service incomplete"
+    fail "clover-bootcheck service incomplete"
 fi
-if sh packaging/floatix-base-config/etc/init.d/zramswap status >/dev/null 2>&1; then
+if sh packaging/clover-base-config/etc/init.d/zramswap status >/dev/null 2>&1; then
     ok "init.d/zramswap status ran"
 else
     rc=$?
     [ "$rc" -eq 3 ] && ok "init.d/zramswap status ran (zram stopped on this host)" || fail "init.d/zramswap status returned $rc"
 fi
-if grep -q '^blurEnabled=true' packaging/floatix-base-config/etc/skel/.config/kwinrc; then
+if grep -q '^blurEnabled=true' packaging/clover-base-config/etc/skel/.config/kwinrc; then
     ok "KWin blur enabled"
 fi
 # --- Old PCs (10-15 years), modest laptops and MacBooks ---
-if grep -q '^ALGO=lz4$' packaging/floatix-base-config/etc/default/zramswap \
-    && grep -q '^PERCENT=75$' packaging/floatix-base-config/etc/default/zramswap \
-    && grep -q '^vm.swappiness=180$' packaging/floatix-base-config/etc/sysctl.d/99-floatix.conf \
-    && grep -q '^vm.page-cluster=0$' packaging/floatix-base-config/etc/sysctl.d/99-floatix.conf \
-    && grep -q 'for a in "$ALGO" lz4 zstd' packaging/floatix-base-config/etc/init.d/zramswap; then
+if grep -q '^ALGO=lz4$' packaging/clover-base-config/etc/default/zramswap \
+    && grep -q '^PERCENT=75$' packaging/clover-base-config/etc/default/zramswap \
+    && grep -q '^vm.swappiness=180$' packaging/clover-base-config/etc/sysctl.d/99-clover.conf \
+    && grep -q '^vm.page-cluster=0$' packaging/clover-base-config/etc/sysctl.d/99-clover.conf \
+    && grep -q 'for a in "$ALGO" lz4 zstd' packaging/clover-base-config/etc/init.d/zramswap; then
     ok "old PCs: zram lz4 at 75% of RAM, algorithm fallback and low-RAM sysctl tuning"
 else
     fail "old-PC tuning incomplete (zram lz4 75% or sysctl)"
 fi
-if [ -x packaging/floatix-base-config/etc/initramfs-tools/hooks/floatix-hardware ] \
-    && grep -q 'applespi' packaging/floatix-base-config/etc/initramfs-tools/hooks/floatix-hardware \
-    && grep -q 'hid-apple' packaging/floatix-base-config/etc/initramfs-tools/hooks/floatix-hardware \
-    && grep -q 'bcm5974' packaging/floatix-base-config/etc/initramfs-tools/hooks/floatix-hardware \
-    && grep -q 'apple-gmux' packaging/floatix-base-config/etc/initramfs-tools/hooks/floatix-hardware \
-    && grep -q 'i915 amdgpu radeon nouveau' packaging/floatix-base-config/etc/initramfs-tools/hooks/floatix-hardware \
-    && grep -q '^options hid_apple fnmode=2$' packaging/floatix-base-config/etc/modprobe.d/floatix-macbook.conf \
+if [ -x packaging/clover-base-config/etc/initramfs-tools/hooks/clover-hardware ] \
+    && grep -q 'applespi' packaging/clover-base-config/etc/initramfs-tools/hooks/clover-hardware \
+    && grep -q 'hid-apple' packaging/clover-base-config/etc/initramfs-tools/hooks/clover-hardware \
+    && grep -q 'bcm5974' packaging/clover-base-config/etc/initramfs-tools/hooks/clover-hardware \
+    && grep -q 'apple-gmux' packaging/clover-base-config/etc/initramfs-tools/hooks/clover-hardware \
+    && grep -q 'i915 amdgpu radeon nouveau' packaging/clover-base-config/etc/initramfs-tools/hooks/clover-hardware \
+    && grep -q '^options hid_apple fnmode=2$' packaging/clover-base-config/etc/modprobe.d/clover-macbook.conf \
     && grep -q 'update-initramfs -u -k all' scripts/02-chroot-setup.sh; then
     ok "MacBooks: applespi/hid-apple/bcm5974/applesmc/apple-gmux + GPU KMS modules in initramfs; hid_apple media keys"
 else
@@ -3843,7 +3843,7 @@ else
 fi
 if grep -qx 'chrony' config/packages.list \
     && grep -q 'update-rc.d chrony defaults' scripts/02-chroot-setup.sh \
-    && grep -q 'chrony' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh; then
+    && grep -q 'chrony' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh; then
     ok "time sync: chrony in packages.list and enabled at boot (live and installed)"
 else
     fail "chrony not configured (packages.list / 02-chroot-setup.sh / calamares-postinstall.sh)"
@@ -3858,17 +3858,17 @@ if grep -q '^firmware-mediatek$' config/packages.list \
 else
     fail "hardware range packages missing in packages.list"
 fi
-if grep -q 'zswap.enabled=0 nowatchdog' packaging/floatix-base-config/etc/default/grub.d/99-floatix-branding.cfg \
+if grep -q 'zswap.enabled=0 nowatchdog' packaging/clover-base-config/etc/default/grub.d/99-clover-branding.cfg \
     && grep -q 'zswap.enabled=0 nowatchdog' scripts/03-build-iso.sh; then
     ok "kernel parameters: zswap disabled (zram only) and watchdog off in installed system and live ISO"
 else
     fail "kernel parameter tuning missing (zswap.enabled=0 nowatchdog)"
 fi
-# --- Distro website in its own repository (floatix-devel/site) ---
+# --- Distro website in its own repository (clover-devel/site) ---
 SITE_VER="$(sed -n 's/^CLOVER_VERSION="\(.*\)"$/\1/p' VERSION | head -n 1)"
 [ -n "$SITE_VER" ] || SITE_VER="dev"
 if [ -s site/index.html ] && [ -s site/en/index.html ] && [ -s site/assets/style.css ] && [ -s site/assets/site.js ] \
-    && [ -s site/assets/floatix-logo.png ] && [ -s site/assets/screenshot-central.png ] \
+    && [ -s site/assets/clover-logo.png ] && [ -s site/assets/screenshot-central.png ] \
     && [ -s site/assets/screenshot-yogurt.png ] && [ -s site/assets/screenshot-writer.png ] \
     && [ -s site/assets/screenshot-tela-inicial.png ] && [ -s site/assets/screenshot-geral.png ] \
     && [ -s site/assets/screenshot-dev.png ] && [ -s site/assets/screenshot-multimedia.png ] \
@@ -3878,12 +3878,12 @@ if [ -s site/index.html ] && [ -s site/en/index.html ] && [ -s site/assets/style
     && [ -s site/build.py ] && [ -s site/README.md ] && [ -s site/.github/workflows/pages.yml ] \
     && grep -q 'build.py' site/.github/workflows/pages.yml \
     && grep -q 'actions/deploy-pages' site/.github/workflows/pages.yml \
-    && grep -q 'floatix-devel.github.io/floatix/packages.manifest' site/.github/workflows/pages.yml \
+    && grep -q 'clover-devel.github.io/clover/packages.manifest' site/.github/workflows/pages.yml \
     && grep -q 'apt.html' scripts/build-repo.sh \
-    && grep -q 'floatix-devel.github.io/site' scripts/build-repo.sh \
+    && grep -q 'clover-devel.github.io/site' scripts/build-repo.sh \
     && ! grep -q 'SITE_DIR=' scripts/build-repo.sh \
     && ! grep -q '"site/\*\*"' .github/workflows/build-repo.yml \
-    && [ -x scripts/publish-site.sh ] && [ -x scripts/migrate-to-floatix-devel.sh ] \
+    && [ -x scripts/publish-site.sh ] && [ -x scripts/migrate-to-clover-devel.sh ] \
     && python3 site/build.py --out "$TMP/site-public" --version "$SITE_VER" --count 22 >/dev/null \
     && grep -q "$SITE_VER" "$TMP/site-public/index.html" \
     && grep -q '22' "$TMP/site-public/index.html" \
@@ -3905,191 +3905,191 @@ for rel_page, lang in (('index.html', 'pt'), ('en/index.html', 'en')):
             continue
         target = (page.parent / ref).resolve()
         assert target.is_file(), f'broken local link in {rel_page}: {ref}'
-    for iso in ('floatix-amd64.iso', 'floatix-summit-amd64.iso', 'floatix-server-amd64.iso', 'floatix-netinstall-amd64.iso'):
+    for iso in ('clover-amd64.iso', 'clover-summit-amd64.iso', 'clover-server-amd64.iso', 'clover-netinstall-amd64.iso'):
         assert f'releases/latest/download/{iso}' in html, (rel_page, iso)
     for name in ('SHA256SUMS-desktop', 'SHA256SUMS-summit', 'SHA256SUMS-server', 'SHA256SUMS-netinstall'):
         assert f'releases/latest/download/{name}' in html, (rel_page, name)
-    assert 'https://floatix-devel.github.io/floatix/debian' in html, rel_page
-    assert 'https://floatix-devel.github.io/site/assets/screenshot-central.png' in html, rel_page
-    assert 'https://floatix-devel.github.io/floatix/apt.html' in html, rel_page
-    assert 'floatix-devel.github.io/floatix/floatix-archive-keyring.gpg' in html, rel_page
-    assert 'https://github.com/floatix-devel/floatix/releases/latest/download/floatix-amd64.iso' in html, rel_page
-    assert 'https://github.com/floatix-devel/site' in html, rel_page
-    assert 'floatingskies.github.io' not in html and 'floatingskies/floatix' not in html, rel_page
+    assert 'https://clover-devel.github.io/clover/debian' in html, rel_page
+    assert 'https://clover-devel.github.io/site/assets/screenshot-central.png' in html, rel_page
+    assert 'https://clover-devel.github.io/clover/apt.html' in html, rel_page
+    assert 'clover-devel.github.io/clover/clover-archive-keyring.gpg' in html, rel_page
+    assert 'https://github.com/clover-devel/clover/releases/latest/download/clover-amd64.iso' in html, rel_page
+    assert 'https://github.com/clover-devel/site' in html, rel_page
+    assert 'floatingskies.github.io' not in html and 'floatingskies/clover' not in html, rel_page
     assert 'Equipe e comunidade' in html or 'Team and community' in html, rel_page
     assert 'https://fluxer.gg/EFkj5lJ9' in html, rel_page
-    assert 'floatix-archive-keyring.gpg' in html and 'floatix.list' in html and 'apt.html' in html, rel_page
+    assert 'clover-archive-keyring.gpg' in html and 'clover.list' in html and 'apt.html' in html, rel_page
     assert ('assets/screenshot-' in html) or ('../assets/screenshot-' in html), rel_page
     assert ('assets/wallpaper-coast-of-emerald.jpg' in html) or ('../assets/wallpaper-coast-of-emerald.jpg' in html), rel_page
     assert 'wallpaper-fluent.jpg' not in html, rel_page
     for new_shot in ('screenshot-sound-noise.png', 'screenshot-firewatch.png', 'screenshot-auditoria.png', 'screenshot-clonky.png', 'screenshot-gimp.png'):
         assert new_shot in html, (rel_page, new_shot)
     assert ('id="novidades"' in html) if lang == 'pt' else ('id="whats-new"' in html), rel_page
-    for need in ('Floatix Fluent', 'Floatix Sound', 'Floatix Settings', 'Floatix zram', 'Firewatch', 'Programas' if lang == 'pt' else 'Programs'):
+    for need in ('Clover Fluent', 'Clover Sound', 'Clover Settings', 'Clover zram', 'Firewatch', 'Programas' if lang == 'pt' else 'Programs'):
         assert need in html, (rel_page, need)
     assert 'baseado no Breeze' in html or 'Breeze-based' in html, rel_page
     assert ('O papel de parede padrão no Plasma, no GRUB 2 e no SDDM é o <strong>Coast of Emerald</strong>' in html) if lang == 'pt' else ('The default wallpaper in Plasma, GRUB 2 and SDDM is <strong>Coast of Emerald</strong>' in html), rel_page
     assert 'hero.jpg' not in html, rel_page
     assert '\u2014' not in html and '\u2013' not in html, f'em/en dash in {rel_page}'
 css = (root / 'assets' / 'style.css').read_text(encoding='utf-8')
-assert 'backdrop-filter: blur(' in css and 'prefers-reduced-transparency' in css and '#35bfa4' in css and '#16a085' in css, 'Floatix Fluent CSS blur/palette missing'
+assert 'backdrop-filter: blur(' in css and 'prefers-reduced-transparency' in css and '#35bfa4' in css and '#16a085' in css, 'Clover Fluent CSS blur/palette missing'
 assert 'Your computer,' in (root / 'en' / 'index.html').read_text(encoding='utf-8')
 assert 'Seu computador,' in (root / 'index.html').read_text(encoding='utf-8')
 assert 'hreflang="en"' in (root / 'index.html').read_text(encoding='utf-8')
 assert 'hreflang="pt-BR"' in (root / 'en' / 'index.html').read_text(encoding='utf-8')
 for reserved in ('debian', 'InRelease', 'SHA256SUMS', 'packages.manifest', 'backports.policy',
-                 '99-floatix-repo', 'floatix.list', 'floatix-archive-keyring.gpg', 'apt.html'):
+                 '99-clover-repo', 'clover.list', 'clover-archive-keyring.gpg', 'apt.html'):
     assert not (root / reserved).exists(), f'site publishes reserved APT name: {reserved}'
 print('site ok')
 PYSITE
     then
-    ok "website: separate repository floatix-devel/site (site/ + build.py + pages.yml), APT URL floatix-devel; site no longer published in the APT gh-pages"
+    ok "website: separate repository clover-devel/site (site/ + build.py + pages.yml), APT URL clover-devel; site no longer published in the APT gh-pages"
 else
     fail "website/site repository setup missing or broken"
 fi
-# --- Organisation floatix-devel: profile and migration/maintenance scripts ---
-MIG="scripts/migrate-to-floatix-devel.sh"
+# --- Organisation clover-devel: profile and migration/maintenance scripts ---
+MIG="scripts/migrate-to-clover-devel.sh"
 PUB="scripts/publish-site.sh"
 if [ -x "$MIG" ] && [ -x "$PUB" ] && bash -n "$MIG" && bash -n "$PUB" \
     && [ -s org-profile/profile/README.md ] && [ -s org-profile/README.md ] \
     && grep -q '^## Propósito' org-profile/profile/README.md \
     && grep -q '^## Objetivo' org-profile/profile/README.md \
     && grep -q '^## O que mantemos' org-profile/profile/README.md \
-    && grep -q 'floatix-devel/floatix' org-profile/profile/README.md \
-    && grep -q 'floatix-devel/site' org-profile/profile/README.md \
-    && grep -q 'floatix-devel/.github' org-profile/profile/README.md \
-    && grep -q 'floatix-devel.github.io/floatix/debian' org-profile/profile/README.md \
+    && grep -q 'clover-devel/clover' org-profile/profile/README.md \
+    && grep -q 'clover-devel/site' org-profile/profile/README.md \
+    && grep -q 'clover-devel/.github' org-profile/profile/README.md \
+    && grep -q 'clover-devel.github.io/clover/debian' org-profile/profile/README.md \
     && bash "$MIG" --dry-run >"$TMP/migrate-plan" 2>&1 \
     && grep -q 'MODO DRY-RUN' "$TMP/migrate-plan" \
-    && grep -q 'floatix-devel/floatix' "$TMP/migrate-plan" \
-    && grep -q 'floatix-devel/site' "$TMP/migrate-plan" \
+    && grep -q 'clover-devel/clover' "$TMP/migrate-plan" \
+    && grep -q 'clover-devel/site' "$TMP/migrate-plan" \
     && grep -q 'org-profile' "$TMP/migrate-plan" \
     && bash "$PUB" --dry-run >"$TMP/site-plan" 2>&1 \
-    && grep -q 'floatix-devel/site' "$TMP/site-plan" \
+    && grep -q 'clover-devel/site' "$TMP/site-plan" \
     && grep -q 'dry-run' "$TMP/site-plan" \
-    && grep -q 'floatix-devel.github.io/floatix/debian' scripts/fix-old-repo-url.sh \
-    && grep -q 'migrate_repo_urls' packaging/floatix-magic/usr/local/bin/floatix-migrate \
-    && ! grep -q 'floatingskies.github.io\|floatingskies/floatix' repo/floatix.list packaging/floatix-repo/etc/apt/sources.list.d/floatix.list packaging/floatix-repo/etc/apt/preferences.d/99-floatix-repo site/index.html packaging/floatix-base-config/etc/os-release packaging/floatix-base-config/usr/lib/os-release packaging/floatix-calamares/etc/calamares/branding/floatix/branding.desc packaging/floatix-magic/usr/local/bin/floatix-doctor; then
-    ok "floatix-devel: new org URLs/pin/list, migration script (dry-run rewrite/transfer/site/profile), site publisher and org profile (purpose/objective/maintained repos)"
+    && grep -q 'clover-devel.github.io/clover/debian' scripts/fix-old-repo-url.sh \
+    && grep -q 'migrate_repo_urls' packaging/clover-magic/usr/local/bin/clover-migrate \
+    && ! grep -q 'floatingskies.github.io\|floatingskies/clover' repo/clover.list packaging/clover-repo/etc/apt/sources.list.d/clover.list packaging/clover-repo/etc/apt/preferences.d/99-clover-repo site/index.html packaging/clover-base-config/etc/os-release packaging/clover-base-config/usr/lib/os-release packaging/clover-calamares/etc/calamares/branding/clover/branding.desc packaging/clover-magic/usr/local/bin/clover-doctor; then
+    ok "clover-devel: new org URLs/pin/list, migration script (dry-run rewrite/transfer/site/profile), site publisher and org profile (purpose/objective/maintained repos)"
 else
-    fail "floatix-devel URLs, migration helpers or org profile incomplete"
+    fail "clover-devel URLs, migration helpers or org profile incomplete"
 fi
 
-ROOT_IMAGES="$(find "$REPO_ROOT" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) ! -name 'floatix-logo.png' ! -name 'floatix-logo.svg' ! -name 'floatix-sound.png' ! -name 'floatix-themes.png' ! -name 'Bliss.jpeg' ! -name 'Coast of Emerald.jpeg' ! -name 'Emerald Coast.jpeg' ! -name 'Lake.jpeg' ! -name 'Noronha.jpeg' ! -name 'Snowfall.jpeg' ! -name 'Sugarloaf.jpeg' ! -name 'Yosemite Valley Daytime.jpeg' ! -name 'Yosemite Valley Nighttime.jpeg' ! -name 'Candyland.jpeg' ! -name 'Summit.jpeg' ! -name 'floatix-wave.jpg' ! -name 'trinity-floatix-logo.png' -print -quit 2>/dev/null || true)"
-if [ -s "$REPO_ROOT/floatix-logo.png" ] && [ -s "$REPO_ROOT/floatix-logo.svg" ] && [ -s "$REPO_ROOT/floatix-sound.png" ] && [ -s "$REPO_ROOT/floatix-themes.png" ] && [ -z "$ROOT_IMAGES" ]; then
-    ok "project root clean: floatix-logo.png and floatix-logo.svg are the logo sources, floatix-sound.png and floatix-themes.png are the Sound/Themes icon sources, trinity-floatix-logo.png and floatix-wave.jpg are the Trinity sources, floatix-logo.txt the ASCII art and the nine original wallpaper JPEGs are kept outside packaging; no other stray png/svg/jpg files"
+ROOT_IMAGES="$(find "$REPO_ROOT" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) ! -name 'clover-logo.png' ! -name 'clover-logo.svg' ! -name 'clover-sound.png' ! -name 'clover-themes.png' ! -name 'Bliss.jpeg' ! -name 'Coast of Emerald.jpeg' ! -name 'Emerald Coast.jpeg' ! -name 'Lake.jpeg' ! -name 'Noronha.jpeg' ! -name 'Snowfall.jpeg' ! -name 'Sugarloaf.jpeg' ! -name 'Yosemite Valley Daytime.jpeg' ! -name 'Yosemite Valley Nighttime.jpeg' ! -name 'Candyland.jpeg' ! -name 'Summit.jpeg' ! -name 'clover-wave.jpg' ! -name 'trinity-clover-logo.png' -print -quit 2>/dev/null || true)"
+if [ -s "$REPO_ROOT/clover-logo.png" ] && [ -s "$REPO_ROOT/clover-logo.svg" ] && [ -s "$REPO_ROOT/clover-sound.png" ] && [ -s "$REPO_ROOT/clover-themes.png" ] && [ -z "$ROOT_IMAGES" ]; then
+    ok "project root clean: clover-logo.png and clover-logo.svg are the logo sources, clover-sound.png and clover-themes.png are the Sound/Themes icon sources, trinity-clover-logo.png and clover-wave.jpg are the Trinity sources, clover-logo.txt the ASCII art and the nine original wallpaper JPEGs are kept outside packaging; no other stray png/svg/jpg files"
 else
-    if [ ! -s "$REPO_ROOT/floatix-logo.png" ]; then fail "missing logo source in project root: floatix-logo.png"; fi
-    if [ ! -s "$REPO_ROOT/floatix-logo.svg" ]; then fail "missing logo source in project root: floatix-logo.svg"; fi
+    if [ ! -s "$REPO_ROOT/clover-logo.png" ]; then fail "missing logo source in project root: clover-logo.png"; fi
+    if [ ! -s "$REPO_ROOT/clover-logo.svg" ]; then fail "missing logo source in project root: clover-logo.svg"; fi
     if [ -n "$ROOT_IMAGES" ]; then fail "stray image file in project root: $(basename "$ROOT_IMAGES")"; fi
 fi
 
-# --- Clonky, Floatix Snapshot, Liquorix and dynamic actions ---
+# --- Clonky, Clover Snapshot, Liquorix and dynamic actions ---
 NEW_OK=1
 for f in \
-    packaging/floatix-conky/DEBIAN/control \
-    packaging/floatix-conky/usr/local/bin/floatix-conky \
-    packaging/floatix-conky/usr/local/bin/conky-manager2 \
-    packaging/floatix-conky/usr/share/applications/floatix-conky-manager.desktop \
-    packaging/floatix-snapshot/DEBIAN/control \
-    packaging/floatix-snapshot/usr/local/bin/floatix-snapshot \
-    packaging/floatix-snapshot/usr/share/applications/floatix-snapshot.desktop \
-    packaging/floatix-liquorix/DEBIAN/control \
-    packaging/floatix-liquorix/DEBIAN/conffiles \
-    packaging/floatix-liquorix/DEBIAN/postinst \
-    packaging/floatix-liquorix/etc/apt/sources.list.d/liquorix.list \
-    packaging/floatix-liquorix/etc/apt/preferences.d/99-liquorix \
-    packaging/floatix-liquorix/usr/local/bin/floatix-liquorix \
-    packaging/floatix-liquorix/usr/share/keyrings/liquorix-archive-keyring.gpg \
-    packaging/floatix-magic/usr/share/floatix/central/actions.d/50-floatix-modern.json; do
+    packaging/clover-conky/DEBIAN/control \
+    packaging/clover-conky/usr/local/bin/clover-conky \
+    packaging/clover-conky/usr/local/bin/conky-manager2 \
+    packaging/clover-conky/usr/share/applications/clover-conky-manager.desktop \
+    packaging/clover-snapshot/DEBIAN/control \
+    packaging/clover-snapshot/usr/local/bin/clover-snapshot \
+    packaging/clover-snapshot/usr/share/applications/clover-snapshot.desktop \
+    packaging/clover-liquorix/DEBIAN/control \
+    packaging/clover-liquorix/DEBIAN/conffiles \
+    packaging/clover-liquorix/DEBIAN/postinst \
+    packaging/clover-liquorix/etc/apt/sources.list.d/liquorix.list \
+    packaging/clover-liquorix/etc/apt/preferences.d/99-liquorix \
+    packaging/clover-liquorix/usr/local/bin/clover-liquorix \
+    packaging/clover-liquorix/usr/share/keyrings/liquorix-archive-keyring.gpg \
+    packaging/clover-magic/usr/share/clover/central/actions.d/50-clover-modern.json; do
     [ -s "$f" ] || { NEW_OK=0; fail "new feature file missing: $f"; }
 done
 for p in system network clock processes power storage; do
-    [ -s "packaging/floatix-conky/usr/share/floatix/conky/presets/$p/conky.conf" ] || { NEW_OK=0; fail "Conky preset missing: $p"; }
-    [ -s "packaging/floatix-conky/usr/share/floatix/conky/presets/$p/preset.json" ] || { NEW_OK=0; fail "Conky preset metadata missing: $p"; }
+    [ -s "packaging/clover-conky/usr/share/clover/conky/presets/$p/conky.conf" ] || { NEW_OK=0; fail "Conky preset missing: $p"; }
+    [ -s "packaging/clover-conky/usr/share/clover/conky/presets/$p/preset.json" ] || { NEW_OK=0; fail "Conky preset metadata missing: $p"; }
 done
-for bin in packaging/floatix-conky/usr/local/bin/floatix-conky packaging/floatix-conky/usr/local/bin/conky-manager2 packaging/floatix-snapshot/usr/local/bin/floatix-snapshot packaging/floatix-liquorix/usr/local/bin/floatix-liquorix; do
+for bin in packaging/clover-conky/usr/local/bin/clover-conky packaging/clover-conky/usr/local/bin/conky-manager2 packaging/clover-snapshot/usr/local/bin/clover-snapshot packaging/clover-liquorix/usr/local/bin/clover-liquorix; do
     [ -x "$bin" ] || { NEW_OK=0; fail "not executable: $bin"; }
 done
-if grep -q '^Package: floatix-conky$' packaging/floatix-conky/DEBIAN/control \
-    && grep -q '^Package: floatix-snapshot$' packaging/floatix-snapshot/DEBIAN/control \
-    && grep -q '^Package: floatix-liquorix$' packaging/floatix-liquorix/DEBIAN/control \
-    && grep -q 'signed-by=/usr/share/keyrings/liquorix-archive-keyring.gpg' packaging/floatix-liquorix/etc/apt/sources.list.d/liquorix.list \
-    && grep -q 'https://liquorix.net/debian trixie main' packaging/floatix-liquorix/etc/apt/sources.list.d/liquorix.list \
-    && grep -q '^Package: linux-image-liquorix-amd64' packaging/floatix-liquorix/etc/apt/preferences.d/99-liquorix \
-    && grep -q 'Pin-Priority: 500' packaging/floatix-liquorix/etc/apt/preferences.d/99-liquorix \
+if grep -q '^Package: clover-conky$' packaging/clover-conky/DEBIAN/control \
+    && grep -q '^Package: clover-snapshot$' packaging/clover-snapshot/DEBIAN/control \
+    && grep -q '^Package: clover-liquorix$' packaging/clover-liquorix/DEBIAN/control \
+    && grep -q 'signed-by=/usr/share/keyrings/liquorix-archive-keyring.gpg' packaging/clover-liquorix/etc/apt/sources.list.d/liquorix.list \
+    && grep -q 'https://liquorix.net/debian trixie main' packaging/clover-liquorix/etc/apt/sources.list.d/liquorix.list \
+    && grep -q '^Package: linux-image-liquorix-amd64' packaging/clover-liquorix/etc/apt/preferences.d/99-liquorix \
+    && grep -q 'Pin-Priority: 500' packaging/clover-liquorix/etc/apt/preferences.d/99-liquorix \
     && grep -q 'conky-all' config/packages.list && grep -q 'xorriso' config/packages.list \
-    && grep -q 'floatix-conky_\*\.deb' scripts/02-chroot-setup.sh \
-    && grep -q 'floatix-snapshot_\*\.deb' scripts/02-chroot-setup.sh \
-    && grep -q 'floatix-conky' packaging/floatix-desktop/DEBIAN/control \
-    && grep -q 'floatix-snapshot' packaging/floatix-desktop/DEBIAN/control \
-    && grep -q 'load_external_actions' packaging/floatix-magic/usr/local/bin/central-floatix \
+    && grep -q 'clover-conky_\*\.deb' scripts/02-chroot-setup.sh \
+    && grep -q 'clover-snapshot_\*\.deb' scripts/02-chroot-setup.sh \
+    && grep -q 'clover-conky' packaging/clover-desktop/DEBIAN/control \
+    && grep -q 'clover-snapshot' packaging/clover-desktop/DEBIAN/control \
+    && grep -q 'load_external_actions' packaging/clover-magic/usr/local/bin/central-clover \
     && python3 - <<'PYACT'
 import json
 from pathlib import Path
-data = json.loads(Path('packaging/floatix-magic/usr/share/floatix/central/actions.d/50-floatix-modern.json').read_text(encoding='utf-8'))
+data = json.loads(Path('packaging/clover-magic/usr/share/clover/central/actions.d/50-clover-modern.json').read_text(encoding='utf-8'))
 ids = [a['id'] for a in data]
 assert ids == ['snapshot', 'conky', 'liquorix'], ids
 for a in data:
     assert a.get('title') and a.get('title_pt') and a.get('desc') and a.get('desc_pt'), a['id']
     assert a.get('cat') in ('tools', 'appearance', 'hardware')
-assert any(a['id'] == 'snapshot' and a.get('tool') == '/usr/local/bin/floatix-snapshot' for a in data)
-assert any(a['id'] == 'conky' and a.get('tool') == '/usr/local/bin/floatix-conky' for a in data)
-assert any(a['id'] == 'liquorix' and 'floatix-liquorix' in a.get('cmd', '') for a in data)
+assert any(a['id'] == 'snapshot' and a.get('tool') == '/usr/local/bin/clover-snapshot' for a in data)
+assert any(a['id'] == 'conky' and a.get('tool') == '/usr/local/bin/clover-conky' for a in data)
+assert any(a['id'] == 'liquorix' and 'clover-liquorix' in a.get('cmd', '') for a in data)
 PYACT
 then
-    ok "new packages: floatix-conky (6 presets + Clonky), floatix-snapshot (ISO builder), floatix-liquorix (signed upstream repo + pin), dynamic actions JSON and ISO integration"
+    ok "new packages: clover-conky (6 presets + Clonky), clover-snapshot (ISO builder), clover-liquorix (signed upstream repo + pin), dynamic actions JSON and ISO integration"
 else
     NEW_OK=0; fail "new package metadata, repo files or dynamic actions are incomplete"
 fi
 CHOME="$TMP/conky-home"
-mkdir -p "$CHOME/.config/floatix/conky"
-cp -a packaging/floatix-conky/usr/share/floatix/conky/presets "$CHOME/.config/floatix/conky/presets"
-if HOME="$CHOME" CLOVER_LANG=pt-BR python3 packaging/floatix-conky/usr/local/bin/floatix-conky --text >"$TMP/conkytxt" 2>&1 \
+mkdir -p "$CHOME/.config/clover/conky"
+cp -a packaging/clover-conky/usr/share/clover/conky/presets "$CHOME/.config/clover/conky/presets"
+if HOME="$CHOME" CLOVER_LANG=pt-BR python3 packaging/clover-conky/usr/local/bin/clover-conky --text >"$TMP/conkytxt" 2>&1 \
     && grep -q 'Monitor do sistema' "$TMP/conkytxt" && grep -q 'Energia e temperatura' "$TMP/conkytxt" \
-    && HOME="$CHOME" CLOVER_LANG=en python3 packaging/floatix-conky/usr/local/bin/floatix-conky --dry-run apply system >"$TMP/conkydry" 2>&1 \
+    && HOME="$CHOME" CLOVER_LANG=en python3 packaging/clover-conky/usr/local/bin/clover-conky --dry-run apply system >"$TMP/conkydry" 2>&1 \
     && grep -q "cp .*/presets/system/conky.conf" "$TMP/conkydry" \
     && grep -q 'autostart: on' "$TMP/conkydry" \
     && grep -q 'conky -q -c' "$TMP/conkydry" \
-    && grep -q 'exec /usr/local/bin/floatix-conky' packaging/floatix-conky/usr/local/bin/conky-manager2; then
-    ok "floatix-conky: lists 6 presets in English/Portuguese, dry-run apply copies to ~/.config/conky, exports to ~/.conky/Floatix and enables autostart"
+    && grep -q 'exec /usr/local/bin/clover-conky' packaging/clover-conky/usr/local/bin/conky-manager2; then
+    ok "clover-conky: lists 6 presets in English/Portuguese, dry-run apply copies to ~/.config/conky, exports to ~/.conky/Clover and enables autostart"
 else
-    NEW_OK=0; fail "floatix-conky text or dry-run failed"
+    NEW_OK=0; fail "clover-conky text or dry-run failed"
 fi
 FAKE_SRC="$TMP/fake-root"
 mkdir -p "$FAKE_SRC/boot" "$FAKE_SRC/usr/share/initramfs-tools/scripts" "$FAKE_SRC/usr/lib/live/config"
-touch "$FAKE_SRC/boot/vmlinuz-6.12.0-test" "$FAKE_SRC/boot/initrd.img-6.12.0-test" "$FAKE_SRC/usr/share/initramfs-tools/scripts/live" "$FAKE_SRC/usr/lib/live/config/0035-floatix-user"
-if CLOVER_LANG=en python3 packaging/floatix-snapshot/usr/local/bin/floatix-snapshot --dry-run --source "$FAKE_SRC" --name "Floatix Test" --distro-version 26.12 --output "$TMP/test.iso" >"$TMP/snapdry" 2>&1 \
+touch "$FAKE_SRC/boot/vmlinuz-6.12.0-test" "$FAKE_SRC/boot/initrd.img-6.12.0-test" "$FAKE_SRC/usr/share/initramfs-tools/scripts/live" "$FAKE_SRC/usr/lib/live/config/0035-clover-user"
+if CLOVER_LANG=en python3 packaging/clover-snapshot/usr/local/bin/clover-snapshot --dry-run --source "$FAKE_SRC" --name "Clover Test" --distro-version 26.12 --output "$TMP/test.iso" >"$TMP/snapdry" 2>&1 \
     && grep -q 'rsync -aHAX' "$TMP/snapdry" \
     && grep -q 'mksquashfs' "$TMP/snapdry" \
     && grep -q 'grub-mkrescue' "$TMP/snapdry" \
     && grep -q 'sha256sum' "$TMP/snapdry" \
     && grep -q 'vmlinuz-6.12.0-test' "$TMP/snapdry" \
-    && CLOVER_LANG=pt-BR python3 packaging/floatix-snapshot/usr/local/bin/floatix-snapshot --text --source "$FAKE_SRC" >"$TMP/snaptxt" 2>&1 \
-    && grep -q 'Floatix Snapshot' "$TMP/snaptxt" && grep -q 'Origem' "$TMP/snaptxt"; then
-    ok "floatix-snapshot: dry-run plan includes rsync, mksquashfs, kernel/initrd, grub-mkrescue and SHA256; text summary in Portuguese"
+    && CLOVER_LANG=pt-BR python3 packaging/clover-snapshot/usr/local/bin/clover-snapshot --text --source "$FAKE_SRC" >"$TMP/snaptxt" 2>&1 \
+    && grep -q 'Clover Snapshot' "$TMP/snaptxt" && grep -q 'Origem' "$TMP/snaptxt"; then
+    ok "clover-snapshot: dry-run plan includes rsync, mksquashfs, kernel/initrd, grub-mkrescue and SHA256; text summary in Portuguese"
 else
-    NEW_OK=0; fail "floatix-snapshot dry-run or text summary failed"
+    NEW_OK=0; fail "clover-snapshot dry-run or text summary failed"
 fi
-if CLOVER_LANG=en bash packaging/floatix-liquorix/usr/local/bin/floatix-liquorix --dry-run install >"$TMP/liqdry" 2>&1 \
+if CLOVER_LANG=en bash packaging/clover-liquorix/usr/local/bin/clover-liquorix --dry-run install >"$TMP/liqdry" 2>&1 \
     && grep -q '^apt-get update$' "$TMP/liqdry" \
     && grep -q 'linux-image-liquorix-amd64' "$TMP/liqdry" \
     && grep -q 'linux-headers-liquorix-amd64' "$TMP/liqdry" \
     && grep -q 'update-grub' "$TMP/liqdry" \
-    && CLOVER_LANG=en bash packaging/floatix-liquorix/usr/local/bin/floatix-liquorix --dry-run remove >"$TMP/liqrem" 2>&1 \
+    && CLOVER_LANG=en bash packaging/clover-liquorix/usr/local/bin/clover-liquorix --dry-run remove >"$TMP/liqrem" 2>&1 \
     && grep -q 'apt-get purge' "$TMP/liqrem" \
-    && CLOVER_LANG=en bash packaging/floatix-liquorix/usr/local/bin/floatix-liquorix status >"$TMP/liqst" 2>&1 \
+    && CLOVER_LANG=en bash packaging/clover-liquorix/usr/local/bin/clover-liquorix status >"$TMP/liqst" 2>&1 \
     && grep -q '^running_kernel=' "$TMP/liqst"; then
-    ok "floatix-liquorix: dry-run install/remove show apt-get and update-grub, status works without installing a kernel"
+    ok "clover-liquorix: dry-run install/remove show apt-get and update-grub, status works without installing a kernel"
 else
-    NEW_OK=0; fail "floatix-liquorix dry-run or status failed"
+    NEW_OK=0; fail "clover-liquorix dry-run or status failed"
 fi
-if CLOVER_LANG=en python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run snapshot >"$TMP/casnap" 2>&1 \
-    && grep -q '/usr/local/bin/floatix-snapshot' "$TMP/casnap" \
-    && CLOVER_LANG=en python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run conky >"$TMP/caconky" 2>&1 \
-    && grep -q '/usr/local/bin/floatix-conky' "$TMP/caconky" \
-    && CLOVER_LANG=pt-BR python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run liquorix >"$TMP/caliq" 2>&1 \
-    && grep -q 'floatix-liquorix' "$TMP/caliq"; then
+if CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run snapshot >"$TMP/casnap" 2>&1 \
+    && grep -q '/usr/local/bin/clover-snapshot' "$TMP/casnap" \
+    && CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run conky >"$TMP/caconky" 2>&1 \
+    && grep -q '/usr/local/bin/clover-conky' "$TMP/caconky" \
+    && CLOVER_LANG=pt-BR python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run liquorix >"$TMP/caliq" 2>&1 \
+    && grep -q 'clover-liquorix' "$TMP/caliq"; then
     ok "Sucuri: dynamic JSON actions snapshot, conky and liquorix are loaded and usable in dry-run"
 else
     NEW_OK=0; fail "Sucuri dynamic actions not loaded"
@@ -4099,132 +4099,132 @@ fi
 # --- Shutdown, power profiles and thermal tuning (26.12.27) ---
 PWR_OK=1
 for f in \
-    packaging/floatix-power/DEBIAN/control \
-    packaging/floatix-power/DEBIAN/conffiles \
-    packaging/floatix-power/usr/local/bin/floatix-power \
-    packaging/floatix-power/usr/local/bin/floatix-thermal \
-    packaging/floatix-power/etc/default/floatix-thermal \
-    packaging/floatix-power/etc/modprobe.d/floatix-thermal.conf \
-    packaging/floatix-power/etc/init.d/power-profiles-daemon \
-    packaging/floatix-power/etc/init.d/floatix-thermal \
-    packaging/floatix-base-config/etc/init.d/floatix-shutdown \
-    packaging/floatix-base-config/etc/elogind/logind.conf; do
+    packaging/clover-power/DEBIAN/control \
+    packaging/clover-power/DEBIAN/conffiles \
+    packaging/clover-power/usr/local/bin/clover-power \
+    packaging/clover-power/usr/local/bin/clover-thermal \
+    packaging/clover-power/etc/default/clover-thermal \
+    packaging/clover-power/etc/modprobe.d/clover-thermal.conf \
+    packaging/clover-power/etc/init.d/power-profiles-daemon \
+    packaging/clover-power/etc/init.d/clover-thermal \
+    packaging/clover-base-config/etc/init.d/clover-shutdown \
+    packaging/clover-base-config/etc/elogind/logind.conf; do
     [ -s "$f" ] || { PWR_OK=0; fail "power/shutdown file missing: $f"; }
 done
-for b in packaging/floatix-power/usr/local/bin/floatix-power packaging/floatix-power/usr/local/bin/floatix-thermal \
-    packaging/floatix-power/etc/init.d/power-profiles-daemon packaging/floatix-power/etc/init.d/floatix-thermal \
-    packaging/floatix-power/DEBIAN/postinst packaging/floatix-power/DEBIAN/postrm \
-    packaging/floatix-base-config/etc/init.d/floatix-shutdown; do
+for b in packaging/clover-power/usr/local/bin/clover-power packaging/clover-power/usr/local/bin/clover-thermal \
+    packaging/clover-power/etc/init.d/power-profiles-daemon packaging/clover-power/etc/init.d/clover-thermal \
+    packaging/clover-power/DEBIAN/postinst packaging/clover-power/DEBIAN/postrm \
+    packaging/clover-base-config/etc/init.d/clover-shutdown; do
     [ -x "$b" ] || { PWR_OK=0; fail "not executable: $b"; }
 done
-if grep -q '^HandlePowerKey=poweroff$' packaging/floatix-base-config/etc/elogind/logind.conf \
-    && grep -q '^HandleRebootKey=reboot$' packaging/floatix-base-config/etc/elogind/logind.conf \
-    && grep -q '^HandleSuspendKey=suspend$' packaging/floatix-base-config/etc/elogind/logind.conf \
-    && grep -q '^HandleLidSwitch=suspend$' packaging/floatix-base-config/etc/elogind/logind.conf \
-    && grep -q '/etc/elogind/logind.conf' packaging/floatix-base-config/DEBIAN/preinst \
-    && grep -q '/etc/elogind/logind.conf.elogind' packaging/floatix-base-config/DEBIAN/preinst \
-    && grep -q '/etc/elogind/logind.conf' packaging/floatix-base-config/DEBIAN/postrm \
-    && grep -q 'timeout 3 swapoff' packaging/floatix-base-config/etc/init.d/zramswap \
-    && grep -q 'timeout 3 modprobe -r zram' packaging/floatix-base-config/etc/init.d/zramswap \
-    && grep -q '^stop()' packaging/floatix-base-config/etc/init.d/floatix-shutdown \
-    && grep -q 'floatix-audio-session' packaging/floatix-base-config/etc/init.d/floatix-shutdown \
-    && grep -q 'update-rc.d floatix-shutdown defaults' packaging/floatix-base-config/DEBIAN/postinst \
-    && grep -q 'floatix-shutdown' packaging/floatix-base-config/DEBIAN/postrm \
-    && grep -q 'floatix-shutdown' scripts/02-chroot-setup.sh \
-    && grep -q 'floatix-shutdown' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh \
-    && grep -q 'floatix-shutdown' packaging/floatix-magic/usr/local/bin/floatix-install \
-    && grep -q 'floatix-shutdown' packaging/floatix-magic/usr/local/bin/floatix-migrate; then
-    ok "shutdown/reboot: zramswap swapoff limited to 3s, floatix-shutdown sync and audio helper cleanup, logind power/reboot/lid keys enabled in live and installed systems"
+if grep -q '^HandlePowerKey=poweroff$' packaging/clover-base-config/etc/elogind/logind.conf \
+    && grep -q '^HandleRebootKey=reboot$' packaging/clover-base-config/etc/elogind/logind.conf \
+    && grep -q '^HandleSuspendKey=suspend$' packaging/clover-base-config/etc/elogind/logind.conf \
+    && grep -q '^HandleLidSwitch=suspend$' packaging/clover-base-config/etc/elogind/logind.conf \
+    && grep -q '/etc/elogind/logind.conf' packaging/clover-base-config/DEBIAN/preinst \
+    && grep -q '/etc/elogind/logind.conf.elogind' packaging/clover-base-config/DEBIAN/preinst \
+    && grep -q '/etc/elogind/logind.conf' packaging/clover-base-config/DEBIAN/postrm \
+    && grep -q 'timeout 3 swapoff' packaging/clover-base-config/etc/init.d/zramswap \
+    && grep -q 'timeout 3 modprobe -r zram' packaging/clover-base-config/etc/init.d/zramswap \
+    && grep -q '^stop()' packaging/clover-base-config/etc/init.d/clover-shutdown \
+    && grep -q 'clover-audio-session' packaging/clover-base-config/etc/init.d/clover-shutdown \
+    && grep -q 'update-rc.d clover-shutdown defaults' packaging/clover-base-config/DEBIAN/postinst \
+    && grep -q 'clover-shutdown' packaging/clover-base-config/DEBIAN/postrm \
+    && grep -q 'clover-shutdown' scripts/02-chroot-setup.sh \
+    && grep -q 'clover-shutdown' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'clover-shutdown' packaging/clover-magic/usr/local/bin/clover-install \
+    && grep -q 'clover-shutdown' packaging/clover-magic/usr/local/bin/clover-migrate; then
+    ok "shutdown/reboot: zramswap swapoff limited to 3s, clover-shutdown sync and audio helper cleanup, logind power/reboot/lid keys enabled in live and installed systems"
 else
     PWR_OK=0; fail "shutdown/reboot fixes incomplete"
 fi
 if grep -qx 'power-profiles-daemon' config/packages.list \
-    && grep -q '^Package: floatix-power$' packaging/floatix-power/DEBIAN/control \
-    && grep -q 'power-profiles-daemon' packaging/floatix-power/DEBIAN/control \
-    && grep -q '^DAEMON=/usr/libexec/power-profiles-daemon$' packaging/floatix-power/etc/init.d/power-profiles-daemon \
-    && grep -q -- '--disable-logind' packaging/floatix-power/etc/init.d/power-profiles-daemon \
-    && grep -q 'TERM/5/KILL/5' packaging/floatix-power/etc/init.d/power-profiles-daemon \
-    && grep -q 'update-rc.d power-profiles-daemon defaults' packaging/floatix-power/DEBIAN/postinst \
-    && grep -q 'update-rc.d floatix-thermal defaults' packaging/floatix-power/DEBIAN/postinst \
-    && grep -q 'floatix-power' packaging/floatix-desktop/DEBIAN/control \
-    && grep -q 'floatix-power_\*\.deb' scripts/02-chroot-setup.sh \
-    && grep -q 'floatix-power' scripts/build-repo.sh \
-    && grep -q 'floatix-power' packaging/floatix-magic/usr/local/bin/floatix-install \
-    && grep -q 'floatix-power' packaging/floatix-magic/usr/local/bin/floatix-migrate \
-    && grep -q 'power-profiles-daemon' packaging/floatix-magic/usr/local/bin/floatix-migrate \
+    && grep -q '^Package: clover-power$' packaging/clover-power/DEBIAN/control \
+    && grep -q 'power-profiles-daemon' packaging/clover-power/DEBIAN/control \
+    && grep -q '^DAEMON=/usr/libexec/power-profiles-daemon$' packaging/clover-power/etc/init.d/power-profiles-daemon \
+    && grep -q -- '--disable-logind' packaging/clover-power/etc/init.d/power-profiles-daemon \
+    && grep -q 'TERM/5/KILL/5' packaging/clover-power/etc/init.d/power-profiles-daemon \
+    && grep -q 'update-rc.d power-profiles-daemon defaults' packaging/clover-power/DEBIAN/postinst \
+    && grep -q 'update-rc.d clover-thermal defaults' packaging/clover-power/DEBIAN/postinst \
+    && grep -q 'clover-power' packaging/clover-desktop/DEBIAN/control \
+    && grep -q 'clover-power_\*\.deb' scripts/02-chroot-setup.sh \
+    && grep -q 'clover-power' scripts/build-repo.sh \
+    && grep -q 'clover-power' packaging/clover-magic/usr/local/bin/clover-install \
+    && grep -q 'clover-power' packaging/clover-magic/usr/local/bin/clover-migrate \
+    && grep -q 'power-profiles-daemon' packaging/clover-magic/usr/local/bin/clover-migrate \
     && grep -q 'update-rc.d power-profiles-daemon defaults' scripts/02-chroot-setup.sh \
-    && grep -q 'power-profiles-daemon' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh \
-    && grep -q 'powerprofilesctl' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && ! grep -q '"tlp"' packaging/floatix-magic/usr/local/bin/central-floatix; then
-    ok "power profiles: power-profiles-daemon in ISO, SysVinit service with --disable-logind, floatix-power command, Desktop dependency, battery action without conflicting TLP"
+    && grep -q 'power-profiles-daemon' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'powerprofilesctl' packaging/clover-magic/usr/local/bin/central-clover \
+    && ! grep -q '"tlp"' packaging/clover-magic/usr/local/bin/central-clover; then
+    ok "power profiles: power-profiles-daemon in ISO, SysVinit service with --disable-logind, clover-power command, Desktop dependency, battery action without conflicting TLP"
 else
-    PWR_OK=0; fail "power-profiles-daemon or floatix-power integration incomplete"
+    PWR_OK=0; fail "power-profiles-daemon or clover-power integration incomplete"
 fi
-if grep -q 'power_save=1' packaging/floatix-power/etc/modprobe.d/floatix-thermal.conf \
-    && grep -q '^FAN_MIN_RPM=3500$' packaging/floatix-power/etc/default/floatix-thermal \
-    && grep -q 'snd_hda_intel' packaging/floatix-power/usr/local/bin/floatix-thermal \
-    && grep -q 'applesmc' packaging/floatix-power/usr/local/bin/floatix-thermal \
-    && grep -q 'power_save' packaging/floatix-power/usr/local/bin/floatix-thermal \
-    && grep -q 'floatix-thermal' packaging/floatix-power/DEBIAN/postinst \
-    && grep -q 'floatix-thermal' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q '"id": "macbook-thermal"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q '"macbook-thermal":' packaging/floatix-magic/usr/local/bin/floatix_i18n.py; then
-    ok "thermal: floatix-thermal power save on HD audio and Wi-Fi, safe applesmc fan floor, modprobe/default config and macbook-thermal action"
+if grep -q 'power_save=1' packaging/clover-power/etc/modprobe.d/clover-thermal.conf \
+    && grep -q '^FAN_MIN_RPM=3500$' packaging/clover-power/etc/default/clover-thermal \
+    && grep -q 'snd_hda_intel' packaging/clover-power/usr/local/bin/clover-thermal \
+    && grep -q 'applesmc' packaging/clover-power/usr/local/bin/clover-thermal \
+    && grep -q 'power_save' packaging/clover-power/usr/local/bin/clover-thermal \
+    && grep -q 'clover-thermal' packaging/clover-power/DEBIAN/postinst \
+    && grep -q 'clover-thermal' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"id": "macbook-thermal"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"macbook-thermal":' packaging/clover-magic/usr/local/bin/clover_i18n.py; then
+    ok "thermal: clover-thermal power save on HD audio and Wi-Fi, safe applesmc fan floor, modprobe/default config and macbook-thermal action"
 else
     PWR_OK=0; fail "MacBook/Broadcom thermal tuning incomplete"
 fi
-if python3 packaging/floatix-power/usr/local/bin/floatix-thermal --dry-run apply >"$TMP/thermaldry" 2>&1 \
+if python3 packaging/clover-power/usr/local/bin/clover-thermal --dry-run apply >"$TMP/thermaldry" 2>&1 \
     && grep -q 'thermal_mode=' "$TMP/thermaldry" \
-    && python3 packaging/floatix-power/usr/local/bin/floatix-thermal --text >"$TMP/thermaltxt" 2>&1 \
-    && grep -q 'Floatix Thermal' "$TMP/thermaltxt" \
-    && python3 packaging/floatix-power/usr/local/bin/floatix-power --version >"$TMP/pwrver" 2>&1 \
+    && python3 packaging/clover-power/usr/local/bin/clover-thermal --text >"$TMP/thermaltxt" 2>&1 \
+    && grep -q 'Clover Thermal' "$TMP/thermaltxt" \
+    && python3 packaging/clover-power/usr/local/bin/clover-power --version >"$TMP/pwrver" 2>&1 \
     && grep -q '26.12.34' "$TMP/pwrver" \
-    && python3 packaging/floatix-power/usr/local/bin/floatix-power --dry-run set balanced >"$TMP/pwrdry" 2>&1 \
+    && python3 packaging/clover-power/usr/local/bin/clover-power --dry-run set balanced >"$TMP/pwrdry" 2>&1 \
     && grep -q '^powerprofilesctl set balanced$' "$TMP/pwrdry" \
-    && python3 packaging/floatix-power/usr/local/bin/floatix-power --text >"$TMP/pwrtxt" 2>&1 \
-    && grep -q 'Floatix Power' "$TMP/pwrtxt" \
-    && CLOVER_LANG=en python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run battery >"$TMP/cabatt" 2>&1 \
+    && python3 packaging/clover-power/usr/local/bin/clover-power --text >"$TMP/pwrtxt" 2>&1 \
+    && grep -q 'Clover Power' "$TMP/pwrtxt" \
+    && CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run battery >"$TMP/cabatt" 2>&1 \
     && grep -q 'powerprofilesctl get' "$TMP/cabatt" && ! grep -q 'tlp' "$TMP/cabatt" \
-    && CLOVER_LANG=en python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run macbook-thermal >"$TMP/catherm" 2>&1 \
-    && grep -q 'floatix-thermal' "$TMP/catherm" \
-    && CLOVER_LANG=en python3 packaging/floatix-magic/usr/local/bin/central-floatix --dry-run broadcom >"$TMP/cabroad" 2>&1 \
-    && grep -q 'floatix-thermal apply' "$TMP/cabroad"; then
-    ok "floatix-power/floatix-thermal commands and Central actions work in text and dry-run; Broadcom action applies thermal tuning"
+    && CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run macbook-thermal >"$TMP/catherm" 2>&1 \
+    && grep -q 'clover-thermal' "$TMP/catherm" \
+    && CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run broadcom >"$TMP/cabroad" 2>&1 \
+    && grep -q 'clover-thermal apply' "$TMP/cabroad"; then
+    ok "clover-power/clover-thermal commands and Central actions work in text and dry-run; Broadcom action applies thermal tuning"
 else
-    PWR_OK=0; fail "floatix-power/floatix-thermal command or Central action test failed"
+    PWR_OK=0; fail "clover-power/clover-thermal command or Central action test failed"
 fi
 [ "$PWR_OK" -eq 1 ] && ok "26.12.27 features (shutdown/reboot, power profiles, MacBook/Broadcom thermal) verified" || fail "26.12.27 power/thermal checks failed"
 
 # --- 26.12.27: adaptive apps, team credits, prominent Conky presets ---
 ADAPT_OK=1
-if grep -q '^def screen_workarea' packaging/floatix-ui/usr/lib/floatix/ui/floatix_ui.py \
-    && grep -q '^def adaptive_window_size' packaging/floatix-ui/usr/lib/floatix/ui/floatix_ui.py \
-    && grep -q 'adaptive_window_size' packaging/floatix-magic/usr/local/bin/central-floatix \
+if grep -q '^def screen_workarea' packaging/clover-ui/usr/lib/clover/ui/clover_ui.py \
+    && grep -q '^def adaptive_window_size' packaging/clover-ui/usr/lib/clover/ui/clover_ui.py \
+    && grep -q 'adaptive_window_size' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q 'adaptive_window_size' packaging/yogurt/usr/local/bin/yogurt-gui \
-    && grep -q 'get_workarea' packaging/floatix-conky/usr/local/bin/floatix-conky \
-    && grep -q 'set_default_size(width, height)' packaging/floatix-conky/usr/local/bin/floatix-conky \
-    && grep -q 'adaptive_window_size' packaging/floatix-magic/usr/local/bin/floatix-help \
-    && grep -q 'adaptive_window_size' packaging/floatix-magic/usr/local/bin/floatix-welcome \
-    && grep -q 'adaptive_window_size' packaging/floatix-magic/usr/local/bin/floatix-doctor-gui \
-    && grep -q 'adaptive_window_size' packaging/floatix-magic/usr/local/bin/floatix-rescue \
-    && grep -q 'adaptive_window_size' packaging/floatix-snapshot/usr/local/bin/floatix-snapshot \
-    && grep -q 'adaptive_window_size' packaging/floatix-magic/usr/local/bin/floatix-am \
-    && grep -q 'adaptive_window_size' packaging/floatix-magic/usr/local/bin/floatix-services \
-    && grep -q 'apply_sidebar_compact' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'Exec=/usr/local/bin/floatix-conky start --quiet' packaging/floatix-conky/usr/local/bin/floatix-conky \
-    && grep -q '^def active_presets' packaging/floatix-conky/usr/local/bin/floatix-conky \
-    && grep -q '^def apply_presets' packaging/floatix-conky/usr/local/bin/floatix-conky \
-    && grep -q 'SIDEBAR_HEIGHTS' packaging/floatix-conky/usr/local/bin/floatix-conky \
-    && grep -q 'Aplicar todos' packaging/floatix-conky/usr/local/bin/floatix-conky \
-    && grep -q 'Apply all' packaging/floatix-conky/usr/local/bin/floatix-conky \
-    && grep -q 'Gtk.CheckButton' packaging/floatix-conky/usr/local/bin/floatix-conky \
-    && grep -q 'timeout_add_seconds(2' packaging/floatix-conky/usr/local/bin/floatix-conky; then
+    && grep -q 'get_workarea' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q 'set_default_size(width, height)' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q 'adaptive_window_size' packaging/clover-magic/usr/local/bin/clover-help \
+    && grep -q 'adaptive_window_size' packaging/clover-magic/usr/local/bin/clover-welcome \
+    && grep -q 'adaptive_window_size' packaging/clover-magic/usr/local/bin/clover-doctor-gui \
+    && grep -q 'adaptive_window_size' packaging/clover-magic/usr/local/bin/clover-rescue \
+    && grep -q 'adaptive_window_size' packaging/clover-snapshot/usr/local/bin/clover-snapshot \
+    && grep -q 'adaptive_window_size' packaging/clover-magic/usr/local/bin/clover-am \
+    && grep -q 'adaptive_window_size' packaging/clover-magic/usr/local/bin/clover-services \
+    && grep -q 'apply_sidebar_compact' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'Exec=/usr/local/bin/clover-conky start --quiet' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q '^def active_presets' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q '^def apply_presets' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q 'SIDEBAR_HEIGHTS' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q 'Aplicar todos' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q 'Apply all' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q 'Gtk.CheckButton' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q 'timeout_add_seconds(2' packaging/clover-conky/usr/local/bin/clover-conky; then
     ok "adaptive apps: shared monitor work-area sizing in 10 apps, collapsible Central sidebar, multi-select Conky Manager with sidebar stacking and status timer"
 else
     ADAPT_OK=0; fail "adaptive app window/sidebar/Conky manager checks failed"
 fi
 for p in system network clock processes power storage; do
-    cf="packaging/floatix-conky/usr/share/floatix/conky/presets/$p/conky.conf"
+    cf="packaging/clover-conky/usr/share/clover/conky/presets/$p/conky.conf"
     if grep -q "alignment = 'top_right'" "$cf" \
         && grep -q 'minimum_width = 320' "$cf" \
         && grep -q 'draw_borders = false' "$cf" \
@@ -4238,13 +4238,13 @@ for p in system network clock processes power storage; do
     fi
 done
 [ "$ADAPT_OK" -eq 1 ] && ok "Conky presets: six transparent right-sidebar cards without boxes, with outlined text and compact width" || fail "transparent Conky preset checks failed"
-if HOME="$CHOME" CLOVER_LANG=pt-BR python3 packaging/floatix-conky/usr/local/bin/floatix-conky --dry-run apply system clock >"$TMP/conkymulti" 2>&1 \
+if HOME="$CHOME" CLOVER_LANG=pt-BR python3 packaging/clover-conky/usr/local/bin/clover-conky --dry-run apply system clock >"$TMP/conkymulti" 2>&1 \
     && grep -q 'presets/system/conky.conf.*active/system.conf' "$TMP/conkymulti" \
     && grep -q 'presets/clock/conky.conf.*active/clock.conf' "$TMP/conkymulti" \
     && grep -q 'alignment=.top_right. gap_x=20 gap_y=16' "$TMP/conkymulti" \
     && grep -q 'alignment=.top_right. gap_x=20 gap_y=180' "$TMP/conkymulti" \
     && [ "$(grep -c 'start: conky -q -c' "$TMP/conkymulti")" -eq 2 ] \
-    && HOME="$CHOME" CLOVER_LANG=en python3 packaging/floatix-conky/usr/local/bin/floatix-conky --dry-run apply all >"$TMP/conkyall" 2>&1 \
+    && HOME="$CHOME" CLOVER_LANG=en python3 packaging/clover-conky/usr/local/bin/clover-conky --dry-run apply all >"$TMP/conkyall" 2>&1 \
     && [ "$(grep -c 'start: conky -q -c' "$TMP/conkyall")" -eq 6 ] \
     && grep -q 'presets/storage/conky.conf.*active/storage.conf' "$TMP/conkyall"; then
     ok "Clonky: selects and applies several presets (or all six), stacking them right-aligned with sidebar offsets"
@@ -4253,85 +4253,85 @@ else
 fi
 # --- 26.12.27: Clonky fonts/shadow, stronger SysVinit tools, hardware manager + Calamares drivers ---
 for p in system network clock processes power storage; do
-    cf="packaging/floatix-conky/usr/share/floatix/conky/presets/$p/conky.conf"
+    cf="packaging/clover-conky/usr/share/clover/conky/presets/$p/conky.conf"
     if grep -q 'font Z003:bold:size=15' "$cf"; then :; else
         ADAPT_OK=0; fail "Clonky preset without cursive title font: $p"
     fi
 done
 if grep -q 'fonts-urw-base35' config/packages.list \
-    && grep -q 'CURSIVE_FONTS' packaging/floatix-conky/usr/local/bin/floatix-conky \
-    && grep -q 'Gtk.ComboBoxText' packaging/floatix-conky/usr/local/bin/floatix-conky \
-    && grep -q -- '--title-font' packaging/floatix-conky/usr/local/bin/floatix-conky \
-    && grep -q -- '--cursive' packaging/floatix-conky/usr/local/bin/floatix-conky \
-    && grep -q -- '--shadow' packaging/floatix-conky/usr/local/bin/floatix-conky \
-    && grep -q 'SHADOW_MODES' packaging/floatix-conky/usr/local/bin/floatix-conky \
-    && grep -q 'draw_shades' packaging/floatix-conky/usr/local/bin/floatix-conky \
-    && grep -q 'draw_outline' packaging/floatix-conky/usr/local/bin/floatix-conky; then
+    && grep -q 'CURSIVE_FONTS' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q 'Gtk.ComboBoxText' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q -- '--title-font' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q -- '--cursive' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q -- '--shadow' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q 'SHADOW_MODES' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q 'draw_shades' packaging/clover-conky/usr/local/bin/clover-conky \
+    && grep -q 'draw_outline' packaging/clover-conky/usr/local/bin/clover-conky; then
     ok "Clonky: cursive font Z003 in presets, font selector, and none/soft/strong shadow modes"
 else
     ADAPT_OK=0; fail "Clonky fonts or shadow options missing"
 fi
-CHOME2="$TMP/chome2"; mkdir -p "$CHOME2/.config/floatix/conky"
-cp -a packaging/floatix-conky/usr/share/floatix/conky/presets "$CHOME2/.config/floatix/conky/presets"
-if HOME="$CHOME2" python3 packaging/floatix-conky/usr/local/bin/floatix-conky --dry-run apply system --font 'DejaVu Serif' --cursive --shadow strong >"$TMP/conkystyle" 2>&1 \
+CHOME2="$TMP/chome2"; mkdir -p "$CHOME2/.config/clover/conky"
+cp -a packaging/clover-conky/usr/share/clover/conky/presets "$CHOME2/.config/clover/conky/presets"
+if HOME="$CHOME2" python3 packaging/clover-conky/usr/local/bin/clover-conky --dry-run apply system --font 'DejaVu Serif' --cursive --shadow strong >"$TMP/conkystyle" 2>&1 \
     && grep -q 'font=DejaVu Serif' "$TMP/conkystyle" \
     && grep -q 'shadow=strong' "$TMP/conkystyle" \
-    && HOME="$CHOME2" python3 packaging/floatix-conky/usr/local/bin/floatix-conky --dry-run apply clock --shadow none >"$TMP/conkynoshadow" 2>&1 \
+    && HOME="$CHOME2" python3 packaging/clover-conky/usr/local/bin/clover-conky --dry-run apply clock --shadow none >"$TMP/conkynoshadow" 2>&1 \
     && grep -q 'shadow=none' "$TMP/conkynoshadow"; then
     ok "Clonky: CLI font, cursive title and shadow selection persist per user"
 else
     ADAPT_OK=0; fail "Clonky CLI font/shadow selection failed"
 fi
-if grep -q 'def repair_commands' packaging/floatix-magic/usr/local/bin/floatix-services \
-    && grep -q 'def boot_link' packaging/floatix-magic/usr/local/bin/floatix-services \
-    && grep -q 'RUNLEVELS = ("2", "3", "4", "5")' packaging/floatix-magic/usr/local/bin/floatix-services \
-    && grep -q 'update-rc.d -f {s} remove' packaging/floatix-magic/usr/local/bin/floatix-services \
-    && grep -q 'reload' packaging/floatix-magic/usr/local/bin/floatix-services \
-    && grep -q 'floatix-services repair' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-services --dry-run >"$TMP/svcdry2" 2>&1 \
+if grep -q 'def repair_commands' packaging/clover-magic/usr/local/bin/clover-services \
+    && grep -q 'def boot_link' packaging/clover-magic/usr/local/bin/clover-services \
+    && grep -q 'RUNLEVELS = ("2", "3", "4", "5")' packaging/clover-magic/usr/local/bin/clover-services \
+    && grep -q 'update-rc.d -f {s} remove' packaging/clover-magic/usr/local/bin/clover-services \
+    && grep -q 'reload' packaging/clover-magic/usr/local/bin/clover-services \
+    && grep -q 'clover-services repair' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && python3 packaging/clover-magic/usr/local/bin/clover-services --dry-run >"$TMP/svcdry2" 2>&1 \
     && grep -q '^reload' "$TMP/svcdry2" \
     && grep -q '^repair' "$TMP/svcdry2" \
-    && CLOVER_LANG=en python3 packaging/floatix-magic/usr/local/bin/floatix-services --text >"$TMP/svctxt" 2>/dev/null \
+    && CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/clover-services --text >"$TMP/svctxt" 2>/dev/null \
     && grep -q 'PID 1' "$TMP/svctxt" \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-services repair --dry-run >/dev/null 2>&1 \
-    && grep -q 'update-initramfs -u' packaging/floatix-magic/usr/local/bin/floatix-init \
-    && CLOVER_LANG=en bash packaging/floatix-magic/usr/local/bin/floatix-init set runit --dry-run >"$TMP/initdry" 2>/dev/null \
+    && python3 packaging/clover-magic/usr/local/bin/clover-services repair --dry-run >/dev/null 2>&1 \
+    && grep -q 'update-initramfs -u' packaging/clover-magic/usr/local/bin/clover-init \
+    && CLOVER_LANG=en bash packaging/clover-magic/usr/local/bin/clover-init set runit --dry-run >"$TMP/initdry" 2>/dev/null \
     && grep -q 'update-initramfs -u' "$TMP/initdry" \
-    && CLOVER_LANG=en bash packaging/floatix-magic/usr/local/bin/floatix-init status >"$TMP/initst2" 2>/dev/null \
+    && CLOVER_LANG=en bash packaging/clover-magic/usr/local/bin/clover-init status >"$TMP/initst2" 2>/dev/null \
     && grep -q 'Init binary' "$TMP/initst2"; then
     ok "SysVinit: Serviceman repair/reload/fixed rc*.d detection and initmaster init validation + update-initramfs"
 else
     ADAPT_OK=0; fail "SysVinit Serviceman/initmaster improvements failed"
 fi
-if [ -x packaging/floatix-magic/usr/local/bin/floatix-hardware ] \
-    && grep -q 'nvidia-driver' packaging/floatix-magic/usr/local/bin/floatix-hardware \
-    && grep -q 'excalibur-backports' packaging/floatix-magic/usr/local/bin/floatix-hardware \
-    && grep -q 'intel-microcode' packaging/floatix-magic/usr/local/bin/floatix-hardware \
-    && grep -q 'amd64-microcode' packaging/floatix-magic/usr/local/bin/floatix-hardware \
-    && grep -q 'firmware-iwlwifi' packaging/floatix-magic/usr/local/bin/floatix-hardware \
-    && grep -q 'broadcom-sta-dkms' packaging/floatix-magic/usr/local/bin/floatix-hardware \
-    && [ -s packaging/floatix-calamares/etc/calamares/modules/shellprocess@floatix-hardware.conf ] \
-    && grep -q 'timeout: 1200' packaging/floatix-calamares/etc/calamares/modules/shellprocess@floatix-hardware.conf \
-    && grep -q '/usr/local/bin/floatix-hardware apply --auto' packaging/floatix-calamares/etc/calamares/modules/shellprocess@floatix-hardware.conf \
-    && ! grep -q 'timeout 240' packaging/floatix-calamares/etc/calamares/modules/shellprocess@floatix-hardware.conf \
-    && grep -q '|| true; fi; exit 0' packaging/floatix-calamares/etc/calamares/modules/shellprocess@floatix-hardware.conf \
-    && grep -q 'timeout: 300' packaging/floatix-calamares/etc/calamares/modules/shellprocess@floatix-postinstall.conf \
-    && ! grep -q 'floatix-hardware' packaging/floatix-calamares/usr/lib/floatix/calamares-postinstall.sh \
-    && grep -q 'shellprocess@floatix-hardware' packaging/floatix-calamares/etc/calamares/settings.conf \
-    && awk '/^  - shellprocess@floatix-postinstall$/{p=NR} /^  - shellprocess@floatix-hardware$/{h=NR} /^  - umount$/{u=NR} END{exit !(p && h && u && p < h && h < u)}' packaging/floatix-calamares/etc/calamares/settings.conf \
-    && grep -q 'APT_OPTS' packaging/floatix-magic/usr/local/bin/floatix-hardware \
-    && grep -q 'def network_available' packaging/floatix-magic/usr/local/bin/floatix-hardware \
-    && grep -q 'network_available(4)' packaging/floatix-magic/usr/local/bin/floatix-hardware \
-    && ! grep -q 'timeout=300' packaging/floatix-magic/usr/local/bin/floatix-hardware \
-    && grep -q 'No network or APT unavailable' packaging/floatix-magic/usr/local/bin/floatix-hardware \
-    && grep -q '"id": "hardware-auto"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q '"id": "hardware-report"' packaging/floatix-magic/usr/local/bin/central-floatix \
-    && grep -q 'hardware-auto' packaging/floatix-magic/usr/local/bin/floatix_i18n.py \
-    && grep -q 'floatix-hardware' packaging/floatix-magic/DEBIAN/control \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-hardware --edition desktop --dry-run >"$TMP/hwdry" 2>&1 \
-    && python3 packaging/floatix-magic/usr/local/bin/floatix-hardware status >"$TMP/hwstatus" 2>&1 \
+if [ -x packaging/clover-magic/usr/local/bin/clover-hardware ] \
+    && grep -q 'nvidia-driver' packaging/clover-magic/usr/local/bin/clover-hardware \
+    && grep -q 'excalibur-backports' packaging/clover-magic/usr/local/bin/clover-hardware \
+    && grep -q 'intel-microcode' packaging/clover-magic/usr/local/bin/clover-hardware \
+    && grep -q 'amd64-microcode' packaging/clover-magic/usr/local/bin/clover-hardware \
+    && grep -q 'firmware-iwlwifi' packaging/clover-magic/usr/local/bin/clover-hardware \
+    && grep -q 'broadcom-sta-dkms' packaging/clover-magic/usr/local/bin/clover-hardware \
+    && [ -s packaging/clover-calamares/etc/calamares/modules/shellprocess@clover-hardware.conf ] \
+    && grep -q 'timeout: 1200' packaging/clover-calamares/etc/calamares/modules/shellprocess@clover-hardware.conf \
+    && grep -q '/usr/local/bin/clover-hardware apply --auto' packaging/clover-calamares/etc/calamares/modules/shellprocess@clover-hardware.conf \
+    && ! grep -q 'timeout 240' packaging/clover-calamares/etc/calamares/modules/shellprocess@clover-hardware.conf \
+    && grep -q '|| true; fi; exit 0' packaging/clover-calamares/etc/calamares/modules/shellprocess@clover-hardware.conf \
+    && grep -q 'timeout: 300' packaging/clover-calamares/etc/calamares/modules/shellprocess@clover-postinstall.conf \
+    && ! grep -q 'clover-hardware' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'shellprocess@clover-hardware' packaging/clover-calamares/etc/calamares/settings.conf \
+    && awk '/^  - shellprocess@clover-postinstall$/{p=NR} /^  - shellprocess@clover-hardware$/{h=NR} /^  - umount$/{u=NR} END{exit !(p && h && u && p < h && h < u)}' packaging/clover-calamares/etc/calamares/settings.conf \
+    && grep -q 'APT_OPTS' packaging/clover-magic/usr/local/bin/clover-hardware \
+    && grep -q 'def network_available' packaging/clover-magic/usr/local/bin/clover-hardware \
+    && grep -q 'network_available(4)' packaging/clover-magic/usr/local/bin/clover-hardware \
+    && ! grep -q 'timeout=300' packaging/clover-magic/usr/local/bin/clover-hardware \
+    && grep -q 'No network or APT unavailable' packaging/clover-magic/usr/local/bin/clover-hardware \
+    && grep -q '"id": "hardware-auto"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"id": "hardware-report"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'hardware-auto' packaging/clover-magic/usr/local/bin/clover_i18n.py \
+    && grep -q 'clover-hardware' packaging/clover-magic/DEBIAN/control \
+    && python3 packaging/clover-magic/usr/local/bin/clover-hardware --edition desktop --dry-run >"$TMP/hwdry" 2>&1 \
+    && python3 packaging/clover-magic/usr/local/bin/clover-hardware status >"$TMP/hwstatus" 2>&1 \
     && grep -q 'GPU:' "$TMP/hwstatus"; then
-    ok "Hardware: floatix-hardware detects CPU/GPU/Wi-Fi, Sucuri auto actions, and Calamares installs drivers in the target"
+    ok "Hardware: clover-hardware detects CPU/GPU/Wi-Fi, Sucuri auto actions, and Calamares installs drivers in the target"
 else
     ADAPT_OK=0; fail "Hardware manager or Calamares driver installation missing"
 fi
@@ -4340,24 +4340,24 @@ if grep -q 'floatingskies' README.md \
     && grep -q 'Narayanls' README.md \
     && grep -q 'Casual Knowledge Group' README.md \
     && grep -q 'https://fluxer.gg/EFkj5lJ9' README.md docs/creditos.md site/index.html site/en/index.html \
-    && grep -q 'Gugamineyt13' docs/creditos.md site/index.html site/en/index.html packaging/floatix-ui/usr/lib/floatix/ui/floatix_ui.py \
+    && grep -q 'Gugamineyt13' docs/creditos.md site/index.html site/en/index.html packaging/clover-ui/usr/lib/clover/ui/clover_ui.py \
     && grep -q 'Co-fundador e tester' docs/creditos.md site/index.html \
     && grep -q 'Founder and lead developer' site/en/index.html \
-    && grep -q 'principal divulgador' docs/creditos.md site/index.html packaging/floatix-magic/usr/local/bin/floatix_i18n.py \
-    && grep -q 'FLUXER_URL' packaging/floatix-ui/usr/lib/floatix/ui/floatix_ui.py \
-    && CLOVER_LANG=en python3 packaging/floatix-magic/usr/local/bin/floatix-help --text credits 2>/dev/null | grep -q 'founder and lead developer' \
-    && CLOVER_LANG=pt-BR python3 packaging/floatix-magic/usr/local/bin/floatix-help --text credits 2>/dev/null | grep -q 'fundador e desenvolvedor principal'; then
-    ok "team credits: floatingskies (founder/lead dev), Gugamineyt13 (co-founder/tester), Narayanls (tester) and Casual Knowledge Group Fluxer link in README, docs, site, Central/UI and floatix-help"
+    && grep -q 'principal divulgador' docs/creditos.md site/index.html packaging/clover-magic/usr/local/bin/clover_i18n.py \
+    && grep -q 'FLUXER_URL' packaging/clover-ui/usr/lib/clover/ui/clover_ui.py \
+    && CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/clover-help --text credits 2>/dev/null | grep -q 'founder and lead developer' \
+    && CLOVER_LANG=pt-BR python3 packaging/clover-magic/usr/local/bin/clover-help --text credits 2>/dev/null | grep -q 'fundador e desenvolvedor principal'; then
+    ok "team credits: floatingskies (founder/lead dev), Gugamineyt13 (co-founder/tester), Narayanls (tester) and Casual Knowledge Group Fluxer link in README, docs, site, Central/UI and clover-help"
 else
     ADAPT_OK=0; fail "team credits missing in docs, site, help or UI"
 fi
-if grep -q '^def power_source' packaging/floatix-power/usr/local/bin/floatix-thermal \
-    && grep -q 'source == "ac"' packaging/floatix-power/usr/local/bin/floatix-thermal \
-    && grep -q 'hottest >= 72.0' packaging/floatix-power/usr/local/bin/floatix-thermal \
-    && python3 packaging/floatix-power/usr/local/bin/floatix-thermal --dry-run auto >"$TMP/thauto" 2>&1 \
+if grep -q '^def power_source' packaging/clover-power/usr/local/bin/clover-thermal \
+    && grep -q 'source == "ac"' packaging/clover-power/usr/local/bin/clover-thermal \
+    && grep -q 'hottest >= 72.0' packaging/clover-power/usr/local/bin/clover-thermal \
+    && python3 packaging/clover-power/usr/local/bin/clover-thermal --dry-run auto >"$TMP/thauto" 2>&1 \
     && grep -q '^power_source=' "$TMP/thauto" \
     && grep -q '^fan_floor=' "$TMP/thauto"; then
-    ok "adaptive thermal: floatix-thermal auto selects Wi-Fi power save by power source and raises the MacBook fan floor above 72 C"
+    ok "adaptive thermal: clover-thermal auto selects Wi-Fi power save by power source and raises the MacBook fan floor above 72 C"
 else
     ADAPT_OK=0; fail "adaptive thermal auto checks failed"
 fi
@@ -4386,8 +4386,8 @@ else
             if grep -qx "$need" "$TMP/files"; then ok "ISO contains $need"; else fail "ISO without $need"; fi
         done
         xorriso -osirrox on -indev "$ISO_PATH" -extract /boot/grub/grub.cfg "$TMP/grub.cfg" >/dev/null 2>&1 || true
-        if [ -f "$TMP/grub.cfg" ] && grep -q 'boot=live' "$TMP/grub.cfg" && grep -q 'username=floatix' "$TMP/grub.cfg"; then
-            ok "GRUB: boot=live and username=floatix configured"
+        if [ -f "$TMP/grub.cfg" ] && grep -q 'boot=live' "$TMP/grub.cfg" && grep -q 'username=clover' "$TMP/grub.cfg"; then
+            ok "GRUB: boot=live and username=clover configured"
         else
             fail "GRUB without the expected live parameters"
         fi
@@ -4416,28 +4416,28 @@ if [ -n "$REPO_DIR" ]; then
     RPACK="$RDIST/main/binary-amd64/Packages"
     RAPACK="$RDIST/alfa/binary-amd64/Packages"
     for f in "$RDIST/Release" "$RDIST/InRelease" "$RDIST/Release.gpg" "$RPACK" "$RPACK.gz" \
-             "$REPO_DIR/floatix-archive-keyring.gpg" "$REPO_DIR/floatix.list" "$REPO_DIR/index.html" \
+             "$REPO_DIR/clover-archive-keyring.gpg" "$REPO_DIR/clover.list" "$REPO_DIR/index.html" \
              "$REPO_DIR/apt.html" \
-             "$REPO_DIR/packages.manifest" "$REPO_DIR/backports.policy" "$REPO_DIR/99-floatix-repo" "$REPO_DIR/SHA256SUMS"; do
+             "$REPO_DIR/packages.manifest" "$REPO_DIR/backports.policy" "$REPO_DIR/99-clover-repo" "$REPO_DIR/SHA256SUMS"; do
         [ -s "$f" ] && ok "repository: $(basename "$f")" || fail "repository without $f"
     done
     if [ -s "$REPO_DIR/index.html" ] && [ -s "$REPO_DIR/apt.html" ] \
-        && grep -q 'Floatix GNU/Linux' "$REPO_DIR/index.html" \
-        && grep -q 'https://floatix-devel.github.io/site/' "$REPO_DIR/index.html" \
-        && grep -q 'https://floatix-devel.github.io/floatix/debian' "$REPO_DIR/index.html" \
+        && grep -q 'Clover GNU/Linux' "$REPO_DIR/index.html" \
+        && grep -q 'https://clover-devel.github.io/site/' "$REPO_DIR/index.html" \
+        && grep -q 'https://clover-devel.github.io/clover/debian' "$REPO_DIR/index.html" \
         && ! grep -q '{{' "$REPO_DIR/index.html" \
-        && grep -q 'https://floatix-devel.github.io/site/' "$REPO_DIR/apt.html" \
-        && grep -q 'https://floatix-devel.github.io/floatix/debian' "$REPO_DIR/apt.html" \
-        && grep -q 'Repositório APT do Floatix' "$REPO_DIR/apt.html" \
+        && grep -q 'https://clover-devel.github.io/site/' "$REPO_DIR/apt.html" \
+        && grep -q 'https://clover-devel.github.io/clover/debian' "$REPO_DIR/apt.html" \
+        && grep -q 'Repositório APT do Clover' "$REPO_DIR/apt.html" \
         && [ ! -e "$REPO_DIR/assets" ] \
-        && ! grep -q 'floatingskies' "$REPO_DIR/index.html" "$REPO_DIR/apt.html" "$REPO_DIR/floatix.list" "$REPO_DIR/99-floatix-repo"; then
-        ok "repository: gh-pages holds only the APT repository (index.html landing + apt.html package list + metadata); site is in floatix-devel/site"
+        && ! grep -q 'floatingskies' "$REPO_DIR/index.html" "$REPO_DIR/apt.html" "$REPO_DIR/clover.list" "$REPO_DIR/99-clover-repo"; then
+        ok "repository: gh-pages holds only the APT repository (index.html landing + apt.html package list + metadata); site is in clover-devel/site"
     else
         fail "repository: APT landing/apt.html broken, old org URL left or site assets still in gh-pages"
     fi
     if [ -s "$RDIST/InRelease" ]; then
-        if command -v gpgv >/dev/null 2>&1 && gpgv --keyring "$REPO_ROOT/repo/floatix-archive-keyring.gpg" "$RDIST/InRelease" >/dev/null 2>&1; then
-            ok "repository: InRelease signed and verifiable with the Floatix key"
+        if command -v gpgv >/dev/null 2>&1 && gpgv --keyring "$REPO_ROOT/repo/clover-archive-keyring.gpg" "$RDIST/InRelease" >/dev/null 2>&1; then
+            ok "repository: InRelease signed and verifiable with the Clover key"
         else
             fail "repository: invalid InRelease signature or gpgv missing"
         fi
@@ -4463,13 +4463,13 @@ PYDATE
         fail "repository: Release Date is in the future (APT would say 'not valid yet')"
     fi
     if [ -s "$RPACK" ]; then
-        for need in floatix-ui floatix-base-config floatix-magic floatix-calamares floatix-desktop floatix-desktop-release floatix-summit-release floatix-server-release floatix-trinity-release floatix-summit-trinity-release floatix-openbox-release floatix-summit-openbox-release floatix-dotfiles floatix-trinity floatix-openbox floatix-edition floatix-server floatix-devel floatix-design floatix-extras floatix-gaming floatix-multimedia floatix-vscode floatix-vscodium floatix-rescue floatix-archive-keyring floatix-repo floatix-apt-guard floatix-conky floatix-snapshot floatix-liquorix floatix-sound floatix-themes; do
+        for need in clover-ui clover-base-config clover-magic clover-calamares clover-desktop clover-desktop-release clover-summit-release clover-server-release clover-trinity-release clover-summit-trinity-release clover-openbox-release clover-summit-openbox-release clover-dotfiles clover-trinity clover-openbox clover-edition clover-server clover-devel clover-design clover-extras clover-gaming clover-multimedia clover-vscode clover-vscodium clover-rescue clover-archive-keyring clover-repo clover-apt-guard clover-conky clover-snapshot clover-liquorix clover-sound clover-themes; do
             grep -qx "Package: $need" "$RPACK" && ok "repository has $need" || fail "repository without $need"
         done
-        if grep -qE '^Version: .*\+floatix[0-9]+' "$RPACK"; then
-            ok "repository has an upstream rebuild (+floatixN)"
+        if grep -qE '^Version: .*\+clover[0-9]+' "$RPACK"; then
+            ok "repository has an upstream rebuild (+cloverN)"
         else
-            fail "repository without any +floatixN package (upstream rebuild)"
+            fail "repository without any +cloverN package (upstream rebuild)"
         fi
         if grep -qE 'Filename: .*\.\./.*\.deb' "$RPACK"; then
             fail "repository: suspicious Filename path"
@@ -4487,9 +4487,9 @@ PYDATE
             ok "repository: componente main permanece na linha LTS 26.12.34 (sem 27.01)"
         fi
         if [ -s "$RAPACK" ]; then
-            if grep -qx 'Package: floatix-magic' "$RAPACK" && grep -q '^Version: 27.01.4~alfa' "$RAPACK" \
+            if grep -qx 'Package: clover-magic' "$RAPACK" && grep -q '^Version: 27.01.4~alfa' "$RAPACK" \
                 && grep -q '^Components: .*\balfa\b' "$RDIST/Release"; then
-                ok "repository: componente alfa tem floatix-magic 26.12.34 e consta no Release"
+                ok "repository: componente alfa tem clover-magic 26.12.34 e consta no Release"
             else
                 fail "repository: componente alfa incompleto ou ausente no Release"
             fi
@@ -4505,5 +4505,5 @@ fi
 
 # ===========================================================================
 echo
-printf 'Floatix verify-repo - OK: %d | WARN: %d | FAIL: %d\n' "$PASSES" "$WARNS" "$FAILS"
+printf 'Clover verify-repo - OK: %d | WARN: %d | FAIL: %d\n' "$PASSES" "$WARNS" "$FAILS"
 [ "$FAILS" -eq 0 ]

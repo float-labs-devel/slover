@@ -1,7 +1,0 @@
-# Floatix GNU/Linux - papel de parede padrao do Trinity (floatix-wave).
-[Background Common]
-CommonDesktop=true
-
-[Desktop0]
-Wallpaper=/usr/share/backgrounds/floatix-breath/floatix-wave.jpg
-WallpaperMode=Scaled

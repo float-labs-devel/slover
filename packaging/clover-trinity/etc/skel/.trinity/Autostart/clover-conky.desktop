@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Clover Conky sidebar
+Comment=Start the Conky system monitor for the Trinity session
+Exec=/usr/local/bin/clover-conky-start
+NoDisplay=true
+X-TDE-autostart-after=panel

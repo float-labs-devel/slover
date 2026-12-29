@@ -1,0 +1,2 @@
+/etc/lightdm/lightdm.conf.d/10-clover.conf
+/etc/lightdm/lightdm-gtk-greeter.conf.d/10-clover.conf

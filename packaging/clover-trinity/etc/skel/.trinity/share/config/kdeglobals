@@ -1,0 +1,35 @@
+# Clover GNU/Linux - defaults globais do Trinity Desktop (Clover Breath).
+# O usuario pode sobrescrever tudo em ~/.trinity/share/config/kdeglobals.
+[General]
+ColorScheme=CloverBreath
+font=Noto Sans,10,-1,5,50,0,0,0,0,0
+menuFont=Noto Sans,10,-1,5,50,0,0,0,0,0
+toolBarFont=Noto Sans,10,-1,5,50,0,0,0,0,0
+taskbarFont=Noto Sans,10,-1,5,50,0,0,0,0,0
+desktopFont=Noto Sans,10,-1,5,50,0,0,0,0,0
+fixed=Noto Sans Mono,10,-1,5,50,0,0,0,0,0
+XftAntialias=true
+XftHintStyle=hintslight
+XftSubPixel=rgb
+forceFontDPI=96
+widgetStyle=Plastik
+SingleClick=false
+AutoSelectDelay=-1
+ChangeCursor=true
+WheelScrollLines=3
+
+[Icons]
+Theme=crystalsvg
+
+[KDE]
+contrast=4
+
+[WM]
+activeBackground=227,229,231
+activeBlend=53,191,164
+activeForeground=35,38,41
+activeTitleBtnBg=227,229,231
+inactiveBackground=239,240,241
+inactiveBlend=239,240,241
+inactiveForeground=112,125,138
+inactiveTitleBtnBg=239,240,241

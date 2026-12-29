@@ -1,4 +1,4 @@
-name: Build Floatix Lite OpenBox ISO
+name: Build Clover Lite OpenBox ISO
 
 on:
   workflow_dispatch:
@@ -39,7 +39,7 @@ jobs:
         run: bash scripts/verify-repo.sh --no-iso
 
   build-iso-openbox:
-    name: Build Floatix Lite OpenBox ISO amd64 (Devuan Excalibur, SysVinit)
+    name: Build Clover Lite OpenBox ISO amd64 (Devuan Excalibur, SysVinit)
     needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 360
@@ -59,19 +59,19 @@ jobs:
       - name: Cache do debootstrap e dos pacotes
         uses: actions/cache@v4
         with:
-          path: ${{ runner.temp }}/floatix-build-openbox/cache
-          key: floatix-openbox-debootstrap-${{ hashFiles('config/editions/openbox.env', 'config/sources.list', 'config/packages-openbox.list') }}
-          restore-keys: floatix-openbox-debootstrap-
+          path: ${{ runner.temp }}/clover-build-openbox/cache
+          key: clover-openbox-debootstrap-${{ hashFiles('config/editions/openbox.env', 'config/sources.list', 'config/packages-openbox.list') }}
+          restore-keys: clover-openbox-debootstrap-
 
-      - name: Construir a ISO Floatix Lite OpenBox
+      - name: Construir a ISO Clover Lite OpenBox
         env:
           CLOVER_EDITION: openbox
           CLOVER_SQUASH_COMP: ${{ inputs.squash_comp || 'zstd' }}
           CLOVER_ZSTD_LEVEL: ${{ inputs.zstd_level || '19' }}
-          CLOVER_WORK: ${{ runner.temp }}/floatix-build-openbox
+          CLOVER_WORK: ${{ runner.temp }}/clover-build-openbox
           CLOVER_DIST: ${{ github.workspace }}/dist
         run: |
-          sudo -E env CLOVER_EDITION=openbox CLOVER_ISO_NAME=floatix-lite-openbox-amd64.iso \
+          sudo -E env CLOVER_EDITION=openbox CLOVER_ISO_NAME=clover-lite-openbox-amd64.iso \
             CLOVER_WORK="$CLOVER_WORK" CLOVER_DIST="$CLOVER_DIST" \
             CLOVER_SQUASH_COMP="$CLOVER_SQUASH_COMP" \
             CLOVER_ZSTD_LEVEL="$CLOVER_ZSTD_LEVEL" \
@@ -79,26 +79,26 @@ jobs:
             bash scripts/build.sh
 
       - name: Verificar tamanho (<= 2050 MB) e SHA256SUMS
-        run: make check-size ISO_NAME=floatix-lite-openbox-amd64.iso MAX_ISO_MB=2050
+        run: make check-size ISO_NAME=clover-lite-openbox-amd64.iso MAX_ISO_MB=2050
 
       - name: Smoke test estrutural da ISO (BIOS+UEFI, kernel, initrd, squashfs)
-        run: bash scripts/verify-repo.sh --iso dist/floatix-lite-openbox-amd64.iso
+        run: bash scripts/verify-repo.sh --iso dist/clover-lite-openbox-amd64.iso
 
       - name: Salvar logs do build
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: build-logs-openbox
-          path: ${{ runner.temp }}/floatix-build-openbox/logs/*.log
+          path: ${{ runner.temp }}/clover-build-openbox/logs/*.log
           if-no-files-found: ignore
           retention-days: 14
 
       - name: Publicar ISO e artefatos
         uses: actions/upload-artifact@v4
         with:
-          name: floatix-lite-openbox-iso
+          name: clover-lite-openbox-iso
           path: |
-            dist/floatix-lite-openbox-amd64.iso
+            dist/clover-lite-openbox-amd64.iso
             dist/SHA256SUMS
             dist/packages.manifest
             dist/backports.policy
@@ -119,16 +119,16 @@ jobs:
         run: |
           source VERSION
           {
-            echo "## Floatix Lite OpenBox ${CLOVER_VERSION}"
+            echo "## Clover Lite OpenBox ${CLOVER_VERSION}"
             echo ""
             echo "- Versão: ${CLOVER_VERSION}"
-            echo "- Edição: Floatix Lite OpenBox, Devuan Excalibur, SysVinit"
+            echo "- Edição: Clover Lite OpenBox, Devuan Excalibur, SysVinit"
             echo "- Data e hora do build (UTC): $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
             echo "- Commit: \`${GITHUB_SHA}\`"
             echo ""
             echo "### Arquivos"
             echo ""
-            echo "- \`floatix-lite-openbox-amd64.iso\`: live e instalação, SysVinit, BIOS e UEFI"
+            echo "- \`clover-lite-openbox-amd64.iso\`: live e instalação, SysVinit, BIOS e UEFI"
           } > release-body-openbox.md
 
       - name: Release (tags v* ou 27.01.3-alfa)
@@ -137,7 +137,7 @@ jobs:
         with:
           body_path: release-body-openbox.md
           files: |
-            dist/floatix-lite-openbox-amd64.iso
+            dist/clover-lite-openbox-amd64.iso
             dist/SHA256SUMS-openbox
             dist/packages.manifest-openbox
             dist/backports.policy-openbox

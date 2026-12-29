@@ -1,0 +1,79 @@
+#!/bin/sh
+# Clover - preinst do clover-base-config
+# /etc/os-release, /usr/lib/os-release, /etc/issue, /etc/issue.net, /etc/motd
+# e /etc/lsb-release pertencem ao pacote base-files e trazem a marca do
+# Debian/Devuan. Usamos dpkg-divert (conflito inevitável de branding) antes de
+# descompactar os nossos arquivos, preservando os originais como *.debian.
+set -e
+
+# Breeze e Breeze Dark trazem os ícones start-here* dos menus Iniciar (Kickoff,
+# Kicker e Dashboard) e os ícones dos applets. O Clover tira esses SVGs do
+# caminho (dpkg-divert para *.breeze) e instala PNGs do clover-logo.png nos
+# mesmos nomes, com extensão .png. Assim os menus usam sempre o PNG, nunca o
+# SVG nem o ícone simbólico do KDE. O postrm devolve os originais.
+divert_breeze() {
+    f="$1"
+    if [ -e "$f" ] || [ -L "$f" ]; then
+        dpkg-divert --package clover-base-config \
+            --add --divert "$f.breeze" --rename "$f" >/dev/null 2>&1 || true
+    else
+        dpkg-divert --package clover-base-config \
+            --add --divert "$f.breeze" "$f" >/dev/null 2>&1 || true
+    fi
+}
+
+# O tema global Breeze (plasma-workspace) define o papel de parede padrão em
+# contents/defaults. O Clover troca só o papel de parede (Image=Clover) e
+# guarda o original como *.upstream.
+divert_file() {
+    f="$1"; d="$2"
+    if [ -e "$f" ] || [ -L "$f" ]; then
+        dpkg-divert --package clover-base-config \
+            --add --divert "$d" --rename "$f" >/dev/null 2>&1 || true
+    else
+        dpkg-divert --package clover-base-config \
+            --add --divert "$d" "$f" >/dev/null 2>&1 || true
+    fi
+}
+
+case "$1" in
+    install|upgrade)
+        for f in /etc/os-release /usr/lib/os-release /etc/issue /etc/issue.net /etc/motd /etc/lsb-release; do
+            if [ -e "$f" ] || [ -L "$f" ]; then
+                dpkg-divert --package clover-base-config \
+                    --add --divert "$f.debian" --rename "$f" >/dev/null 2>&1 || true
+            fi
+        done
+        # O elogind é dono de /etc/elogind/logind.conf. O Clover define
+        # teclas de energia, reinício e tampa; guarda o original como *.elogind.
+        divert_file /etc/elogind/logind.conf /etc/elogind/logind.conf.elogind
+        for t in breeze breeze-dark; do
+            for s in 16 22 24 32 48 64 96; do
+                divert_breeze "/usr/share/icons/$t/places/$s/start-here-kde.svg"
+                divert_breeze "/usr/share/icons/$t/places/$s/start-here-kde-plasma.svg"
+            done
+            for s in 16 22 24; do
+                divert_breeze "/usr/share/icons/$t/places/$s/start-here-kde-symbolic.svg"
+                divert_breeze "/usr/share/icons/$t/places/$s/start-here-kde-plasma-symbolic.svg"
+            done
+            divert_breeze "/usr/share/icons/$t/places/16/start-here-symbolic.svg"
+            for n in kickoff kicker kickofflegacy kickerdash; do
+                divert_breeze "/usr/share/icons/$t/applets/256/org.kde.plasma.$n.svg"
+            done
+        done
+        divert_file /usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults \
+            /usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults.upstream
+        for t in breeze-light breeze-dark; do
+            divert_file "/usr/share/plasma/desktoptheme/$t/plasmarc" \
+                "/usr/share/plasma/desktoptheme/$t/plasmarc.upstream"
+        done
+        # O Clover usa o Plasma X11 (kwin-x11). Tira as sessoes Wayland do SDDM:
+        # cada /usr/share/wayland-sessions/*.desktop vai para *.clover-disabled.
+        for f in /usr/share/wayland-sessions/*.desktop; do
+            [ -e "$f" ] || continue
+            divert_file "$f" "$f.clover-disabled"
+        done
+        ;;
+esac
+
+exit 0

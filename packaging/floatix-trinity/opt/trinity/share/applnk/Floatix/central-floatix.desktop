@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Sucuri
-Name[pt_BR]=Sucuri
-Comment=Floatix settings center
-Exec=central-floatix
-Icon=/usr/share/pixmaps/floatix-logo.png
-Terminal=0
-Categories=TDE;Settings;

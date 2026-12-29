@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Firewatch
-Comment=Floatix rescue and recovery tools
-Exec=floatix-rescue
-Icon=/usr/share/pixmaps/floatix-rescue.png
-Terminal=0
-Categories=TDE;Settings;

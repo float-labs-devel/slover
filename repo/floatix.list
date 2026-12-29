@@ -1,4 +1,0 @@
-# Floatix APT repository - for Devuan Excalibur (Debian 13 Trixie base, SysVinit)
-# Install the keyring first (package floatix-archive-keyring or this file):
-#   sudo install -m 0644 floatix-archive-keyring.gpg /usr/share/keyrings/
-deb [signed-by=/usr/share/keyrings/floatix-archive-keyring.gpg] https://floatix-devel.github.io/floatix/debian excalibur main

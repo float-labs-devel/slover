@@ -1,0 +1,10 @@
+# Clover Lite Trinity release identity
+EDITION="trinity"
+EDITION_NAME="Clover Lite Trinity"
+EDITION_KIND="Lite"
+PROFILE="lite-trinity"
+DISTRIB_ID="Clover"
+DESKTOP="1"
+SERVER="0"
+LTS="0"
+DESKTOP_ENV="trinity"

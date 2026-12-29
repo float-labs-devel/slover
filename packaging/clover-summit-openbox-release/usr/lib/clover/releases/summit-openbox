@@ -1,0 +1,10 @@
+# Clover Summit Lite OpenBox release identity
+EDITION="summit-openbox"
+EDITION_NAME="Clover Summit Lite OpenBox"
+EDITION_KIND="LTS"
+PROFILE="summit-lite-openbox"
+DISTRIB_ID="Clover"
+DESKTOP="1"
+SERVER="0"
+LTS="1"
+DESKTOP_ENV="openbox"

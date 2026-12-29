@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Clonky
-Comment=Floatix Conky widget manager
-Exec=floatix-conky
-Icon=/usr/share/pixmaps/floatix-logo.png
-Terminal=0
-Categories=TDE;Settings;

@@ -1,0 +1,9 @@
+# Servermaster release identity
+EDITION="server"
+EDITION_NAME="Servermaster"
+EDITION_KIND="Server"
+PROFILE="server"
+DISTRIB_ID="Clover"
+DESKTOP="0"
+SERVER="1"
+LTS="0"

@@ -1,0 +1,15 @@
+Package: clover-trinity-release
+Version: 26.12.34
+Architecture: all
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 1
+Depends: clover-base-config, clover-edition (>= 26.12.27), clover-trinity, clover-dotfiles
+Conflicts: clover-desktop-release, clover-summit-release, clover-server-release, clover-summit-trinity-release, clover-openbox-release, clover-summit-openbox-release
+Replaces: clover-desktop-release, clover-summit-release, clover-server-release, clover-summit-trinity-release, clover-openbox-release, clover-summit-openbox-release
+Provides: clover-release
+Section: admin
+Priority: optional
+Description: Clover Lite Trinity release identity
+ Marks the system as Clover Lite Trinity (Lite), pulls the Trinity desktop and
+ writes the identity to /etc/os-release, /usr/lib/os-release, /etc/lsb-release,
+ /etc/issue, /etc/motd, GRUB and /etc/clover-release.

@@ -1,0 +1,32 @@
+#!/bin/sh
+# Clover - preinst do clover-trinity
+# O menu TDE (kmenu) e o logo da janela About Trinity pertencem ao tdelibs.
+# Desvia os originais para *.clover-upstream antes de descompactar os nossos
+# arquivos. O postrm devolve os originais na remocao.
+set -e
+
+case "$1" in
+    install|upgrade)
+        for f in \
+            /etc/trinity/tdm/tdmrc \
+            /opt/trinity/share/apps/tdeui/pics/abouttde.png \
+            /opt/trinity/share/icons/crystalsvg/16x16/apps/kmenu.png \
+            /opt/trinity/share/icons/crystalsvg/22x22/apps/kmenu.png \
+            /opt/trinity/share/icons/crystalsvg/32x32/apps/kmenu.png \
+            /opt/trinity/share/icons/crystalsvg/48x48/apps/kmenu.png \
+            /opt/trinity/share/icons/crystalsvg/64x64/apps/kmenu.png \
+            /opt/trinity/share/icons/crystalsvg/128x128/apps/kmenu.png
+        do
+            d="$f.clover-upstream"
+            if [ -e "$f" ] || [ -L "$f" ]; then
+                dpkg-divert --package clover-trinity \
+                    --add --divert "$d" --rename "$f" >/dev/null 2>&1 || true
+            else
+                dpkg-divert --package clover-trinity \
+                    --add --divert "$d" "$f" >/dev/null 2>&1 || true
+            fi
+        done
+        ;;
+esac
+
+exit 0

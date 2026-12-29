@@ -1,0 +1,41 @@
+[
+  {
+    "id": "snapshot",
+    "title": "Clover Snapshot (create ISO)",
+    "title_pt": "Clover Snapshot (criar ISO)",
+    "desc": "Turns this Clover system into a bootable live ISO with your apps and settings, like MX Snapshot. Choose the name, version, output file and whether to include /home.",
+    "desc_pt": "Transforma este sistema Clover em uma ISO live inicializável com seus apps e ajustes, como o MX Snapshot. Escolha nome, versão, arquivo de saída e se inclui /home.",
+    "cat": "tools",
+    "icon": "media-record",
+    "badge": "ISO",
+    "profiles": ["desktop", "summit", "netinstall"],
+    "pkgs": ["clover-snapshot"],
+    "tool": "/usr/local/bin/clover-snapshot"
+  },
+  {
+    "id": "conky",
+    "title": "Conky widgets (Clonky)",
+    "title_pt": "Widgets Conky (Clonky)",
+    "desc": "Opens Clonky with Clover presets: system monitor, network, clock, top processes, power and storage.",
+    "desc_pt": "Abre o Clonky com presets do Clover: monitor do sistema, rede, relógio, principais processos, energia e armazenamento.",
+    "cat": "appearance",
+    "icon": "utilities-system-monitor",
+    "badge": "Widgets",
+    "profiles": ["desktop", "summit", "netinstall"],
+    "pkgs": ["clover-conky"],
+    "tool": "/usr/local/bin/clover-conky"
+  },
+  {
+    "id": "liquorix",
+    "title": "Liquorix kernel (low latency)",
+    "title_pt": "Kernel Liquorix (baixa latência)",
+    "desc": "Adds the signed Liquorix upstream repository (liquorix.net) and installs linux-image-liquorix-amd64 and headers. Good for gaming and desktop responsiveness. The Clover LTS and backports kernels stay in GRUB.",
+    "desc_pt": "Adiciona o repositório assinado do Liquorix (liquorix.net) e instala linux-image-liquorix-amd64 e headers. Bom para jogos e resposta do desktop. Os kernels LTS e backports do Clover continuam no GRUB.",
+    "cat": "hardware",
+    "icon": "applications-system",
+    "badge": "Liquorix",
+    "profiles": ["desktop", "summit"],
+    "pkgs": ["clover-liquorix"],
+    "cmd": "apt-get update && apt-get install -y --no-install-recommends clover-liquorix && /usr/local/bin/clover-liquorix install"
+  }
+]

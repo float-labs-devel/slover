@@ -1,0 +1,19 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Vince Liuice"
+      },
+      {
+        "Name": "Clover GNU/Linux"
+      }
+    ],
+    "Description": "Clover Fluent - Fluent KDE theme with Clover Breath colours",
+    "Id": "org.clover.fluent.desktop",
+    "License": "GPL-3.0",
+    "Name": "Clover Fluent",
+    "Version": "1.0.0",
+    "Website": "https://github.com/vinceliuice/Fluent-kde"
+  }
+}

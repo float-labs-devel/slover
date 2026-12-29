@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Sucuri
+Name[pt_BR]=Sucuri
+Comment=Clover settings center
+Exec=central-clover
+Icon=/usr/share/pixmaps/clover-logo.png
+Terminal=0
+Categories=TDE;Settings;

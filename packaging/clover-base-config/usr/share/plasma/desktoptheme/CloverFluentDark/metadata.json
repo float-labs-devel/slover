@@ -1,0 +1,21 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Vince Liuice"
+      },
+      {
+        "Name": "Clover GNU/Linux"
+      }
+    ],
+    "Category": "Plasma Theme",
+    "Description": "Clover Fluent Dark - Fluent Plasma style recoloured with Clover Breath Dark palette",
+    "EnabledByDefault": true,
+    "Id": "CloverFluentDark",
+    "License": "GPL-3.0",
+    "Name": "Clover Fluent Dark",
+    "Version": "1.0.0",
+    "Website": "https://github.com/vinceliuice/Fluent-kde"
+  },
+  "X-Plasma-API": "5.0"
+}

@@ -1,5 +1,0 @@
-#!/bin/sh
-# Floatix release helper - postrm
-# Nothing to clean: release markers are updated by apply-release.
-set -e
-exit 0

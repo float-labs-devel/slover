@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Clover Store
+Name[pt_BR]=Loja do Clover
+Comment=Clover Store (Yogurt): install, remove and update APT, .deb and Flatpak apps.
+Comment[pt_BR]=Loja do Clover (Yogurt): instalar, remover e atualizar apps APT, .deb e Flatpak.
+Exec=/usr/local/bin/yogurt-gui
+Icon=yogurt
+Terminal=false
+Categories=System;PackageManager;
+StartupNotify=true

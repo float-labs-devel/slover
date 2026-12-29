@@ -1,0 +1,141 @@
+#!/usr/bin/env bash
+# Clover GNU/Linux - clover-convert
+# Converts an installed Clover system between Desktop, Summit (LTS) and Server
+# by installing the matching release package. The release package owns the
+# identity (os-release, lsb-release, issue, motd, GRUB, /etc/clover-release)
+# and the packages the edition needs.
+# Usage: clover-convert desktop|summit|server [--dry-run]
+set -u
+
+lang_is_pt() {
+    local cfg="${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/clover/language"
+    local lang="${CLOVER_LANG:-}" name value
+    [ -n "$lang" ] || lang="$(cat "$cfg" 2>/dev/null || true)"
+    if [ -z "$lang" ]; then
+        for name in LANGUAGE LC_ALL LC_MESSAGES LANG; do
+            value="${!name:-}"
+            [ -n "$value" ] || continue
+            value="${value%%:*}"
+            case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" in
+                c|posix|c.utf-8|c.utf8) continue ;;
+                *) lang="$value"; break ;;
+            esac
+        done
+    fi
+    case "$(printf '%s' "$lang" | tr '[:upper:]' '[:lower:]')" in
+        pt*) return 0 ;;
+    esac
+    return 1
+}
+t() { if lang_is_pt; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }
+
+MODE="convert"
+DRY=0
+TARGET=""
+for arg in "$@"; do
+    case "$arg" in
+        --dry-run) DRY=1 ;;
+        -h|--help) MODE="help" ;;
+        desktop|summit|server) TARGET="$arg" ;;
+        *) t "ERROR: unknown option: $arg" "ERRO: opcao desconhecida: $arg" >&2; exit 2 ;;
+    esac
+done
+
+if [ "$MODE" = "help" ]; then
+    if lang_is_pt; then
+        cat <<'EOF'
+clover-convert - converte entre Clover Desktop, Clover Summit e Clover Server
+  clover-convert desktop   instala clover-desktop-release (Clover Desktop)
+  clover-convert summit    instala clover-summit-release (Clover Summit, LTS)
+  clover-convert server    instala clover-server-release (Clover Server)
+  --dry-run                mostra os comandos, sem executar
+Os pacotes de release conflitam entre si: so um identifica o sistema.
+EOF
+    else
+        cat <<'EOF'
+clover-convert - convert between Clover Desktop, Clover Summit and Clover Server
+  clover-convert desktop   installs clover-desktop-release (Clover Desktop)
+  clover-convert summit    installs clover-summit-release (Clover Summit, LTS)
+  clover-convert server    installs clover-server-release (Clover Server)
+  --dry-run                show the commands without running them
+The release packages conflict with each other: only one identifies the system.
+EOF
+    fi
+    exit 0
+fi
+
+if [ -z "$TARGET" ]; then
+    t "ERROR: give 'desktop', 'summit' or 'server'." "ERRO: informe 'desktop', 'summit' ou 'server'." >&2
+    exit 2
+fi
+
+if [ "$(id -u)" -ne 0 ] && [ "$DRY" -eq 0 ]; then
+    if command -v sudo >/dev/null 2>&1; then
+        exec sudo env CLOVER_TARGET="$TARGET" /usr/local/bin/clover-convert "$TARGET"
+    elif command -v pkexec >/dev/null 2>&1; then
+        exec pkexec env CLOVER_TARGET="$TARGET" /usr/local/bin/clover-convert "$TARGET"
+    else
+        t "ERROR: run as root." "ERRO: execute como root." >&2
+        exit 1
+    fi
+fi
+
+CURRENT=""
+if [ -r /etc/clover-release ]; then
+    CURRENT="$(grep '^CLOVER_RELEASE=' /etc/clover-release 2>/dev/null | head -n 1 | cut -d= -f2 | tr -d '"\047 ')"
+fi
+if [ -z "$CURRENT" ] && [ -r /etc/clover/edition ]; then
+    CURRENT="$(tr -d '[:space:]' < /etc/clover/edition 2>/dev/null || true)"
+fi
+case "$CURRENT" in
+    desktop|summit|server) ;;
+    *) CURRENT="desktop" ;;
+esac
+
+REL_PKG="clover-${TARGET}-release"
+if [ "$CURRENT" = "$TARGET" ] && command -v dpkg-query >/dev/null 2>&1 \
+    && dpkg-query -W -f='${Status}' "$REL_PKG" 2>/dev/null | grep -q 'install ok installed'; then
+    t "The system is already the $TARGET release. Applying its identity again." "O sistema ja esta na release $TARGET. Reaplicando a identidade."
+    if [ "$DRY" -eq 0 ] && [ -x /usr/lib/clover/apply-release ]; then
+        /usr/lib/clover/apply-release || true
+    fi
+    exit 0
+fi
+
+run() {
+    if [ "$DRY" -eq 1 ]; then
+        echo "+ $*"
+    else
+        echo "==> $*"
+        bash -c "$*" || { echo "$(t "ERROR: failed: $*" "ERRO: falhou: $*")" >&2; exit 1; }
+    fi
+}
+
+echo "==> $(t "Converting Clover $CURRENT -> $TARGET" "Convertendo Clover $CURRENT -> $TARGET")"
+
+# Backup de /etc antes de converter.
+if [ "$DRY" -eq 0 ]; then
+    mkdir -p /var/backups/clover
+    tar -C / -czf "/var/backups/clover/clover-convert-$(date +%Y%m%d-%H%M%S).tar.gz" etc >/dev/null 2>&1 || true
+fi
+
+# O pacote de release instala a identidade e os pacotes da edicao. Os pacotes
+# de release conflitam entre si, entao o antigo e removido pelo APT.
+run "apt-get update"
+run "apt-get install -y --no-install-recommends $REL_PKG"
+run "if [ -x /usr/lib/clover/apply-release ]; then /usr/lib/clover/apply-release; fi"
+
+# Kernel: Desktop usa o kernel atual dos backports; Summit e Server usam o LTS.
+if [ "$TARGET" = "desktop" ]; then
+    run "apt-get install -y --no-install-recommends -t excalibur-backports linux-image-amd64 linux-headers-amd64"
+else
+    run "apt-get install -y --no-install-recommends linux-image-amd64 linux-headers-amd64"
+fi
+
+run "apt-get full-upgrade -y"
+if [ "$TARGET" != "server" ]; then
+    run "update-grub"
+fi
+
+echo "$(t "Conversion complete: $CURRENT -> $TARGET. Reboot to apply the kernel." "Conversao concluida: $CURRENT -> $TARGET. Reinicie para aplicar o kernel.")"
+exit 0

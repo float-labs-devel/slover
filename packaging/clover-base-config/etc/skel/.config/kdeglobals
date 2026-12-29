@@ -1,0 +1,17 @@
+# Clover GNU/Linux - tema padrao Clover Fluent (Fluent com as cores do Clover Breath).
+# Cores do esquema Clover Fluent, icones CloverFluent (com o logo do Clover nos menus)
+# e tipografia alinhada (Noto Sans 10, 96 DPI, hinting leve, RGB).
+[KDE]
+widgetStyle=kvantum
+
+[General]
+ColorScheme=CloverFluent
+font=Noto Sans,10,-1,5,50,0,0,0,0,0
+fixed=DejaVu Sans Mono,10,-1,5,50,0,0,0,0,0
+XftAntialias=true
+XftHintStyle=hintslight
+XftSubPixel=rgb
+forceFontDPI=96
+
+[Icons]
+Theme=CloverFluent

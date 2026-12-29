@@ -5,11 +5,11 @@
 ## Checklist de preparação para 27.01.0
 
 O terreno já está preparado: a Sucuri não tem ações nem traduções duplicadas, o
-`floatix-doctor` reconhece `elogind-daemon`, `power-profiles-daemon` e
-`/usr/sbin/aa-status`, o `floatix-apparmor` encontra `aa-status`/`aa-enforce` no
+`clover-doctor` reconhece `elogind-daemon`, `power-profiles-daemon` e
+`/usr/sbin/aa-status`, o `clover-apparmor` encontra `aa-status`/`aa-enforce` no
 PATH de usuário e o `verify-repo.sh` ignora `__pycache__`/`*.pyc`.
 
-A linha **27.01 alfa** fica na branch `alfa-27.01` (tag `27.01.3-alfa`) e no componente APT `alfa`; a branch `main` e o componente `main` ficam na linha LTS **26.12.34** do Summit. O script `floatix-upgrade-27.01` troca a fonte do Desktop/Lite para `excalibur main alfa`. Para promover a 27.01.0, a branch alfa é integrada em `main` e o componente alfa deixa de ser necessário.
+A linha **27.01 alfa** fica na branch `alfa-27.01` (tag `27.01.3-alfa`) e no componente APT `alfa`; a branch `main` e o componente `main` ficam na linha LTS **26.12.34** do Summit. O script `clover-upgrade-27.01` troca a fonte do Desktop/Lite para `excalibur main alfa`. Para promover a 27.01.0, a branch alfa é integrada em `main` e o componente alfa deixa de ser necessário.
 
 Antes de lançar a **27.01.0**:
 
@@ -34,8 +34,8 @@ receber novos recursos e apps quando o usuário pedir, e recebe atualizações
 maiores com correções de segurança e add-ons. Assim, a 26.12 continua sendo uma
 base sólida, mas adaptável, sem congelar depois da 27.01.
 
-O **Floatix Summit 26.12** é o LTS atual, com suporte até **27.06**, quando entra
-o próximo LTS (**Floatix Summit 27.06.0**, junho de 2027). A próxima série regular
+O **Clover Summit 26.12** é o LTS atual, com suporte até **27.06**, quando entra
+o próximo LTS (**Clover Summit 27.06.0**, junho de 2027). A próxima série regular
 é **27.01.0** (janeiro de 2027).
 
 ## Base e fundação
@@ -45,8 +45,8 @@ o próximo LTS (**Floatix Summit 27.06.0**, junho de 2027). A próxima série re
 - AppArmor habilitado por padrão em todas as edições, com perfis em enforce e
   opção de complain para diagnóstico.
 - Firewall UFW com negação de entrada/roteamento, saída permitida, log baixo e
-  hardening de rede do kernel (`/etc/sysctl.d/99-floatix-firewall.conf`).
-- Hardening conservador cedo no boot (`99-floatix-foundation.conf`) e
+  hardening de rede do kernel (`/etc/sysctl.d/99-clover-firewall.conf`).
+- Hardening conservador cedo no boot (`99-clover-foundation.conf`) e
   `polkitd`/`dbus`/`elogind` sempre ativos para diálogos administrativos e
   instalação de temas SDDM.
 - Repositório APT assinado, atualizações reproduzíveis, ISOs com limite de
@@ -56,19 +56,19 @@ o próximo LTS (**Floatix Summit 27.06.0**, junho de 2027). A próxima série re
 
 ## Desktop e integração
 
-- Floatix Light/Dark e Breeze/Breeze Dark ao vivo em Plasma, Trinity, OpenBox,
+- Clover Light/Dark e Breeze/Breeze Dark ao vivo em Plasma, Trinity, OpenBox,
   GTK 2/3/4, Polybar, Rofi, Dunst, Clonky/Conky e telas de login (TDM/LightDM).
-- Sucuri com terminal escolhido pelo usuário (`floatix-terminal`) ou padrão do
-  sistema, usado por `floatix-magic-cmd`, Yogurt e todas as ferramentas.
-- Floatix Enterprise com CLI (`floatix-enterprise`) e GUI GTK 3 + Floatix-UI
-  (`floatix-enterprise-gui`), auditoria somente leitura e perfis office, server
+- Sucuri com terminal escolhido pelo usuário (`clover-terminal`) ou padrão do
+  sistema, usado por `clover-magic-cmd`, Yogurt e todas as ferramentas.
+- Clover Enterprise com CLI (`clover-enterprise`) e GUI GTK 3 + Clover-UI
+  (`clover-enterprise-gui`), auditoria somente leitura e perfis office, server
   e homelab sobre SysVinit.
 - Yogurt com carregamento assíncrono, atalhos (Ctrl+F, F5/Ctrl+R, Esc, Ctrl+Q),
   recarregamento sem fechar a janela e integração com o terminal escolhido.
-- Floatix Sound e Floatix Themes em GTK 3, sem componentes do BigLinux e sem
+- Clover Sound e Clover Themes em GTK 3, sem componentes do BigLinux e sem
   systemd, com áudio PipeWire e temas/layouts/papéis de parede para Plasma 6 e
   Trinity Desktop.
-- Atalhos da área de trabalho (Sucuri, Yogurt, Ajuda do Floatix e Firewatch)
+- Atalhos da área de trabalho (Sucuri, Yogurt, Ajuda do Clover e Firewatch)
   podem ser apagados pelo usuário e não são recriados no login.
 
 ## Metas de comparação (OpenSUSE Leap, Ubuntu e Devuan)
@@ -76,7 +76,7 @@ o próximo LTS (**Floatix Summit 27.06.0**, junho de 2027). A próxima série re
 O objetivo é ser uma base mais leve, previsível e controlável — sem promessas
 de superioridade genérica:
 
-| Critério | Meta do Floatix 27.01 |
+| Critério | Meta do Clover 27.01 |
 |---|---|
 | Init | SysVinit por padrão; runit opcional; systemd nunca imposto |
 | Tamanho | ISO Desktop enxuta (~1 GB) e edições Lite menores que as do Leap/Ubuntu |

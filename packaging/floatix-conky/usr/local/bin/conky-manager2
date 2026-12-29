@@ -1,3 +1,0 @@
-#!/bin/sh
-# Floatix GNU/Linux - Clonky command (Floatix front-end)
-exec /usr/local/bin/floatix-conky "$@"

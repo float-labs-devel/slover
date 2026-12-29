@@ -1,0 +1,17 @@
+Package: clover-server-release
+Version: 26.12.34
+Architecture: all
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 1
+Depends: clover-base-config, clover-edition (>= 26.12.27), clover-server
+Conflicts: clover-desktop-release, clover-summit-release, clover-trinity-release, clover-summit-trinity-release, clover-openbox-release, clover-summit-openbox-release
+Replaces: clover-desktop-release, clover-summit-release, clover-trinity-release, clover-summit-trinity-release, clover-openbox-release, clover-summit-openbox-release
+Provides: clover-release
+Section: admin
+Priority: optional
+Description: Clover Server release identity and packages
+ Marks the system as Clover Server, pulls the server helpers and writes the
+ identity to /etc/os-release, /usr/lib/os-release, /etc/lsb-release,
+ /etc/issue, /etc/motd, GRUB and /etc/clover-release. A Server system can
+ have a desktop after migrating its release to Desktop with clover-convert.
+ Cannot be installed with clover-summit-release.

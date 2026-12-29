@@ -10,5 +10,5 @@ Exec=/usr/local/bin/yogurt-gui
 Icon=yogurt
 Terminal=false
 Categories=System;PackageManager;
-Keywords=floatix;yogurt;apt;flatpak;brew;homebrew;am;appimage;github;gitlab;package;install;remove;update;packages;
+Keywords=clover;yogurt;apt;flatpak;brew;homebrew;am;appimage;github;gitlab;package;install;remove;update;packages;
 StartupNotify=true

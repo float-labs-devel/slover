@@ -1,0 +1,497 @@
+#!/usr/bin/env bash
+# Clover GNU/Linux - clover-migrate-lite
+# ---------------------------------------------------------------------------
+# Migra uma instalacao existente das edicoes Lite (Clover Lite Trinity,
+# Clover Summit Lite Trinity, Clover Lite OpenBox e Clover Summit Lite
+# OpenBox) do SDDM para o gerenciador de login correto:
+#   - Trinity: desativa/desinstala o SDDM e instala/configura o TDM
+#     (tdm-trinity), com sessao clover-trinity e sem autologin live.
+#   - OpenBox: desativa/desinstala o SDDM e instala/configura o LightDM
+#     (lightdm + lightdm-gtk-greeter), com sessao clover-openbox e sem
+#     autologin live.
+# O clover-migrate chama este script automaticamente nas edicoes Lite.
+#
+# Uso:
+#   sudo clover-migrate-lite            migra o gerenciador de login
+#   clover-migrate-lite --check         mostra o estado atual (sem alterar)
+#   clover-migrate-lite --dry-run       mostra os comandos, sem executar
+#   clover-migrate-lite --help
+# ---------------------------------------------------------------------------
+set -u
+
+lang_is_pt() {
+    local cfg="${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/clover/language"
+    local lang="${CLOVER_LANG:-}" name value
+    [ -n "$lang" ] || lang="$(cat "$cfg" 2>/dev/null || true)"
+    if [ -z "$lang" ]; then
+        for name in LANGUAGE LC_ALL LC_MESSAGES LANG; do
+            value="${!name:-}"
+            [ -n "$value" ] || continue
+            value="${value%%:*}"
+            case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" in
+                c|posix|c.utf-8|c.utf8) continue ;;
+                *) lang="$value"; break ;;
+            esac
+        done
+    fi
+    case "$(printf '%s' "$lang" | tr '[:upper:]' '[:lower:]')" in
+        pt*) return 0 ;;
+    esac
+    return 1
+}
+t() { if lang_is_pt; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }
+
+MODE="migrate"
+DRY=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --check) MODE="check"; shift ;;
+        --dry-run) DRY=1; shift ;;
+        --text) shift ;;
+        -h|--help) MODE="help"; shift ;;
+        *) t "ERROR: unknown option: $1 (use --check, --dry-run or --help)" "ERRO: opcao desconhecida: $1 (use --check, --dry-run ou --help)" >&2; exit 2 ;;
+    esac
+done
+
+pkg_installed() {
+    command -v dpkg-query >/dev/null 2>&1 || return 1
+    dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok installed'
+}
+
+read_marker() {
+    sed -n "s/^$1=\"\\{0,1\\}\\([^\"]*\\)\"\\{0,1\\}$/\\1/p" "$2" 2>/dev/null | head -n 1
+}
+
+LITE_ENV=""
+LITE_EDITION=""
+
+detect_lite() {
+    local ed="" de="" profile=""
+    LITE_ENV=""
+    LITE_EDITION=""
+
+    if [ -r /etc/clover-release ]; then
+        ed="$(read_marker CLOVER_RELEASE /etc/clover-release)"
+        de="$(read_marker CLOVER_DESKTOP_ENV /etc/clover-release)"
+    fi
+    if [ -r /etc/os-release ]; then
+        [ -n "$ed" ] || ed="$(read_marker CLOVER_RELEASE /etc/os-release)"
+        [ -n "$ed" ] || ed="$(read_marker CLOVER_EDITION_ID /etc/os-release)"
+        profile="$(read_marker CLOVER_PROFILE /etc/os-release)"
+        [ -n "$de" ] || de="$(read_marker CLOVER_DESKTOP_ENV /etc/os-release)"
+    fi
+    if [ -z "$ed" ] && [ -r /etc/clover/edition ]; then
+        ed="$(tr -d '[:space:]' < /etc/clover/edition 2>/dev/null || true)"
+    fi
+    if [ -z "$de" ] && [ -r /etc/clover/desktop-env ]; then
+        de="$(tr -d '[:space:]' < /etc/clover/desktop-env 2>/dev/null || true)"
+    fi
+
+    case "$de" in
+        trinity|openbox) LITE_ENV="$de" ;;
+    esac
+    if [ -z "$LITE_ENV" ]; then
+        case "$ed" in
+            trinity|summit-trinity) LITE_ENV="trinity" ;;
+            openbox|summit-openbox) LITE_ENV="openbox" ;;
+        esac
+    fi
+    if [ -z "$LITE_ENV" ]; then
+        case "$profile" in
+            lite-trinity|summit-lite-trinity) LITE_ENV="trinity" ;;
+            lite-openbox|summit-lite-openbox) LITE_ENV="openbox" ;;
+        esac
+    fi
+
+    # Fallback for older Lite installs without /etc/clover-release markers.
+    if [ -z "$LITE_ENV" ]; then
+        if pkg_installed clover-summit-openbox-release || pkg_installed clover-openbox-release; then
+            LITE_ENV="openbox"
+        elif pkg_installed clover-summit-trinity-release || pkg_installed clover-trinity-release; then
+            LITE_ENV="trinity"
+        elif pkg_installed clover-openbox && ! pkg_installed plasma-desktop; then
+            LITE_ENV="openbox"
+        elif pkg_installed clover-trinity && ! pkg_installed plasma-desktop; then
+            LITE_ENV="trinity"
+        fi
+    fi
+    [ -n "$LITE_ENV" ] || return 1
+
+    if [ -z "$ed" ]; then
+        case "$LITE_ENV" in
+            trinity) ed="trinity" ;;
+            openbox) ed="openbox" ;;
+        esac
+    fi
+    case "$ed" in
+        desktop|summit|server|netinstall) ed="$LITE_ENV" ;;
+    esac
+    LITE_EDITION="$ed"
+    return 0
+}
+
+if [ "$MODE" = "help" ]; then
+    if lang_is_pt; then
+        cat <<'EOF'
+clover-migrate-lite - migra o login das edicoes Clover Lite (Trinity/OpenBox)
+  clover-migrate-lite           desativa/desinstala o SDDM, instala o TDM ou o
+                                LightDM e aplica a configuracao da edicao
+  clover-migrate-lite --check   mostra o estado atual, sem alterar nada
+  clover-migrate-lite --dry-run mostra os comandos, sem executar
+Trinity: instala tdm-trinity, /etc/trinity/tdm/tdmrc sem autologin live e
+Session=clover-trinity em /etc/skel/.dmrc e nos usuarios existentes.
+OpenBox: instala lightdm + lightdm-gtk-greeter, configura
+/etc/lightdm/lightdm.conf.d/10-clover.conf sem autologin e
+user-session=clover-openbox, e Session=clover-openbox nos usuarios.
+Faz backup de /etc em /var/backups/clover (ultimos 3 backups) antes de mudar.
+O clover-migrate chama este script automaticamente nas edicoes Lite.
+EOF
+    else
+        cat <<'EOF'
+clover-migrate-lite - migrates the login manager of Clover Lite editions
+  clover-migrate-lite           disables/removes SDDM, installs TDM or LightDM
+                                and applies the edition configuration
+  clover-migrate-lite --check   shows the current state without changing it
+  clover-migrate-lite --dry-run shows the commands without running them
+Trinity: installs tdm-trinity, /etc/trinity/tdm/tdmrc without live autologin
+and Session=clover-trinity in /etc/skel/.dmrc and existing users.
+OpenBox: installs lightdm + lightdm-gtk-greeter, configures
+/etc/lightdm/lightdm.conf.d/10-clover.conf without autologin and
+user-session=clover-openbox, and Session=clover-openbox for existing users.
+Backs up /etc to /var/backups/clover (last 3 backups) before changing files.
+clover-migrate runs this script automatically on Lite editions.
+EOF
+    fi
+    exit 0
+fi
+
+if ! detect_lite; then
+    t "ERROR: this is not a Clover Lite edition (Trinity/OpenBox). Nothing changed." "ERRO: este nao e um Clover Lite (Trinity/OpenBox). Nada foi alterado." >&2
+    exit 1
+fi
+
+case "$LITE_ENV" in
+    trinity)
+        DM_NAME="TDM (Trinity Display Manager)"
+        DM_SERVICE="tdm"
+        DM_PKG="tdm-trinity"
+        SESSION_NAME="clover-trinity"
+        LITE_PKGS=(tdm-trinity clover-trinity)
+        ;;
+    openbox)
+        DM_NAME="LightDM"
+        DM_SERVICE="lightdm"
+        DM_PKG="lightdm"
+        SESSION_NAME="clover-openbox"
+        LITE_PKGS=(lightdm lightdm-gtk-greeter clover-openbox)
+        ;;
+esac
+
+rc_enabled() {
+    local svc="$1"
+    ls /etc/rc[2345S].d/S??"$svc" >/dev/null 2>&1
+}
+
+if [ "$MODE" = "check" ]; then
+    echo "$(t "Clover Lite edition: $LITE_EDITION" "Edicao Clover Lite: $LITE_EDITION")"
+    echo "$(t "Desktop environment: $LITE_ENV" "Ambiente grafico: $LITE_ENV")"
+    echo "$(t "Required display manager: $DM_NAME ($DM_SERVICE)" "Gerenciador de login correto: $DM_NAME ($DM_SERVICE)")"
+    if pkg_installed "$DM_PKG"; then
+        echo "$(t "$DM_PKG installed: yes" "$DM_PKG instalado: sim")"
+    else
+        echo "$(t "$DM_PKG installed: no" "$DM_PKG instalado: nao")"
+    fi
+    if rc_enabled "$DM_SERVICE"; then
+        echo "$(t "$DM_SERVICE enabled at boot: yes" "$DM_SERVICE habilitado no boot: sim")"
+    else
+        echo "$(t "$DM_SERVICE enabled at boot: no" "$DM_SERVICE habilitado no boot: nao")"
+    fi
+    SDDM_LEFT="no"
+    if pkg_installed sddm || pkg_installed sddm-theme-breeze || pkg_installed kde-config-sddm || rc_enabled sddm; then
+        SDDM_LEFT="yes"
+    fi
+    if [ "$SDDM_LEFT" = "yes" ]; then
+        echo "$(t "SDDM still installed/enabled: yes (run sudo clover-migrate-lite)" "SDDM ainda instalado/habilitado: sim (rode sudo clover-migrate-lite)")"
+    else
+        echo "$(t "SDDM installed/enabled: no" "SDDM instalado/habilitado: nao")"
+    fi
+    if [ "$LITE_ENV" = "trinity" ]; then
+        if [ ! -s /etc/trinity/tdm/tdmrc ]; then
+            echo "$(t "TDM configuration: missing" "Configuracao do TDM: ausente")"
+        elif ! grep -q '^Session=/etc/trinity/tdm/Xsession$' /etc/trinity/tdm/tdmrc 2>/dev/null; then
+            echo "$(t "TDM configuration: missing Session=/etc/trinity/tdm/Xsession" "Configuracao do TDM: falta Session=/etc/trinity/tdm/Xsession")"
+        elif grep -q '^AutoLoginEnable=true' /etc/trinity/tdm/tdmrc 2>/dev/null; then
+            echo "$(t "TDM configuration: live autologin still enabled" "Configuracao do TDM: autologin live ainda ligado")"
+        else
+            echo "$(t "TDM configuration: ok" "Configuracao do TDM: ok")"
+        fi
+        if [ -s /etc/skel/.dmrc ] && grep -q '^Session=clover-trinity$' /etc/skel/.dmrc 2>/dev/null; then
+            echo "$(t "Default Trinity session: ok" "Sessao padrao Trinity: ok")"
+        else
+            echo "$(t "Default Trinity session: missing" "Sessao padrao Trinity: ausente")"
+        fi
+    else
+        if [ ! -s /etc/lightdm/lightdm.conf.d/10-clover.conf ]; then
+            echo "$(t "LightDM configuration: missing" "Configuracao do LightDM: ausente")"
+        elif grep -q '^autologin-user=' /etc/lightdm/lightdm.conf.d/10-clover.conf 2>/dev/null; then
+            echo "$(t "LightDM configuration: live autologin still enabled" "Configuracao do LightDM: autologin live ainda ligado")"
+        else
+            echo "$(t "LightDM configuration: ok" "Configuracao do LightDM: ok")"
+        fi
+    fi
+    exit 0
+fi
+
+if [ "$DRY" -eq 1 ]; then
+    echo "$(t "# Clover Lite migration: $LITE_EDITION -> $DM_NAME" "# Migracao Clover Lite: $LITE_EDITION -> $DM_NAME")"
+    echo "mkdir -p /var/backups/clover && tar -C / -czf /var/backups/clover/clover-lite-etc-<data>.tar.gz etc"
+    echo "apt-get update"
+    echo "update-rc.d -f sddm remove"
+    echo "rm -f /etc/sddm.conf /etc/sddm.conf.d/10-clover.conf"
+    echo "apt-get purge -y sddm sddm-theme-breeze"
+    echo "apt-get install -y --no-install-recommends ${LITE_PKGS[*]}"
+    echo "apt-get autoremove --purge -y"
+    if [ "$LITE_ENV" = "trinity" ]; then
+        echo "# write /etc/trinity/tdm/tdmrc (Session=/etc/trinity/tdm/Xsession, UserList=true, AutoLoginEnable=false, AutoLoginAgain=false, AutoLoginUser=)"
+        echo "# write /etc/trinity/tdm/backgroundrc (Wallpaper=/usr/share/backgrounds/clover-breath/clover-wave.jpg)"
+        echo "# write /etc/skel/.dmrc and ~/.dmrc (Session=clover-trinity)"
+    else
+        echo "# write /etc/lightdm/lightdm.conf.d/10-clover.conf (greeter-session=lightdm-gtk-greeter, user-session=clover-openbox, no autologin)"
+        echo "# write /etc/lightdm/lightdm-gtk-greeter.conf.d/10-clover.conf if missing"
+        echo "# write /etc/skel/.dmrc and ~/.dmrc (Session=clover-openbox)"
+    fi
+    echo "update-rc.d $DM_SERVICE defaults"
+    echo "update-rc.d -f sddm remove"
+    exit 0
+fi
+
+if [ "$(id -u)" -ne 0 ]; then
+    SELF="$(readlink -f "$0" 2>/dev/null || printf '%s' "$0")"
+    if command -v sudo >/dev/null 2>&1; then
+        exec sudo "$SELF" "$@"
+    elif command -v pkexec >/dev/null 2>&1; then
+        exec pkexec "$SELF" "$@"
+    else
+        t "ERROR: run as root (sudo clover-migrate-lite)." "ERRO: execute como root (sudo clover-migrate-lite)." >&2
+        exit 1
+    fi
+fi
+
+export DEBIAN_FRONTEND=noninteractive
+
+set_dmrc() {
+    local file="$1" session="$2"
+    mkdir -p "$(dirname "$file")" 2>/dev/null || true
+    if [ ! -f "$file" ]; then
+        printf '[Desktop]\nSession=%s\n' "$session" > "$file"
+    elif grep -q '^\[Desktop\]' "$file"; then
+        if grep -q '^Session=' "$file"; then
+            sed -i "s/^Session=.*/Session=$session/" "$file"
+        else
+            sed -i "/^\[Desktop\]/a Session=$session" "$file"
+        fi
+    else
+        printf '\n[Desktop]\nSession=%s\n' "$session" >> "$file"
+    fi
+    chmod 0644 "$file" 2>/dev/null || true
+}
+
+fix_home_dmrc() {
+    local user="$1" home="$2" session="$3" real_home
+    [ -n "$user" ] && [ "$user" != "root" ] && [ -d "$home" ] || return 0
+    id "$user" >/dev/null 2>&1 || return 0
+    real_home="$(getent passwd "$user" 2>/dev/null | cut -d: -f6)"
+    [ "$real_home" = "$home" ] || return 0
+    set_dmrc "$home/.dmrc" "$session"
+    chown "$user": "$home/.dmrc" 2>/dev/null || true
+}
+
+apply_user_dmrc() {
+    local session="$1" home user target_home
+    for home in /home/*; do
+        [ -d "$home" ] || continue
+        user="$(basename "$home")"
+        fix_home_dmrc "$user" "$home" "$session"
+    done
+    if [ -n "${CLOVER_TARGET_USER:-}" ]; then
+        target_home="$(getent passwd "$CLOVER_TARGET_USER" 2>/dev/null | cut -d: -f6)"
+        [ -n "$target_home" ] && fix_home_dmrc "$CLOVER_TARGET_USER" "$target_home" "$session"
+    fi
+}
+
+echo "==> $(t "Clover Lite migration: $LITE_EDITION -> $DM_NAME" "Migracao do Clover Lite: $LITE_EDITION -> $DM_NAME")"
+
+# Backup de /etc antes de qualquer alteracao.
+BACKUP_DIR="/var/backups/clover"
+mkdir -p "$BACKUP_DIR" 2>/dev/null || true
+BACKUP_FILE="$BACKUP_DIR/clover-lite-etc-$(date +%Y%m%d-%H%M%S).tar.gz"
+echo "==> $(t "Saving /etc backup to" "Salvando backup de /etc em") $BACKUP_FILE"
+tar -C / -czf "$BACKUP_FILE" etc >/dev/null 2>&1 \
+    || t "WARNING: could not save the /etc backup." "AVISO: nao foi possivel salvar o backup de /etc." >&2
+ls -1t "$BACKUP_DIR"/clover-lite-etc-*.tar.gz 2>/dev/null | tail -n +4 | xargs -r rm -f
+
+if [ "${CLOVER_LITE_SKIP_UPDATE:-0}" != "1" ]; then
+    echo "==> $(t "Updating package lists" "Atualizando as listas de pacotes")"
+    if ! apt-get update; then
+        t "ERROR: apt-get update failed." "ERRO: apt-get update falhou." >&2
+        exit 1
+    fi
+fi
+
+# 1. Desativa e remove o SDDM (e o tema/config dele).
+echo "==> $(t "Disabling SDDM" "Desativando o SDDM")"
+update-rc.d -f sddm remove >/dev/null 2>&1 || true
+rm -f /etc/rc[0-6S].d/*sddm 2>/dev/null || true
+
+SDDM_PKGS=()
+for p in sddm sddm-theme-breeze kde-config-sddm; do
+    if pkg_installed "$p"; then SDDM_PKGS+=("$p"); fi
+done
+if [ "${#SDDM_PKGS[@]}" -gt 0 ]; then
+    echo "==> $(t "Removing SDDM packages: ${SDDM_PKGS[*]}" "Removendo os pacotes do SDDM: ${SDDM_PKGS[*]}")"
+    if ! apt-get purge -y "${SDDM_PKGS[@]}"; then
+        t "ERROR: failed to remove SDDM." "ERRO: falha ao remover o SDDM." >&2
+        exit 1
+    fi
+fi
+rm -f /etc/sddm.conf /etc/sddm.conf.d/10-clover.conf 2>/dev/null || true
+
+# 2. Instala o gerenciador de login e o pacote da edicao.
+echo "==> $(t "Installing: ${LITE_PKGS[*]}" "Instalando: ${LITE_PKGS[*]}")"
+if ! apt-get install -y --no-install-recommends "${LITE_PKGS[@]}"; then
+    t "ERROR: failed to install ${LITE_PKGS[*]}." "ERRO: falha ao instalar ${LITE_PKGS[*]}." >&2
+    exit 1
+fi
+
+# 3. Configuracao correta do gerenciador de login (sem autologin live).
+if [ "$LITE_ENV" = "trinity" ]; then
+    echo "==> $(t "Writing TDM configuration and Trinity session" "Gravando a configuracao do TDM e a sessao Trinity")"
+    mkdir -p /etc/trinity/tdm
+    cat > /etc/trinity/tdm/tdmrc <<'EOF'
+# Clover GNU/Linux - TDM (Trinity Display Manager) para o Clover Lite Trinity.
+# Configurado pelo clover-migrate-lite/clover-migrate: sem autologin live.
+# A sessao padrao vem de /etc/skel/.dmrc (Session=clover-trinity).
+
+[General]
+ConfigVersion=2.3
+StaticServers=:0
+ReserveServers=:1,:2,:3
+ServerVTs=-7
+ConsoleTTYs=tty1,tty2,tty3,tty4,tty5,tty6
+PidFile=/var/run/tdm.pid
+
+[Xdmcp]
+Enable=false
+
+[Shutdown]
+HaltCmd=/sbin/shutdown -h now
+RebootCmd=/sbin/shutdown -r now
+
+[X-*-Core]
+Setup=/etc/trinity/tdm/Xsetup
+Startup=/etc/trinity/tdm/Xstartup
+Reset=/etc/trinity/tdm/Xreset
+Session=/etc/trinity/tdm/Xsession
+SessionsDirs=/usr/share/xsessions,/var/lib/menu-xdg/xsessions,/opt/trinity/share/apps/tdm/sessions
+AllowRootLogin=false
+AllowNullPasswd=true
+
+[X-:0-Core]
+AutoLoginEnable=false
+AutoLoginAgain=false
+AutoLoginDelay=0
+AutoLoginUser=
+
+[X-*-Greeter]
+UseBackground=true
+BackgroundCfg=/etc/trinity/tdm/backgroundrc
+ColorScheme=CloverBreath
+GUIStyle=Plastik
+UseSAK=false
+UserList=true
+UserCompletion=true
+EOF
+    chmod 0644 /etc/trinity/tdm/tdmrc
+    cat > /etc/trinity/tdm/backgroundrc <<'EOF'
+# Clover GNU/Linux - papel de parede da tela de login do TDM (clover-wave).
+[Background Common]
+CommonDesktop=true
+
+[Desktop0]
+Wallpaper=/usr/share/backgrounds/clover-breath/clover-wave.jpg
+WallpaperMode=Scaled
+EOF
+    chmod 0644 /etc/trinity/tdm/backgroundrc
+    mkdir -p /etc/skel
+    printf '[Desktop]\nSession=clover-trinity\n' > /etc/skel/.dmrc
+    chmod 0644 /etc/skel/.dmrc
+    apply_user_dmrc clover-trinity
+else
+    echo "==> $(t "Writing LightDM configuration and Clover OpenBox session" "Gravando a configuracao do LightDM e a sessao Clover OpenBox")"
+    mkdir -p /etc/lightdm/lightdm.conf.d
+    cat > /etc/lightdm/lightdm.conf.d/10-clover.conf <<'EOF'
+# Clover GNU/Linux - LightDM pre-configurado para o Clover Lite OpenBox.
+# Configurado pelo clover-migrate-lite/clover-migrate: sem autologin live.
+[Seat:*]
+greeter-session=lightdm-gtk-greeter
+user-session=clover-openbox
+EOF
+    chmod 0644 /etc/lightdm/lightdm.conf.d/10-clover.conf
+    mkdir -p /etc/skel
+    printf '[Desktop]\nSession=clover-openbox\n' > /etc/skel/.dmrc
+    chmod 0644 /etc/skel/.dmrc
+    # Remove qualquer autologin que tenha ficado no arquivo principal.
+    if [ -f /etc/lightdm/lightdm.conf ]; then
+        sed -i -E \
+            -e 's/^[[:space:]]*#?[[:space:]]*autologin-user[[:space:]]*=.*/#autologin-user=/' \
+            -e 's/^[[:space:]]*#?[[:space:]]*autologin-user-timeout[[:space:]]*=.*/#autologin-user-timeout=/' \
+            -e 's/^[[:space:]]*#?[[:space:]]*autologin-session[[:space:]]*=.*/#autologin-session=/' \
+            /etc/lightdm/lightdm.conf 2>/dev/null || true
+    fi
+    GREETER_CONF="/etc/lightdm/lightdm-gtk-greeter.conf.d/10-clover.conf"
+    if [ ! -s "$GREETER_CONF" ]; then
+        mkdir -p "$(dirname "$GREETER_CONF")"
+        cat > "$GREETER_CONF" <<'EOF'
+# Clover GNU/Linux - visual Clover Breath para o LightDM do Clover Lite OpenBox.
+[greeter]
+background=/usr/share/backgrounds/clover/clover-coast-of-emerald.jpg
+user-background=false
+theme-name=Breath
+icon-theme-name=breeze
+cursor-theme-name=breeze-cursor-theme
+font-name=Noto Sans 10
+xft-antialias=1
+xft-dpi=96
+xft-hintstyle=hintslight
+xft-rgba=rgb
+clock-format=%H:%M
+indicators=~host;~spacer;~clock;~spacer;~session;~power
+EOF
+        chmod 0644 "$GREETER_CONF"
+    fi
+    apply_user_dmrc clover-openbox
+fi
+
+# 4. Habilita o gerenciador correto no SysVinit e garante o SDDM desabilitado.
+echo "==> $(t "Enabling $DM_SERVICE" "Habilitando o $DM_SERVICE")"
+if [ -x "/etc/init.d/$DM_SERVICE" ]; then
+    if ! update-rc.d "$DM_SERVICE" defaults >/dev/null 2>&1; then
+        t "ERROR: could not enable $DM_SERVICE with update-rc.d." "ERRO: nao foi possivel habilitar o $DM_SERVICE com update-rc.d." >&2
+        exit 1
+    fi
+else
+    echo "$(t "WARNING: /etc/init.d/$DM_SERVICE not found; install/reinstall $DM_PKG." "AVISO: /etc/init.d/$DM_SERVICE nao encontrado; instale/reinstale $DM_PKG.")" >&2
+fi
+update-rc.d -f sddm remove >/dev/null 2>&1 || true
+rm -f /etc/rc[0-6S].d/*sddm 2>/dev/null || true
+if [ -x /usr/local/bin/clover-services ]; then
+    /usr/local/bin/clover-services repair >/dev/null 2>&1 || true
+fi
+
+echo "==> $(t "Cleaning unused packages" "Limpando pacotes sem uso")"
+apt-get autoremove --purge -y >/dev/null 2>&1 || true
+
+echo
+t "Clover Lite migration complete: SDDM disabled/removed, $DM_NAME installed and enabled." "Migracao do Clover Lite concluida: SDDM desativado/removido, $DM_NAME instalado e habilitado."
+t "Reboot to start with $DM_NAME. Your files and user settings were kept." "Reinicie para entrar com o $DM_NAME. Seus arquivos e configuracoes foram mantidos."
+exit 0

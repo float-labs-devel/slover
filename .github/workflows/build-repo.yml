@@ -1,13 +1,13 @@
-name: Build Floatix APT Repository
+name: Build Clover APT Repository
 
-# Constrói e publica o repositório APT do Floatix (mini-PPA) no GitHub Pages:
+# Constrói e publica o repositório APT do Clover (mini-PPA) no GitHub Pages:
 #   1. verify   - lint, empacotamento e políticas (verify-repo.sh)
-#   2. upstream - recompila pacotes upstream com patches (+floatix1)
+#   2. upstream - recompila pacotes upstream com patches (+clover1)
 #   3. publish  - indexa tudo, assina com a chave do secret CLOVER_GPG_PRIVATE_KEY
-#                 e publica na branch gh-pages (https://floatix-devel.github.io/floatix/)
+#                 e publica na branch gh-pages (https://clover-devel.github.io/clover/)
 #                 somente o repositorio APT + apt.html + index.html curto.
-#                 O site da distro vive no repositorio separado floatix-devel/site
-#                 (https://floatix-devel.github.io/site/) com workflow proprio.
+#                 O site da distro vive no repositorio separado clover-devel/site
+#                 (https://clover-devel.github.io/site/) com workflow proprio.
 
 on:
   workflow_dispatch:
@@ -22,7 +22,7 @@ on:
       - "repo/**"
       - "upstream/**"
       - "config/**"
-      - "floatix-logo.txt"
+      - "clover-logo.txt"
       - "scripts/make-local-pkgs.sh"
       - "scripts/build-repo.sh"
       - "scripts/rebuild-upstream.sh"
@@ -33,7 +33,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: floatix-apt-repo
+  group: clover-apt-repo
   cancel-in-progress: false
 
 jobs:
@@ -53,7 +53,7 @@ jobs:
         run: bash scripts/verify-repo.sh --no-iso
 
   upstream:
-    name: Rebuild upstream packages (+floatixN)
+    name: Rebuild upstream packages (+cloverN)
     needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -73,7 +73,7 @@ jobs:
           while IFS='|' read -r pkg _patchdir _desc _deps _extra; do
             case "$pkg" in ''|\#*) continue ;; esac
             echo "=== Rebuilding upstream package: $pkg"
-            sudo env CLOVER_UPSTREAM_WORK="$RUNNER_TEMP/floatix-upstream" \
+            sudo env CLOVER_UPSTREAM_WORK="$RUNNER_TEMP/clover-upstream" \
               CLOVER_BUILD_DEPS="$_deps" CLOVER_EXTRA_SRC_DEPS="$_extra" \
               bash scripts/rebuild-upstream.sh "$pkg" "$GITHUB_WORKSPACE/upstream-pool"
           done < upstream/rebuild.conf
@@ -125,7 +125,7 @@ jobs:
           fi
           # Chaveiro isolado e temporario: nao reaproveita ~/.gnupg do runner
           # e e apagado no fim do job (sempre).
-          GNUPGHOME="$RUNNER_TEMP/floatix-gnupg"
+          GNUPGHOME="$RUNNER_TEMP/clover-gnupg"
           rm -rf "$GNUPGHOME"
           mkdir -p "$GNUPGHOME" && chmod 700 "$GNUPGHOME"
           export GNUPGHOME
@@ -146,7 +146,7 @@ jobs:
 
       - name: Limpar chaveiro temporário
         if: always()
-        run: rm -rf "$RUNNER_TEMP/floatix-gnupg"
+        run: rm -rf "$RUNNER_TEMP/clover-gnupg"
 
       - name: Verificar repositório gerado
         run: bash scripts/verify-repo.sh --no-iso --repo public
@@ -159,6 +159,6 @@ jobs:
           publish_branch: gh-pages
           user_name: "github-actions[bot]"
           user_email: "41898282+github-actions[bot]@users.noreply.github.com"
-          commit_message: "Publica repositório APT do Floatix (${{ github.sha }})"
+          commit_message: "Publica repositório APT do Clover (${{ github.sha }})"
           force_orphan: true
           enable_jekyll: false

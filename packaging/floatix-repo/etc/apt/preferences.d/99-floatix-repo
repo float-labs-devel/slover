@@ -1,7 +1,0 @@
-# Floatix (floatix) - pinning do repositório oficial do Floatix
-# Prioridade 600: pacotes do Floatix (e rebuilds +floatixN) são preferidos
-# como atualização em relação aos mesmos pacotes da base (prioridade 500),
-# sem nunca passar na frente de nada além da base/updates.
-Package: *
-Pin: origin floatix-devel.github.io
-Pin-Priority: 600

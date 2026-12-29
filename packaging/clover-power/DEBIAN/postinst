@@ -1,0 +1,14 @@
+#!/bin/sh
+# Clover - pos-instalacao do clover-power
+set -e
+if [ "$1" = "configure" ]; then
+    update-rc.d power-profiles-daemon defaults >/dev/null 2>&1 || true
+    update-rc.d clover-thermal defaults >/dev/null 2>&1 || true
+    if [ -S /run/dbus/system_bus_socket ] && [ -x /etc/init.d/power-profiles-daemon ]; then
+        /etc/init.d/power-profiles-daemon restart >/dev/null 2>&1 || true
+    fi
+    if [ -x /usr/local/bin/clover-thermal ]; then
+        /usr/local/bin/clover-thermal apply --quiet >/dev/null 2>&1 || true
+    fi
+fi
+exit 0

@@ -1,7 +1,0 @@
-# Floatix GNU/Linux - tema global padrao para o KDE Plasma.
-# A pagina Configuracoes rapidas usa estes pacotes de look-and-feel
-# (Floatix Fluent e Floatix Fluent Dark) no lugar de Breeze e Breeze Dark.
-[KDE]
-LookAndFeelPackage=org.floatix.fluent.desktop
-DefaultLightLookAndFeel=org.floatix.fluent.desktop
-DefaultDarkLookAndFeel=org.floatix.fluent-dark.desktop

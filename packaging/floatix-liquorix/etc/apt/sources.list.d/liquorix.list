@@ -1,3 +1,0 @@
-# Floatix (floatix) - Liquorix upstream kernel repository (https://liquorix.net)
-# Opt-in: the Floatix base and backports kernels stay available in GRUB.
-deb [arch=amd64 signed-by=/usr/share/keyrings/liquorix-archive-keyring.gpg] https://liquorix.net/debian trixie main

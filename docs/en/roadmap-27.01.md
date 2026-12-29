@@ -2,11 +2,11 @@
 
 [Português](../roadmap-27.01.md) | **English**
 
-The **27.01 alfa** line lives on branch `alfa-27.01` (tag `27.01.3-alfa`) and APT component `alfa`; branch `main` and component `main` stay on Summit LTS **26.12.34**. `floatix-upgrade-27.01` switches the Desktop/Lite source to `excalibur main alfa`. To promote 27.01.0, merge the alpha branch into `main` and the alpha component is no longer needed.
+The **27.01 alfa** line lives on branch `alfa-27.01` (tag `27.01.3-alfa`) and APT component `alfa`; branch `main` and component `main` stay on Summit LTS **26.12.34**. `clover-upgrade-27.01` switches the Desktop/Lite source to `excalibur main alfa`. To promote 27.01.0, merge the alpha branch into `main` and the alpha component is no longer needed.
 
 ## Checklist for 27.01.0
 
-The ground is prepared: Sucuri has no duplicate actions or translations, `floatix-doctor` recognises `elogind-daemon`, `power-profiles-daemon` and `/usr/sbin/aa-status`, `floatix-apparmor` finds `aa-status`/`aa-enforce` in the user PATH, and `verify-repo.sh` ignores `__pycache__`/`*.pyc`.
+The ground is prepared: Sucuri has no duplicate actions or translations, `clover-doctor` recognises `elogind-daemon`, `power-profiles-daemon` and `/usr/sbin/aa-status`, `clover-apparmor` finds `aa-status`/`aa-enforce` in the user PATH, and `verify-repo.sh` ignores `__pycache__`/`*.pyc`.
 
 Before releasing **27.01.0**:
 
@@ -23,24 +23,24 @@ Before releasing **27.01.0**:
 - Keep the 26.12 series active: fixes, new features and apps, security updates and add-ons continue after 27.01.
 - Summit 26.12 is the current LTS until 27.06 (next LTS 27.06.0).
 - Devuan Excalibur stable base, no systemd; SysVinit default, optional runit, OpenRC removed.
-- AppArmor profiles in enforce mode with a complain option; UFW firewall denying incoming/routed traffic with kernel network hardening (`/etc/sysctl.d/99-floatix-firewall.conf`).
-- Conservative early boot hardening (`99-floatix-foundation.conf`) and `polkitd`/`dbus`/`elogind` always active.
+- AppArmor profiles in enforce mode with a complain option; UFW firewall denying incoming/routed traffic with kernel network hardening (`/etc/sysctl.d/99-clover-firewall.conf`).
+- Conservative early boot hardening (`99-clover-foundation.conf`) and `polkitd`/`dbus`/`elogind` always active.
 - Signed APT repository, reproducible updates, ISO size checks in CI and no systemd/snap leftovers.
 
 ## Desktop and integration
 
-- Floatix Light/Dark and Breeze/Breeze Dark live on Plasma, Trinity, OpenBox, GTK 2/3/4, Polybar, Rofi, Dunst, Clonky/Conky and login screens.
-- Sucuri uses the terminal chosen by the user (`floatix-terminal`) or the system default.
-- Floatix Enterprise with CLI (`floatix-enterprise`) and GTK 3 + Floatix-UI GUI, read-only audit and office/server/homelab profiles over SysVinit.
+- Clover Light/Dark and Breeze/Breeze Dark live on Plasma, Trinity, OpenBox, GTK 2/3/4, Polybar, Rofi, Dunst, Clonky/Conky and login screens.
+- Sucuri uses the terminal chosen by the user (`clover-terminal`) or the system default.
+- Clover Enterprise with CLI (`clover-enterprise`) and GTK 3 + Clover-UI GUI, read-only audit and office/server/homelab profiles over SysVinit.
 - Yogurt with async loading, shortcuts (Ctrl+F, F5/Ctrl+R, Esc, Ctrl+Q), reload without closing the window and integration with the chosen terminal.
-- Floatix Sound and Floatix Themes in GTK 3, no BigLinux components, no systemd, PipeWire audio and themes/layouts/wallpapers for Plasma 6, Trinity and OpenBox. Layouts change only the panel and never overwrite the user's theme or wallpaper.
-- Desktop shortcuts (Sucuri, Yogurt, Floatix Help and Firewatch) can be deleted by the user and are not recreated at login.
+- Clover Sound and Clover Themes in GTK 3, no BigLinux components, no systemd, PipeWire audio and themes/layouts/wallpapers for Plasma 6, Trinity and OpenBox. Layouts change only the panel and never overwrite the user's theme or wallpaper.
+- Desktop shortcuts (Sucuri, Yogurt, Clover Help and Firewatch) can be deleted by the user and are not recreated at login.
 
 ## Comparison goals (openSUSE Leap, Ubuntu and Devuan)
 
-Floatix aims to be a lighter, more predictable and more controllable base, without generic superiority claims.
+Clover aims to be a lighter, more predictable and more controllable base, without generic superiority claims.
 
-| Criterion | Floatix 27.01 goal |
+| Criterion | Clover 27.01 goal |
 |---|---|
 | Init | SysVinit default; optional runit; systemd never forced |
 | Size | Lean Desktop ISO (~1 GB) and Lite editions smaller than Leap/Ubuntu |

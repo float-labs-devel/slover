@@ -1,0 +1,15 @@
+Package: clover-snapshot
+Version: 26.12.34
+Architecture: all
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 1
+Depends: python3, python3-gi, gir1.2-gtk-3.0, clover-base-config, rsync, squashfs-tools, xorriso, grub-pc-bin, grub-efi-amd64-bin, mtools, zstd, live-boot, live-boot-initramfs-tools, live-config, live-config-sysvinit, live-tools, user-setup, coreutils, util-linux
+Section: admin
+Priority: optional
+Description: Clover Snapshot: turn this Clover system into a live ISO
+ Creates a bootable hybrid BIOS/UEFI ISO from the current Clover system,
+ like MX Snapshot. It copies the installed packages, settings and optional
+ home folders, builds a zstd or xz SquashFS, adds the Clover GRUB theme and
+ menu, and writes the ISO plus a SHA256 checksum. Includes a GTK 3 window
+ and command line options for name, version, output, /home and exclusions.
+ Clover stays a solid base for building and sharing custom distros.

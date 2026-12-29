@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Floatix (floatix) - smoke-iso.sh
+# Clover (clover) - smoke-iso.sh
 # ---------------------------------------------------------------------------
 # Smoke test de boot da ISO em QEMU (opcional no CI; precisa de qemu e xorriso).
 #   - Extrai kernel e initrd da ISO
-#   - Boota com console serial (console=ttyS0) e boot=live ... username=floatix
-#   - Espera o marcador CLOVER_BOOT_OK (serviço SysVinit floatix-bootcheck)
+#   - Boota com console serial (console=ttyS0) e boot=live ... username=clover
+#   - Espera o marcador CLOVER_BOOT_OK (serviço SysVinit clover-bootcheck)
 #   - Falha em Kernel panic, systemd como PID 1 ou timeout
 #
 # Uso: scripts/smoke-iso.sh [--uefi] [ISO] [timeout_segundos]
@@ -24,9 +24,9 @@ for arg in "$@"; do
         *) if [ -z "$ISO" ]; then ISO="$arg"; elif [ "$TIMEOUT" = "300" ]; then TIMEOUT="$arg"; fi ;;
     esac
 done
-ISO="${ISO:-$REPO_ROOT/dist/floatix-amd64.iso}"
+ISO="${ISO:-$REPO_ROOT/dist/clover-amd64.iso}"
 
-log() { printf '\033[1;34m[floatix-smoke]\033[0m %s\n' "$*"; }
+log() { printf '\033[1;34m[clover-smoke]\033[0m %s\n' "$*"; }
 die() { echo "ERRO: $*" >&2; exit 1; }
 
 [ -f "$ISO" ] || die "ISO não encontrada: $ISO"
@@ -35,7 +35,7 @@ if [ "$UEFI" -eq 0 ]; then
     command -v xorriso >/dev/null 2>&1 || die "'xorriso' não encontrado."
 fi
 
-TMP="$(mktemp -d /tmp/floatix-smoke-XXXXXX)"
+TMP="$(mktemp -d /tmp/clover-smoke-XXXXXX)"
 cleanup() {
     [ -n "${QPID:-}" ] && kill "$QPID" 2>/dev/null || true
     [ -n "${QPID:-}" ] && wait "$QPID" 2>/dev/null || true
@@ -59,7 +59,7 @@ if [ "$UEFI" -eq 1 ]; then
     cp "$OVMF_VARS" "$TMP/OVMF_VARS.fd" || die "Não foi possível copiar OVMF_VARS."
     log "Boot UEFI da ISO pelo OVMF: $OVMF_CODE (vars: $TMP/OVMF_VARS.fd)"
     # q35 + pflash: codigo OVMF somente leitura (unit=0) e variaveis graváveis
-    # (unit=1). O marcador floatix-bootcheck escreve direto em /dev/ttyS0.
+    # (unit=1). O marcador clover-bootcheck escreve direto em /dev/ttyS0.
     ARGS=(
         -m 4096 -smp 2 -machine q35 -display none -no-reboot -boot d
         -drive "if=pflash,format=raw,unit=0,readonly=on,file=$OVMF_CODE"
@@ -78,7 +78,7 @@ else
         -m 2048 -smp 2 -display none -no-reboot
         -cdrom "$ISO"
         -kernel "$TMP/vmlinuz" -initrd "$TMP/initrd.img"
-        -append "boot=live components username=floatix console=ttyS0,115200n8 nosplash"
+        -append "boot=live components username=clover console=ttyS0,115200n8 nosplash"
         -serial "file:$SERIAL"
         -monitor none
     )

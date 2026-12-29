@@ -1,0 +1,13 @@
+Package: clover-dotfiles
+Version: 26.12.34
+Architecture: all
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 1
+Depends: bash, less
+Section: admin
+Priority: optional
+Description: Clover Lite shared dotfiles and desktop helpers
+ Usable shell defaults (bash prompt, aliases, history, completion, inputrc),
+ Picom and Conky defaults, and small startup helpers shared by the Clover Lite
+ editions (Trinity and OpenBox). Files go to /etc/skel so new users get
+ them automatically without overwriting existing user settings.

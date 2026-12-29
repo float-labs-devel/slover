@@ -1,0 +1,515 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Clover GNU/Linux - clover-dev
+=====================================================================
+One-command developer setup for Clover (SysVinit, no systemd):
+
+  clover-dev setup podman   installs the toolchain and rootless Podman
+  clover-dev setup docker   installs the toolchain and Docker with SysVinit
+  clover-dev shell [IMAGE]  opens a container shell in the current folder
+  clover-dev status         shows the installed engine and settings
+
+Only one container engine is kept installed. Choosing Podman removes Docker
+packages and their wrappers; choosing Docker removes Podman packages and
+uses the packaged /etc/init.d/clover-docker service instead of systemd.
+
+Usage:
+  clover-dev setup [podman|docker] [--no-install] [--dry-run]
+  clover-dev shell [IMAGE] [COMMAND...]
+  clover-dev status
+  clover-dev --help | --version
+"""
+
+import json
+import os
+import pwd
+import shlex
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    from clover_i18n import BOLD, CYAN, DIM, GREEN, RED, YELLOW, get_language, paint
+except Exception:  # pragma: no cover - clover_i18n is shipped with this tool
+    def paint(text, *codes, **kwargs):
+        return str(text)
+    BOLD = CYAN = DIM = GREEN = RED = YELLOW = ""
+    def get_language():
+        return "en"
+
+APP_NAME = "Clover Dev"
+APP_VERSION = "26.12.34"
+
+DOCKER_PKGS = [
+    "docker.io", "docker-ce", "docker-ce-cli", "docker-cli",
+    "docker-compose", "docker-buildx", "docker-ce-rootless-extras",
+    "docker-compose-plugin", "docker-buildx-plugin",
+]
+PODMAN_PKGS = ["podman", "podman-docker", "podman-compose"]
+PODMAN_INSTALL = [
+    "podman", "podman-compose", "buildah", "skopeo",
+    "slirp4netns", "fuse-overlayfs", "uidmap", "passt",
+]
+DOCKER_INSTALL = ["docker.io", "docker-compose", "docker-buildx"]
+DEV_PACKAGES = ["clover-devel"]
+WRAPPER_MARKER = "# clover-dev podman wrapper"
+INIT_DOCKER = "/etc/init.d/clover-docker"
+DAEMON_JSON = "/etc/docker/daemon.json"
+
+
+def t(en, pt):
+    return pt if get_language() == "pt-BR" else en
+
+
+def is_root():
+    return os.geteuid() == 0
+
+
+def target_user():
+    for key in ("SUDO_USER", "CLOVER_DEV_USER"):
+        value = os.environ.get(key, "")
+        if value and value != "root":
+            try:
+                pwd.getpwnam(value)
+                return value
+            except KeyError:
+                pass
+    user = os.environ.get("USER", "")
+    if user and user != "root":
+        try:
+            pwd.getpwnam(user)
+            return user
+        except KeyError:
+            pass
+    return ""
+
+
+def package_installed(name):
+    try:
+        res = subprocess.run(
+            ["dpkg-query", "-W", "-f=${Status}", name],
+            capture_output=True, text=True, timeout=10,
+        )
+        return res.returncode == 0 and "install ok installed" in res.stdout
+    except Exception:
+        return False
+
+
+def installed_any(names):
+    return [n for n in names if package_installed(n)]
+
+
+def package_candidate(name):
+    try:
+        res = subprocess.run(
+            ["apt-cache", "policy", name],
+            capture_output=True, text=True, timeout=10,
+        )
+        for line in res.stdout.splitlines():
+            if line.strip().startswith("Candidate:"):
+                cand = line.split(":", 1)[1].strip()
+                return bool(cand and cand != "(none)")
+    except Exception:
+        pass
+    return False
+
+
+def is_clover_wrapper(path):
+    try:
+        return WRAPPER_MARKER in Path(path).read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return False
+
+
+def real_engine(name):
+    if name == "docker":
+        if installed_any(DOCKER_PKGS):
+            return True
+        return Path("/usr/bin/docker").is_file() and not is_clover_wrapper("/usr/local/bin/docker")
+    if name == "podman":
+        if installed_any(PODMAN_PKGS):
+            return True
+        return Path("/usr/bin/podman").is_file()
+    return False
+
+
+class Plan:
+    """Print and optionally execute the exact commands of each step."""
+
+    def __init__(self, dry_run):
+        self.dry = dry_run
+
+    def run(self, args, check=True):
+        args = [str(a) for a in args]
+        print(paint("$ " + shlex.join(args), YELLOW))
+        if self.dry:
+            return 0
+        rc = subprocess.run(args).returncode
+        if rc != 0 and check:
+            raise RuntimeError(f"command failed ({rc}): {args[0]}")
+        return rc
+
+    def write(self, path, content, mode=0o644):
+        action = t("write", "gravar")
+        print(paint(f"{action} {path}", YELLOW))
+        if self.dry:
+            return
+        p = Path(path)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(content, encoding="utf-8")
+        os.chmod(p, mode)
+
+
+def write_wrapper(plan, path, content):
+    p = Path(path)
+    if p.exists() and not is_clover_wrapper(path):
+        print(paint(t(f"Keeping existing {path} (not a Clover wrapper).",
+                      f"Mantendo {path} existente (nao e um wrapper do Clover)."), YELLOW))
+        return
+    plan.write(path, content, 0o755)
+
+
+def remove_wrapper(plan, path):
+    if is_clover_wrapper(path):
+        plan.run(["rm", "-f", path], check=False)
+
+
+def ensure_subid(plan, path, user):
+    if not user:
+        return
+    if plan.dry:
+        plan.run(["sh", "-c",
+                  f"grep -q '^{user}:' {path} || echo '{user}:100000:65536' >> {path}"],
+                 check=False)
+        return
+    p = Path(path)
+    old = p.read_text(encoding="utf-8") if p.exists() else ""
+    lines = [line for line in old.splitlines() if line.strip()]
+    if any(line.split(":", 1)[0] == user for line in lines):
+        print(paint(t(f"{path} already has {user}.", f"{path} ja tem {user}."), DIM))
+        return
+    max_end = 100000
+    for line in lines:
+        parts = line.split(":")
+        if len(parts) < 3:
+            continue
+        try:
+            start, count = int(parts[1]), int(parts[2])
+        except ValueError:
+            continue
+        max_end = max(max_end, start + count)
+    start = ((max_end + 65535) // 65536) * 65536
+    if start < 100000:
+        start = 100000
+    if old and not old.endswith("\n"):
+        old += "\n"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(old + f"{user}:{start}:65536\n", encoding="utf-8")
+    print(paint(t(f"Added {user}:{start}:65536 to {path}.",
+                  f"Adicionado {user}:{start}:65536 em {path}."), GREEN))
+
+
+PODMAN_DOCKER_WRAPPER = """#!/bin/sh
+# clover-dev podman wrapper
+if [ -x /usr/bin/docker ]; then
+    exec /usr/bin/docker "$@"
+fi
+exec podman "$@"
+"""
+
+PODMAN_COMPOSE_WRAPPER = """#!/bin/sh
+# clover-dev podman wrapper
+if [ -x /usr/bin/docker-compose ]; then
+    exec /usr/bin/docker-compose "$@"
+fi
+if [ -x /usr/bin/docker ] && [ -x /usr/libexec/docker/cli-plugins/docker-compose ]; then
+    exec /usr/bin/docker compose "$@"
+fi
+if command -v podman-compose >/dev/null 2>&1; then
+    exec podman-compose "$@"
+fi
+exec podman compose "$@"
+"""
+
+
+def configure_podman(plan, user):
+    print(paint(t("Configuring rootless Podman for SysVinit...",
+                  "Configurando o Podman rootless para SysVinit..."), BOLD))
+    plan.write(
+        "/etc/containers/containers.conf.d/99-clover-sysvinit.conf",
+        "[engine]\ncgroup_manager = \"cgroupfs\"\nevents_logger = \"file\"\n",
+    )
+    ensure_subid(plan, "/etc/subuid", user)
+    ensure_subid(plan, "/etc/subgid", user)
+    write_wrapper(plan, "/usr/local/bin/docker", PODMAN_DOCKER_WRAPPER)
+    write_wrapper(plan, "/usr/local/bin/docker-compose", PODMAN_COMPOSE_WRAPPER)
+
+
+def configure_docker(plan, user):
+    print(paint(t("Configuring Docker Engine for SysVinit...",
+                  "Configurando o Docker Engine para SysVinit..."), BOLD))
+    remove_wrapper(plan, "/usr/local/bin/docker")
+    remove_wrapper(plan, "/usr/local/bin/docker-compose")
+
+    defaults = {
+        "storage-driver": "overlay2",
+        "log-driver": "json-file",
+        "log-opts": {"max-size": "100m", "max-file": "3"},
+    }
+    content = json.dumps(defaults, indent=2) + "\n"
+    if not plan.dry and Path(DAEMON_JSON).exists():
+        try:
+            data = json.loads(Path(DAEMON_JSON).read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                for key, value in defaults.items():
+                    data.setdefault(key, value)
+                content = json.dumps(data, indent=2) + "\n"
+        except Exception:
+            print(paint(t(f"Keeping existing {DAEMON_JSON} (could not parse it).",
+                          f"Mantendo {DAEMON_JSON} existente (nao foi possivel ler)."), YELLOW))
+            content = None
+    if content is not None:
+        plan.write(DAEMON_JSON, content)
+
+    plan.run(["sh", "-c", "getent group docker >/dev/null 2>&1 || groupadd docker"],
+             check=False)
+    if user:
+        plan.run(["usermod", "-aG", "docker", user], check=False)
+    if plan.dry or Path(INIT_DOCKER).exists():
+        plan.run(["update-rc.d", "clover-docker", "defaults"], check=False)
+        plan.run([INIT_DOCKER, "restart"], check=False)
+    else:
+        print(paint(t(f"{INIT_DOCKER} is missing. Reinstall clover-magic.",
+                      f"{INIT_DOCKER} esta ausente. Reinstale o clover-magic."), YELLOW))
+
+    if not plan.dry:
+        time.sleep(2)
+        try:
+            res = subprocess.run(["docker", "info"], capture_output=True, text=True, timeout=20)
+            if res.returncode != 0:
+                print(paint(t("Docker daemon did not answer yet. See /var/log/clover/docker.log.",
+                              "O daemon do Docker ainda nao respondeu. Veja /var/log/clover/docker.log."),
+                            YELLOW))
+        except Exception:
+            print(paint(t("Docker daemon check skipped.", "Verificacao do daemon do Docker ignorada."), YELLOW))
+
+
+def setup(engine, no_install=False, dry_run=False):
+    if engine not in ("docker", "podman"):
+        print(paint(t(f"Unknown engine: {engine} (use podman or docker).",
+                      f"Motor desconhecido: {engine} (use podman ou docker)."), RED), file=sys.stderr)
+        return 2
+    if not dry_run and not is_root():
+        print(paint(t("Root is required. Run: sudo clover-dev setup " + engine,
+                      "E preciso ser root. Rode: sudo clover-dev setup " + engine), RED), file=sys.stderr)
+        return 1
+
+    plan = Plan(dry_run)
+    user = target_user()
+    print(paint(f"{APP_NAME}: {engine}", BOLD, CYAN))
+    try:
+        if not no_install:
+            plan.run(["apt-get", "update"])
+            if engine == "podman":
+                other_pkgs, wanted = DOCKER_PKGS, PODMAN_INSTALL
+            else:
+                other_pkgs, wanted = PODMAN_PKGS, DOCKER_INSTALL
+            other_installed = installed_any(other_pkgs)
+            if other_installed:
+                print(paint(t("Removing the other container engine so only one stays installed: ",
+                              "Removendo o outro motor de containers para deixar apenas um instalado: ")
+                            + " ".join(other_installed), YELLOW))
+                plan.run(["apt-get", "remove", "-y"] + other_installed)
+            else:
+                print(paint(t("Only one container engine will be kept installed.",
+                              "Apenas um motor de containers ficara instalado."), DIM))
+            pkgs = DEV_PACKAGES + wanted
+            if not dry_run:
+                missing = [p for p in pkgs if not package_candidate(p)]
+                if missing:
+                    print(paint(t("Skipped (not in the repositories): ",
+                                  "Ignorados (fora dos repositorios): ") + " ".join(missing), DIM))
+                    pkgs = [p for p in pkgs if p not in missing]
+            plan.run(["apt-get", "install", "-y", "--no-install-recommends"] + pkgs)
+
+        if engine == "podman":
+            configure_podman(plan, user)
+        else:
+            configure_docker(plan, user)
+    except RuntimeError as exc:
+        print(paint("ERROR: " + str(exc), RED), file=sys.stderr)
+        return 1
+
+    if not dry_run:
+        print(paint(t("Ready. Log out and back in if your group changed, then run: clover-dev shell",
+                      "Pronto. Saia e entre de novo se o grupo mudou, depois rode: clover-dev shell"), GREEN))
+    return 0
+
+
+def cmd_status():
+    docker = real_engine("docker")
+    podman = real_engine("podman")
+    if docker and podman:
+        engine = t("both (keep only one with clover-dev setup podman|docker)",
+                   "ambos (deixe apenas um com clover-dev setup podman|docker)")
+    elif podman:
+        engine = "Podman"
+    elif docker:
+        engine = "Docker"
+    else:
+        engine = t("none", "nenhum")
+    print(paint(f"{APP_NAME} {APP_VERSION}", BOLD, CYAN))
+    print(t("Container engine: ", "Motor de containers: ") + engine)
+    print(t("clover-devel package: ", "Pacote clover-devel: ")
+          + (t("installed", "instalado") if package_installed("clover-devel")
+             else t("not installed", "nao instalado")))
+    user = target_user()
+    print(t("docker wrapper: ", "Wrapper docker: ")
+          + (t("present", "presente") if is_clover_wrapper("/usr/local/bin/docker")
+             else t("absent", "ausente")))
+    print(t("docker-compose wrapper: ", "Wrapper docker-compose: ")
+          + (t("present", "presente") if is_clover_wrapper("/usr/local/bin/docker-compose")
+             else t("absent", "ausente")))
+    if Path("/etc/init.d/clover-docker").exists():
+        rc = subprocess.run(["/etc/init.d/clover-docker", "status"],
+                            capture_output=True, text=True).returncode
+        state = t("running", "ativo") if rc == 0 else t("stopped", "parado")
+    else:
+        state = t("init script absent", "script de init ausente")
+    print(t("clover-docker SysVinit service: ", "Servico SysVinit clover-docker: ") + state)
+    if user:
+        if Path("/etc/subuid").exists():
+            in_subuid = Path("/etc/subuid").read_text(encoding="utf-8", errors="ignore")
+            has_subuid = any(l.split(":", 1)[0] == user for l in in_subuid.splitlines())
+        else:
+            has_subuid = False
+        print(t("Podman subuid for ", "subuid do Podman para ") + f"{user}: "
+              + (t("configured", "configurado") if has_subuid else t("missing", "ausente")))
+    try:
+        mmap = Path("/proc/sys/vm/max_map_count").read_text(encoding="utf-8").strip()
+    except OSError:
+        mmap = "?"
+    print("vm.max_map_count: " + mmap)
+    if not podman and not docker:
+        print(paint(t("Run: sudo clover-dev setup podman   (or setup docker)",
+                      "Rode: sudo clover-dev setup podman   (ou setup docker)"), DIM))
+    else:
+        print(paint(t("Open a container shell in the current folder: clover-dev shell",
+                      "Abra um shell em container na pasta atual: clover-dev shell"), DIM))
+    return 0
+
+
+def shell_command(args, dry_run=False):
+    if real_engine("podman"):
+        engine = "podman"
+    elif real_engine("docker"):
+        engine = "docker"
+    elif dry_run:
+        engine = "podman"
+    else:
+        print(paint(t("No container engine installed. Run: sudo clover-dev setup podman",
+                      "Nenhum motor de containers instalado. Rode: sudo clover-dev setup podman"),
+                    RED), file=sys.stderr)
+        return 1
+    image = os.environ.get("CLOVER_DEV_IMAGE", "debian:trixie-slim")
+    command = ["sh"]
+    rest = list(args)
+    if rest:
+        if rest[0] == "--":
+            rest = rest[1:]
+            if rest:
+                command = rest
+        elif not rest[0].startswith("-"):
+            image = rest[0]
+            command = rest[1:] or ["sh"]
+        else:
+            command = rest
+    cwd = os.getcwd()
+    tty = ["-t"] if sys.stdin.isatty() else []
+    if engine == "podman":
+        argv = ["podman", "run", "--rm", "-i"] + tty + [
+            "--userns=keep-id",
+            "-v", f"{cwd}:/workspace",
+            "-w", "/workspace",
+            image,
+        ] + command
+    else:
+        argv = ["docker", "run", "--rm", "-i"] + tty + [
+            "-u", f"{os.getuid()}:{os.getgid()}",
+            "-v", f"{cwd}:/workspace",
+            "-w", "/workspace",
+            image,
+        ] + command
+    print(paint("$ " + shlex.join(argv), YELLOW))
+    if dry_run:
+        return 0
+    return subprocess.run(argv).returncode
+
+
+def print_help():
+    print(f"{APP_NAME} {APP_VERSION} - " + t("developer setup with Docker or Podman, no systemd",
+                                             "setup de desenvolvimento com Docker ou Podman, sem systemd"))
+    print()
+    print(t("Usage:", "Uso:"))
+    print("  clover-dev setup [podman|docker] [--no-install] [--dry-run]")
+    print("  clover-dev shell [IMAGE] [COMMAND...]")
+    print("  clover-dev status")
+    print("  clover-dev --help | --version")
+    print()
+    print(t("Defaults: clover-devel plus rootless Podman; Docker uses the SysVinit service clover-docker.",
+            "Padrao: clover-devel e Podman rootless; o Docker usa o servico SysVinit clover-docker."))
+    print(t("Only one engine stays installed. clover-dev shell mounts the current folder at /workspace.",
+            "Apenas um motor fica instalado. clover-dev shell monta a pasta atual em /workspace."))
+
+
+def main():
+    raw = sys.argv[1:]
+    dry = "--dry-run" in raw
+    args = [a for a in raw if a != "--dry-run"]
+    if not args or args[0] in ("-h", "--help", "help"):
+        print_help()
+        return 0
+    if args[0] in ("--version", "-V", "version"):
+        print(f"{APP_NAME} {APP_VERSION}")
+        return 0
+    if args[0] == "--text":
+        print(f"{APP_NAME} {APP_VERSION}")
+        return 0
+    if args[0] in ("status", "doctor"):
+        return cmd_status()
+    if args[0] == "setup":
+        engine = None
+        no_install = False
+        rest = args[1:]
+        i = 0
+        while i < len(rest):
+            a = rest[i]
+            if a in ("podman", "docker"):
+                engine = a
+            elif a in ("--no-install", "--configure-only"):
+                no_install = True
+            elif a == "--engine" and i + 1 < len(rest):
+                i += 1
+                engine = rest[i]
+            else:
+                print(paint(t(f"Unknown setup option: {a}", f"Opcao desconhecida do setup: {a}"), RED),
+                      file=sys.stderr)
+                return 2
+            i += 1
+        if not engine:
+            engine = "podman"
+        return setup(engine, no_install, dry)
+    if args[0] == "shell":
+        return shell_command(args[1:], dry)
+    print(paint(t(f"Unknown argument: {args[0]} (try --help)",
+                  f"Argumento desconhecido: {args[0]} (use --help)"), RED), file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

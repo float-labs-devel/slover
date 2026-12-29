@@ -1,0 +1,24 @@
+ ▄▄▄▄▄ ▄▄▄     ▄▄▄▄▄ ▄▄▄▄▄▄  ▄▄▄▄▄ ▄▄▄▄▄
+▒▄▀▀▀░ ░█░    ░▄▀▀█░ ░█ ░█░ ▒▄▀▀▀░ ░█▀▀▄░
+▓█▓    ▒█▒    ▒█░▒█▒ ▒█░ █▒ ▓█▀▀▒  ▒█▀▀▄▄
+██▄▄▄▓ ▓█▄▄▄▒ ▓█▄▄▀▓ ▓▀▄▄▀▓ ██▄▄▄▓ ▓█▓▓█▓
+▀▀▀▀▀▀ ▀▀▀▀▀▀ ▀▀▀▀▀   ▀▀▀▀  ▀▀▀▀▀▀ ▀▀▀▀▀▀
+
+ Clover GNU/Linux 26.12
+ Easy for everyone - SysVinit (runit optional) + KDE Plasma 6
+ Base: Devuan Excalibur (Debian 13 compatible)
+
+ - Sucuri: configure everything (or the desktop icon)
+ - Install to disk:       clover-install  (Calamares)
+ - Diagnosis:             clover-doctor --text
+ - Recovery:              clover-rescue
+ - Services:              clover-services
+ - Init freedom:          clover-init status | list | set sysvinit|runit
+ - Themes:                clover-look light|dark|breeze|breeze-dark
+ - Wallpaper to SDDM:     clover-wallpaper-sync
+ - Update without reinstall: clover-migrate
+ - Work and documents:    Sucuri > Software
+ - Help:                  clover-help
+ - Signed APT repo:       /etc/apt/sources.list.d/clover.list (pre-installed)
+
+ Update with: clover-update   (or: sudo apt update && sudo apt upgrade)

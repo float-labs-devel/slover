@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Clover Snapshot
+Name[pt_BR]=Clover Snapshot
+Comment=Create a bootable live ISO from this Clover system, with your apps and settings.
+Comment[pt_BR]=Crie uma ISO live inicializável deste sistema Clover, com seus apps e ajustes.
+Exec=/usr/local/bin/clover-snapshot
+Icon=media-record
+Terminal=false
+Categories=System;Utility;Archiving;
+Keywords=snapshot;iso;live;remaster;distro;backup;clover;
+StartupNotify=true

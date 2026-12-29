@@ -1,4 +1,4 @@
-# Floatix (floatix) - Lista enxuta de pacotes APT
+# Clover (clover) - Lista enxuta de pacotes APT
 # Base: Devuan Excalibur (Debian 13 Trixie) com SysVinit, eudev e elogind.
 # SEM systemd: não inclua systemd, systemd-sysv, systemd-resolved ou libpam-systemd.
 # A instalação usa --no-install-recommends para evitar bloat.
@@ -104,19 +104,19 @@ live-boot
 live-config
 live-config-sysvinit
 live-tools
-# user-setup cria o usuário live "floatix" (recomendado do live-config;
+# user-setup cria o usuário live "clover" (recomendado do live-config;
 # entra explícito porque usamos --no-install-recommends).
 user-setup
 
 # --- Base X11 e utilitários leves (sem KDE Plasma) ---
-# O login gráfico do Floatix Lite OpenBox é o LightDM pré-configurado, sem SDDM.
+# O login gráfico do Clover Lite OpenBox é o LightDM pré-configurado, sem SDDM.
 # Fonte, driver de vídeo, portais e ferramentas do dia a dia continuam aqui.
 lightdm
 lightdm-gtk-greeter
 udisks2
 upower
 # Perfis de energia (balanced, power-saver, performance) via D-Bus; o pacote
-# floatix-power traz o servico SysVinit e os comandos floatix-power/floatix-thermal.
+# clover-power traz o servico SysVinit e os comandos clover-power/clover-thermal.
 power-profiles-daemon
 accountsservice
 # Cria Documents, Downloads, Music, Pictures, Videos etc. no login (XDG)
@@ -151,7 +151,7 @@ apt-config-icons-large-hidpi
 # breeze-icon-theme: tema de ícones Breeze colorido, usado pelo GTK e pelo OpenBox.
 # Sem ele, os ícones do GTK (Central, Boas-vindas, Serviços) ficam em branco.
 breeze-icon-theme
-# breeze-gtk-theme: temas GTK 2/3/4 Breeze e Breeze Dark (opção Breeze no floatix-look).
+# breeze-gtk-theme: temas GTK 2/3/4 Breeze e Breeze Dark (opção Breeze no clover-look).
 breeze-gtk-theme
 # xsettingsd: XSETTINGS para apps GTK 3 (Sucuri, Yogurt e ferramentas) seguirem o tema ao vivo.
 xsettingsd
@@ -180,15 +180,15 @@ system-config-printer
 avahi-utils
 # Utilitários leves que melhoram o uso no dia a dia
 p7zip-full
-# Conky (presets do Floatix + Clonky) e xorriso para o Floatix Snapshot.
+# Conky (presets do Clover + Clonky) e xorriso para o Clover Snapshot.
 xorriso
 # Avisos de atualizacao e utilitarios D-Bus/GLib.
 libnotify-bin
 libglib2.0-bin
-# fastfetch: info do sistema no terminal. O rebuild +floatix1 (do repositório APT)
-# traz a logo do Floatix (floatix-logo.txt) em azul-marinho.
+# fastfetch: info do sistema no terminal. O rebuild +clover1 (do repositório APT)
+# traz a logo do Clover (clover-logo.txt) em azul-marinho.
 fastfetch
-# zenity (GTK 3) + python3-gi + gir1.2-gtk-3.0 power the Floatix tools.
+# zenity (GTK 3) + python3-gi + gir1.2-gtk-3.0 power the Clover tools.
 # kinfocenter shows hardware information (Settings in the Sucuri).
 
 # --- Navegador ---
@@ -204,7 +204,7 @@ alsa-utils
 alsa-ucm-conf
 libspa-0.2-bluetooth
 
-# --- Instalador (Calamares + configuração própria floatix-calamares) ---
+# --- Instalador (Calamares + configuração própria clover-calamares) ---
 calamares
 # unpackfs do Calamares precisa de unsquashfs para descompactar o SquashFS do live
 squashfs-tools
@@ -223,15 +223,15 @@ timeshift
 # O ISO padrão fica em ~1 GB (900+ MB). LibreOffice Fresh, GIMP, Inkscape, Krita,
 # Blender, Kdenlive, OBS Studio e o toolchain de desenvolvimento (git,
 # build-essential, cmake, gdb, python3-pip/venv, jq, tree, shellcheck) ficam no
-# metapacote floatix-extras, do repositório APT do Floatix.
+# metapacote clover-extras, do repositório APT do Clover.
 
 # --- Otimizações para hardware modesto ---
 # Sensores de temperatura/ventoinha (notebooks antigos e MacBooks).
 lm-sensors
 # zram NÃO vem do pacote zram-tools (ele só traz unidade systemd e é dono de
-# /etc/default/zramswap). O Floatix fornece o serviço SysVinit
+# /etc/default/zramswap). O Clover fornece o serviço SysVinit
 # /etc/init.d/zramswap e /etc/default/zramswap pelo pacote local
-# floatix-base-config. zramctl vem do util-linux.
+# clover-base-config. zramctl vem do util-linux.
 util-linux
 
 # --- GRUB do sistema instalado (Calamares: grub-install/grub-mkconfig, BIOS e UEFI) ---
@@ -246,8 +246,8 @@ grub-pc-bin
 grub-efi-amd64-bin
 efibootmgr
 
-# --- OpenBox + Polybar desktop (Floatix OpenBox / Floatix Summit OpenBox) ---
-# Pure OpenBox with Floatix Breath theme, Polybar, Rofi, Dunst, Picom and Conky.
+# --- OpenBox + Polybar desktop (Clover OpenBox / Clover Summit OpenBox) ---
+# Pure OpenBox with Clover Breath theme, Polybar, Rofi, Dunst, Picom and Conky.
 openbox
 obconf
 polybar

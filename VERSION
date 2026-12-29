@@ -1,4 +1,4 @@
-# Floatix GNU/Linux - release plan
+# Clover GNU/Linux - release plan
 # Version scheme: YY.MM.x (last two digits of year, month and hotpatch).
 # No codenames: the release is only the date (YY.MM) plus the hotpatch number.
 # Current release: 26.12.34 (Cioccolato; active, adaptable 26.12 series; Summit 26.12 LTS supported until 27.06).
@@ -8,7 +8,7 @@
 CLOVER_VERSION="26.12.34"
 CLOVER_SERIES="26.12"
 CLOVER_NEXT_VERSION="27.01.0"
-PRETTY_NAME="Floatix GNU/Linux 26.12"
-NAME="Floatix GNU/Linux"
+PRETTY_NAME="Clover GNU/Linux 26.12"
+NAME="Clover GNU/Linux"
 VERSION_ID="26.12"
 VERSION="26.12"

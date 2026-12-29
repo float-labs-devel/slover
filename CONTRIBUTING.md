@@ -1,4 +1,4 @@
-# Contributing to Floatix GNU/Linux / Como contribuir
+# Contributing to Clover GNU/Linux / Como contribuir
 
 **Português** | **English**
 
@@ -10,7 +10,7 @@
 ```bash
 bash scripts/check-release.sh
 bash scripts/verify-repo.sh --no-iso
-bash scripts/make-local-pkgs.sh /tmp/floatix-pkgs
+bash scripts/make-local-pkgs.sh /tmp/clover-pkgs
 ```
 
 Mapa rápido / Quick map:
@@ -20,9 +20,9 @@ Mapa rápido / Quick map:
 | `packaging/` | Local `.deb` packages (tools, configs, themes, wallpapers) |
 | `config/` | Package lists, Devuan sources and edition definitions |
 | `scripts/` | ISO build, package/repository builders and verification |
-| `upstream/` | Patches and list for `+floatixN` upstream rebuilds |
+| `upstream/` | Patches and list for `+cloverN` upstream rebuilds |
 | `site/` | Website source (pt-BR `site/index.html`, English `site/en/index.html`) |
 | `docs/` | Portuguese docs; `docs/en/` has English translations |
 | `.github/workflows/` | CI builds and publishing |
 
-Keep `main` for the Summit LTS line (`26.12.34`) and `alfa-27.01` for the Desktop/Lite alpha line (`27.01.3~alfa`). Update Portuguese and English docs and both site pages together. Use `git -c user.name='Floatix GNU/Linux' -c user.email='floatix@localhost'` and never commit private keys.
+Keep `main` for the Summit LTS line (`26.12.34`) and `alfa-27.01` for the Desktop/Lite alpha line (`27.01.3~alfa`). Update Portuguese and English docs and both site pages together. Use `git -c user.name='Clover GNU/Linux' -c user.email='clover@localhost'` and never commit private keys.

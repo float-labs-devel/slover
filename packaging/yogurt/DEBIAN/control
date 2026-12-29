@@ -1,14 +1,14 @@
 Package: yogurt
 Version: 26.12.34
 Architecture: all
-Maintainer: Floatix GNU/Linux <floatix@localhost>
+Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
-Depends: floatix-ui, python3, python3-gi, gir1.2-gtk-3.0, apt, dpkg, bash, ca-certificates, tar, gzip, xz-utils, unzip, bzip2
-Recommends: floatix-magic, pkexec, flatpak
+Depends: clover-ui, python3, python3-gi, gir1.2-gtk-3.0, apt, dpkg, bash, ca-certificates, tar, gzip, xz-utils, unzip, bzip2
+Recommends: clover-magic, pkexec, flatpak
 Section: admin
 Priority: optional
 Description: Yogurt unified package manager (APT, Flatpak, Homebrew, AM) and .deb builder
- Yogurt gives Floatix GNU/Linux one interface for four package sources:
+ Yogurt gives Clover GNU/Linux one interface for four package sources:
  APT/dpkg, Flatpak, Homebrew/Linuxbrew and AM AppImages. The CLI 'yogurt'
  searches, inspects, installs, removes, updates and upgrades packages across
  all sources (with source prefixes such as apt:, flatpak:, brew: and am:).
@@ -18,4 +18,4 @@ Description: Yogurt unified package manager (APT, Flatpak, Homebrew, AM) and .de
  tabs (Explore, Installed, Sources, GitHub/GitLab), a sidebar with categories
  and grouped backends (APT, Flatpak, Homebrew, AM), grid and list views, app
  icons, package details, install/remove/update/upgrade/clean actions, a
- GitHub/GitLab URL installer and floatix-magic-cmd terminal integration.
+ GitHub/GitLab URL installer and clover-magic-cmd terminal integration.

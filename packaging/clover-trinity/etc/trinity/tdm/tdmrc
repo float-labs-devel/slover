@@ -1,0 +1,44 @@
+# Clover GNU/Linux - TDM (Trinity Display Manager) para o Clover Lite Trinity.
+# Sem autologin por padrao (sistema instalado). O ISO live liga o autologin
+# do usuario "clover" em scripts/02-chroot-setup.sh; a instalacao (Calamares)
+# garante o autologin desligado em /usr/lib/clover/calamares-postinstall.sh.
+# A sessao padrao vem de /etc/skel/.dmrc (Session=clover-trinity).
+
+[General]
+ConfigVersion=2.3
+StaticServers=:0
+ReserveServers=:1,:2,:3
+ServerVTs=-7
+ConsoleTTYs=tty1,tty2,tty3,tty4,tty5,tty6
+PidFile=/var/run/tdm.pid
+
+[Xdmcp]
+Enable=false
+
+[Shutdown]
+HaltCmd=/sbin/shutdown -h now
+RebootCmd=/sbin/shutdown -r now
+
+[X-*-Core]
+Setup=/etc/trinity/tdm/Xsetup
+Startup=/etc/trinity/tdm/Xstartup
+Reset=/etc/trinity/tdm/Xreset
+Session=/etc/trinity/tdm/Xsession
+SessionsDirs=/usr/share/xsessions,/var/lib/menu-xdg/xsessions,/opt/trinity/share/apps/tdm/sessions
+AllowRootLogin=false
+AllowNullPasswd=true
+
+[X-:0-Core]
+AutoLoginEnable=false
+AutoLoginAgain=false
+AutoLoginDelay=0
+AutoLoginUser=
+
+[X-*-Greeter]
+UseBackground=true
+BackgroundCfg=/etc/trinity/tdm/backgroundrc
+ColorScheme=CloverBreath
+GUIStyle=Plastik
+UseSAK=false
+UserList=true
+UserCompletion=true

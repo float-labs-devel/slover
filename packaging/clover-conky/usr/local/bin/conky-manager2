@@ -1,0 +1,3 @@
+#!/bin/sh
+# Clover GNU/Linux - Clonky command (Clover front-end)
+exec /usr/local/bin/clover-conky "$@"

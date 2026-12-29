@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Floatix Picom compositor
-Comment=Start the Picom compositor for the Trinity session
-Exec=/usr/local/bin/floatix-picom-start
-NoDisplay=true
-X-TDE-autostart-after=panel

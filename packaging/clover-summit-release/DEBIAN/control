@@ -1,0 +1,17 @@
+Package: clover-summit-release
+Version: 26.12.34
+Architecture: all
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 1
+Depends: clover-base-config, clover-edition (>= 26.12.27), clover-desktop, libreoffice-writer (>= 4:26~), libreoffice-calc (>= 4:26~), libreoffice-impress (>= 4:26~), libreoffice-draw (>= 4:26~), libreoffice-gtk3 (>= 4:26~), libreoffice-l10n-pt-br, fonts-crosextra-carlito, fonts-crosextra-caladea, fonts-liberation
+Conflicts: clover-desktop-release, clover-server-release, clover-trinity-release, clover-summit-trinity-release, clover-openbox-release, clover-summit-openbox-release
+Replaces: clover-desktop-release, clover-server-release, clover-trinity-release, clover-summit-trinity-release, clover-openbox-release, clover-summit-openbox-release
+Provides: clover-release
+Section: admin
+Priority: optional
+Description: Clover Summit release identity and packages
+ Marks the system as Clover Summit (LTS), pulls the desktop package set and
+ LibreOffice Fresh, and writes the identity to /etc/os-release,
+ /usr/lib/os-release, /etc/lsb-release, /etc/issue, /etc/motd, GRUB and
+ /etc/clover-release. Cannot be installed with clover-desktop-release or
+ clover-server-release.

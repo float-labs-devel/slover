@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Floatix (floatix) - 03-build-iso.sh
+# Clover (clover) - 03-build-iso.sh
 # ---------------------------------------------------------------------------
-# Gera a ISO híbrida (BIOS + UEFI) do Floatix (Devuan Excalibur + SysVinit):
+# Gera a ISO híbrida (BIOS + UEFI) do Clover (Devuan Excalibur + SysVinit):
 #   - Limpeza final rigorosa do chroot antes do SquashFS
 #   - SquashFS com zstd nível 19 (máxima compressão)
 #   - Copia kernel e initramfs (live-boot) para /live
-#   - Cria grub.cfg com as entradas Live (live-config-sysvinit + usuário floatix)
+#   - Cria grub.cfg com as entradas Live (live-config-sysvinit + usuário clover)
 #   - Gera packages.manifest e backports.policy (dentro e fora da ISO)
 #   - Empacota com grub-mkrescue (xorriso): híbrida BIOS+UEFI
 #   - Gera SHA256SUMS e verifica o limite (2050 MB por padrão)
@@ -17,13 +17,13 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 # shellcheck source=scripts/edition.sh
 . "$SCRIPT_DIR/edition.sh"
-floatix_load_edition "$REPO_ROOT" || exit 1
+clover_load_edition "$REPO_ROOT" || exit 1
 
-WORK_DIR="${CLOVER_WORK:-/tmp/floatix-build}"
+WORK_DIR="${CLOVER_WORK:-/tmp/clover-build}"
 CHROOT_DIR="$WORK_DIR/chroot"
 ISO_DIR="$WORK_DIR/iso"
 DIST_DIR="${CLOVER_DIST:-$REPO_ROOT/dist}"
-ISO_NAME="${CLOVER_ISO_NAME:-floatix-amd64.iso}"
+ISO_NAME="${CLOVER_ISO_NAME:-clover-amd64.iso}"
 ISO_PATH="$DIST_DIR/$ISO_NAME"
 MANIFEST_NAME="packages.manifest"
 POLICY_NAME="backports.policy"
@@ -37,8 +37,8 @@ SQUASH_BLOCK="${CLOVER_SQUASH_BLOCK:-1M}"
 MAX_ISO_MB="${CLOVER_MAX_ISO_MB:-2050}"
 MAX_ISO_BYTES=$(( MAX_ISO_MB * 1000000 ))
 
-log() { printf '\033[1;34m[floatix]\033[0m %s\n' "$*"; }
-warn() { printf '\033[1;33m[floatix]\033[0m %s\n' "$*"; }
+log() { printf '\033[1;34m[clover]\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33m[clover]\033[0m %s\n' "$*"; }
 die() { echo "ERRO: $*" >&2; exit 1; }
 
 if [ "$(id -u)" -ne 0 ]; then
@@ -107,7 +107,7 @@ log "Manifest: $(wc -l < "$DIST_DIR/$MANIFEST_NAME") pacotes."
 # --- Política de backports (documentada e verificável) ---
 log "Gerando backports.policy..."
 {
-    echo "# Floatix (floatix) - Política de repositórios e backports ($CLOVER_EDITION_NAME)"
+    echo "# Clover (clover) - Política de repositórios e backports ($CLOVER_EDITION_NAME)"
     echo "# Base: Devuan Excalibur estável (Debian 13 Trixie), init=sysvinit, sem systemd"
     echo "# Gerado em: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo
@@ -155,20 +155,20 @@ if [ "$CLOVER_DESKTOP" = "1" ]; then
 else
     printf '%s 26.12 - Devuan Excalibur (Debian 13) - SysVinit - Calamares console/text\n' "$CLOVER_EDITION_NAME" > "$ISO_DIR/.disk/info"
 fi
-printf 'floatix\n' > "$ISO_DIR/.disk/base_installable"
+printf 'clover\n' > "$ISO_DIR/.disk/base_installable"
 
 # --- Tema do GRUB (o mesmo do sistema instalado) ---
 mkdir -p "$ISO_DIR/boot/grub/themes"
-rm -rf "$ISO_DIR/boot/grub/themes/floatix"
-cp -a "$REPO_ROOT/packaging/floatix-base-config/boot/grub/themes/floatix" \
-    "$ISO_DIR/boot/grub/themes/floatix"
+rm -rf "$ISO_DIR/boot/grub/themes/clover"
+cp -a "$REPO_ROOT/packaging/clover-base-config/boot/grub/themes/clover" \
+    "$ISO_DIR/boot/grub/themes/clover"
 
 # --- Configuração do GRUB (BIOS + UEFI) ---
 # Boot normal com SysVinit (PID 1 = /sbin/init). O Desktop usa splash; o
 # Server inicia em console de texto (sem ambiente gráfico).
 {
     cat <<'EOF'
-# Floatix GNU/Linux - Live ISO boot menu (SysVinit)
+# Clover GNU/Linux - Live ISO boot menu (SysVinit)
 # Base: Devuan Excalibur (Debian Trixie), sem systemd.
 set default=0
 set timeout=5
@@ -179,45 +179,45 @@ insmod jpeg
 insmod png
 set gfxmode=1920x1080,1280x1024,1024x768,auto
 terminal_output gfxterm
-loadfont ($root)/boot/grub/themes/floatix/zilla-regular-14.pf2
-loadfont ($root)/boot/grub/themes/floatix/zilla-regular-18.pf2
-loadfont ($root)/boot/grub/themes/floatix/zilla-bold-18.pf2
-loadfont ($root)/boot/grub/themes/floatix/zilla-bold-24.pf2
-set theme=($root)/boot/grub/themes/floatix/theme.txt
+loadfont ($root)/boot/grub/themes/clover/zilla-regular-14.pf2
+loadfont ($root)/boot/grub/themes/clover/zilla-regular-18.pf2
+loadfont ($root)/boot/grub/themes/clover/zilla-bold-18.pf2
+loadfont ($root)/boot/grub/themes/clover/zilla-bold-24.pf2
+set theme=($root)/boot/grub/themes/clover/theme.txt
 EOF
     if [ "$CLOVER_SERVER" = "1" ] || [ "$CLOVER_DESKTOP" = "0" ]; then
         cat <<EOF
 
-menuentry "$CLOVER_EDITION_NAME Live - start (console)" --class floatix --class linux {
-    linux /live/vmlinuz boot=live components username=floatix quiet console=tty0 zswap.enabled=0 nowatchdog
+menuentry "$CLOVER_EDITION_NAME Live - start (console)" --class clover --class linux {
+    linux /live/vmlinuz boot=live components username=clover quiet console=tty0 zswap.enabled=0 nowatchdog
     initrd /live/initrd.img
 }
 
 menuentry "$CLOVER_EDITION_NAME Live - compatibility mode (nomodeset)" --class linux {
-    linux /live/vmlinuz boot=live components username=floatix nomodeset console=tty0 zswap.enabled=0 nowatchdog
+    linux /live/vmlinuz boot=live components username=clover nomodeset console=tty0 zswap.enabled=0 nowatchdog
     initrd /live/initrd.img
 }
 
 menuentry "$CLOVER_EDITION_NAME Live - serial console (ttyS0)" --class linux {
-    linux /live/vmlinuz boot=live components username=floatix console=ttyS0,115200n8 nosplash zswap.enabled=0 nowatchdog
+    linux /live/vmlinuz boot=live components username=clover console=ttyS0,115200n8 nosplash zswap.enabled=0 nowatchdog
     initrd /live/initrd.img
 }
 EOF
     else
         cat <<EOF
 
-menuentry "$CLOVER_EDITION_NAME Live - start" --class floatix --class linux {
-    linux /live/vmlinuz boot=live components username=floatix quiet splash zswap.enabled=0 nowatchdog
+menuentry "$CLOVER_EDITION_NAME Live - start" --class clover --class linux {
+    linux /live/vmlinuz boot=live components username=clover quiet splash zswap.enabled=0 nowatchdog
     initrd /live/initrd.img
 }
 
-menuentry "Floatix Live - compatibility mode (nomodeset, old GPUs)" --class linux {
-    linux /live/vmlinuz boot=live components username=floatix nomodeset zswap.enabled=0 nowatchdog
+menuentry "Clover Live - compatibility mode (nomodeset, old GPUs)" --class linux {
+    linux /live/vmlinuz boot=live components username=clover nomodeset zswap.enabled=0 nowatchdog
     initrd /live/initrd.img
 }
 
-menuentry "Floatix Live - serial diagnosis (console=ttyS0)" --class linux {
-    linux /live/vmlinuz boot=live components username=floatix console=ttyS0,115200n8 nosplash zswap.enabled=0 nowatchdog
+menuentry "Clover Live - serial diagnosis (console=ttyS0)" --class linux {
+    linux /live/vmlinuz boot=live components username=clover console=ttyS0,115200n8 nosplash zswap.enabled=0 nowatchdog
     initrd /live/initrd.img
 }
 EOF
