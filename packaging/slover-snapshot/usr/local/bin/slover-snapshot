@@ -362,6 +362,16 @@ def build_iso(opts):
     output.parent.mkdir(parents=True, exist_ok=True)
     work_base = Path(opts.work_dir).expanduser() if opts.work_dir else Path("/var/tmp")
     work_base.mkdir(parents=True, exist_ok=True)
+    # Free-space pre-check before compression starts.
+    for _d in (work_base, output.parent):
+        try:
+            free_mb = shutil.disk_usage(str(_d)).free // (1024 * 1024)
+        except OSError:
+            free_mb = 0
+        if free_mb < 1024:
+            say(t(f"ERROR: not enough free space in {_d} ({free_mb} MiB free; need at least 1024 MiB).",
+                  f"ERRO: espaco livre insuficiente em {_d} ({free_mb} MiB livres; necessario pelo menos 1024 MiB)."))
+            return 1
     work = Path(tempfile.mkdtemp(prefix="slover-snapshot-", dir=str(work_base)))
     rootfs = work / "rootfs"
     iso_dir = work / "iso"
@@ -415,6 +425,22 @@ def build_iso(opts):
         (output.parent / (output.name + ".sha256")).write_text(
             f"{checksum}  {output.name}\n", encoding="utf-8")
         size_mb = output.stat().st_size / 1000000
+        # Validate the generated ISO integrity before declaring success.
+        if not output.is_file() or output.stat().st_size == 0:
+            say(t("ERROR: generated ISO is missing or empty.", "ERRO: a ISO gerada esta ausente ou vazia."))
+            return 1
+        verify = subprocess.run(["sha256sum", str(output)], capture_output=True, text=True)
+        if verify.returncode != 0 or verify.stdout.split()[:1] != [checksum]:
+            say(t("ERROR: ISO integrity check failed (SHA256 mismatch).",
+                  "ERRO: falha na verificacao de integridade da ISO (SHA256 nao confere)."))
+            return 1
+        if shutil.which("xorriso"):
+            xi = subprocess.run(["xorriso", "-indev", str(output), "-find", "/live/vmlinuz"],
+                                capture_output=True, text=True)
+            if xi.returncode != 0:
+                say(t("ERROR: ISO integrity check failed (xorriso).",
+                      "ERRO: falha na verificacao de integridade da ISO (xorriso)."))
+                return 1
         say(t(f"ISO created: {output} ({size_mb:.1f} MB)", f"ISO criada: {output} ({size_mb:.1f} MB)"))
         say(t(f"SHA256: {checksum}", f"SHA256: {checksum}"))
         say(t("Write to a USB drive with: sudo dd if=ISO of=/dev/sdX bs=4M status=progress oflag=sync",
