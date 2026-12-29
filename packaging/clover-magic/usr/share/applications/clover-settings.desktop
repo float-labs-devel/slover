@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Clover Settings
-Name[pt_BR]=Clover Settings
+Name=Configmaster
+Name[pt_BR]=Configmaster
 Comment=Clover control panel: startup, devices, performance, zram, appearance, usability and security.
 Comment[pt_BR]=Central de ajustes do Clover: inicializacao, dispositivos, desempenho, zram, aparencia, usabilidade e seguranca.
 Exec=/usr/local/bin/clover-settings

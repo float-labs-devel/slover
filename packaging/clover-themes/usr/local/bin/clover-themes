@@ -49,7 +49,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 
-APP_NAME = "Clover Themes"
+APP_NAME = "System's Appearence"
 APP_VERSION = "27.01.4~alfa"
 
 

@@ -2070,7 +2070,7 @@ if python3 packaging/clover-magic/usr/local/bin/clover-zram --dry-run apply --al
     && grep -q 'update-rc.d zramswap defaults' "$TMP/zdry" \
     && grep -q '/etc/init.d/zramswap restart' "$TMP/zdry" \
     && python3 packaging/clover-magic/usr/local/bin/clover-zram disable --dry-run 2>/dev/null | grep -q '/etc/init.d/zramswap stop' \
-    && python3 packaging/clover-magic/usr/local/bin/clover-zram status --text 2>/dev/null | grep -q '^Clover zram' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-zram status --text 2>/dev/null | grep -q '^Rammy' \
     && ! python3 packaging/clover-magic/usr/local/bin/clover-zram --dry-run apply --percent 999 >/dev/null 2>&1 \
     && [ -s packaging/clover-magic/usr/share/applications/clover-zram.desktop ] \
     && grep -q 'Gtk.ProgressBar' packaging/clover-magic/usr/local/bin/clover-zram \
@@ -2457,7 +2457,7 @@ else
 fi
 if true \
     && grep -q '"id": "store"' packaging/clover-magic/usr/local/bin/central-clover \
-    && grep -q 'Clover Store (Yogurt)' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"title": "Yogurt"' packaging/clover-magic/usr/local/bin/central-clover \
     && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run store 2>/dev/null | grep -qx '/usr/local/bin/yogurt-gui' \
     && [ -x packaging/clover-base-config/etc/skel/Desktop/clover-store.desktop ] \
     && grep -q '^Exec=/usr/local/bin/yogurt-gui$' packaging/clover-base-config/etc/skel/Desktop/clover-store.desktop \
@@ -3160,9 +3160,9 @@ export CLOVER_LANG=en
 export CLOVER_SOUND_LADSPA_DIR="$REPO_ROOT/packaging/clover-sound-models/usr/lib/ladspa"
 export CLOVER_WALLPAPER_DIRS="$REPO_ROOT/packaging/clover-base-config/usr/share/backgrounds/clover"
 if XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clover-sound --version >"$TMP/st_ver" 2>&1 \
-    && grep -q 'Clover Sound 27.01.4~alfa' "$TMP/st_ver" \
+    && grep -q 'Soundclear 27.01.4~alfa' "$TMP/st_ver" \
     && XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clover-sound --text >"$TMP/st_txt" 2>&1 \
-    && grep -q 'Clover Sound' "$TMP/st_txt" \
+    && grep -q 'Soundclear' "$TMP/st_txt" \
     && grep -q 'Equalizer presets' "$TMP/st_txt" \
     && python3 packaging/clover-sound/usr/local/bin/clover-sound eq list >"$TMP/st_eqlist" 2>&1 \
     && grep -q 'Bass boost' "$TMP/st_eqlist" \
@@ -3216,9 +3216,9 @@ if XDG_CONFIG_HOME="$TMP/stcfg" python3 packaging/clover-sound/usr/local/bin/clo
     && XDG_CONFIG_HOME="$TMP/stcfg2" python3 packaging/clover-sound/usr/local/bin/clover-sound eq off >"$TMP/st_eqoff" 2>&1 \
     && [ ! -f "$TMP/stcfg2/pipewire/filter-chain.conf.d/60-clover-sound-eq.conf" ] \
     && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/clover-themes/usr/local/bin/clover-themes --version >"$TMP/th_ver" 2>&1 \
-    && grep -q 'Clover Themes 27.01.4~alfa' "$TMP/th_ver" \
+    && grep -q "System's Appearence 27.01.4~alfa" "$TMP/th_ver" \
     && XDG_CONFIG_HOME="$TMP/thcfg" python3 packaging/clover-themes/usr/local/bin/clover-themes --text >"$TMP/th_txt" 2>&1 \
-    && grep -q 'Clover Themes' "$TMP/th_txt" \
+    && grep -q "System's Appearence" "$TMP/th_txt" \
     && grep -q 'Clover Light' "$TMP/th_txt" \
     && grep -q 'Clover Fluent' "$TMP/th_txt" \
     && grep -q 'Desktop layouts' "$TMP/th_txt" \

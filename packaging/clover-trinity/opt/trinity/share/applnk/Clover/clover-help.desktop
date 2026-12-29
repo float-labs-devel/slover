@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Help
-Name[pt_BR]=Ajuda
+Name=Helper
+Name[pt_BR]=Helper
 Comment=Clover offline help
 Exec=clover-help
 Icon=/usr/share/pixmaps/clover-help.png

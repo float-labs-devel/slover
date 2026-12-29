@@ -27,7 +27,7 @@ except Exception:
     clover_ui = None
 from clover_i18n import tr, tr_help
 
-APP_NAME = "Clover Help"
+APP_NAME = "Helper"
 APP_VERSION = "27.01.4~alfa"
 RELEASE = "27.01"
 
@@ -490,7 +490,7 @@ def run_gui():
 
     header = Gtk.HeaderBar()
     header.set_show_close_button(True)
-    header.set_title(tr("Clover Help"))
+    header.set_title(tr("Helper"))
     header.set_subtitle(f"Clover GNU/Linux {RELEASE}")
     win.set_titlebar(header)
 
