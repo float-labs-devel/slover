@@ -22,7 +22,8 @@ PKGTOOLS_DIR="$WORK_DIR/pkgtools"
 MIRROR="${SLACKWARE_MIRROR:-$(head -1 "$REPO_ROOT/config/slackware-mirror" | tr -d '[:space:]')}"
 MIRROR="${MIRROR%/}"
 
-log() { printf '\033[1;34m[slover]\033[0m %s\n' "$*"; }
+log()  { printf '\033[1;34m[slover]\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33m[slover]\033[0m %s\n' "$*"; }
 die() { echo "ERRO: $*" >&2; exit 1; }
 
 [ "$(id -u)" -eq 0 ] || die "execute como root (sudo $0)."
@@ -126,13 +127,16 @@ log "  + $SBOPKG_TXZ (sbopkg)"
 # --- 2c. Calamares (instalador gráfico adaptado ao Slackware) ---
 if [ "${SLOVER_CALAMAIRES:-${SLOVER_CALAMARES:-0}}" = "1" ]; then
     log "Construindo Calamares (Qt6/KF6) no chroot Slackware..."
-    CHROOT_DIR="$CHROOT_DIR" CACHE_DIR="$CACHE_DIR" bash "$SCRIPT_DIR/build-calamares.sh"
-    for cal_pkg in "$CACHE_DIR"/calamares-*.txz; do
-        [ -f "$cal_pkg" ] || continue
-        install_txz_root "$cal_pkg"
-        log "  + $(basename "$cal_pkg") (Calamares)"
-    done
-    in_chroot /sbin/ldconfig >/dev/null 2>&1 || true
+    if CHROOT_DIR="$CHROOT_DIR" CACHE_DIR="$CACHE_DIR" bash "$SCRIPT_DIR/build-calamares.sh"; then
+        for cal_pkg in "$CACHE_DIR"/calamares-*.txz; do
+            [ -f "$cal_pkg" ] || continue
+            install_txz_root "$cal_pkg"
+            log "  + $(basename "$cal_pkg") (Calamares)"
+        done
+        in_chroot /sbin/ldconfig >/dev/null 2>&1 || true
+    else
+        warn "Calamares não foi compilado (dependências ausentes); a ISO continua sem o instalador gráfico."
+    fi
 fi
 
 # --- 3. Configuração do slapt-get e slackpkg ---

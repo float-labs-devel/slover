@@ -44,6 +44,15 @@ in_chroot() {
     chroot "$CHROOT_DIR" env HOME=/root LC_ALL=C PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "$@"
 }
 
+# CMake sem CXX explícito escolhe /usr/bin/bcc (interpretador de C de 1990s)
+# porque procura "c++" em ordem alfabética. Fixa o compilador do Slackware.
+CXX_BIN=""
+for cand in g++ c++; do
+    if in_chroot /bin/sh -c "command -v $cand >/dev/null 2>&1"; then CXX_BIN="$cand"; break; fi
+done
+[ -n "$CXX_BIN" ] || die "g++ não encontrado no chroot (gcc-g++)."
+log "Compilador C++: $CXX_BIN"
+
 rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR"
 cp "$CACHE_DIR/calamares-${CAL_VERSION}.tar.gz" "$CACHE_DIR/yaml-cpp-${YAML_VERSION}.tar.gz" "$BUILD_DIR/"
@@ -54,6 +63,7 @@ set -e
 cd /root/calamares-src
 tar -xzf yaml-cpp-${YAML_VERSION}.tar.gz
 cmake -S ${YAML_DIR} -B build-yaml ${CMAKE_COMPAT} \
+  -DCMAKE_CXX_COMPILER=${CXX_BIN} \
   -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release \
   -DYAML_CPP_BUILD_TESTS=OFF -DYAML_CPP_BUILD_TOOLS=OFF -DBUILD_SHARED_LIBS=ON
 cmake --build build-yaml -j\"\$(nproc)\"
@@ -67,6 +77,7 @@ set -e
 cd /root/calamares-src
 tar -xzf calamares-${CAL_VERSION}.tar.gz
 cmake -S ${CAL_DIR} -B build-cal ${CMAKE_COMPAT} \
+  -DCMAKE_CXX_COMPILER=${CXX_BIN} \
   -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release \
   -DWITH_QT6=ON -DINSTALL_POLKIT=OFF -DBUILD_TESTING=OFF
 cmake --build build-cal -j\"\$(nproc)\"

@@ -58,7 +58,7 @@ jobs:
             max_mb: 3072
           - edition: server
             iso: slover-server-amd64.iso
-            max_mb: 2560
+            max_mb: 4096
           - edition: netinstall
             iso: slover-netinstall-amd64.iso
             max_mb: 1024

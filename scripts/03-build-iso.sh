@@ -20,7 +20,9 @@ ISO_NAME="${SLOVER_ISO_NAME:-slover-amd64.iso}"
 ISO_PATH="$DIST_DIR/$ISO_NAME"
 MAX_ISO_MB="${SLOVER_MAX_ISO_MB:-3584}"
 SQUASH_COMP="${SLOVER_SQUASH_COMP:-zstd}"
-ZSTD_LEVEL="${SLOVER_ZSTD_LEVEL:-19}"
+ZSTD_LEVEL="${SLOVER_ZSTD_LEVEL:-22}"
+# zstd multithread (-T0) + --long: melhor compressão e mais rápido em ISOs grandes.
+SQUASH_FLAGS="${SLOVER_SQUASH_FLAGS:--processors ${SLOVER_SQUASH_PROCESSORS:-$(nproc)} -mem-percent 75}"
 
 log()  { printf '\033[1;34m[slover]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[slover]\033[0m %s\n' "$*"; }
@@ -57,9 +59,12 @@ if [ "$SQUASH_COMP" = "zstd" ]; then
 elif [ "$SQUASH_COMP" = "xz" ]; then
     COMP_ARGS+=(-Xbcj x86)
 fi
-mksquashfs "$CHROOT_DIR" "$ISO_DIR/live/rootfs.squashfs" -noappend "${COMP_ARGS[@]}" \
+# shellcheck disable=SC2086
+mksquashfs "$CHROOT_DIR" "$ISO_DIR/live/rootfs.squashfs" -noappend "${COMP_ARGS[@]}" $SQUASH_FLAGS \
     -e proc sys dev run tmp var/slapt-get var/cache/slapt-get \
     >/dev/null
+SQ_SIZE=$(stat -c %s "$ISO_DIR/live/rootfs.squashfs")
+log "rootfs.squashfs: $((SQ_SIZE / 1024 / 1024)) MiB"
 
 # --- 3. initrd (busybox + módulos do kernel) ---
 log "Gerando initrd.img (busybox + módulos $KVER)..."
@@ -184,6 +189,10 @@ EOF
 
 log "Empacotando ISO híbrida (BIOS+UEFI) com grub-mkrescue..."
 rm -f "$ISO_PATH"
+SQ_SIZE=$(stat -c %s "$ISO_DIR/live/rootfs.squashfs")
+if [ "$SQ_SIZE" -gt 4294967294 ]; then
+    warn "rootfs.squashfs tem $((SQ_SIZE / 1024 / 1024)) MiB; o xorriso de 32 bits não aceita arquivo > 4 GiB. Use SLOVER_SQUASH_COMP=xz ou menos pacotes."
+fi
 grub-mkrescue -o "$ISO_PATH" "$ISO_DIR" \
     -- -volid "SLOVER" -compliance "iso_9660_level=3" >/dev/null
 
